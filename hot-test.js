@@ -47,7 +47,7 @@ try {
   console.log('box on a player ok');
 
   // broken levels and broken code never reach anyone
-  for (const [f, x, y] of [['level.js', '[0, 0, 24]', '[0, 5.2, 0]'], ['level.js', 'export default', 'export defalt'], ['public/game.js', 'export function start', 'export function (']]) {
+  for (const [f, x, y] of [['level.js', '[0, 0, 23]', '[0, 5.2, 0]'], ['level.js', 'export default', 'export defalt'], ['public/game.js', 'export function start', 'export function (']]) {
     const now = new Date().toISOString(); n = a.log.length; undo = edit(f, x, y); await refused(`${f} refused`, now); undo(); await wait(500);
     assert(!a.log.slice(n).some((m) => m.t === 'level' || m.t === 'code'), `players saw a refused ${f}: ${status().text}`);
   }

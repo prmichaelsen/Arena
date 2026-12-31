@@ -71,7 +71,7 @@ export function more({ rules, weapons = {} }) {
     return { id: 'pocket', name: 'Pocket', about: 'Tiny and brutal. Nowhere to hide, and an edge on every side.', sky: 0x0d0316, boxes,
       pads: [launch([-15, 0, 0], [-26, 3, 0], 3), launch([15, 0, 0], [26, 3, 0], 3)],
       items: [gun('gravity', 0, 2.4, 0), gun('shotgun', 0, 0, -13), gun('shotgun', 0, 0, 13), gun('grenade', -28, 3, 5), gun('grenade', 28, 3, -5), hp(50, -14, 0, 14), hp(50, 14, 0, -14), hp(100, -28, 3, -5), hp(100, 28, 3, 5)],
-      spawns: [[-15, 0, -15], [15, 0, 15], [15, 0, -12], [-15, 0, 12], [-27, 3, 2], [27, 3, -2], [0, 0, -7], [0, 0, 7]] };
+      spawns: [[-15, 0, -15], [15, 0, 15], [15, 0, -11], [-15, 0, 11], [-27, 3, 2], [27, 3, -2], [0, 0, -7], [0, 0, 7]] };
   }
 
   // ---------- Vantage: three times Orbit's area, for long shots. High walkways join everything ----------

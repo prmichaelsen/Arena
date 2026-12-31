@@ -15,6 +15,14 @@ const ACCEL = 10, AIR_ACCEL = 1.2, FLUNG = 2, FRICTION = 6, STOP = 3;
 // Things that lie on the map besides guns and health, held for `lasts` ms or until death. A level lists one
 // as an item: { p: [x, y, z], power: 'jetpack', 'haste' or 'speed', wait: ms before it comes back }.
 export const POWERS = { jetpack: { name: 'JETPACK', lasts: 30000, colour: 0x37e0ff }, haste: { name: 'OVERDRIVE', lasts: 25000, colour: 0xffc21f }, speed: { name: 'SPEED', lasts: 40000, colour: 0xff3d9a } };
+// How near someone must be to take an item: guns and power-ups within ITEM_REACH in every direction, health in an upright
+// cylinder around it, HEALTH_REACH to each side and as high as a jump goes on this level, so that jumping over it takes it.
+export const ITEM_REACH = 1.5, HEALTH_REACH = 2.5;
+export function inReach(p, it) {
+  const [x, y, z] = p.map((n, i) => n - it.p[i]);
+  if (it.gun || it.power) return Math.hypot(x, y, z) <= ITEM_REACH;
+  return Math.hypot(x, z) <= HEALTH_REACH && y >= -ITEM_REACH && y <= JUMP ** 2 / (2 * GRAVITY) + 0.25;
+}
 export const SPEED_BOOST = 1.5; // how many times faster someone with the speed power-up runs
 // The jetpack replaces the jump: hold it to fly. A full tank lasts JET_BURN seconds and refills in JET_FILL,
 // half that with overdrive. Climbs at up to JET_CLIMB m/s, and steers in the air far better than a jump.
