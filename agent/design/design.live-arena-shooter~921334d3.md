@@ -244,8 +244,8 @@ It is each player's own view. Nothing about it is sent, and the server's hit rul
 - Zooming the rail or the sniper is first person until you let go. A driver keeps the vehicle's camera.
 - **What it lets a player see.** The camera is 0.3 m above the eye looking level, and 1.3 m above it looking 23 degrees
   down, so it sees over a wall that hides you completely. Between 2,000 pairs of random places on each level, 4 to 35 m
-  apart, it sees someone in 25% to 60% of the cases where first person sees nobody. Whether that needs a limit is
-  the originator's to decide.
+  apart, it sees someone in 25% to 60% of the cases where first person sees nobody. The originator decided on
+  2026-12-31 that it needs no limit (question 1602).
 
 | Level | What it is |
 |---|---|
