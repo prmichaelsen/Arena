@@ -30,6 +30,7 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
 { // every level has places with room, that can be walked to from everywhere people start
   for (const l of S.allLevels(level)) {
     S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true }), all = places(l.id); assert(all.length >= 3, `${l.id} has ${all.length} places`);
+    for (const use of ['zones', 'sites', 'line']) for (const z of places(l.id, use)) if (!all.some((q) => String(q.p) === String(z.p))) all.push(z); // a mode's own
     for (const { p, r } of all) {
       let ok = 0; for (const k of [r / 2, r]) for (let i = 0; i < 12; i++) { const q = [p[0] + Math.sin(i * Math.PI / 6) * k, p[1], p[2] + Math.cos(i * Math.PI / 6) * k], y = q[1] + 1.5 - S.rayWorld([q[0], q[1] + 1.5, q[2]], [0, -1, 0]); if (Math.abs(y - p[1]) < (S.ground ? 1.8 : 0.8) && !S.blocked([q[0], y + 0.05, q[2]])) ok++; }
       assert(ok / 24 >= 0.75 && !S.blocked([p[0], p[1] + 0.05, p[2]]) && !S.beltAt(p), `${l.id}: no room at ${p} (${ok} of 24)`);

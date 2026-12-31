@@ -10,7 +10,8 @@ summary: >
   build plan with its current position. Also: asymmetric map, snipers nests,
   Halo-style, levels menu, level-sunder.js, wake notes,
   conveyor belts, light lanes, sunder-belts.js, belts-test.js, exploding crates, sunder-crates.js,
-  industrial look reverted, works: true, works.js, works-steel.jpg, Dam pillars, Meshy crane.
+  industrial look reverted, works: true, works.js, works-steel.jpg, Dam pillars, Meshy crane,
+  capture points A B C, lettered points on landmarks, Territories, Bomb, Advance.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
   Five separate wakes build one level; this carries the layout and the build
@@ -24,6 +25,7 @@ seeded_questions:
   - "How do I make a conveyor belt that turns a corner?"
   - "Where do Sunder's exploding crates stand?"
   - "Which parts of Sunder look industrial, and how do I give a box that look?"
+  - "Where are capture points A, B and C on Sunder?"
   - "Which pillars on Sunder's orange wall stop shots?"
 extras:
   lifecycle: decided
@@ -476,3 +478,22 @@ right.
   crane: its two arms are 1.5 m thick (1 m before), its turntable is solid, and
   its hook hangs over the container instead of 4.5 m beside it. All of that is
   26 m up or higher.
+
+## The lettered points are landmarks (2026-12-31)
+
+The originator asked for "a little bit more of a cohesion": A is the crane, B
+the floating platform with the beam straight up, C the top of the stump. A
+letter means the same place in every mode that has letters. The places are
+`SUNDER` in `mode-places.js`, and `test-sunder-points.js` checks them.
+
+| Point | Where | x, y, z | Quickest ways there |
+|---|---|---|---|
+| A | foot of the crane, on the side its arm points to; the mast stands in the circle | -55, 0, 33.5 | on foot |
+| B | the Raft, right under its beam | -10, 12, -29 | jump pad south-east of it; walkways from the Spire and the Yard |
+| C | top deck of the pink tower (the stump) | 112, 26, -10.5 | grav lift from mid map lands in it; the spiral; the upper walkway |
+
+- Territories has these three; it had five circles on the ground before.
+- Advance goes A, B, C, from the south-west to the east.
+- Bomb has its sites at A and B.
+- King of the Hill (`hill-places.js`), Relic (`at` in `mode-places.js`) and
+  Capture the Flag (`flag-places.js`) have no letters and keep their places.
