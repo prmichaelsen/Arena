@@ -41,7 +41,30 @@ It was conceived as a live demo. Three things carry it:
 2. **Movement is the skill.** Rocket jumps and air control matter as much as aim.
 3. **The change is the show.** Updates arrive in seconds and never stop play.
 
-Players are on computers with a mouse and keyboard. Phones are not supported.
+Players are on computers with a mouse and keyboard, or on a phone or tablet by touch
+(see Touch controls).
+
+## Touch controls
+
+For phones and tablets (`public/touch.js`). The originator asked for a joystick
+on the right and tap to fire on the left.
+
+| Touch | Does |
+|---|---|
+| Right half | a joystick appears under the thumb; push it to move, always at full speed |
+| Tap on the left half | fire |
+| Hold on the left half | keep firing |
+| Drag on the left half | aim |
+| Buttons | jump, crouch (stays down until pressed again), change gun, pause |
+
+- Aiming by dragging and the buttons were added by the builder, not asked for.
+- Touch screens are detected from the pointer, and Fight or Resume closes the menu
+  without capturing a mouse. Full screen and sideways are asked for where the
+  browser allows it. iPhone Safari does not allow it, so the menu there says to add
+  the page to the Home Screen.
+- The picture fills the space the browser gives the page, and controls and text stay
+  clear of the notch and rounded corners.
+- Checked only in an emulated phone browser. Not yet tried on a real phone.
 
 ## Movement
 

@@ -212,9 +212,9 @@ try {
   hold('rail'); await until(() => b.row(a.id)?.[13] === 'rail', 'the gun held is shown');
   hold('shotgun'); await until(() => b.row(a.id)?.[13] === 'rocket', 'a gun not found yet is not shown');
   b.stand([9, 0, 24]); await wait(300);
-  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] });
+  a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] });
   await until(() => b.row(b.id)?.[6] === 10, 'rail takes 90 health');
-  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await wait(200);
+  a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); await wait(200);
   assert.equal(b.row(b.id)[6], 10, 'reload time is enforced');
   a.say({ t: 'fire', w: 'nonsense', d: [1, 0, 0] }); a.ws.send('garbage'); a.say(null); a.say({ t: 'm', e: 1, p: ['x'] });
   await wait(1500);
@@ -234,11 +234,25 @@ try {
   // pausing: gone from the arena, cannot be hurt, then back in the same place
   const spot = [9, 0, 24]; a.stand([-9, 0, 24]); b.stand(spot); await until(() => b.row(b.id)[1] === 9 && a.row(a.id)[1] === -9, 'in place');
   b.say({ t: 'pause', on: true }); await until(() => b.row(b.id)[9] === 1 && b.row(b.id)[10] === 1, 'paused');
-  const hp = b.row(b.id)[6]; await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); b.stand([0, 0, 24]); await wait(300);
+  const hp = b.row(b.id)[6]; await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); b.stand([0, 0, 24]); await wait(300);
   assert.equal(b.row(b.id)[6], hp, 'cannot be hit while paused');
   b.say({ t: 'pause', on: false }); await until(() => b.row(b.id)[9] === 0, 'back');
   assert.deepEqual(b.row(b.id).slice(1, 4), spot, 'back in the same place');
-  await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await until(() => b.row(b.id)[6] === hp - 90, 'can be hit again');
+  await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); await until(() => b.row(b.id)[6] === hp - 90, 'can be hit again');
+  // headshots: twice the damage, following where the head really is
+  const last = () => a.log.filter((m) => m.t === 'hit').at(-1), shoot = async (d) => { const n = a.log.filter((m) => m.t === 'hit').length; await wait(1550); a.say({ t: 'fire', w: 'rail', d }); await wait(250); return a.log.filter((m) => m.t === 'hit').length > n ? last() : null; };
+  const fresh = async (low) => { await until(() => b.row(b.id)?.[6] === 100 && !b.row(b.id)[9], 'a fresh target'); b.stand(spot, low); await until(() => b.row(b.id)[1] === 9 && b.row(b.id)[12] === low, 'in place'); await wait(300); };
+  const again = async () => { const e = b.spawn.e; b.stand([0, S.bounds.min[1] - 30, 0]); await until(() => b.spawn.e > e, 'back again'); };
+  await again(); await fresh(0);
+  let shot = await shoot([1, 0, -0.01]); assert(shot?.h === 1 && shot.n === 180, `level shot at the head: ${JSON.stringify(shot)}`);
+  assert.equal(a.log.filter((m) => m.t === 'kill').at(-1).h, 1, 'the kill says it was a headshot');
+  await until(() => b.row(b.id)[9] === 0, 'respawn after a headshot'); await fresh(0);
+  shot = await shoot([1, -0.03, 0]); assert(shot?.h === 0 && shot.n === 90, `chest shot: ${JSON.stringify(shot)}`);
+  await again(); await fresh(1); // crouched and facing -z, the head is 0.58 m in front of the feet, outside the body's box
+  shot = await shoot([18.25, 0.94 - 1.6, -0.58]); assert(shot?.h === 1, `crouched head: ${JSON.stringify(shot)}`);
+  await until(() => b.row(b.id)[9] === 0, 'respawn after a crouched headshot'); await fresh(1);
+  shot = await shoot([18, 0.5 - 1.6, 0.1]); assert(shot?.h === 0, `crouched body: ${JSON.stringify(shot)}`);
+  b.stand(spot);
   // guns on the map: not yours until you find one, a few shots each, gone when you die
   const gi = level.items.findIndex((i) => i.gun === 'shotgun'), pellets = () => a.log.filter((m) => m.t === 'rail' && m.w === 'shotgun').length;
   await wait(1500); a.say({ t: 'fire', w: 'shotgun', d: [0, 0, 1] }); await wait(200); assert.equal(pellets(), 0, 'cannot fire a gun not picked up');

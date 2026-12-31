@@ -52,17 +52,17 @@ export function create(st, level, { send, cast }) {
       yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, ai: {}, ammo: {}, hold: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
-  function hurt(p, amount, by, weapon) {
+  function hurt(p, amount, by, weapon, head = 0) {
     if (!here(p) || amount < 1 || st.overUntil) return;
     p.hp -= Math.round(amount);
     if (!by) by = p; // the shooter has left
     if (by !== p) p.shoved = { by: by.id, at: Date.now() };
-    if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount) });
+    if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
     send(p.id, { t: 'ouch', from: by.p });
     if (p.hp > 0) return;
     p.dead = true; p.deaths++; p.respawn = Date.now() + 1800;
     if (by !== p) by.frags++; // dying never costs points, even by your own hand
-    cast({ t: 'kill', by: by.id, who: p.id, w: weapon, p: round(p.p) });
+    cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p) });
     if (by.frags >= S.FRAG_LIMIT) {
       st.overUntil = Date.now() + 9000;
       cast({ t: 'over', id: by.id, name: by.name });
@@ -88,6 +88,17 @@ export function create(st, level, { send, cast }) {
       hurt(p, w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1), st.players[r.by], w.name);
     }
   }
+  // Where the fighter model's head is, from its feet: to its right, up, and forward. Measured from the model;
+  // crouched, it leans out in front of the body. A beam that meets it does the gun's damage times `crit`, or 2.
+  const HEAD = 0.25, headOf = (at, yaw, low) => {
+    const [side, up, fore] = low ? [0.25, 0.94, 0.58] : [-0.03, 1.57, 0.18], s = Math.sin(yaw), c = Math.cos(yaw);
+    return [at[0] + c * side - s * fore, at[1] + up, at[2] - s * side - c * fore];
+  };
+  // how far along a ray it meets the ball at `mid`, or Infinity
+  const rayBall = (o, d, mid, r) => {
+    const to = sub(mid, o), along = to[0] * d[0] + to[1] * d[1] + to[2] * d[2], off = r * r - (len(to) ** 2 - along * along);
+    return off < 0 || along < 0 ? Infinity : Math.max(0, along - Math.sqrt(off));
+  };
   const loaded = (p, k) => !S.WEAPONS[k].ammo || p.ammo[k] > 0; // guns from the map hold a few shots
   // the gun others see in someone's hands
   const inHand = (p) => (S.WEAPONS[p.hold] && loaded(p, p.hold) ? p.hold : Object.keys(S.WEAPONS).find((k) => loaded(p, k)));
@@ -106,17 +117,18 @@ export function create(st, level, { send, cast }) {
         cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
       }
-      let far = S.rayWorld(o, d), victim = null;
+      let far = S.rayWorld(o, d), victim = null, head = 0;
       for (const e of all()) {
         if (e === p || !here(e)) continue;
         // rewind the target to where the shooter saw it
-        let at = e.p, low = e.low;
-        if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; }
-        const t = S.rayPlayer(o, d, at, S.tall({ low }));
-        if (t < far) { far = t; victim = e; }
+        let at = e.p, low = e.low, yaw = e.yaw;
+        if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
+        const skull = rayBall(o, d, headOf(at, yaw, low), HEAD), t = Math.min(skull, S.rayPlayer(o, d, at, S.tall({ low })));
+        // bots aim at the chest, so their lucky headshots do not count
+        if (t < far) { head = +(skull < far && !p.bot); far = t; victim = e; }
       }
       cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon });
-      if (victim) { push(victim, d.map((x) => x * (w.push ?? 6))); hurt(victim, w.damage, p, w.name); }
+      if (victim) { push(victim, d.map((x) => x * (w.push ?? 6))); hurt(victim, w.damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
     }
   }
 
@@ -306,7 +318,7 @@ export function create(st, level, { send, cast }) {
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
         hurt(p, 1000, by || p, 'VOID');
       }
-      p.hist.push({ t: now, p: [...p.p], low: p.low });
+      p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();
     }
     st.rockets = st.rockets.filter((r) => {

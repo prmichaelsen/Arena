@@ -9,6 +9,7 @@ import { build } from './shapes.js';
 import { soldier } from './soldier.js';
 import { holder, fetchGuns } from './guns.js';
 import { planet } from './planet.js';
+import { touchPad } from './touch.js';
 import { SOUNDS } from './sounds.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
@@ -65,13 +66,16 @@ export function start(keep) {
   bloom.highPassUniforms.smoothWidth.value = 0.36; // glow fades in with brightness: none at 0.4, a fifth at 0.5, half at 0.58, full at 0.76
   bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom); composer.addPass(new OutputPass());
   function resize() {
-    camera.aspect = innerWidth / innerHeight;
+    // the space the page really has, which on a phone changes with turning it and with the browser's bar
+    const width = renderer.domElement.clientWidth || innerWidth, height = renderer.domElement.clientHeight || innerHeight;
+    camera.aspect = width / height;
     // fixed 100 degree horizontal view, like the classics
-    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect));
+    camera.fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect))); // the limit is for a phone held upright
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+    renderer.setSize(width, height, false); composer.setSize(width, height);
   }
   addEventListener('resize', resize, { signal }); resize();
+  const watch = new ResizeObserver(resize); watch.observe(renderer.domElement); signal.addEventListener('abort', () => watch.disconnect());
 
   // Pictures and the fighter model are fetched once and kept across swaps. Until they arrive,
   // the plain surfaces and box fighters are used. To change a file in assets/, give it a new name.
@@ -213,6 +217,7 @@ export function start(keep) {
     boom: (at, own) => { if (own && clip(`${own}-hit`, 1, at)) return; sound({ noise: true, from: 1400, to: 50, time: 0.7, vol: 0.9 }, at); sound({ from: 110, to: 30, time: 0.5, vol: 0.7 }, at); },
     rail: (at) => { if (!clip('rail', 0.35, at)) sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 }, at); },
     hit: () => sound({ type: 'square', from: 1200, time: 0.07, vol: 0.12 }),
+    crit: () => { sound({ type: 'square', from: 2100, time: 0.09, vol: 0.13 }); sound({ type: 'triangle', from: 3200, time: 0.28, vol: 0.2 }); },
     kill: () => { sound({ type: 'square', from: 700, to: 1400, time: 0.25, vol: 0.15 }); },
     jump: () => sound({ type: 'triangle', from: 170, to: 260, time: 0.12, vol: 0.18 }),
     pad: () => sound({ from: 220, to: 900, time: 0.4, vol: 0.25 }),
@@ -348,7 +353,7 @@ export function start(keep) {
   }
   function clearFlying() { for (const r of flying.values()) land(r); flying.clear(); }
   function note(text) { const d = document.createElement('div'); d.textContent = text; d.style.color = '#7cff4f'; $('feed').append(d); setTimeout(() => d.remove(), 5000); }
-  let hitAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
+  let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
   const on = {
     hi(m) {
@@ -405,7 +410,11 @@ export function start(keep) {
       if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);
       (S.WEAPONS[m.w]?.pellets > 1 ? beam : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035);
     },
-    hit(m) { const now = performance.now(); if (now - hitAt > 40) { hitAt = now; sfx.hit(); } $('mark').style.opacity = 1; },
+    hit(m) { // a headshot marks bigger, in gold, with a higher ring
+      const now = performance.now(), mark = $('mark').style;
+      if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; sfx.hit(); }
+      const crit = now - critAt < 40; mark.color = crit ? '#ffd21f' : ''; mark.fontSize = crit ? '72px' : ''; mark.opacity = 1;
+    },
     ouch() { const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
     item(m) {
       if (m.by !== myId) return;
@@ -417,13 +426,13 @@ export function start(keep) {
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
       const line = document.createElement('div');
-      line.textContent = m.w === 'VOID' ? (m.by === m.who ? `${nameOf(m.who)} drifted into space` : `${nameOf(m.by)} knocked ${nameOf(m.who)} into space`) : m.by === m.who ? `${nameOf(m.who)} blew themselves up` : `${nameOf(m.by)}  [${m.w}]  ${nameOf(m.who)}`;
+      line.textContent = m.w === 'VOID' ? (m.by === m.who ? `${nameOf(m.who)} drifted into space` : `${nameOf(m.by)} knocked ${nameOf(m.who)} into space`) : m.by === m.who ? `${nameOf(m.who)} blew themselves up` : `${nameOf(m.by)}  [${m.w}${m.h ? ' HEADSHOT' : ''}]  ${nameOf(m.who)}`;
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
       if (m.who === myId) { alive = false; streak = 0; big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
       else if (m.by === myId) {
         sfx.kill(); const now = performance.now(); streak++;
         const quick = now - lastKill < 3000; lastKill = now;
-        if (quick) announce('Double kill'); else if (streak === 5) announce('Rampage'); else if (!bloodDrawn) announce('First blood'); else big(`You fragged ${nameOf(m.who)}`, 1500);
+        if (quick) announce('Double kill'); else if (streak === 5) announce('Rampage'); else if (!bloodDrawn) announce('First blood'); else big(`${m.h ? 'Headshot! ' : ''}You fragged ${nameOf(m.who)}`, 1500);
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
@@ -443,7 +452,9 @@ export function start(keep) {
   const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
-  const locked = () => document.pointerLockElement === renderer.domElement;
+  // Playing means holding the mouse, or on a touch screen having pressed Fight.
+  let { touching = false, byTouch = matchMedia('(pointer: coarse)').matches } = was;
+  const locked = () => touching || document.pointerLockElement === renderer.domElement;
   let sens = 0.0022 * saved('mouse', 1);
 
   // ---------- menu ----------
@@ -515,7 +526,7 @@ export function start(keep) {
   $('menu').onsubmit = (e) => {
     e.preventDefault(); startAudio(); localStorage.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
-    grab();
+    if (byTouch || !renderer.domElement.requestPointerLock) touchOn(); else grab(); // some tablets cannot capture a mouse
   };
   // some browsers refuse a new lock for a second after Esc; the menu stays up, so just click again
   function grab() { try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* same */ } }
@@ -525,18 +536,60 @@ export function start(keep) {
   Object.assign(typing, { autocomplete: 'off', tabIndex: -1 }); typing.setAttribute('aria-hidden', 'true');
   typing.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none';
   document.body.append(typing);
+  const hint = document.createElement('div');
+  hint.className = 'hud'; hint.textContent = 'Paused. Click or press a movement key to play. Esc opens the menu.';
+  hint.style.cssText = 'left:0;right:0;top:45%;text-align:center;font-size:24px;display:none';
+  document.body.append(hint); signal.addEventListener('abort', () => hint.remove());
   // Without the mouse you are paused: the server takes you out of the arena until you return.
   const tellPause = () => { if (joined && !watching) tell({ t: 'pause', on: !locked() }); };
   function showMenu() {
-    if (locked()) typing.focus({ preventScroll: true }); else typing.blur();
+    if (locked() && !touching) typing.focus({ preventScroll: true }); else typing.blur(); // on a phone it would bring up the keyboard
+    $('touch').style.display = touching ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
+    $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
     $('menu').style.display = locked() || watching ? 'none' : '';
     if (keep.connected()) { $('go').textContent = 'Resume'; $('paused').style.display = ''; }
+    hint.style.display = 'none';
   }
-  showMenu(); tellPause();
-  document.addEventListener('pointerlockchange', () => {
-    showMenu(); tellPause();
-    if (!locked()) { firing = false; for (const k in keys) keys[k] = false; }
+  // Esc in the menu closes it. Browsers do not let Esc itself capture the mouse, so unless a recent click
+  // allows it, you stay paused with a line on screen until a click or a movement key does.
+  let freed = 0; // when the mouse was last let go: the Esc that opened the menu must not close it again
+  const closed = () => hint.style.display !== 'none';
+  document.addEventListener('pointerlockchange', () => { freed = performance.now(); }, { signal });
+  document.addEventListener('keydown', (e) => {
+    if (locked() || watching || !joined || !keep.connected() || e.repeat) return;
+    if (e.code === 'Escape') {
+      if (e.timeStamp - freed < 250 || (!closed() && $('menu').style.display === 'none')) return;
+      e.preventDefault();
+      if (closed()) { showMenu(); return; }
+      document.activeElement?.blur(); $('menu').style.display = 'none'; hint.style.display = ''; grab();
+    } else if (closed() && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) grab();
   }, { signal });
+  document.addEventListener('click', () => { if (closed()) grab(); }, { signal });
+  const pad = touchPad($('touch'), signal, {
+    aim(dx, dy) { yaw -= dx * sens * 2.5; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * sens * 2.5)); },
+    press(what, down) {
+      if (what === 'jump') keys.Space = down && performance.now();
+      if (what === 'crouch' && down) keys.KeyC = !keys.KeyC && performance.now(); // stays down until pressed again, as that thumb also aims
+      if (what === 'gun' && down) swap();
+      if (what === 'pause' && !down) touchOff();
+      $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', !!keys.KeyC);
+    },
+  });
+  const changed = () => {
+    showMenu(); tellPause();
+    if (!locked()) { firing = false; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
+  };
+  function touchOn() {
+    touching = true; document.activeElement?.blur(); changed();
+    // Full screen and sideways where the phone allows it; an iPhone does not, and plays in the page.
+    try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* same */ }
+  }
+  function touchOff() { if (touching) { touching = false; changed(); } }
+  $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', !!keys.KeyC);
+  showMenu(); tellPause();
+  document.addEventListener('pointerlockchange', changed, { signal });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) touchOff(); }, { signal }); // the phone's back gesture
+  addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); resize(); } }, { signal, capture: true });
   document.addEventListener('mousemove', (e) => {
     if (!locked()) return;
     yaw -= e.movementX * sens; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * sens));
@@ -547,8 +600,8 @@ export function start(keep) {
   document.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   // switching away pauses at once, without waiting for the browser to give the mouse back
   const leave = () => { if (joined && !watching) tell({ t: 'pause', on: true }); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }, { signal });
-  addEventListener('blur', () => { leave(); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); touchOff(); } }, { signal });
+  addEventListener('blur', () => { leave(); touchOff(); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
   // guns without ammo are everyone's; the rest have to be found on the map
   const usable = (k) => !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
   const starter = () => Object.keys(S.WEAPONS).find(usable);
@@ -577,7 +630,8 @@ export function start(keep) {
   const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, w: weapon });
   function shoot() {
     const now = performance.now();
-    if (!firing || !alive || over || now < ready) return;
+    if (!(firing || (touching && pad.firing(now))) || !alive || over || now < ready) return;
+    pad.fired();
     if (!usable(weapon)) swap(starter());
     const w = S.WEAPONS[weapon]; ready = now + w.reload; reloadStart = now; kick = 1;
     report();
@@ -594,8 +648,8 @@ export function start(keep) {
     if (lesson && (!usable(lesson.gun) || (lesson.fired && performance.now() - lesson.at > 5000))) lesson = null;
     const show = lesson && alive && !over && lesson.gun === weapon, w = S.WEAPONS[weapon];
     $('how').style.display = show ? '' : 'none'; if (!show) return;
-    $('how').firstElementChild.textContent = w.how ?? 'Left-click to fire.';
-    $('how').lastElementChild.textContent = `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
+    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', touching ? 'Tap the left side' : 'Left-click');
+    $('how').lastElementChild.textContent = touching ? `${ammo[weapon]} shots  ·  GUN changes gun` : `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.paused || w.id === myId).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
@@ -663,6 +717,7 @@ export function start(keep) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (alive && !over && locked()) {
       const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: !!(keys.ShiftLeft || keys.ShiftRight || keys.KeyC), yaw };
+      if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       // fixed steps, so jump height and strafe speed do not depend on frame rate
       acc += dt; while (acc >= STEP) { acc -= STEP; const ev = S.move(me, input, STEP); if (ev) sfx[ev](); }
       shoot();
@@ -720,7 +775,7 @@ export function start(keep) {
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud);
-      return { ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready,
+      return { ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, byTouch, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready,
         tab, wish, skill, skillWish, bots, botsWish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

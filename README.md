@@ -35,4 +35,6 @@ Save a file and everyone playing gets it within a second or so, where they stand
 - A paused player (Esc, or switching window) vanishes from the arena and others' scoreboards until they resume, in the same place with the same health.
 - A dropped player vanishes at once. Their place is kept for 10 seconds in case they reconnect.
 
+A railgun or shotgun shot that meets the head does twice the damage; a gun's `crit` in `level.js` changes that. Bots' own headshots do not count, and rockets and grenades have none.
+
 Players' own computers report their position, so a determined cheater could teleport. Hits, health and scores are decided by the server.
