@@ -1311,7 +1311,8 @@ export function start(keep) {
     kick *= Math.exp(-10 * dt); gun.visible = alive; gun.show(weapon, S.WEAPONS[weapon].colour);
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
-      if (charging) gun.charge(charging.k); $('reload').className = charging ? `rainbow${charging.k >= 1 ? ' full' : ''}` : ''; }
+      if (charging) gun.charge(charging.k); $('reload').className = charging ? `rainbow${charging.k >= 1 ? ' full' : ''}` : '';
+      if (charging) $('reload').style.setProperty('--whole', `${100 / Math.max(0.01, charging.k)}%`); } // the colours span the whole bar, not only the part that is filled
     const under = me.ground && S.beltAt(me.p)?.v, bob = me.ground ? Math.min(1, Math.hypot(me.v[0] - (under?.[0] ?? 0), me.v[2] - (under?.[1] ?? 0)) / 10) : 0; // carried along by a belt is not walking
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     const auto = S.WEAPONS[weapon].burst && S.charge(S.WEAPONS[weapon], bars[weapon], now, me.haste ? 0.5 : 1), bar = $('reload').firstElementChild.style; // red: drained, and filling up
