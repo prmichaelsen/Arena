@@ -13,7 +13,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
-    npm test           # physics, multiplayer, bots and live updates (about 45 s)
+    npm test           # physics, multiplayer, bots live updates and recording (about 2 minutes)
     npm run balance    # bots with one gun each and endless ammo: which guns are too strong or weak, and what moved since the last run
     npm run powers     # bots on Sunder and Vantage: how they use the jetpack and speed, and how often they fall
 
@@ -41,6 +41,29 @@ It needs SSH access to the server, as an `arena-public` entry in `~/.ssh/config`
 - Caddy serves HTTPS and shows `deploy/offline.html` while the game is down. `deploy/offline-worker.js` is a Cloudflare Worker that does the same when the whole server is unreachable.
 - To cap the bill, the game stops for the rest of the month after 900 GB of outgoing traffic (`deploy/guard.sh`).
 
+## Recording matches
+
+Off unless you turn it on, and off on the public copy. `ARENA_RECORD` names the folder to record into:
+
+    ARENA_RECORD=.record npm start
+
+It then keeps, for every room with a person playing in it:
+
+- **Recordings** (`rec/`): everyone's position, aim and health 30 times a second, and every shot, kill and pickup. About 6 MB an hour with ten fighters. They are deleted after 3 days, and the oldest go sooner if recordings and levels together would pass 1 GB. Each says which level (`levels/` has it as it was) and which version of the code it was played on. `read()` in `record/read.js` gives them back frame by frame.
+- **The match log** (`log/<day>.log`): plain text, a line with the time for each kill, match start, win, level change, join and leave. Kept for 30 days. Counting the kills since the last `start` or `scores` line gives the scoreboard.
+
+Where was someone standing, and what were they aiming at?
+
+    node tools/where.js                      # now, everyone who is playing
+    node tools/where.js 10:08:48 Ann         # a time today, in UTC
+    node tools/where.js -30 Ann              # 30 seconds ago
+    node tools/where.js 2026-12-31T10:08:48Z
+
+It prints the level, the spot, the nearest named area (a level's `areas`) and pickup, and what the aim meets, with a line for each of the 5 seconds either side. x is east and z is south.
+
+Players' names are in all of these. Chat, players' join keys, screens, key presses and sounds are not. The folder is not in git and the web server does not serve it. Nothing is recorded while everyone is paused. Old files are deleted while the server is running with recording on, so if you turn it off for good, delete the folder.
+A disk that is full or fails costs the recording and not the game.
+
 ## Changing it live
 
 Save a file and everyone playing gets it within a second or so, where they stand.
@@ -58,6 +81,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `bot-jet.js` | how bots fly with the jetpack | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
+| `record/` | the match recorder. Only a restart of the server picks a change up | nothing |
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
 | `public/guide.js` | the Guide in the menu: every gun and power-up, with figures worked out from the level's numbers. A new gun appears by itself, told by its `how`; a new power-up needs a line in `POWER_TEXT` | "Game updated" |
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |

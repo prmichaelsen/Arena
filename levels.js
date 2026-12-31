@@ -2,6 +2,7 @@ import { sunder } from './level-sunder.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
+// `areas`: what its places are called, [{ name, p }], for tools/where.js.
 // `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
 // `shows`: models that stand there to be looked at (public/stands.js).

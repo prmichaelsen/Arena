@@ -2,3 +2,4 @@ node_modules/
 .hot/
 assets/voice/names/
 .balance/
+.record/

@@ -17,6 +17,13 @@ const HOT = path.join(here, '.hot'), STATE = path.join(HOT, 'state.json');
 fs.mkdirSync(HOT, { recursive: true });
 fs.writeFileSync(path.join(HOT, 'package.json'), '{"type":"module"}');
 
+// ---------- recording matches ----------
+// Off unless ARENA_RECORD names a folder, and never needed for the game to run. See record/.
+let rec = null;
+if (process.env.ARENA_RECORD) try {
+  rec = (await import('./record/recorder.js')).recorder(path.resolve(here, process.env.ARENA_RECORD), (room) => ({ level: playing(room), code: cur.code, v: cur.v }));
+} catch (e) { console.error(`no match recording: ${e.stack}`); }
+
 // ---------- rooms ----------
 // Each room is a match of its own: its players, bots, scores, level and settings. Nothing
 // sent in one room reaches another. Public rooms are filled by matchmaking; a private room
@@ -33,6 +40,7 @@ function open(code, priv, state = {}) {
     send: (id, m) => post(room.conns.get(id), JSON.stringify(m)),
     cast: (m) => {
       const s = JSON.stringify(m); for (const w of room.conns.values()) post(w, s); for (const w of room.watchers) post(w, s);
+      rec?.cast(room, m, s);
       if (m.t === 'start') for (const p of people(room)) record(p.name);
     },
   };
@@ -182,7 +190,7 @@ setInterval(() => {
   saving = true;
   fs.writeFile(STATE + '.tmp', packed(), { mode: 0o600 }, (e) => { if (!e) try { fs.renameSync(STATE + '.tmp', STATE); } catch { /* next time */ } saving = false; });
 }, 1000);
-function quit() { fs.writeFileSync(STATE, packed(), { mode: 0o600 }); process.exit(0); }
+function quit() { fs.writeFileSync(STATE, packed(), { mode: 0o600 }); if (rec?.flush() === false) process.kill(process.pid, 'SIGKILL'); process.exit(0); }
 process.on('SIGTERM', quit); process.on('SIGINT', quit);
 try {
   const old = JSON.parse(fs.readFileSync(STATE, 'utf8'));
@@ -190,7 +198,7 @@ try {
     // a match saved before there were rooms becomes a public one
     for (const r of old.rooms || [{ code: randomBytes(4).toString('hex'), private: false, state: old.state }]) {
       for (const p of Object.values(r.state.players || {})) if (!p.bot) p.away = Date.now() + 30000;
-      open(r.code, r.private, r.state);
+      open(r.code, r.private, r.state).restored = Object.keys(r.state.players || {});
     }
   }
 } catch { /* first run */ }

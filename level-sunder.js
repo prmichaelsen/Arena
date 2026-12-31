@@ -413,6 +413,13 @@ export function sunder(rules) {
     }
   }
 
+  // what the places are called, for tools/where.js; a long one has several points
+  const areas = [], name = (k, n, ...ps) => { at(k); for (const p of ps) areas.push({ name: n, p: move(p) }); at('open'); };
+  name('dam', 'Dam', [-148, 14, 30], [-148, 14, -10], [-148, 14, -54]); name('gate', 'Gatehouse', [-150, 22, -106]); name('shelf', 'Shelf', [-83, 9, -88]);
+  name('spire', 'Spire', [32, 8, -98], [32, 26, -98]); name('ridgeW', 'Ridge', [-67, 7, -37]); name('ridgeE', 'Ridge', [-11, 7, 8]); name('raft', 'Raft', [-8, 12, -30]); name('yard', 'Yard', [-69, 0, 70]); name('yard', 'crane cab in the Yard', [-69, 18, 84]);
+  name('zig', 'Ziggurat', [110, 12, 70]); name('arch', 'Aqueduct', [133, 12, -22]); name('arch', 'Pink tower', [159, 26, -21]);
+  areas.push({ name: "Crow's nest", p: NEST.at(20, 0, NEST.floor(20)) });
+
   const crates = sunderCrates(clear); // the ones that blow up, once everything else is in place
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, scenery: drawn };
+  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, scenery: drawn };
 }
