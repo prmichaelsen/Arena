@@ -876,7 +876,7 @@ export function start(keep) {
     },
     over(m) { over = true; announce(m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? `${m.name} wins` : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); if (teamsOn(mode)) big(yourTeam(m.level || 'Fight'), 2600); },
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.name || 'Fight'); if (teamsOn(mode)) big(yourTeam(m.name || 'Fight'), 2600); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },

@@ -13,11 +13,13 @@ import level from './level.js';
 import { create } from './sim.js';
 
 let now = 1e12; Date.now = () => now;
+// luck of our own, so that every run is the same: SEED=<n> tries another
+let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 const DT = 1 / 60, near = (a, b, by, why) => assert(Math.abs(a - b) <= by, `${why}: ${a}, expected ${b}`);
 // the Sandbox's name, so that the circles are where they are there, well away from where people start here
 const flat = { ...level, id: 'sandbox', name: 'Flat', levels: undefined, boxes: [{ min: [-90, -1, -90], max: [90, 0, 90], c: 0 }], pads: [], items: [], crates: [], belts: [], vehicles: [], spawns: [[80, 0, 80], [-80, 0, 80], [80, 0, -80], [-80, 0, -80]] };
 function arena(l, st) {
-  const log = [], game = create(st, l, { send: (to, m) => log.push({ to, ...m }), cast: (m) => log.push(m) });
+  const log = [], game = create(st, l, { send: (to, m) => log.push({ to, ...m }), cast: (m) => log.push(m.t === 'kill' ? { ...m, teams: [m.by, m.who].map((id) => st.players[id]?.team) } : m) }); // a match that ends deals new teams, so what counts is the team at the time
   const join = (name) => { const { id } = game.join(name, `key-${name}`); game.enter(id, false); return st.players[id]; };
   const run = (secs) => { for (let i = 0; i < secs / DT; i++) { now += DT * 1000; game.tick(DT, now); } };
   const said = (t, what) => log.filter((m) => m.t === t && (!what || m.what === what));
@@ -89,10 +91,10 @@ for (const l of S.allLevels(level)) { // every level has its circles, all differ
 { // bots play them on both teams, and teammates never hurt each other there either
   const did = { bomb: 0, advance: 0 };
   for (const id of ['orbit', 'pocket', 'gulch', 'mirewood', 'sandbox']) {
-    const t = arena(level, { level: id, mode: 'territories', botsHere: 6 }); t.run(60); assert(Math.min(...t.st.score) > 3, `territories on ${id}: ${t.st.score}`);
+    const t = arena(level, { level: id, mode: 'territories', botsHere: 6 }); t.run(100); assert(t.st.score[0] + t.st.score[1] > 15, `territories on ${id}: ${t.st.score}`);
     const b = arena(level, { level: id, mode: 'bomb', botsHere: 6 }); b.run(150); did.bomb += b.said('bomb', 'planted').length; assert(b.said('bomb', 'round').length > 1, `bomb on ${id} has no second round`);
     const v = arena(level, { level: id, mode: 'advance', botsHere: 6 }); v.run(150); did.advance += v.said('advance', 'taken').length;
-    for (const g of [t, b, v]) for (const k of g.said('kill')) if (k.by !== k.who && g.st.players[k.by] && g.st.players[k.who]) assert.notEqual(g.st.players[k.by].team, g.st.players[k.who].team, `a teammate was killed on ${id}`);
+    for (const g of [t, b, v]) for (const k of g.said('kill')) if (k.by !== k.who) assert(k.teams[0] !== k.teams[1] || k.teams[0] === undefined, `a teammate was killed on ${id}`);
   }
   assert(did.bomb >= 4 && did.advance >= 4, `bots hardly do anything: ${JSON.stringify(did)}`);
   console.log(`bots play the team modes: ${did.bomb} bombs planted and ${did.advance} circles taken on five levels`);

@@ -13,6 +13,8 @@ import level from './level.js';
 import { create } from './sim.js';
 
 let now = 1e12; Date.now = () => now;
+// luck of our own, so that every run is the same: SEED=<n> tries another
+let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 const DT = 1 / 60, near = (a, b, by, why) => assert(Math.abs(a - b) <= by, `${why}: ${a}, expected ${b}`);
 // the Sandbox's name, so that the circles and the relic are where they are there, well away from where people start here
 const flat = { ...level, id: 'sandbox', name: 'Flat', levels: undefined, boxes: [{ min: [-90, -1, -90], max: [90, 0, 90], c: 0 }], pads: [], items: [], crates: [], vehicles: [], spawns: [[80, 0, 80], [-80, 0, 80], [80, 0, -80], [-80, 0, -80]] };
@@ -46,7 +48,7 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   const seen = new Set(); for (let i = 0; i < 5; i++) { const was = zone().p; seen.add(String(was)); a.run(MOVE / 1000 + 0.1); assert.notDeepEqual(zone().p, was, 'it moves'); } assert(seen.size >= 3);
   frag(a, me, foe); assert.equal(me.frags, 1); const p = a.pts(me); assert(p < 3, 'a frag is no point');
   a.st.m.pts[me.id] = 59.9; put(me, zone().p); a.run(0.3); assert.deepEqual(a.log.filter((m) => m.t === 'over'), [{ t: 'over', id: me.id, name: 'Me' }]);
-  a.run(9.2); assert(a.pts(me) < 1, 'the next match starts at 0'); // or a moment more: people start where the circle may be assert(a.log.some((m) => m.t === 'start'));
+  a.run(9.2); assert(a.pts(me) < 1, 'the next match starts at 0 (or a moment more, as people start where the circle may be)'); assert(a.log.some((m) => m.t === 'start'));
   // time: the most points win
   a.log.length = 0; a.st.m.pts[foe.id] = 7; put(me, [0, 0.01, 0]); a.st.m.ends = now + 500; a.run(1); assert.equal(a.log.find((m) => m.t === 'over').id, foe.id, 'the one ahead wins when the time is up');
   console.log('King of the Hill: alone scores, two do not, it moves, 60 or the time ends it');
@@ -116,6 +118,8 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   for (const id of [...Object.keys(MODES), 'deathmatch']) { a.game.message(ann.id, { t: 'mode', id }); a.run(6); assert.equal(a.st.mode, id); assert.equal(!!a.gm(), !!MODES[id].to, id); a.game.message(ann.id, { t: 'choose', id: a.st.level === 'orbit' ? 'pocket' : 'orbit' }); a.run(2); assert.equal(a.st.mode, id, 'another level keeps the mode'); }
   for (const p of Object.values(a.st.players)) for (const k of ['sick', 'big', 'team']) assert.equal(p[k], undefined, `${k} is left over`);
   { const f = arena(flat, { bots: 0 }), me = f.join('Me'), foe = f.join('Foe'); me.frags = level.rules.fragLimit - 1; frag(f, me, foe); assert.equal(f.log.findLast((m) => m.t === 'over')?.id, me.id, 'first to the frag limit still wins'); }
+  // the page keeps whatever comes as `level` for the next live update, so it has to be a whole one: a name there froze pages on 2026-12-31
+  for (const m of a.log) assert(!('level' in m) || m.level.boxes, `${m.t} sends a level that is none: ${JSON.stringify(m.level)}`);
   // an update in the middle of a match keeps the points
   const b = arena(level, { level: 'orbit', mode: 'relic' }); b.run(40); const c = arena(level, JSON.parse(JSON.stringify(b.st))); c.run(1); for (const [id, n] of Object.entries(b.st.m.pts)) assert(c.st.m.pts[id] >= n);
   console.log('deathmatch is unchanged, and modes, levels and updates follow each other cleanly');

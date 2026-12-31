@@ -794,7 +794,7 @@ export function create(st, level, { send, cast }) {
     st.overUntil = 0; st.rockets = []; crates.reset(); cars.reset(); sides.deal();
     for (const p of all()) { p.frags = 0; p.deaths = 0; }
     modes.begin(); for (const p of all()) spawn(p);
-    roster(); cast({ t: 'start', level: name });
+    roster(); cast({ t: 'start', name });
   }
 
   // ---------- chat ----------
@@ -831,7 +831,7 @@ export function create(st, level, { send, cast }) {
     sides.deal(); modes.begin();
     for (const p of all()) spawn(p);
     setDummies(); setFlyers(); setWanderers(); roster();
-    cast({ t: 'start', level: now_.name });
+    cast({ t: 'start', name: now_.name }); // not `level`: the page keeps whatever comes under that name as the level (main.js)
   }
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
   function choose(me, id) {

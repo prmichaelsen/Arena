@@ -621,8 +621,8 @@ try {
   assert(!b.log.some((m) => m.t === 'level'), 'not at once'); await wait(1100);
   a.say({ t: 'choose', id: 'orbit' }); await until(() => b.log.some((m) => m.t === 'next' && !m.id), 'called off'); await wait(1100);
   const was = b.spawn.e; a.say({ t: 'choose', id: 'foundry' });
-  await until(() => b.log.some((m) => m.t === 'start' && m.level === 'Foundry') && b.spawn.e > was, 'new level'); await until(() => b.row(a.id)[7] === 0 && b.row(b.id)[8] === 0, 'scores start again');
-  b.say({ t: 'pause', on: true }); await wait(1100); a.say({ t: 'choose', id: 'pocket' }); await until(() => a.log.some((m) => m.t === 'start' && m.level === 'Pocket'), 'at once', 1000);
+  await until(() => b.log.some((m) => m.t === 'start' && m.name === 'Foundry') && b.spawn.e > was, 'new level'); await until(() => b.row(a.id)[7] === 0 && b.row(b.id)[8] === 0, 'scores start again');
+  b.say({ t: 'pause', on: true }); await wait(1100); a.say({ t: 'choose', id: 'pocket' }); await until(() => a.log.some((m) => m.t === 'start' && m.name === 'Pocket'), 'at once', 1000);
   console.log('choosing a level ok');
   // number of bots: the host (Ann, first in) sets it for everyone, whatever the number of people; none means none, and nonsense is ignored
   const count = () => a.log.filter((m) => m.t === 'who').at(-1).ps.filter((p) => p.bot).length;

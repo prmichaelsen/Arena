@@ -19,7 +19,7 @@ keep.connect = (name) => {
   ws.onopen = () => keep.tell({ t: 'join', name, key, watch: keep.watching, room: keep.room });
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.level) keep.level = m.level;
+    if (m.level?.boxes) keep.level = m.level;
     if (m.t === 'full') full = true;
     if (m.t === 'hi' || m.t === 'code') swap(m.v);
     if (m.t !== 'code') attempt(() => game.message(m));
