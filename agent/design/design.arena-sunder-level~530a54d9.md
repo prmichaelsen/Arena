@@ -131,8 +131,8 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
 | 1 | read code, layout, plan drawing | done |
 | 2 | block out ground, areas, walkways, nests in the copy; check reach | done |
 | 3 | cover, crates, bot waypoints; review pads, pickups, spawns | done |
-| 4 | landmarks and colour per area; pictures at player height and from above | next |
-| 5 | long bot matches, fixes, `npm test`, go live, commit, final report with pictures | |
+| 4 | landmarks and colour per area; pictures at player height and from above | done |
+| 5 | long bot matches, fixes, `npm test`, go live, commit, final report with pictures | next |
 
 ## Notes for wake 3
 
@@ -186,3 +186,30 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
 - Making the route graph takes about 250 ms once per level load, a visible
   hitch for bots' first tick; measure it live or build it in pieces.
 - Bots are above 5 m only 12% of the time; consider sending them up more.
+
+## As built (after wake 4)
+
+![from the Gatehouse](sunder/look-nest.png)
+![over the Yard](sunder/look-yard.png)
+![Ziggurat](sunder/look-zig.png)
+![Aqueduct](sunder/look-arch.png)
+
+- Each area has its own landmark: fins on the Dam, a standing ring behind the
+  Shelf, a needle with two halos on the Spire, broken rock hanging over the
+  Ridge, a keel and beam on the Raft, a load on the Yard's crane, a floating
+  stone over the Ziggurat, arches under the Aqueduct and a broken crown round
+  the Stump. Areas also have a tinted ground patch and a ground sign.
+- They are show only, in `sunder-scenery.js` (about 2000 faces, 220 kB sent
+  with the level). The level's `scenery` reaches `shapes.js` through two small
+  changes in `public/shared.js` and `public/game.js`.
+- `test-sunder.js`, `test.js` and `hot-test.js` passed on spare ports.
+
+## Notes for wake 5 (added after wake 4)
+
+- `sunder-shared.patch` now also covers `public/shapes.js`, `public/shared.js`
+  and `public/game.js`. It dry-ran cleanly on the live files at 03:36Z.
+  New files to copy: `level-sunder.js`, `sunder-scenery.js`, `paths.js`,
+  `test-sunder.js`.
+- Other work may have changed the live guns by then: check that no new gun is
+  forced onto Sunder against the originator's wishes, and rerun the tests.
+- Screenshots: `/tmp/pw/sunder4/shot.mjs PORT '[[name,x,y,z,lx,ly,lz]]'`.
