@@ -18,13 +18,14 @@ export function wings(scene) {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ROWS * 36), 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(ROWS * 24), 2).setUsage(THREE.DynamicDrawUsage));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, dark: { value: 0 } },
       vertexShader: 'attribute vec2 edge; varying vec2 f; void main() { f = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float t; varying vec2 f;
+      fragmentShader: `uniform float t, dark; varying vec2 f;
         void main() {
           float left = clamp(1.0 - (t - f.y) / ${FADE.toFixed(2)}, 0.0, 1.0), ribbon = step(1.5, f.x), mid = 1.0 - abs(f.x - 2.5) * 2.0;
           float a = mix(0.07 + 0.26 * f.x * f.x, mid * 0.8, ribbon);
           gl_FragColor = vec4(mix(vec3(0.12, 0.27, 1.0), vec3(0.95, 1.0, 1.12), mix(0.35 * f.x + 0.4 * left * left, mid * left, ribbon)), a * left * left);
+          if (dark > 0.5) gl_FragColor = vec4(vec3(1.0 - ribbon * 1.4 * smoothstep(0.35, 0.65, mid)), mix(0.03 + 0.2 * f.x * f.x, 0.85 * smoothstep(0.0, 0.4, mid), ribbon) * left * left); // the black look: white, and behind each tip a black line with white edges
         }`,
     }));
     m.frustumCulled = false; m.userData.shared = true; scene.add(m);
@@ -38,7 +39,7 @@ export function wings(scene) {
     // `id` sets off along d with the beams going out along +-across. ms: how long until it ends, for other people's; our own says so itself.
     start(id, w, d, across, ms) { end(id); live.set(id, { sheet: sheet(), rows: [], w, d: new THREE.Vector3(...d), across: new THREE.Vector3(...across), ms, age: ms === undefined ? 0 : -DELAY, k: 0, over: null }); },
     // where(id): { held } the weapon in their hands (holder in guns.js), with { at, up }, their feet and how far up the tips are, or without them in
-    // our own view; and { k } for our own dash: how much of it is done, null once it is over. Called after the weapons were put in place.
+    // our own view; `dark`, for the black look (dash-look.js); and { k } for our own dash: how much of it is done, null once it is over. Called after the weapons were put in place.
     frame(dt, where) {
       for (const [id, c] of live) {
         const f = where(id); if (!f) { end(id); continue; }
@@ -57,7 +58,7 @@ export function wings(scene) {
         if (points && shown && c.over === null) {
           ACROSS.forEach((k, j) => points(k, spots[j], spots[7 - j])); c.rows.push({ p: spots.map((p) => p.toArray()), at: c.age }); if (c.rows.length > ROWS) c.rows.shift();
         }
-        const n = c.rows.length; c.sheet.visible = n > 1; c.sheet.material.uniforms.t.value = c.age; if (n < 2) continue;
+        const n = c.rows.length; c.sheet.visible = n > 1; c.sheet.material.uniforms.t.value = c.age; c.sheet.material.uniforms.dark.value = +!!f.dark; if (n < 2) continue;
         const { position, edge } = c.sheet.geometry.attributes;
         for (let i = 0; i < ROWS; i++) {
           const { p, at } = c.rows[Math.min(i, n - 1)], put = (j, [x, y, z], up, tip) => { position.setXYZ(i * 12 + j, x, y + up, z); edge.setXY(i * 12 + j, tip, at); };

@@ -113,6 +113,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/bend.js`, `lockon.js` | a shot that bends towards someone near the crosshair: whom it follows and the curve (the server uses it too), and the three rings that show it. Ring sizes and pulls are `lock` on `weapons.laser` in `level.js` | "Game updated" |
 | `public/plume.js` | the jetpack's jet of plasma and its light on the floor | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
+| `public/dash-look.js` | the two looks of the dash beam's light, blue-white or black with a white glow: who picked which (Settings, or L) | "Game updated" |
 | `public/dash.js`, `public/launcher.js` | how the dash beam looks at work: its blades of light, its jets, the light it leaves behind. How a dash moves is in `shared.js`, and whom it hits is in `sim.js` | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
 | `tools/tts.sh`, `tools/tts.py` | records an announcer line into `assets/voice/`, through reflect's key and spend guard. A new level or bot needs its line recorded and listed in `LINES` in `game.js` | the next line recorded |

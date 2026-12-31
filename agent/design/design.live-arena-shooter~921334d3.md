@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Vantage V2 (vantage2, look swoop), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, lightsaber blades, jets, crossbow head, gauntlet,
+  Vantage V2 (vantage2, look swoop), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, dash-look.js (two looks: blue-white, or black that glows white; the L key), lightsaber blades, jets, crossbow head, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -197,6 +197,11 @@ Guns found on the map:
   of light, and a rocket nozzle stands behind each arm (`public/launcher.js`). At rest the blades are short; they grow back as it reloads. In a
   dash their tips are where the server has the beams, and they start at the weapon, so near the body the picture runs up to about half a
   metre ahead of what hits. Nothing stands between the arms (he had a sword taken out). How they were made: `agent/design/mocks/dash-beam/originals/`. Pictures, slowed down: `agent/design/mocks/dash-beam/`.
+- The Dash Beam's light has two looks while the originator compares them (2026-12-31: "where the beam itself is black, but it glows white"):
+  the blue-white one, which everyone starts with, and a black blade with a white glow. Each player switches with `L` or in Settings
+  (`Dash Beam look`), and everyone sees the look its holder picked (`look` in the server's list of players). `public/dash-look.js` holds the
+  pick, `launcher.js` and `dash.js` draw it. The black is drawn below zero, or the bloom of its white edges would turn it grey. The gun,
+  its jets and what it does are the same in both.
 - Each gun has its own model, made with Meshy, with bright strips in the gun's colour
   (`colour` in `level.js`), so you can tell what anyone is holding. The fighter's own
   colour stays on the armour. `public/guns.js` places the strips and the hand; a gun
