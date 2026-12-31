@@ -116,10 +116,11 @@ function aimed({ off, far = 10, k = 1, walls = [], as = 'person', lock = w.lock,
   const no = { lock: null, far: 10 }; assert(aimed({ ...no, off: 0.045 }).hit, '0.45 m beside them'); assert(!aimed({ ...no, off: 0.06 }).hit, '0.6 m beside them');
   assert(!aimed({ ...no, off: 0.045, walls: [box(0.2, 3, -9, -8.8)] }).hit, 'wide through a wall');
 }
-{ // it lies in the Sandbox and nowhere else, and walking over it gives four shots
+{ // it lies in the Sandbox and on Vantage, and walking over it gives six shots
   for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === GUN).length, { sandbox: 1, vantage: 2 }[l.id] ?? 0, l.name);
   const x = game({ level: 'sandbox' }, level), me = x.join('Ann'), it = S.items.find((i) => i.gun === GUN);
-  me.p = [...it.p]; x.pass(50); assert.equal(me.ammo[GUN], 4);
+  me.p = [...it.p]; x.pass(50); assert.equal(me.ammo[GUN], 6);
+  assert(!('zoom' in w || 'closer' in w), 'the originator wants no zoom on it: it is strong enough without'); // 2026-12-31
 }
 { // bots charge it too, and let go
   const x = game({ bots: 4 }); for (let i = 0; i < 9000; i++) { x.pass(10); for (const b of Object.values(x.st.players)) b.ammo[GUN] = 4; }
@@ -127,5 +128,5 @@ function aimed({ off, far = 10, k = 1, walls = [], as = 'person', lock = w.lock,
   assert(x.heard.some((m) => m.t === 'kill' && m.w === w.name)); console.log(`bots fired it ${shots.length} times in 90 s`);
 }
 { const { facts, table } = gunFacts(w), of = (k) => facts.find((f) => f[0] === k)?.[1];
-  assert(/15/.test(of('Damage')) && /120/.test(of('Damage')) && of('Charge') && /4 shots/.test(of('Ammo')) && !of('Headshot') && /95%/.test(of('Bends')) && /1.4 s/.test(of('Reload')), JSON.stringify(facts)); assert.deepEqual([table.rows[0][1], table.rows[0].at(-1)], [15, 120]); }
+  assert(/15/.test(of('Damage')) && /120/.test(of('Damage')) && of('Charge') && /6 shots/.test(of('Ammo')) && !of('Headshot') && /95%/.test(of('Bends')) && /1.4 s/.test(of('Reload')), JSON.stringify(facts)); assert.deepEqual([table.rows[0][1], table.rows[0].at(-1)], [15, 120]); }
 Date.now = real; console.log('charge ok');
