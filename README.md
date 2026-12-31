@@ -102,6 +102,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rainbow.js` | the Rainbow Laser: the glow and rising sound while it charges, and its beam | "Game updated" |
 | `public/bend.js`, `lockon.js` | a shot that bends towards someone near the crosshair: whom it follows and the curve (the server uses it too), and the three rings that show it. Ring sizes and pulls are `lock` on `weapons.laser` in `level.js` | "Game updated" |
+| `public/plume.js` | the jetpack's jet of plasma and its light on the floor | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
 | `public/dash.js` | how the dash beam's two beams look. How a dash moves is in `shared.js`, and whom it hits is in `sim.js` | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |

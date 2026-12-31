@@ -412,6 +412,10 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
 Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it.
 
+Whoever thrusts with the jetpack has a jet of moving plasma out of each nozzle, with bright shock diamonds in it and a faint
+light on the floor when that is less than 7 m below (`public/plume.js`). The jet is drawn by adding up light through a volume,
+so it has no hard edge from any side, and everybody's jets share one shape and one material.
+
 ### Bots with a power-up
 
 - **Bots pick up all three.** They run for a jetpack or speed that is within 22 m, on their own
