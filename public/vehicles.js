@@ -22,7 +22,7 @@ export const GUNS = {
 // what the screen says of a vehicle's gun: a railgun counts its shots, the bike's bolts only have their bar. bar, now, k: as for charge()
 export function gunLine(w, bar, now, k) {
   if (w.open || !w.burst) return w.name;
-  const { left, dry } = S.charge(w, bar, now, k); return `${w.name} ${dry ? 0 : Math.floor(left + 1e-6)}`; // 0 until it is full; a word more does not fit an upright phone
+  const { left, dry } = S.charge(w, bar, now, k); return `${w.name} ${dry ? 0 : Math.floor(left + 1e-6)}`; // 0 until it is full; the red bar shows that it is refilling
 }
 export const BOOST = 2.6, REFILL = 5; // seconds a full boost lasts, and takes to fill again
 export const REACH = 3.6; // how near someone must be to get in, from the vehicle's middle

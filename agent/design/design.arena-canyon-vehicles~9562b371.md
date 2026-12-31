@@ -157,7 +157,7 @@ foot do. With nobody or a bot at the wheel, the server moves it. Both run
 `drive()` in `public/vehicles.js`. The rules are in `cars.js`, and the look
 and sound in `public/garage.js`.
 
-![driving the buggy](gulch/buggy.jpg)
+![firing the buggy's railgun, in the Sandbox](gulch/buggy.jpg)
 
 ![from the passenger seat](gulch/passenger.jpg)
 
