@@ -3,6 +3,14 @@
 A browser arena shooter that can be changed while people are playing it.
 Three.js in the browser, a Node server, and bots to fill empty places.
 
+![A fight on Sunder with rockets and the railgun](docs/fight.webp)
+
+| | |
+|---|---|
+| ![Orbit: a railgun headshot](docs/orbit.jpg) Orbit | ![Sunder: a rocket in flight](docs/sunder.jpg) Sunder |
+| ![Foundry: a shotgun fight under the roof](docs/foundry.jpg) Foundry | ![Vantage: rockets along the long deck](docs/vantage.jpg) Vantage |
+| ![Moonshot: the gravity gun among floating islands](docs/moonshot.jpg) Moonshot | ![Sunder: under the ringed planet](docs/sunder-ringed-planet.jpg) The ringed planet |
+
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
     npm test           # physics, multiplayer, bots and live updates (about 45 s)
@@ -10,6 +18,15 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 
 `HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
 `/?watch` is the big screen view; Esc there goes back to the game's menu.
+
+## Rooms
+
+Opening the page puts you in a public room. A public room fills to 24 people before another is opened.
+"Make a private room" gives a link, `/r/<code>`: everyone who opens it plays together, apart from the public game.
+`/?watch` shows the busiest public room; `/r/<code>?watch` (or `/?watch=<code>`) shows that room.
+
+Each room has its own bots, scores, level and bot settings. A room with nobody in it is removed after 2 minutes, and its link makes it again.
+`MAX_ROOMS` (default 20, two kept for the public game) limits how many run at once; past it, people are told the arena is full.
 
 ## The public copy
 

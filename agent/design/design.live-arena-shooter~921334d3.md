@@ -7,7 +7,8 @@ summary: >
   Concept and game mechanics of Arena, a Quake-style multiplayer shooter in
   the browser that people change through reflect while it is being played:
   movement, guns, health, scoring, map, bots, big screen view, live updates,
-  what is decided and what is open. Also: fps, three.js, hot reload, rocket
+  what is decided and what is open, rooms (private rooms by link,
+  matchmaking) and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js.
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
@@ -16,6 +17,8 @@ rationale: >
 applies: >
   changing the arena game, adding a gun or level, planning the live demo
 seeded_questions:
+  - "How do private rooms and matchmaking work in Arena?"
+  - "Where is the public copy of Arena hosted?"
   - "How does the arena game work?"
   - "What is the concept of the game project?"
   - "What can be changed while people are playing?"
@@ -331,19 +334,27 @@ Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the oran
 Ziggurat's 17 m deck). `haste` is on no level until the originator says where. `jet-test.js` holds the list and checks it. Bots pick up
 overdrive but not the jetpack or speed, as their path following does not know either.
 
+## Rooms
+
+- Each room has its own players, bots, scores, level and bot settings.
+- Opening the page joins a public room. One room fills to 24 before another
+  is opened.
+- A private room is a link, `/r/<code>`. Only people with the link are in it.
+- A room with nobody in it is removed after 2 minutes; its link makes it
+  again. At most 20 rooms run at once.
+- The big screen shows the busiest public room, or a named one.
+
 ## Known limits
 
 - Players' browsers report their own position, so a cheater could teleport.
-  Fine for a demo, not for a public launch.
+  Accepted by the originator for the public copy (2026-12-31).
 - Not yet tried with a room of real players, or for feel on a real graphics card.
-- It runs on one machine, on a plain http address anyone can open. It does not
-  start after a reboot.
+- The public copy, https://arena.us.org, is one small server. It restarts by
+  itself after a crash or a reboot, and changes only when redeployed.
 
 ## Open
 
 - **Several builders at once:** how people send reflect their requests, who may,
   and what happens when two requests clash.
 - **Name:** "Hot Reload" is the suggested front-runner. Not chosen.
-- **Access:** a proper web address, and whether to limit who can join.
-
 - A player who loses health flashes solid red for about a quarter second (`flasher` in `public/soldier.js`, set from `w.hurtAt` in `public/game.js`); every viewer sees it.

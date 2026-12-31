@@ -6,7 +6,7 @@
   "scripts": {
     "start": "./run.sh",
     "balance": "node tools/balance.js",
-    "test": "node test-sunder.js && node test.js && node test-host.js && node hot-test.js && node jet-test.js && node tools/voice-test.js"
+    "test": "node test-sunder.js && node test.js && node test-host.js && node hot-test.js && node rooms-test.js && node jet-test.js && node tools/voice-test.js"
   },
   "dependencies": {
     "three": "0.188.0",
