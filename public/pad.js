@@ -4,12 +4,12 @@
 const DEAD = 0.2; // how far a stick moves before it counts
 const b = (i) => ['b', i], a = (i, way) => ['a', i, way, 0]; // a button, or a stick direction: number, which way, resting value
 const KNOWN = { up: [a(1, -1), b(12)], down: [b(13)], left: [b(14)], right: [a(0, 1), b(15)], lookUp: [a(3, -1)], lookRight: [a(2, 1)],
-  fire: [b(7), b(5)], jump: [b(0)], crouch: [b(6), b(1)], gun: [b(3)], zoom: [b(4)], scores: [b(8)], pause: [b(9)] };
+  fire: [b(7), b(5)], jump: [b(0)], crouch: [b(6), b(1)], gun: [b(3)], zoom: [b(4)], ride: [b(2)], scores: [b(8)], pause: [b(9)] };
 const guess = (axes) => ({ up: [a(1, -1)], right: [a(0, 1)], lookUp: [a(axes > 5 ? 5 : 3, -1)], lookRight: [a(2, 1)],
-  fire: [b(5), b(7)], jump: [b(2)], crouch: [b(4), b(1)], gun: [b(0)], zoom: [b(6)], scores: [b(8)], pause: [b(9)] });
+  fire: [b(5), b(7)], jump: [b(2)], crouch: [b(4), b(1)], gun: [b(0)], zoom: [b(6)], ride: [b(3)], scores: [b(8)], pause: [b(9)] });
 const STEPS = [['up', 'Push the left stick up'], ['right', 'Push the left stick right'], ['lookUp', 'Push the right stick up'], ['lookRight', 'Push the right stick right'],
   ['fire', 'Press the button for FIRE'], ['jump', 'Press the button for JUMP'], ['crouch', 'Press the button for CROUCH'], ['gun', 'Press the button for CHANGE GUN'],
-  ['zoom', 'Press the button for ZOOM'], ['scores', 'Press the button for SCORES'], ['pause', 'Press the button for PAUSE']];
+  ['zoom', 'Press the button for ZOOM'], ['ride', 'Press the button for RIDE (in and out of vehicles)'], ['scores', 'Press the button for SCORES'], ['pause', 'Press the button for PAUSE']];
 // The menu's own two buttons, by where they sit and whatever the game's controls are set to: the lower one beside the right
 // stick (A or Cross) selects, the one up and to its right (B or Circle) goes back. On a controller the browser does not
 // recognise these are the usual numbers, until setup asks for the two buttons.
@@ -29,13 +29,15 @@ export function controller({ press, gone, menu }) {
   const still = () => { Object.assign(pad, { f: 0, s: 0, x: 0, y: 0, fire: false, jump: false, crouch: false, zoom: false, scores: false }); };
   // Beyond the dead zone a stick starts from nothing, so small corrections are possible.
   function stick(x, y) { const far = Math.hypot(x, y); if (far < DEAD) return [0, 0]; const k = Math.min(1, (far - DEAD) / (1 - DEAD)) / far; return [x * k, y * k]; }
+  // a layout set up before there were vehicles has no RIDE: the usual button for it, if nothing else is on it
+  const ridden = (l) => { const usual = standard ? KNOWN.ride : [b(3)]; return l.ride || Object.values(l).flat().some(([k, i]) => k === 'b' && i === usual[0][1]) ? l : { ...l, ride: usual }; };
   const menuKeys = () => { layout = { ...layout, ...(standard ? MENU : layout.select && layout.back ? {} : MENU_GUESS) }; };
   function use(g) {
     standard = g.mapping === 'standard'; steps = standard ? STEPS : [...STEPS, ...MENU_STEPS];
     index = g.index; id = g.id; before = null; lesson = null; pad.name = g.id.replace(/\s*\(.*$/, '').trim() || 'Controller';
     let own = null; try { own = JSON.parse(localStorage.getItem(`arena-pad-${id}`)); } catch { /* none saved */ }
     if (own?.v) own = null; // saved by the setup window that was taken out on 2026-12-31, so back to the usual buttons
-    pad.known = !!own || g.mapping === 'standard'; layout = own || (g.mapping === 'standard' ? KNOWN : guess(g.axes.length)); menuKeys();
+    pad.known = !!own || g.mapping === 'standard'; layout = (own && ridden(own)) || (g.mapping === 'standard' ? KNOWN : guess(g.axes.length)); menuKeys();
   }
   function poll() {
     const all = list(), g = all.find((x) => x.buttons.some((y) => y.pressed)) || all.find((x) => x.index === index) || all[0];
@@ -45,7 +47,7 @@ export function controller({ press, gone, menu }) {
     if (lesson) { still(); study(now); before = null; return; }
     [pad.s, pad.f] = stick(read(now, 'right') - read(now, 'left'), read(now, 'up') - read(now, 'down'));
     [pad.x, pad.y] = stick(read(now, 'lookRight'), read(now, 'lookUp'));
-    const down = {}; for (const k of ['fire', 'jump', 'crouch', 'gun', 'zoom', 'scores', 'pause', 'select', 'back']) down[k] = read(now, k) > 0.4;
+    const down = {}; for (const k of ['fire', 'jump', 'crouch', 'gun', 'zoom', 'ride', 'scores', 'pause', 'select', 'back']) down[k] = read(now, k) > 0.4;
     for (const k of ['fire', 'jump', 'crouch', 'zoom', 'scores']) pad[k] = down[k];
     const was = before; before = down; // a button already down when we start looking is not a press
     if (!was) return;

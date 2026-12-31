@@ -1,0 +1,141 @@
+<!-- @scry.entry
+id: design.arena-canyon-vehicles~9562b371
+kind: design
+status: active
+weight: 0.8
+summary: >
+  Gulch, the canyon level: its layout, how sloped ground works in the
+  browser and on the server, the vehicle ideas that were weighed, and the
+  rules of the two that were built, the buggy and the hover bike. The
+  vehicles stand in the Sandbox; which of them go on Gulch is not decided
+  yet. Also: vehicles in the Sandbox, where are the vehicles,
+  canyon, terrain, height map, ground grid, public/terrain.js,
+  public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
+  hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive.
+tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
+rationale: >
+  The ground, the level and the vehicles touch the physics, the rules and
+  the page. Without this a later change breaks one of the three, or adds a
+  vehicle that was already weighed and turned down.
+applies: >
+  changing Gulch, making a level with sloped ground, adding or tuning a
+  vehicle, changing move() or rayWorld() in shared.js
+seeded_questions:
+  - "How does sloped ground work in Arena?"
+  - "What vehicles does Arena have and how are they driven?"
+  - "Which vehicle ideas were turned down?"
+  - "Which levels have vehicles?"
+  - "gulch canyon level layout"
+extras:
+  lifecycle: decided
+@scry.entry.end -->
+
+# Gulch: a canyon with sloped ground and vehicles
+
+The request was a level in a canyon with "actual terrain", vehicle ideas,
+and some of those vehicles on the map. Both vehicles that were built stand in
+the Sandbox, one of each. Gulch has none yet: which of them it gets, and
+whether a match setting turns them off, is still to be chosen.
+
+## The level
+
+282 by 192 m, in `level-canyon.js`. x runs east and z runs south.
+
+- **The Wash** is a wide dry river bed, 26 m across, along the west, south
+  and east. A thin stream runs down it. It is only a picture: it does not
+  slow anyone.
+- **The Narrows** run along the north, 16 m across. With the Wash they make
+  one loop, which is what a vehicle drives round.
+- **The Bowl** is a round basin 50 m wide in the middle, with a pass to the
+  Wash and one to the Narrows. A roofed ruin stands in it.
+- **Two mesas** fill the inside of the loop, 10 m up. Each has a crag with a
+  sniper on top, and a low wall or two to fight round.
+- **Shelves** run along the outside of the loop at the height of the mesas.
+  Two bridges join them to the mesas, one over the Wash and one over the
+  Narrows. Grenades lie halfway along each bridge.
+- **Ways up:** eight ramps that can be walked and driven, and four jump pads.
+- **Humps** on the canyon floor throw a fast vehicle into the air.
+
+Beyond the shelves the walls go on up to about 30 m. The edge of the map
+stops everyone, so nobody falls off this level.
+
+![the canyon at player height](gulch/canyon.jpg)
+
+![from above](gulch/from-above.jpg)
+
+## Sloped ground
+
+A level may carry `ground: { x, z, step, w, d, h }`, a grid of heights,
+beside its boxes. `public/terrain.js` makes flat triangles of it, two to a
+square. Walking, shots, blasts, bots' routes and the picture all use those
+same triangles, in the browser and on the server.
+
+- Ground up to 1.15 m of rise per metre can be walked and driven on.
+  Steeper ground pushes people off and they slide down it.
+- Walking keeps to the ground over crests, as it does over stairs.
+- A level without `ground` runs none of this code.
+- `public/land.js` draws it: banded rock where it is steep, sand where it is
+  flat. Light and shadow are worked out once for each point when the level
+  loads. Boulders are ordinary boxes marked `rock` and drawn as stones.
+
+## Vehicle ideas
+
+| Idea | Decision | Why |
+|---|---|---|
+| Buggy, two seats and a gun on the roof | built | The loop suits it. Two friends can share it, and one person can use all of it. |
+| Hover bike, one seat, boosts and rams | built | It feels different from the buggy: it slides, turns at once and is easy to shoot off. |
+| Hover tank, slow, strong cannon | not now | In a free-for-all it would hold the Bowl alone. It needs a weak spot and a gun that answers it. |
+| Small flyer | not now | Every wall and shelf here is cover from the ground. From the air there is none, and the jetpack already flies. |
+| Mine cart on a rail round the shelves | not now | It would be a moving gun nest with nothing to steer. |
+| Grappling winch for the buggy | not now | Good on the ramps, but a new control on a phone. |
+
+## The two vehicles
+
+| | Buggy | Hover bike |
+|---|---|---|
+| Seats | driver and passenger | driver |
+| Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 42 with boost |
+| Health | 320 | 160 |
+| Gun, fired by the driver | cannon: one shell every 0.7 s, 55 damage, 3.2 m blast | bolts: 11 damage each, from a bar that refills |
+| Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
+| On Gulch | 3 | 5 |
+
+- **Driving.** The keys or stick say which way to go, seen from the way the
+  driver looks, and the vehicle turns itself that way. It is the same input
+  as walking, so it works with keys, a controller and touch.
+- **Getting in and out** is E, the RIDE button on a touch screen, or Square
+  on a controller. The hint appears within 2.6 m of a vehicle with a free
+  seat, and the controls show for 9 seconds after getting in.
+- **Camera.** The driver sees the vehicle from behind. A passenger looks out
+  of their own eyes and fires their own guns.
+- **Being shot.** Riders can be hit. The body takes hits of its own, and
+  halves the splash damage its riders take. Riders of one vehicle cannot hurt
+  each other.
+- **Wrecks.** At no health it explodes for up to 95 damage. Its riders are
+  thrown out beside it and are part of that blast. Whoever destroyed it gets
+  the credit. A new one stands in its place 20 s later.
+- **Running people over** hurts from 9 m/s in the buggy and 12 on the bike,
+  and kills at about 25 and 31. The driver gets the credit.
+- **A driver who pauses, leaves or loses the connection** is put down beside
+  the vehicle, which rolls to a stop. A passenger stays in.
+- **Left behind,** a vehicle goes back to its place after 30 s.
+- **Bots** get in when they pass an empty one, two bots at a time at most.
+  They drive the loop, shoot, and swerve at people just ahead of them. They
+  get out after 25 to 55 s, or when the vehicle is nearly destroyed. They do
+  not ride as passengers.
+
+The driver's own page moves the vehicle and reports where it is, as people on
+foot do. With nobody or a bot at the wheel, the server moves it. Both run
+`drive()` in `public/vehicles.js`. The rules are in `cars.js`, and the look
+and sound in `public/garage.js`.
+
+![driving the buggy](gulch/buggy.jpg)
+
+![from the passenger seat](gulch/passenger.jpg)
+
+## Adding a vehicle
+
+Add its line to `KINDS` and its gun to `GUNS` in `public/vehicles.js`, its
+shapes to `SHAPES` in `public/garage.js`, and list it in a level's
+`vehicles: [{ kind, p, yaw }]`. The Sandbox lists every kind by itself, so a
+new one appears there. Bots need a `track` in the level to drive.

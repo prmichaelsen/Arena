@@ -68,6 +68,7 @@ A disk that is full or fails costs the recording and not the game.
 ## Changing it live
 
 Save a file and everyone playing gets it within a second or so, where they stand.
+Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md](AGENTS.md).
 
 | File | What it holds | What players notice |
 |---|---|---|
@@ -78,6 +79,9 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `level-sunder.js`); how they carry people is in `shared.js` | "Game updated" |
 | `level-canyon.js` | Gulch, the canyon: its ground is worked out from the lines of the canyon, and handed out as a grid of heights | code change |
 | `public/terrain.js` | sloped ground: heights, slopes and ray tests, for a level with a `ground` grid. Slopes up to 1.15 m a metre can be walked | "Game updated" |
+| `public/vehicles.js` | the vehicles: what each is, its gun and how it drives. Where they stand is a level's `vehicles`; bots drive round its `track` | "Game updated" |
+| `cars.js` | the vehicles' rules: seats, damage, wrecks, running people over, coming back | code change |
+| `public/garage.js` | how the vehicles look and sound | "Game updated" |
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
 | `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |

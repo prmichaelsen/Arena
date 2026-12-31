@@ -85,7 +85,7 @@ export function soldier(gltf, parent, colour, guns) {
   const right = V(), pole = V(), hand = V();
 
   return {
-    show(id, c) { gun = id; held.show(id, c); },
+    show(id, c, away) { gun = id; held.visible = !away; held.show(id, c); }, // away: hands on the wheel
     flash,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot
     update(dt, at, yaw, pitch, low, off) {

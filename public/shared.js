@@ -1,10 +1,11 @@
 // Movement, ray tests and level checks. The browser and the server both run this
 // file, so a player and a bot obey exactly the same physics. Units are metres.
 import { terrain, checkGround, CLIMB } from './terrain.js';
+import { checkVehicles } from './vehicles.js';
 
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
-export const tall = (e) => (e.low ? LOW : HEIGHT);
+export const tall = (e) => e.tall ?? (e.low ? LOW : HEIGHT); // a vehicle has a height and a half width of its own (vehicles.js)
 export const eyeUp = (e) => (e.low ? LOW_EYE : EYE);
 // Projectile assist, 0 to 10, set by the host: a shot a person fires meets bodies this many metres bigger on every side for
 // each step of it. 0.05 makes 0.5 m at 10. Bots' shots never get it.
@@ -42,6 +43,7 @@ function fly(e, input, dt) {
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], look, bounds;
+export let VEHICLES = []; // where the level's vehicles stand (vehicles.js)
 export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
@@ -58,6 +60,7 @@ export function setLevel(l) {
   GRID = l.ground ?? null; LAND = l.land ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null;
   switches = l.switches ?? [];
+  VEHICLES = l.vehicles ?? [];
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
   ground = l.ground ? terrain(l.ground) : null;
@@ -67,7 +70,7 @@ export function setLevel(l) {
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
   gw = Math.floor(bounds.max[0] / CELL) - gx + 1; gd = Math.floor(bounds.max[2] / CELL) - gz + 1;
   grid = Array.from({ length: gw * gd }, () => []);
-  const span = (lo, hi, from, n) => [Math.max(0, Math.floor((lo - 1) / CELL) - from), Math.min(n - 1, Math.floor((hi + 1) / CELL) - from)];
+  const span = (lo, hi, from, n) => [Math.max(0, Math.floor((lo - 1.6) / CELL) - from), Math.min(n - 1, Math.floor((hi + 1.6) / CELL) - from)];
   const squares = (b) => {
     const [x0, x1] = span(b.min[0], b.max[0], gx, gw), [z0, z1] = span(b.min[2], b.max[2], gz, gd), list = [];
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) list.push(grid[z * gw + x]);
@@ -93,7 +96,7 @@ export function setCrates(gone) {
 }
 const CELL = 5, maps = new WeakMap();
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
-// The boxes within a metre of a place, and a few more. Off the map there is no square, so all of them.
+// The boxes within 1.6 m of a place, which is the widest vehicle's half width and a little, and a few more. Off the map there is no square, so all of them.
 const around = (p) => {
   const x = Math.floor(p[0] / CELL) - gx, z = Math.floor(p[2] / CELL) - gz;
   return x >= 0 && z >= 0 && x < gw && z < gd ? grid[z * gw + x] : boxes;
@@ -119,6 +122,7 @@ export function checkLevel(l) {
   need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
+  if (l.vehicles !== undefined) checkVehicles(l.vehicles);
   need(l.land === undefined || (num(l.land.floor) && num(l.land.wall)), 'land needs a floor and a wall colour');
   const land = l.ground && terrain(l.ground), over = (p) => land?.over(p[0], p[2]) ? p[1] - land.height(p[0], p[2]) : Infinity;
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
@@ -176,11 +180,11 @@ export function checkLevel(l) {
   });
 }
 
-const hits = (p, b, h = HEIGHT) =>
-  p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] &&
+const hits = (p, b, h = HEIGHT, w = HALF) =>
+  p[0] + w > b.min[0] && p[0] - w < b.max[0] &&
   p[1] + h > b.min[1] && p[1] < b.max[1] &&
-  p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2];
-export const blocked = (p, h) => around(p).some((b) => hits(p, b, h));
+  p[2] + w > b.min[2] && p[2] - w < b.max[2];
+export const blocked = (p, h, w) => around(p).some((b) => hits(p, b, h, w));
 
 // If a changed level put a box where someone stands, move them to the nearest free spot.
 export function unstick(p, h) {
@@ -195,14 +199,15 @@ export function unstick(p, h) {
   return best || [spawns[0][0], spawns[0][1] + 0.05, spawns[0][2]];
 }
 
-function slide(e, axis, amount) {
+export function slide(e, axis, amount) {
   if (!amount) return false;
+  const half = e.half ?? HALF;
   e.p[axis] += amount;
   let hit = false;
   for (const b of around(e.p)) {
-    if (!hits(e.p, b, tall(e))) continue;
+    if (!hits(e.p, b, tall(e), half)) continue;
     hit = true;
-    const lo = axis === 1 ? tall(e) : HALF, hi = axis === 1 ? 0 : HALF;
+    const lo = axis === 1 ? tall(e) : half, hi = axis === 1 ? 0 : half;
     e.p[axis] = amount > 0 ? b.min[axis] - lo - 1e-4 : b.max[axis] + hi + 1e-4;
   }
   return hit;
@@ -225,14 +230,14 @@ export const beltAt = (p) => belts.find((b) => Math.abs(p[1] - b.max[1]) < 0.1 &
 // Keeps someone out of the sloped ground: lifted onto it where it can be walked on, and pushed off it, to slide
 // down, where it is too steep. `from` is where this step began. There is no way past the edge of the ground.
 const EDGE = 1;
-function onto(e, from) {
+export function onto(e, from) {
   for (const a of [0, 2]) { const lo = ground.min[a] + EDGE, hi = ground.max[a] - EDGE; if (e.p[a] < lo || e.p[a] > hi) { e.p[a] = Math.max(lo, Math.min(hi, e.p[a])); e.v[a] = 0; } }
   for (let i = 0; i < 5; i++) {
     const up = ground.height(e.p[0], e.p[2]) - e.p[1]; if (up <= 0) return;
     const [sx, sz] = ground.slope(e.p[0], e.p[2]), rise = Math.hypot(sx, sz);
     if (rise <= CLIMB) {
       e.p[1] += up + 1e-4;
-      if (blocked(e.p, tall(e))) break; // no headroom
+      if (blocked(e.p, tall(e), e.half)) break; // no headroom
       if (e.v[1] <= 0) { e.v[1] = 0; e.ground = true; }
       return;
     }
@@ -243,7 +248,7 @@ function onto(e, from) {
       const k = (e.v[0] * x * rise + e.v[1] + e.v[2] * z * rise) / (1 + rise * rise);
       if (k < 0) { e.v[0] -= k * x * rise; e.v[1] -= k; e.v[2] -= k * z * rise; }
     }
-    if (blocked(e.p, tall(e))) break;
+    if (blocked(e.p, tall(e), e.half)) break;
   }
   // wedged: stay where the step began, able to jump out
   e.p = [from[0], Math.max(from[1], ground.height(from[0], from[2])), from[2]]; e.v[0] = e.v[2] = 0;

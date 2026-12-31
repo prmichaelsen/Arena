@@ -58,7 +58,7 @@ try {
   n = a.log.length; undo = edit('levels.js', "name: 'Foundry'", "name: 'Smithy'"); await until(() => a.level.level.name === 'Smithy', 'edited while playing');
   assert(!a.log.slice(n).some((m) => m.t === 'code' || m.t === 'spawn'), 'nobody moved'); undo(); await until(() => a.level.level.name === 'Foundry', 'put back');
   assert.equal((await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.id, 'foundry'); await wait(1100);
-  a.say({ t: 'choose', id: 'orbit' }); await until(() => a.level.level.id === 'orbit', 'back to the first level'); a.stand(spot); await until(() => at(a, spot), 'standing again');
+  a.say({ t: 'choose', id: 'orbit' }); await until(() => a.level.level.id === 'orbit', 'back to the first level'); await until(() => { a.stand(spot); return at(a, spot); }, 'standing again'); // asked again until the new spawn has reached this client
   a.log = a.log.filter((m) => m.t !== 'spawn').concat({ t: 'spawn' });
   console.log('level choice ok');
 

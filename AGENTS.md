@@ -1,0 +1,43 @@
+<!-- @scry.entry
+id: internal.arena-repo-agent-rules~70a2eb86
+kind: internal
+status: active
+weight: 0.9
+summary: >
+  Standing rules for anyone, person or agent, who changes this game.
+  Whatever is new in the game also goes into the Sandbox level in the same
+  change, so that it can be tried there. Also: AGENTS.md, standing rules,
+  Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
+  vehicle, new pickup, belts, crates, sandbox() in levels.js.
+tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
+rationale: >
+  The Sandbox is where new things are tried first. Something that is only on
+  a level with bots and a fight going on is hard to try.
+applies: >
+  adding a gun, a power-up, a vehicle, a pickup or a map feature to Arena,
+  reviewing such a change
+seeded_questions:
+  - "What do I have to do when I add something new to Arena?"
+  - "Does a new gun or vehicle go in the Sandbox?"
+  - "arena sandbox standing rule"
+@scry.entry.end -->
+
+# Rules for changing Arena
+
+## Everything new goes into the Sandbox too
+
+When you add something to the game (a gun, a power-up, a vehicle, a pickup,
+a map feature such as a conveyor belt or an exploding crate), you add it to
+the Sandbox in the same change. This holds also when it is meant for one
+other level only.
+
+The Sandbox is `sandbox()` in `levels.js`:
+
+- **Guns** picked up from the map, and **vehicles**, appear by themselves.
+  They are taken from the lists in `level.js` and `public/vehicles.js`.
+- **Power-ups** are a list of names there. Add yours.
+- **Anything else** you place by hand, clear of where people start
+  (z = 56), the row of guns (z = 44) and the dummies.
+
+Add a check to the tests that the Sandbox has it. `test.js` does this for
+guns and `test-vehicles.js` for vehicles.

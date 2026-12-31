@@ -1,6 +1,7 @@
 import { sunder } from './level-sunder.js';
 import { canyon } from './level-canyon.js';
 import { forest } from './level-forest.js';
+import { KINDS } from './public/vehicles.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
@@ -9,6 +10,7 @@ import { forest } from './level-forest.js';
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
 // `shows`: models that stand there to be looked at (public/stands.js).
 // `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
+// `vehicles`: what stands where to be driven, [{ kind, p, yaw }] (public/vehicles.js, cars.js); bots drive them round a `track`, a loop of places.
 // `dummies`: where practice dummies stand. They can be hit and knocked about, but never die or score (sim.js).
 // Add one to the list at the bottom and it appears in the game's menu.
 export function more({ rules, weapons = {} }) {
@@ -247,8 +249,9 @@ export function more({ rules, weapons = {} }) {
     return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways };
   }
 
-  // ---------- Sandbox: every gun there is, and no bots until someone adds them. A walled range to try them on ----------
-  // The guns are taken from the list in level.js, so a new one turns up here by itself.
+  // ---------- Sandbox: everything there is, and no bots until someone adds them. A walled range to try it all on ----------
+  // Whatever is added to the game goes here too, in the same change: a gun, a power-up, a vehicle, a belt, a crate (AGENTS.md).
+  // The guns and vehicles are taken from their lists in level.js and vehicles.js, so a new one turns up here by itself.
   function sandbox() {
     const launch = throwFrom(rules.gravity), boxes = [
       B(0, -1, 0, 80, 1, 140, 0x2a4a6e),
@@ -266,7 +269,7 @@ export function more({ rules, weapons = {} }) {
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches,
+    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches,
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       // three looks for the Rainbow Laser, to pick from (asked for on 2026-12-31); take them out once the originator has chosen
@@ -275,6 +278,8 @@ export function more({ rules, weapons = {} }) {
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead
         ...['haste', 'jetpack', 'speed'].map((power, i) => ({ p: [i * 8 - 12, 0, 50], power, wait: 3000 }))],
+      // one of each vehicle, past the dummies on the left and the right, with a clear lane ahead: get in and drive ahead. They come back when wrecked or left
+      vehicles: Object.keys(KINDS).map((kind, i) => ({ kind, p: [i % 2 ? 19 : -19, 0.05, 3 - Math.floor(i / 2) * 8], yaw: 0 })),
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 

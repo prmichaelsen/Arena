@@ -1,0 +1,91 @@
+// The vehicles (public/vehicles.js, cars.js): getting in and out, driving as another player sees it, guns, damage,
+// wrecks, running people over, coming back, and bots at the wheel.
+import assert from 'node:assert/strict';
+import * as S from './public/shared.js';
+import * as V from './public/vehicles.js';
+import { create } from './sim.js';
+import level from './level.js';
+
+const real = Date.now; let now = real(); Date.now = () => now;
+const flat = { ...level, id: 'yard', levels: undefined, pads: [], items: [], dummies: undefined, flyers: undefined, crates: undefined, belts: undefined, boxes: [{ min: [-150, -1, -150], max: [150, 0, 150], c: 0 }, { min: [40, 0, -10], max: [42, 5, 10], c: 0 }],
+  spawns: [[0, 0, 60], [0, 0, -60]], vehicles: [{ kind: 'buggy', p: [0, 0.05, 0], yaw: 0 }, { kind: 'bike', p: [20, 0.05, 0], yaw: 0 }] };
+S.checkLevel(flat); S.setLevel(flat);
+assert.throws(() => S.checkLevel({ ...flat, vehicles: [{ kind: 'tank', p: [0, 0, 0], yaw: 0 }] }), /kind of buggy or bike/);
+
+{ // each reaches its top speed, stops, turns where the driver looks, and is stopped by a wall
+  for (const [kind, top] of [['buggy', 31], ['bike', 27]]) {
+    const c = { kind, p: [-100, 0.05, 0], v: [0, 0, 0], yaw: 0 }, go = (input, sec) => { let hard = 0; for (let i = 0; i < sec * 125; i++) hard = Math.max(hard, V.drive(c, input, 1 / 125)); return hard; }, speed = () => Math.hypot(c.v[0], c.v[2]);
+    const east = { f: 1, s: 0, jump: false, yaw: -Math.PI / 2 };
+    go(east, 2.5); assert(speed() > top - 2.5 && c.v[0] > top - 3, `${kind} is slow: ${c.v}`); assert(Math.abs(c.yaw + Math.PI / 2) < 0.1, `${kind} points at ${c.yaw}`);
+    if (kind === 'bike') { go({ ...east, jump: true }, 0.8); assert(speed() > 38, `no boost: ${speed()}`); }
+    go({ f: 0, s: 0, jump: false, yaw: 0 }, 6); assert(speed() < 0.5, `${kind} rolls on at ${speed()}`);
+    Object.assign(c, { p: [20, 0.05, 0], v: [0, 0, 0], yaw: -Math.PI / 2 }); const hard = go(east, 3); assert(c.p[0] < 40 && hard > 10, `${kind} went through a wall, or did not feel it: ${c.p}, ${hard}`);
+    go({ ...east, f: -1 }, 1); assert(c.p[0] < 37, `${kind} cannot back away: ${c.p}`);
+  }
+}
+function game(over = {}) {
+  const sent = [], st = { bots: 0 }, sim = create(st, { ...flat, ...over }, { cast: (m) => sent.push(m), send: (id, m) => sent.push({ ...m, to: id }) });
+  const player = (name) => { const { id } = sim.join(name, `${name}-0123456789abcdef`); sim.enter(id, false); return st.players[id]; };
+  const tick = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; sim.tick(1 / 60, now); } };
+  const at = (p, x, z) => { p.p = [x, 0.01, z]; p.v = [0, 0, 0]; }, last = (t, id) => sent.filter((m) => m.t === t && (id === undefined || m.to === id || m.by === id)).at(-1);
+  return { st, sim, sent, player, tick, at, last, car: (i) => st.cars.list[i] };
+}
+{ // two players: in, driven, seen by the other, a passenger, out again
+  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.tick(0.5);
+  g.at(ann, 10, 10); g.sim.message(ann.id, { t: 'ride' }); assert(!ann.car, 'got in from 14 m away');
+  g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' });
+  assert.deepEqual(ann.car, { id: 1, seat: 0 }); const on = g.last('on', ann.id); assert(on && on.e === ann.epoch && on.seat === 0);
+  g.at(bob, 2, 0); g.sim.message(bob.id, { t: 'ride' }); assert.deepEqual(bob.car, { id: 1, seat: 1 }, 'no second seat');
+  const mine = { ...structuredClone(g.car(0)) }; // Ann's browser
+  for (let i = 0; i < 60; i++) { for (let k = 0; k < 2; k++) V.drive(mine, { f: 1, s: 0, jump: false, yaw: 0.6 }, 1 / 120); g.sim.message(ann.id, { t: 'd', e: ann.epoch, p: mine.p, v: mine.v, h: mine.yaw, yaw: 0.6, pitch: 0 }); g.tick(1 / 60); }
+  const row = g.last('s').cars.find((c) => c[0] === 1); assert(Math.hypot(row[1], row[3]) > 6 && row[6][0] === ann.id && row[6][1] === bob.id, `others see ${row}`);
+  const shown = g.last('s').ps.find((p) => p[0] === bob.id); assert(Math.hypot(shown[1] - row[1], shown[3] - row[3]) < 1.2, 'the passenger is not in the vehicle'); assert.equal(shown[12], 1, 'riders are low');
+  g.sim.message(bob.id, { t: 'm', e: bob.epoch, p: [50, 0, 50], v: [0, 0, 0], yaw: 1, pitch: 0.1, w: 'rocket' }); assert(Math.abs(bob.p[0]) < 30 && bob.yaw === 1, 'a passenger walked off');
+  g.sim.message(ann.id, { t: 'fire', w: 'rail', d: [0, 0, -1] }); assert.equal(g.last('rocket', ann.id).w, 'cannon', 'the driver fires the cannon');
+  g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [-0.999, 0, 0.03] }); assert.equal(g.last('rail', bob.id).w, 'rail'); assert.equal(ann.hp, 100, 'a passenger shot the driver');
+  g.sim.message(ann.id, { t: 'ride' }); assert(!ann.car && g.last('off', ann.id).e === ann.epoch && Math.hypot(ann.p[0] - g.car(0).p[0], ann.p[2] - g.car(0).p[2]) > 1.5, 'not beside the vehicle');
+  g.tick(5); assert(Math.hypot(...g.car(0).v) < 0.3, 'with nobody at the wheel it rolls on'); assert(bob.car, 'the passenger was thrown out');
+  g.sim.message(bob.id, { t: 'pause', on: true }); assert(!bob.car, 'a paused player keeps the seat');
+}
+{ // running someone over: at speed it kills and counts for the driver; at a crawl it does nothing
+  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' });
+  const step = (z, v) => g.sim.message(ann.id, { t: 'd', e: ann.epoch, p: [0, 0.01, z], v: [0, 0, v], h: v < 0 ? 0 : Math.PI, yaw: 0, pitch: 0 });
+  g.at(bob, 0.4, -12); step(-6, -4); step(-10, -4); assert.equal(bob.hp, 100);
+  step(-1, -30); step(-6, -30); step(-11, -30); assert(bob.dead && ann.frags === 1 && g.last('kill').w === 'BUGGY', `run over: ${bob.hp} ${JSON.stringify(g.last('kill'))}`);
+}
+{ // shot to pieces: whoever did it gets the credit, the rider is thrown out hurt, others nearby too, and a new one comes later
+  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.at(ann, 18.5, 0); g.sim.message(ann.id, { t: 'ride' }); assert.equal(ann.car?.id, 2); g.at(bob, 20, 30);
+  g.tick(0.1); const before = g.car(1).hp; g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [0, -0.04, -0.999] }); assert.equal(g.car(1).hp, before - 90, 'a railgun hit on the body');
+  g.tick(1.6); g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [0, -0.04, -0.999] }); assert(g.car(1).back > now && !ann.car, 'not wrecked');
+  assert(ann.hp < 100 || ann.dead, 'the rider was not hurt'); if (ann.dead) assert.equal(bob.frags, 1); else assert(ann.shoved?.by === bob.id);
+  g.tick(0.2); assert.equal(g.last('s').cars.length, 1, 'a wreck is still shown'); g.tick(3); g.at(ann, -50, 0); g.tick(18); assert.equal(g.last('s').cars.length, 2, 'it did not come back'); assert.equal(g.car(1).hp, 160);
+}
+{ // left somewhere, it goes back to its place; a level change empties every seat; the state survives being saved
+  const g = game(), ann = g.player('Ann'); g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' });
+  g.sim.message(ann.id, { t: 'd', e: ann.epoch, p: [30, 0.01, 60], v: [0, 0, 0], h: 0, yaw: 0, pitch: 0 }); const copy = JSON.parse(JSON.stringify(g.st)); create(copy, flat, { cast() {}, send() {} }); assert.equal(copy.players[ann.id].car.id, 1);
+  g.sim.message(ann.id, { t: 'ride' }); g.at(ann, -60, -60); g.tick(25); assert(g.car(0).p[0] > 25); g.tick(8); assert(Math.abs(g.car(0).p[0]) < 0.1, 'it was not brought back');
+}
+{ // the Sandbox has one of every kind, on clear floor away from where people start; each can be got into and driven off, and the dummies are not hurt for good
+  const box = S.allLevels(level).find((l) => l.id === 'sandbox'); assert.deepEqual(box.vehicles.map((v) => v.kind).sort(), Object.keys(V.KINDS).sort());
+  for (const [i, v] of box.vehicles.entries()) {
+    const g = game({ ...box }), ann = g.player('Ann'), K = V.KINDS[v.kind]; g.tick(0.5);
+    assert(!S.blocked(v.p, K.tall, K.long), `${v.kind} stands in something`); for (const s of box.spawns) assert(Math.hypot(s[0] - v.p[0], s[2] - v.p[2]) > 15, `${v.kind} stands where people start`);
+    g.at(ann, v.p[0] + K.wide + 0.8, v.p[2]); g.sim.message(ann.id, { t: 'ride' }); assert.deepEqual(ann.car, { id: i + 1, seat: 0 }, `cannot get into the ${v.kind}`);
+    const mine = structuredClone(g.car(i)); let hard = 0; for (let k = 0; k < 250; k++) hard = Math.max(hard, V.drive(mine, { f: 1, s: 0, jump: false, yaw: 0 }, 1 / 125));
+    assert(mine.p[2] < v.p[2] - 25 && !hard, `the ${v.kind} has no way ahead: ${mine.p}`);
+  }
+}
+for (const l of S.allLevels(level)) if (l.id !== 'sandbox') assert(!l.vehicles, `${l.name} has vehicles`); // only the Sandbox, until the originator has chosen for Gulch
+{ // bots drive where a level has vehicles and a track, here the canyon with some put in it: three minutes, with some kills from the wheel, and never under the ground
+  const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);
+  const vehicles = [['buggy', -97, 32, 2.4], ['buggy', 100, -4, 0.2], ['buggy', 14, 0, -1.6], ['bike', -26, 50, -1.4], ['bike', -82, -56, 0.8], ['bike', 40, 54, 1.6], ['bike', 66, 0, 0], ['bike', -56, 12, 2.2]].map(([kind, x, z, yaw]) => ({ kind, p: [x, S.ground.height(x, z) + 0.05, z], yaw }));
+  const st = { bots: 8 }; let drove = 0, far = 0, byCar = 0; const was = {};
+  const sim = create(st, { ...level, ...gulch, levels: undefined, vehicles }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY CANNON', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
+  for (let i = 0; i < 60 * 180; i++) {
+    now += 1000 / 60; sim.tick(1 / 60, now);
+    for (const c of st.cars.list) { if (c.back) continue; assert(c.p[1] > S.ground.height(c.p[0], c.p[2]) - 0.05, `a vehicle is under the ground at ${c.p}`); if (c.seats[0]) { drove++; far += Math.hypot(c.p[0] - (was[c.id]?.[0] ?? c.p[0]), c.p[2] - (was[c.id]?.[2] ?? c.p[2])); } was[c.id] = [...c.p]; }
+  }
+  const secs = drove / 60; assert(secs > 30, `bots drove for only ${secs} s`); assert(far / secs > 9, `at ${far / secs} m/s they are mostly stuck`);
+  console.log(`vehicles ok: bots drove ${Math.round(secs)} s in three minutes at ${Math.round(far / secs)} m/s, ${byCar} kills with vehicles`);
+}
+Date.now = real;
