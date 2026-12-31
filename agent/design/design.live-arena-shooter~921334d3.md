@@ -402,8 +402,34 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   middle of a round is infected.
 - **Bots** go for the circle, the relic, the Titan or the survivors. On levels
   that list no ways for bots they find routes for this all the same.
-- **A new level** needs at least three places in `mode-places.js`. Without them
+- **A new level** needs at least three places in `mode-places.js`, and says which
+  of them the team modes use. Without them
   the modes use places where people start.
+
+## Territories, Bomb and Advance
+
+Three modes for the two teams, asked for on 2026-12-31. Teammates, bots and the
+scoreboard are as in Teams; frags are counted and score nothing. The rules are in
+`mode-territories.js`, `mode-bomb.js` and `mode-advance.js`, the test is
+`test-team-modes.js`. Which places each uses is in `mode-places.js`: `zones`,
+`sites` and `line`.
+
+- **Territories.** Three circles, or five on Vantage, Sunder and Gulch. A team
+  takes one by being in it for 3 s with no enemy there. Every circle scores a
+  point a second for the team that holds it. First to 500, or the most after
+  8 minutes.
+- **Bomb.** One team attacks. Any attacker plants the bomb by standing on site A
+  or B for 4 s; it goes off after 30 s and kills whoever is near. A defender
+  defuses it by standing beside it for 3 s. Leaving or dying starts either over.
+  No bomb planted in 90 s, or a bomb defused, is a round for the defenders. The
+  teams swap after every round, and 4 rounds win.
+- **Advance.** Attackers take circle A, which opens B, and then C: 8 s in a circle
+  with no defender in it, and what is done stays done. They have 2 minutes, and
+  45 s more for each circle. Then the teams swap. More circles wins; with as many,
+  the faster team; with neither, it is a draw. Attackers come back behind the
+  last circle they took, defenders behind the next one.
+- **Where Advance is played.** On every level. Gulch suits it best: its circles
+  run the length of the canyon, from west to east.
 
 ## Players, bots and the big screen
 
