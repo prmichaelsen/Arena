@@ -234,7 +234,7 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow and the camera,
+Settings (match mode, bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow and the camera,
 remembered by the browser) and Controls.
 
 ### Third person
@@ -341,6 +341,33 @@ railgun and the gravity gun (a plasma shot, part synthesised, and one for the pu
 (`public/sounds.js`, originals in `sounds/`); ElevenLabs versions are to be compared
 with them. No Quake maps, models or audio are used.
 
+## Teams
+
+Asked for on 2026-12-31, in magenta and cyan. **Match mode** (Settings) is one
+setting for the arena, set by the host: Deathmatch, which is how the game was and
+is where it starts, or Teams. A new mode is a new match for everyone, at once if
+the host plays alone and after 5 s if others are in the fight. The modes and the
+teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
+`test-teams.js`.
+
+- **Who is on which team.** People go where there are fewer people, so that two
+  people who join play against each other, each with bots. Bots make up the
+  numbers: on Automatic there is one more of them when the teams would be uneven,
+  and one changes sides when the teams are two or more apart. Teams are dealt
+  anew at every match.
+- **Teammates cannot hurt each other**, with any gun, blast, crate or vehicle,
+  and do not push each other either, as a push off an edge would kill. Shots and
+  rockets go through a teammate and hit whoever is behind. A vehicle with a
+  teammate in it takes nothing from you, and nobody gets in beside an enemy
+  driver. Your own rockets still hurt you.
+- **Score.** Every frag counts for the team, and the first team to 40 wins (twice
+  the frag limit). The top of the screen shows both scores, your own team first.
+  The scoreboard lists the teams with their people under them.
+- **Colours.** Magenta `#ff70e4` and cyan `#10c4ec` colour the body, the name, the
+  kill feed and the scoreboard. They are equally light to the eye, so neither
+  stands out by being brighter. A diamond marks magenta names and a triangle cyan
+  ones, for people who cannot tell the two colours apart.
+
 ## Players, bots and the big screen
 
 - Up to 24 people. Bots top the arena up to five fighters and leave as people
@@ -365,8 +392,8 @@ with them. No Quake maps, models or audio are used.
   hit wakes them, and after that they often go somewhere else or walk on past a
   fight. They pick up and use everything as other bots do.
 - **The host** is the human who has been in the game longest (`host` in `sim.js`;
-  ids only count up). Only the host changes what is set for everyone: bot
-  difficulty, number of bots, projectile assist and Vehicles. The server refuses anyone else, and
+  ids only count up). Only the host changes what is set for everyone: match
+  mode, bot difficulty, number of bots, projectile assist and Vehicles. The server refuses anyone else, and
   their controls are disabled, with a line saying who the host is. A dropped
   connection or a reload keeps the role for 10 s; then it passes to the next
   longest. Bots and `/?watch` screens are never host. A choice made before

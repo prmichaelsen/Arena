@@ -87,6 +87,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
+| `public/modes.js`, `teams.js`, `public/teams.js` | the match modes and the two teams: their names and colours; who is on which side and what teammates cannot do to each other; score line and scoreboard. The tests are `test-teams.js` | "Game updated" |
 | `crates.js`, `public/crates.js` | exploding crates: damage, reach and return; how they look. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
 | `bot-jet.js` | how bots fly with the jetpack | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
