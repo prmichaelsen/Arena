@@ -6,10 +6,11 @@
 //   { k: 'zone', name, p, r, team, take, off } or { k: 'bomb', p, take }: team: 0, 1, -1 for neither, -2 for fought over; take: per cent done;
 //   off: not its turn; or { k: 'flag', team, base, p or by, home, left }: flag.js
 import * as THREE from 'three';
-import * as S from './shared.js';
 import { BIG, MODES, TEAMS } from './modes.js';
 import { bombModel } from './bomb-model.js';
 import { flagModel, flagStatus } from './flag.js';
+import { FREE, ring } from './ring.js';
+export { outline } from './ring.js';
 
 // Lucide's icons (ISC licence)
 const ICONS = {
@@ -20,7 +21,7 @@ const ICONS = {
   flag: ['M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'],
   titan: ['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'], // shield
 };
-const FREE = 0xf4f7ff, FIGHT = 0xff4040, GOLD = 0xffc861;
+const FIGHT = 0xff4040, GOLD = 0xffc861;
 export const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // The line under the score. `who(id)`: a name; `mine`: my id; `side`: mine in Outbreak.
@@ -51,23 +52,6 @@ export function pointsLine(mode, gm, mine, who) {
   return `You ${mark.get(mine) ?? 0}${top ? `  ·  ${who(top[0])} ${top[1]}` : ''}  ·  first to ${MODES[mode].to}  ·  ${clockText(gm.left)}`;
 }
 
-// The edge of a circle on the ground: points round it, each at the height of the floor there.
-export function outline(p, r, n = Math.max(72, Math.round(r * 12))) {
-  const land = (x, z) => (S.ground?.over(x, z) ? S.ground.height(x, z) : null), onLand = land(p[0], p[2]) !== null && p[1] - land(p[0], p[2]) < 1.2;
-  return Array.from({ length: n + 1 }, (_, i) => {
-    const a = i / n * 2 * Math.PI, x = p[0] + Math.sin(a) * r, z = p[2] + Math.cos(a) * r, h = land(x, z), up = Math.max(p[1] + 2.5, h === null ? -Infinity : h + 1.5), y = up - S.rayWorld([x, up, z], [0, -1, 0]);
-    if (onLand && h !== null && y - h > 1.2 && Math.abs(h - p[1]) < 5) return [x, h, z]; // through a rock or a tree, not up over it
-    return [x, Math.abs(y - p[1]) < (S.ground ? 3.9 : 2.4) ? y : p[1], z]; // over an edge or up a wall: level with the middle
-  });
-}
-// a strip between two edges: pairs of points, the first of each at the bright end of the picture
-function band(pairs) {
-  const g = new THREE.BufferGeometry(), index = [];
-  for (let i = 0; i + 1 < pairs.length; i++) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pairs.flat(2), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pairs.flatMap(() => [0, 0, 0, 1]), 2)); g.setIndex(index);
-  return g;
-}
-
 // What colour a mark has. A circle that someone holds has the colour of their character, also when that is you; red is a fight, white nobody.
 export const tintOf = (m, colourOf) => (m.team !== undefined ? TEAMS[m.team]?.colour ?? (m.team === -2 ? FIGHT : FREE) : m.k === 'bomb' ? 0xff8a3d : m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
 
@@ -76,22 +60,6 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
   let marks = [], blink = 0; // blink: ms of one blink of the bomb
   const shown = new Map(); // key -> { group, tag, m }
   const keyOf = (m, i) => `${m.k}${i}${m.name ?? ''}`;
-  // A line on the ground, a low wall of light on it, and a beam that can be seen from afar. The line and the wall follow the ground,
-  // so they are laid out anew for every place.
-  function ring() {
-    const g = new THREE.Group(), mat = (o, extra) => new THREE.MeshBasicMaterial({ color: FREE, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, ...extra });
-    const fade = document.createElement('canvas'); fade.width = 1; fade.height = 64; const c = fade.getContext('2d'), k = c.createLinearGradient(0, 0, 0, 64); k.addColorStop(0, '#000'); k.addColorStop(1, '#fff'); c.fillStyle = k; c.fillRect(0, 0, 1, 64);
-    const map = new THREE.CanvasTexture(fade), wall = new THREE.Mesh(new THREE.BufferGeometry(), mat(0.4, { map })), line = new THREE.Mesh(new THREE.BufferGeometry(), mat(0.8)), beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), mat(0.13, { map }));
-    let laid = '';
-    g.add(wall, beam, line);
-    g.userData = { mats: [wall.material, beam.material, line.material], wall, beam, lay(p, r) {
-      if (laid === `${p} ${r}`) return; laid = `${p} ${r}`;
-      const at = outline(p, r); wall.geometry.dispose(); line.geometry.dispose();
-      wall.geometry = band(at.map(([x, y, z]) => [[x, y, z], [x, y + 2, z]])); line.geometry = band(at.map(([x, y, z]) => [r - 0.09, r + 0.09].map((q) => [p[0] + (x - p[0]) * q / r, y + 0.05, p[2] + (z - p[2]) * q / r])));
-      { const w = Math.min(0.7, r * 0.1); beam.scale.set(w, 60, w); } beam.position.set(p[0], p[1] + 30, p[2]);
-    } };
-    return g;
-  }
   function gem() {
     const g = new THREE.Group(), stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.3).scale(1, 1.5, 1), new THREE.MeshPhongMaterial({ color: GOLD, emissive: 0xc77b1a, specular: 0xffffff, shininess: 90, flatShading: true }));
     const hoops = [0.5, 0.62].map((r, i) => { const h = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 6, 48), new THREE.MeshBasicMaterial({ color: i ? 0xfff1cf : 0xffd98a })); return h; });

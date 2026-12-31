@@ -1,0 +1,51 @@
+// @scry.entry
+// id: code.arena-ring-of-light~cebe6522
+// kind: code
+// status: active
+// weight: 0.5
+// tags: ["topic:arena", "arena", "topic:objective-marks", "objective-marks", "topic:match-modes", "match-modes"]
+// summary: >
+//   The circle of light on the ground of ArenaCraft's match modes: a line, a low wall and a beam into the sky, laid out so that it follows the floor. Used for capture points, bomb sites, the hill and a flag's home. Also: ring.js, ring(), outline(), sky pillar, light beam, capture circle.
+// applies: >
+//   changing how a capture point, the hill or a flag's ring looks
+// seeded_questions:
+//   - "Where is the ring round a capture point drawn?"
+//   - "arena sky pillar beam capture point code"
+// @scry.entry.end
+import * as THREE from 'three';
+import * as S from './shared.js';
+
+export const FREE = 0xf4f7ff; // the colour of what nobody holds
+// The edge of a circle on the ground: points round it, each at the height of the floor there.
+export function outline(p, r, n = Math.max(72, Math.round(r * 12))) {
+  const land = (x, z) => (S.ground?.over(x, z) ? S.ground.height(x, z) : null), onLand = land(p[0], p[2]) !== null && p[1] - land(p[0], p[2]) < 1.2;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const a = i / n * 2 * Math.PI, x = p[0] + Math.sin(a) * r, z = p[2] + Math.cos(a) * r, h = land(x, z), up = Math.max(p[1] + 2.5, h === null ? -Infinity : h + 1.5), y = up - S.rayWorld([x, up, z], [0, -1, 0]);
+    if (onLand && h !== null && y - h > 1.2 && Math.abs(h - p[1]) < 5) return [x, h, z]; // through a rock or a tree, not up over it
+    return [x, Math.abs(y - p[1]) < (S.ground ? 3.9 : 2.4) ? y : p[1], z]; // over an edge or up a wall: level with the middle
+  });
+}
+// a strip between two edges: pairs of points, the first of each at the bright end of the picture
+function band(pairs) {
+  const g = new THREE.BufferGeometry(), index = [];
+  for (let i = 0; i + 1 < pairs.length; i++) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pairs.flat(2), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pairs.flatMap(() => [0, 0, 0, 1]), 2)); g.setIndex(index);
+  return g;
+}
+
+// A line on the ground, a low wall of light on it, and a beam that can be seen from afar. The line and the wall follow the ground,
+// so they are laid out anew for every place.
+export function ring() {
+  const g = new THREE.Group(), mat = (o, extra) => new THREE.MeshBasicMaterial({ color: FREE, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, ...extra });
+  const fade = document.createElement('canvas'); fade.width = 1; fade.height = 64; const c = fade.getContext('2d'), k = c.createLinearGradient(0, 0, 0, 64); k.addColorStop(0, '#000'); k.addColorStop(1, '#fff'); c.fillStyle = k; c.fillRect(0, 0, 1, 64);
+  const map = new THREE.CanvasTexture(fade), wall = new THREE.Mesh(new THREE.BufferGeometry(), mat(0.4, { map })), line = new THREE.Mesh(new THREE.BufferGeometry(), mat(0.8)), beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), mat(0.13, { map }));
+  let laid = '';
+  g.add(wall, beam, line);
+  g.userData = { mats: [wall.material, beam.material, line.material], wall, beam, lay(p, r) {
+    if (laid === `${p} ${r}`) return; laid = `${p} ${r}`;
+    const at = outline(p, r); wall.geometry.dispose(); line.geometry.dispose();
+    wall.geometry = band(at.map(([x, y, z]) => [[x, y, z], [x, y + 2, z]])); line.geometry = band(at.map(([x, y, z]) => [r - 0.09, r + 0.09].map((q) => [p[0] + (x - p[0]) * q / r, y + 0.05, p[2] + (z - p[2]) * q / r])));
+    { const w = Math.min(0.7, r * 0.1); beam.scale.set(w, 60, w); } beam.position.set(p[0], p[1] + 30, p[2]);
+  } };
+  return g;
+}
