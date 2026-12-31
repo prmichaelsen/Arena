@@ -121,6 +121,6 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   const heard = [], real = globalThis.setTimeout; let clock = 0, due = []; globalThis.setTimeout = (f, ms) => { due.push([clock + ms, f]); return due.length; };
   const calls = caller((t) => { heard.push([clock, t]); return 2; }, () => clock), pass = (to) => { for (due.sort((a, b) => a[0] - b[0]); due[0]?.[0] <= to; due.sort((a, b) => a[0] - b[0])) { const [t, f] = due.shift(); clock = t; f(); } clock = to; };
   calls.say('a'); pass(500); calls.say('b'); pass(600); calls.say('c'); calls.say('d'); pass(20000); calls.say('e'); globalThis.setTimeout = real;
-  assert.deepEqual(heard, [[0, 'a'], [2060, 'b'], [4120, 'c'], [20000, 'e']]);
+  assert.deepEqual(heard, [[0, 'a'], [2030, 'b'], [4060, 'c'], [20000, 'e']]);
   console.log('one small line, and seven lines of the announcer from each team\'s side, one after the other');
 }

@@ -75,6 +75,6 @@ const LATE = 4000;
 export function caller(play, now = () => performance.now()) {
   let until = 0, wait = [], timer = 0;
   const next = () => { timer = 0; wait = wait.filter((w) => now() - w.at < LATE); const w = wait.shift(); if (!w) return; until = now() + play(w.line) * 1000; if (wait.length) later(); };
-  const later = () => { timer ||= setTimeout(next, Math.max(0, until - now()) + 60); };
+  const later = () => { timer ||= setTimeout(next, Math.max(0, until - now()) + 30); };
   return { say(line) { wait.push({ line, at: now() }); if (now() >= until && !timer) next(); else later(); }, clear() { clearTimeout(timer); timer = 0; wait = []; } };
 }

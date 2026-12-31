@@ -486,14 +486,26 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
 - **Dropping.** A carrier who dies, leaves, pauses or gets into a vehicle drops
   the flag where they are. Touching your own flag there returns it. Nobody
   touches it for 30 s, or it falls into space, and it is home again.
+- **Home** is your own flag's stand, with a ring of light in your team's colour.
+  While you carry the enemy's flag the ring beats, and a house with HOME and the
+  distance points to it, also when it is behind you. The match starts with a
+  small line that says where to bring the flag.
 - **Everyone sees both flags**, through walls and with the distance, as with the
-  relic. The line under the score says who has them. Each cloth has its team's
-  mark, for people who cannot tell the two colours apart.
+  relic. The small line under the score says who has them. Each cloth has its
+  team's mark, for people who cannot tell the two colours apart. Nothing about
+  the flags is ever large on the screen (the originator, 2026-12-31).
+- **The announcer** says what happens, from your team's side: "Your flag was
+  taken", "Your flag was dropped", "Your flag is home again", "Enemy flag taken",
+  "Enemy flag dropped", "Enemy flag captured", "Enemy captured your flag". The
+  lines wait for each other, and one that is 4 s late is left out.
 - **People come back near their own flag**, unless an enemy is there.
 - **Bots.** One in four guards the flag and the others go for the enemy's. On a
   long way two in three go round by a side. The carrier runs home, and waits there
   while its own flag is gone. The others stay by the carrier, or go after whoever
   has their own flag. `tools/flag-bots.js` measures how often they score.
+- **Gulch.** The flags stand on the two unfinished bridges, 5 m from the end that
+  hangs in the air, at the originator's word. The level's `hops` tell bots that
+  they can drop off those ends, and jump onto the south bridge from the mesa.
 - **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, both Vantages and
   Sirocco have two matched halves, and the flags match too. Sunder, Gulch,
   Mirewood and the Sandbox do not, so one team may have it a little easier there.
