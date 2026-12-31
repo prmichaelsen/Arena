@@ -121,7 +121,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
         if (o.group) {
           o.group.visible = !!p && !own;
           if (p && m.k === 'zone') { o.group.userData.lay(p, m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (hue === FREE) x.color.multiplyScalar(0.5); if (m.off) x.color.multiplyScalar(0.3); } } // white glares
-          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? 0.12 : 0.4; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
+          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
           if (p && m.k === 'bomb') { o.group.position.set(...p); o.group.userData.lamp.color.set(now % (blink || 900) < (blink || 900) / 2 ? 0xffe2b0 : 0xff5a14); }
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
         }
