@@ -14,18 +14,22 @@
 // `bolt`: a rocket drawn as a small ball of light with a small splash.
 // kind 'cone' hits everyone in sight within `range` metres and `angle` radians of the aim. Kept firing for `warm` ms,
 // it works up to `ramp` times its damage, and it cools again within about half a second of letting go.
+// `wide`, for a beam: a shot (or each pellet) passing this many metres from someone still hits, but never through a wall.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `lift`: a flying shot leaves with this much upward speed on top of where it is aimed, and `drop` pulls it back down.
 // `zoom`: how many times closer things look while the right button is held. `closer`: the same for a second zoom level.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
+// `spray`, with `spread`: held down, the gun gets less accurate, from `spread` to `spray` radians over `wild` shots. A short pause steadies it.
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
 // Keys 1 to 9, then 0, pick guns in the order they are listed.
 import { more } from './levels.js'; // the other levels
 
 const weapons = {
-  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
-  rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff },
-  shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.07, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
+  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f,
+    how: 'Left-click to fire. Aim at the ground by their feet: the blast hurts even when you miss. Fire at your own feet as you jump to fly, but it costs you health.' },
+  rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff,
+    how: 'Left-click to fire. It hits the moment you fire, at any distance, and a shot to the head does double damage.' },
+  shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.08, wide: 0.3, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
   grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, lift: 5, drop: 16, damage: 120, radius: 7.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
     how: 'Left-click to fire. They kick up, then drop: aim low up close and high far away. The blast hurts you too.' },
@@ -33,13 +37,13 @@ const weapons = {
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
   // One shot kills. `wide`: a shot passing this many metres from someone still hits. `swap`: it cools on its own
   // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
-  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, closer: 7, ammo: 4, bots: false, colour: 0xff1f3d,
+  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 3000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, closer: 7, ammo: 8, bots: false, colour: 0xff1f3d,
     how: 'Left-click: one shot kills, at any distance.' },
-  pulse: { name: 'SEISMIC PULSE', kind: 'pulse', reload: 700, damage: 55, radius: 8, push: 14, ammo: 8, range: 7, colour: 0xff3d7f,
+  pulse: { name: 'SEISMIC PULSE', kind: 'pulse', reload: 700, damage: 55, radius: 8, push: 14, ammo: 10, range: 7, colour: 0xff3d7f,
     how: 'Left-click to blast everyone around you. No need to aim, and it never hurts you. Get close: it reaches 8 metres.' },
 };
-weapons.rifle = { name: 'ASSAULT RIFLE', kind: 'beam', sound: 'rifle', reload: 100, damage: 8, spread: 0.018, push: 0.4, burst: 30, refill: 2500, ammo: 1, range: 25, colour: 0xf4f7ff,
-    how: 'Left-click and hold to keep firing. The bar drains as you fire. Empty it, and you wait until it is full again.' };
+weapons.rifle = { name: 'ASSAULT RIFLE', kind: 'beam', sound: 'rifle', reload: 100, damage: 8, spread: 0.018, spray: 0.09, wild: 20, push: 0.4, burst: 30, refill: 2500, ammo: 1, range: 25, colour: 0xf4f7ff,
+    how: 'Left-click and hold to keep firing. It sprays wider the longer you hold, so fire short bursts to stay accurate. Empty the bar, and you wait until it is full.' };
 weapons.plasma = { name: 'PLASMA GUN', kind: 'rocket', bolt: true, sound: 'plasma', reload: 120, speed: 60, damage: 14, radius: 1.2, push: 1.5, self: 0, burst: 20, refill: 5000, open: true, ammo: 1, range: 30, colour: 0x3a6bff,
   how: 'Left-click and hold to keep firing. The bar drains as you fire and is always refilling, so you never have to wait for it to fill.' };
 weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, angle: 0.3, range: 14, push: 0, burst: 20, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0,

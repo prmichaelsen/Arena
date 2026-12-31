@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { holder } from './guns.js';
+import { holder, oneHanded } from './guns.js';
 
 // The animated fighter. Legs come from recorded clips (idle, run, crouch, jump), turned towards
 // wherever the fighter is going; the upper body is turned back to face the aim, and the
@@ -80,11 +80,11 @@ export function soldier(gltf, parent, colour, guns) {
   for (const k in weight) { act[k] = mixer.clipAction(all[k]); act[k].play(); act[k].setEffectiveWeight(weight[k]); }
   act.jump.paused = true; act.jump.time = all.airAt;
   act.run.time = Math.random() * all.run.duration;
-  let last = null, vx = 0, vz = 0, facing = 0, air = 0;
+  let gun = null, last = null, vx = 0, vz = 0, facing = 0, air = 0;
   const right = V(), pole = V(), hand = V();
 
   return {
-    show: held.show,
+    show(id, c) { gun = id; held.show(id, c); },
     flash,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot
     update(dt, at, yaw, pitch, low, off) {
@@ -130,7 +130,7 @@ export function soldier(gltf, parent, colour, guns) {
       pole.copy(right).multiplyScalar(0.6).add(V(0, -1, 0));
       reach(bone.RightArm, bone.RightForeArm, bone.RightHand, aim.localToWorld(hand.set(0.02, -0.12, -0.08)), pole);
       pole.copy(right).multiplyScalar(-0.5).add(V(0, -1, 0));
-      reach(bone.LeftArm, bone.LeftForeArm, bone.LeftHand, aim.localToWorld(hand.set(-0.02, -0.07, -0.42)), pole);
+      reach(bone.LeftArm, bone.LeftForeArm, bone.LeftHand, aim.localToWorld(oneHanded(gun) ? hand.set(-0.32, -0.12, -0.12) : hand.set(-0.02, -0.07, -0.42)), pole); // the free hand holds the strap
     },
   };
 }

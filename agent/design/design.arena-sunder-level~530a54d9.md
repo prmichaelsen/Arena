@@ -109,7 +109,7 @@ them when the goal is out of sight. Levels without waypoints behave as now.
   for telling this build's changes from others'.
 - 2026-12-31, superseding the earlier ban on a sniper here: the originator
   asked for snipers in two places only, the top of the Gatehouse (22) and the
-  top of the Spire crown (26). Both are in `level-sunder.js`, `wait: 45000` as
+  top of the Spire crown (26). Both are in `level-sunder.js`, `wait: 90000` as
   on Vantage. Bots leave the gun alone.
 
 ## As built (after wake 2)

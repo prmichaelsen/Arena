@@ -7,7 +7,7 @@
 export const AT = { open: [0, 0], dam: [40, 0], damS: [40, -12], gate: [40, 22], shelf: [34, 24], spire: [-8, 24], raft: [0, 6],
   ridgeW: [14, 20], ridgeE: [6, 4], yard: [30, -24], zig: [-36, -6], arch: [-42, 10] };
 
-export function scenery(lift, gravity) {
+export function scenery() {
   const out = [];
   let o = AT.open;
   const at = (k) => { o = AT[k]; };
@@ -99,17 +99,6 @@ export function scenery(lift, gravity) {
   for (const [x, z, top, ox, oz] of [[175, -32, 38, 3, -2], [176, -21, 33, 4, 0], [175, -10, 29, 2, 2], [159, -38, 34, 0, -3]]) {
     block(ARCH, 'wall', rect(x, 6, z, 2.4, 2.4), rect(x + ox, top, z + oz, 1.2, 1.2));
     spike(ARCH, 'lit', rect(x + ox, top, z + oz, 1.2, 1.2), [x + ox * 1.5, top + 5, z + oz * 1.5]);
-  }
-
-  // the grav lift in the middle: pink rings up the first part of its throw, toward the pink tower
-  at('open');
-  for (const [t, r] of [[0.12, 3.6], [0.24, 3.2], [0.36, 2.8], [0.48, 2.4]]) {
-    const [x, y, z] = [0, 1, 2].map((i) => lift.p[i] + lift.v[i] * t - (i === 1 ? gravity * t * t / 2 : 0));
-    for (let i = 0; i < 20; i++) {
-      const [a, b] = [i, i + 1].map((k) => k / 20 * Math.PI * 2);
-      const end = (u) => [[r, 0], [r + 0.3, 0], [r + 0.3, 0.3], [r, 0.3]].map(([q, h]) => [x + h, y + Math.sin(u) * q, z + Math.cos(u) * q]);
-      block(ARCH, 'lit', end(a), end(b));
-    }
   }
 
   // ---------- the ground: each area tinted, with its own sign ----------

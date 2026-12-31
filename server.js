@@ -148,7 +148,7 @@ try {
 } catch { /* first run */ }
 
 // ---------- web page ----------
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 const server = http.createServer(async (req, res) => {
   try {
     let url = decodeURIComponent(new URL(req.url, 'http://x').pathname);

@@ -7,13 +7,13 @@ const geo = {
   tank: new THREE.CylinderGeometry(0.12, 0.12, 0.56, 12), cap: new THREE.SphereGeometry(0.12, 12, 8),
   band: new THREE.TorusGeometry(0.122, 0.018, 6, 20).rotateX(Math.PI / 2), nozzle: new THREE.CylinderGeometry(0.06, 0.1, 0.12, 10),
   spine: new THREE.BoxGeometry(0.16, 0.34, 0.1), flame: new THREE.ConeGeometry(0.1, 0.8, 10).rotateX(Math.PI).translate(0, -0.4, 0),
-  ring: new THREE.TorusGeometry(0.78, 0.055, 8, 40).rotateX(Math.PI / 2), column: new THREE.CylinderGeometry(0.72, 0.72, 2.3, 32, 1, true).translate(0, 1.15, 0),
+  ring: new THREE.TorusGeometry(0.78, 0.055, 8, 40).rotateX(Math.PI / 2),
+  halo: new THREE.CylinderGeometry(0.8, 0.8, 0.3, 48, 1, true), rim: new THREE.TorusGeometry(0.8, 0.016, 6, 64).rotateX(Math.PI / 2),
 };
 const mat = {
   metal: new THREE.MeshLambertMaterial({ color: 0xc9d2e6, emissive: 0x39415f }), lit: new THREE.MeshBasicMaterial({ color: 0x37e0ff }),
   flame: new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
   core: new THREE.MeshBasicMaterial({ color: 0xfff2b0 }), gold: new THREE.MeshBasicMaterial({ color: GOLD }),
-  column: new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
 };
 const part = (to, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.userData.shared = true; to.add(o); return o; };
 
@@ -39,6 +39,33 @@ function twice() { // the "2×" that hangs over someone with overdrive
   return s;
 }
 
+// The band of alien runes that turns round whoever has overdrive. One picture, made once and shared by everyone.
+let runes = null;
+function runeBand() {
+  if (runes) return runes;
+  const N = 14, W = 2048, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+  x.fillStyle = 'rgba(255,150,20,0.16)'; x.fillRect(0, 0, W, H); // a faint band behind them, so it reads as one ring
+  // strokes on a grid 2 wide and 4 high; a lone point is a dot
+  const signs = [
+    [[0, 0, 0, 4], [0, 1, 2, 0], [0, 3, 2, 4], [2, 2]], [[1, 0, 1, 4], [0, 1, 1, 2, 2, 1], [0, 4, 2, 4]], [[0, 0, 2, 0, 0, 4, 2, 4], [2, 2]],
+    [[1, 0, 2, 2, 1, 4, 0, 2, 1, 0], [1, 2]], [[0, 0, 0, 2, 2, 2, 2, 4], [2, 0], [0, 4]], [[0, 4, 1, 0, 2, 4], [1, 2, 1, 4]], [[2, 0, 0, 1, 2, 2, 0, 3, 2, 4]],
+  ];
+  for (let i = 0; i < N; i++) {
+    const left = (i + 0.5) * W / N - 26, path = () => {
+      for (const p of signs[(i * 3) % 7]) {
+        x.beginPath(); x.moveTo(left + p[0] * 26, 22 + p[1] * 21);
+        for (let j = p.length > 2 ? 2 : 0; j < p.length; j += 2) x.lineTo(left + p[j] * 26, 22 + p[j + 1] * 21);
+        x.stroke();
+      }
+    };
+    x.shadowColor = '#ff8a10'; x.shadowBlur = 18; x.lineWidth = 13; x.strokeStyle = '#ff9a1c'; path();
+    x.shadowBlur = 0; x.lineWidth = 5; x.strokeStyle = '#fff0b8'; path();
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return runes = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+}
+
 // Put on a fighter what they have. Call every frame; low is 0 standing to 1 crouched, t in ms.
 export function wear(fighter, jet, thrust, haste, low, t) {
   const u = fighter.userData;
@@ -49,13 +76,13 @@ export function wear(fighter, jet, thrust, haste, low, t) {
   }
   if (haste && !u.boost) {
     const g = u.boost = new THREE.Group(); fighter.add(g);
-    g.userData = { column: part(g, geo.column, mat.column), rings: [part(g, geo.ring, mat.gold), part(g, geo.ring, mat.gold)], sign: twice() };
+    g.userData = { halo: part(g, geo.halo, runeBand()), rims: [part(g, geo.rim, mat.gold), part(g, geo.rim, mat.gold)], sign: twice() };
     g.add(g.userData.sign);
   }
   if (u.boost) {
-    const b = u.boost.userData, h = 1 - 0.4 * low; u.boost.visible = haste;
-    b.column.scale.set(1 + Math.sin(t / 110) * 0.08, h, 1 + Math.sin(t / 110) * 0.08);
-    b.rings.forEach((r, i) => { const k = (t / 800 + i / 2) % 1; r.position.y = 0.1 + k * 2 * h; r.scale.setScalar(1 - 0.25 * k); });
+    const b = u.boost.userData, y = 0.95 - 0.4 * low + Math.sin(t / 450) * 0.04; u.boost.visible = haste; // round the hips, clear of head and chest
+    b.halo.position.y = y; b.halo.rotation.y = (t / 1100) % (Math.PI * 2);
+    b.rims.forEach((r, i) => { r.position.y = y + (i ? 0.17 : -0.17); });
     b.sign.position.y = 2.95 - 0.8 * low + Math.sin(t / 200) * 0.06;
   }
 }

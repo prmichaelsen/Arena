@@ -11,9 +11,9 @@ import * as S from './public/shared.js';
 import level from './level.js';
 import * as sim from './sim.js';
 
-// Power-ups lie only where the originator has asked for them: speed on Sunder, near its Yard shotgun.
-// The jetpack and overdrive are on no level until he says where. Add to this when he does.
-const WITH_POWERS = { sunder: ['speed'] };
+// Power-ups lie only where the originator has asked for them: on Sunder, speed near its Yard
+// shotgun and the jetpack on top of the orange pyramid. Overdrive is on no level until he says where.
+const WITH_POWERS = { sandbox: ['haste', 'jetpack', 'speed'], sunder: ['speed', 'jetpack'] };
 for (const l of S.allLevels(level)) assert.deepEqual(l.items.filter((it) => it.power).map((it) => it.power), WITH_POWERS[l.id] || [], `power-ups on ${l.name}`);
 {
   const s = S.allLevels(level).find((l) => l.id === 'sunder'), at = s.items.find((it) => it.power === 'speed').p;
@@ -29,11 +29,11 @@ const run = (e, input, sec) => { for (let i = 0; i < Math.round(sec / DT); i++) 
 const body = (extra) => run({ p: [0, 0.01, 0], v: [0, 0, 0], ground: false, ...extra }, idle, 0.2);
 {
   const e = body({ jet: true });
-  run(e, hold, 1.5); assert(e.p[1] > 8 && e.thrust, `did not fly: ${e.p}`);
+  run(e, hold, S.JET_BURN / 2); assert(e.p[1] > 8 && e.thrust, `did not fly: ${e.p}`);
   assert(Math.abs(e.fuel - 0.5) < 0.03, `half a tank left after half the burn time: ${e.fuel}`);
   run(e, { ...hold, f: 1 }, 0.5); assert(e.v[2] < -12, `no steering in the air: ${e.v}`);
   run(e, { ...hold, f: -1 }, 0.6); assert(e.v[2] > 5, `cannot turn back in the air: ${e.v}`);
-  run(e, hold, 2); assert(!e.thrust, 'flew on an empty tank');
+  run(e, hold, S.JET_BURN / 2); assert(!e.thrust, 'flew on an empty tank');
   run(e, hold, 6); assert(e.ground && e.fuel === 1 && !e.thrust, `holding on after running dry must not sputter: ${e.p} ${e.fuel}`);
   run(e, idle, 0.1); run(e, hold, 0.2); assert(e.thrust && !e.ground, 'pressing again flies again');
 }
@@ -104,7 +104,7 @@ try {
   assert.equal(seen(b, a).pw[2], 0, 'flames stop with the thrust');
   assert.equal(await twice(a, 500), 2, 'with overdrive it reloads in half the time');
   a.go([0, 0, -10]);
-  await until(() => seen(b, a).pw[3] > 18000, 'Bob sees that Ann has speed');
+  await until(() => seen(b, a).pw[3] > 38000, 'Bob sees that Ann has speed');
   const before = seen(b, a).pw;
   a.say({ t: 'pause', on: true }); await wait(1000); a.say({ t: 'pause', on: false }); await wait(150);
   assert(before[1] - seen(b, a).pw[1] < 500 && before[3] - seen(b, a).pw[3] < 500, 'pausing does not use it up');

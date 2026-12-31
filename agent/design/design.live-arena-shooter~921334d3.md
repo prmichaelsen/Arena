@@ -112,17 +112,18 @@ Guns found on the map:
 
 | Gun | Where | Behaviour | Damage | Shots | Reload |
 |---|---|---|---|---|---|
-| Shotgun | under the tower, two side decks | 10 pellets that spread | 9 each | 10 | 0.9 s |
+| Shotgun | under the tower, two side decks | 10 pellets that spread (0.08); each still hits if it passes within 0.3 m of someone (`wide`) | 9 each | 10 | 0.9 s |
 | Grenades | both balconies | lobbed in an arc that kicks up 5 m/s first (`lift`), so a level shot lands about 22 m away; explode on contact, 7.5 m radius | up to 120 | 8 | 0.9 s |
 | Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a bright core with particles spiralling in from exactly that reach, 18 m across; when it goes off they rush to the middle, then scatter (`public/swarm.js`); and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
-| Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it | 55 beside you, 22 at the edge | 8 | 0.7 s |
-| Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
+| Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it | 55 beside you, 22 at the edge | 10 | 0.7 s |
+| Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. A curved line on the ground marks where it stops hurting: at 14 m or at a wall. The line is true in the middle; its sides bend back towards the eye so that it looks round, though the cone hurts to 14 m there too. Its crosshair (`public/reach.js`) is a ring as wide as the cone, with the metres to whoever is in it, or to the surface aimed at: closed and bright in reach, dashed and "too far" out of it. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
 
 - Pickup is always automatic. Whether you also switch to the new gun is a Settings choice for each player, on by default.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
+  Its shot plays at 70% volume together with a copy of itself an octave down (`clip` in `public/game.js`).
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.
@@ -133,13 +134,18 @@ Guns found on the map:
   without a model gets a plain shape with the same strips.
 - The shotgun is finished: the originator approved it on 2026-12-31 ("Shotgun looks
   great. We don't need anything new on shotgun"). Leave it as it is unless he asks.
+  Later that day he found it hard to aim and asked for more spread or bigger pellets, so
+  the spread went from 0.07 to 0.08 and the pellets became 0.3 m wide (`wide`).
+- The plasma gun (2026-12-31, the originator asked for Meshy, a Replicate texture and glowing blue) was painted by
+  FLUX on Replicate, and Meshy built the model and its surface from that picture. `assets/gun-plasma-2.glb` holds a
+  second picture that lights only the plasma; `shine` in `public/guns.js` sets how strongly. Sources: `agent/design/mocks/plasma-gun`.
 - A rocket in flight is a Meshy model with an engine flame and smoke
   (`public/rocket.js`, `assets/rocket.glb`). Its nose glows when it comes toward the viewer and not from behind. Grenades keep the plain glowing shape.
-- The sniper is a pickup in each of Vantage's four corner nests (each back 45 s after it is
+- The sniper is a pickup in each of Vantage's four corner nests (each back 90 s after it is
   taken; the originator asked for all four on 2026-12-31). Its sound is the first sniper shot and
-  the air cannon from the jump pad page at 1.2x speed, together (`sounds/sniper-air-cannon.wav`): 4 shots, any one kills from full health, at any distance. A shot that passes
-  within 0.9 m of a fighter still counts, but never through a wall. It cools for 6 s on
-  its own timer, so changing gun does not hurry it; the other guns are ready after 0.8 s.
+  the air cannon from the jump pad page at 1.2x speed, together (`sounds/sniper-air-cannon.wav`): 8 shots, any one kills from full health, at any distance. A shot that passes
+  within 0.9 m of a fighter still counts, but never through a wall. It cools for 3 s on
+  its own timer, so changing gun does not hurry it; the other guns are ready after 0.8 s. (Until 2026-12-31: 6 s, 4 shots, back after 45 s; the originator asked for the change.)
   The right button opens a 3.5x scope, with a second level at 7x (`closer` in `level.js`; the originator asked for two
   levels on 2026-12-31): toggle goes 3.5x, 7x, closed; hold gets 7x when let go and pressed again within 350 ms. It is a round
   sight with crosshairs where the shot goes. Settings chooses hold (default with a mouse or
@@ -147,8 +153,8 @@ Guns found on the map:
   of gun and the menu close it. Bots do not pick it up. Its code is `public/sniper.js`
   (particles), `wide`, `swap` and `bots` in `level.js`, and `passed` in `sim.js`.
 - `ammo` on a gun in `level.js` is what makes it a pickup, and `G(...)` places one.
-- Picking a gun up shows how to use it (`how` in `level.js`). The panel stays until
-  the gun is fired, and for at least 5 seconds.
+- Picking a gun up shows how to use it (`how` in `level.js`). The hint clears
+  8 seconds after that gun is first in hand (`drawLesson` in `public/game.js`).
 
 A new gun is an entry in `level.js`: `rocket` or `beam`, plus damage, reload,
 pellets, spread, drop, push and colour. Up to nine guns. Any other behaviour,
@@ -317,12 +323,12 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 
 | power | what it does | lasts |
 |---|---|---|
-| `jetpack` | hold jump to fly; 3 s of fuel, refills in 6 s | 30 s |
+| `jetpack` | hold jump to fly; 6 s of fuel, refills in 6 s | 30 s |
 | `haste` (OVERDRIVE) | halves every reload, refill and jetpack recharge | 25 s |
-| `speed` | runs 1.5 times as fast, with sparks behind the feet | 20 s |
+| `speed` | runs 1.5 times as fast, with sparks behind the feet | 40 s |
 
-Only `speed` is on a level: Sunder, 7 m from the Yard shotgun. `jetpack` and `haste` are on none
-until the originator says where. `jet-test.js` holds the list and checks it. Bots pick up
+Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
+Ziggurat's 17 m deck). `haste` is on no level until the originator says where. `jet-test.js` holds the list and checks it. Bots pick up
 overdrive but not the jetpack or speed, as their path following does not know either.
 
 ## Known limits

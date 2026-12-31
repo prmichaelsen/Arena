@@ -4,6 +4,7 @@ import { sunder } from './level-sunder.js';
 // only what it names, so a level can have its own gravity.
 // `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
+// `dummies`: where practice dummies stand. They can be hit and knocked about, but never die or score (sim.js).
 // Add one to the list at the bottom and it appears in the game's menu.
 export function more({ rules, weapons = {} }) {
   const B = (x, y, z, w, h, d, c) => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], c });
@@ -184,7 +185,7 @@ export function more({ rules, weapons = {} }) {
       box(103 * s, up, 97.4, 11, 1.05, 0.8, c); box(97.4 * s, up, 106.6, 0.8, 1.05, 4.6, c); box(107 * s, up, 107, 2.4, 2.4, 2.4, GREY); // walls to crouch behind
       box(87 * s, top, 88, 3, 1.3, 3, GOLD); box(103 * s, top, 90, 2.4, 2.4, 2.4, GOLD);
       pad([74 * s, 0, 74], [91 * s, top, 91], 3);
-      item(hp(100, 104 * s, up, 102)); item({ p: [100.5 * s, up, 101], gun: 'sniper', wait: 45000 }); // a sniper rifle in every nest
+      item(hp(100, 104 * s, up, 102)); item({ p: [100.5 * s, up, 101], gun: 'sniper', wait: 90000 }); // a sniper rifle in every nest
       item(gun(s > 0 ? 'gravity' : 'grenade', 93 * s, top, 95));
       spawn(125 * s, 0, 122); spawn(86 * s, top, 104);
     }
@@ -245,9 +246,12 @@ export function more({ rules, weapons = {} }) {
     // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
     [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
-    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes,
+    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes,
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
-      items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24)],
+      dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
+      items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
+        // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead
+        ...['haste', 'jetpack', 'speed'].map((power, i) => ({ p: [i * 8 - 12, 0, 50], power, wait: 3000 }))],
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 

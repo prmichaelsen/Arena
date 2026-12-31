@@ -10,11 +10,11 @@ const ACCEL = 10, AIR_ACCEL = 1.2, FLUNG = 2, FRICTION = 6, STOP = 3;
 
 // Things that lie on the map besides guns and health, held for `lasts` ms or until death. A level lists one
 // as an item: { p: [x, y, z], power: 'jetpack', 'haste' or 'speed', wait: ms before it comes back }.
-export const POWERS = { jetpack: { name: 'JETPACK', lasts: 30000, colour: 0x37e0ff }, haste: { name: 'OVERDRIVE', lasts: 25000, colour: 0xffc21f }, speed: { name: 'SPEED', lasts: 20000, colour: 0xff3d9a } };
+export const POWERS = { jetpack: { name: 'JETPACK', lasts: 30000, colour: 0x37e0ff }, haste: { name: 'OVERDRIVE', lasts: 25000, colour: 0xffc21f }, speed: { name: 'SPEED', lasts: 40000, colour: 0xff3d9a } };
 export const SPEED_BOOST = 1.5; // how many times faster someone with the speed power-up runs
 // The jetpack replaces the jump: hold it to fly. A full tank lasts JET_BURN seconds and refills in JET_FILL,
 // half that with overdrive. Climbs at up to JET_CLIMB m/s, and steers in the air far better than a jump.
-export const JET_BURN = 3, JET_FILL = 6;
+export const JET_BURN = 6, JET_FILL = 6;
 const JET_LIFT = 14, JET_CLIMB = 9, JET_STEER = 3.5;
 function fly(e, input, dt) {
   e.fuel ??= 1;
@@ -81,15 +81,17 @@ export function checkLevel(l) {
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
-    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
+    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
     need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);
     need(w.sound === undefined || typeof w.sound === 'string', `weapon ${id}: sound must be text`);
     need(w.burst === undefined || (w.burst >= 1 && w.refill > 0), `weapon ${id}: burst must be at least 1, with a refill above 0`);
+    need(w.spray === undefined || (w.spray >= w.spread && w.wild >= 1), `weapon ${id}: spray must be at least its spread, with a wild of at least 1`);
     need(w.ammo === undefined || w.ammo >= 1, `weapon ${id}: ammo must be at least 1`);
   }
   need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
+  need(l.dummies === undefined || (Array.isArray(l.dummies) && l.dummies.length <= 12 && l.dummies.every((d) => vec(d) && !l.boxes.some((b) => hits([d[0], d[1] + 0.05, d[2]], b)))), 'dummies must be at most 12 places in the open');
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
     need(vec(s), `spawn ${i} is malformed`);

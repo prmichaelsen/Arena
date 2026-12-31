@@ -17,19 +17,34 @@ const MODELS = {
   rifle: { long: 1.05, grip: [0.17, -0.03], strips: [...both(-0.33, 0.03, 0.05, 0.24, 0.026), ...both(0.02, 0.05, 0.052, 0.16, 0.022), [-0.28, 0.1, 0, 0.2, 0.014, 0.024]] },
   sniper: { long: 1.7, grip: [0.27, -0.045], strips: [...both(-0.06, 0.015, 0.033, 0.18, 0.012), ...both(0.17, 0.006, 0.038, 0.13, 0.011), ...both(0.01, 0.068, 0.027, 0.11, 0.012), [-0.27, 0.028, 0, 0.22, 0.008, 0.01]] },
 };
-MODELS.plasma = { long: 0.95, grip: [0.28, -0.03], strips: [...both(-0.26, 0.09, 0.078, 0.26, 0.026), ...both(0.03, 0.09, 0.07, 0.2, 0.07), [-0.41, 0.085, 0, 0.1, 0.05, 0.05], [-0.19, 0.176, 0, 0.1, 0.014, 0.03]] };
-// Seismic Pulse is built here, not a Meshy model: a short barrel through three discs, with a glowing rim on each.
-MODELS.pulse = { long: 0.8, grip: [0.26, -0.03], strips: [], built: () => {
-  const round = (x, r, l) => new THREE.CylinderGeometry(r, r, l, 28).rotateZ(Math.PI / 2).translate(x, 0.05, 0), rim = (x, r) => new THREE.TorusGeometry(r, 0.014, 8, 36).rotateY(Math.PI / 2).translate(x, 0.05, 0);
-  return { shape: mergeGeometries([round(-0.1, 0.055, 0.72), round(-0.42, 0.17, 0.05), round(-0.27, 0.135, 0.05), round(-0.12, 0.1, 0.05), box(0.2, 0.04, 0, 0.3, 0.16, 0.12), box(0.26, -0.11, 0, 0.07, 0.18, 0.05)]),
-    strips: mergeGeometries([rim(-0.42, 0.172), rim(-0.27, 0.137), rim(-0.12, 0.102), round(-0.465, 0.05, 0.02), box(0.2, 0.125, 0, 0.24, 0.014, 0.03), ...both(0.2, 0.06, 0.062, 0.22, 0.026).map((b) => box(...b))]) };
+// The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
+// To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
+MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };
+// Seismic Pulse is no gun: a heavy machine worn on the back (`pack`), and in the hand only a trigger on a cable that
+// runs back to it. On the map the machine is what lies there. Both are built here, in metres, with +x to the back.
+// `as` names the shapes in the store; rename it when they change, as an open page keeps the old ones.
+const upright = (x, y, z, r, h, top = r) => new THREE.CylinderGeometry(top, r, h, 18).translate(x, y, z), across = (x, y, z, r, l) => new THREE.CylinderGeometry(r, r, l, 28).rotateX(Math.PI / 2).translate(x, y, z);
+const hose = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 28, r, 8);
+MODELS.pulse = { as: 'pulse-trigger', pack: 'pulse-pack', long: 1, grip: [0, -0.05], strips: [], built: () => ({
+  shape: mergeGeometries([upright(0.005, -0.06, 0, 0.026, 0.15, 0.03), box(-0.005, 0.03, 0, 0.1, 0.05, 0.07), box(-0.062, -0.055, 0, 0.012, 0.13, 0.02), box(-0.03, -0.125, 0, 0.07, 0.012, 0.02),
+    across(0.01, 0.03, -0.045, 0.024, 0.03), hose(0.016, [0.01, 0.03, -0.05], [0.015, 0.025, -0.11], [0.05, -0.07, -0.18], [0.2, -0.26, -0.2], [0.45, -0.3, -0.17], [0.72, -0.14, -0.1])]),
+  strips: mergeGeometries([upright(-0.005, 0.063, 0, 0.024, 0.018), box(-0.033, -0.03, 0, 0.016, 0.05, 0.02), ...both(-0.005, 0.03, 0.037, 0.085, 0.018).map((b) => box(...b))]),
+}) };
+MODELS['pulse-pack'] = { long: 1, grip: [0, 0], strips: [], built: () => {
+  const disc = (x, r, l) => new THREE.CylinderGeometry(r, r, l, 32).rotateZ(Math.PI / 2).translate(x, -0.1, 0), rim = (x, r, thick) => new THREE.TorusGeometry(r, thick, 8, 40).rotateY(Math.PI / 2).translate(x, -0.1, 0);
+  const sides = (f) => [f(1), f(-1)].flat(), hoop = (z, r) => new THREE.TorusGeometry(r, 0.012, 8, 36).translate(0.17, -0.1, z);
+  return { shape: mergeGeometries([box(-0.02, 0.02, 0, 0.07, 0.72, 0.4), across(0.17, -0.1, 0, 0.21, 0.5), box(0.14, 0.23, 0, 0.26, 0.22, 0.4), disc(0.36, 0.17, 0.08), disc(0.42, 0.11, 0.06), upright(0.15, -0.38, 0, 0.09, 0.14, 0.16), upright(0.15, -0.47, 0, 0.17, 0.05),
+    ...sides((s) => [across(0.17, -0.1, s * 0.27, 0.24, 0.05), across(0.17, -0.1, s * 0.31, 0.09, 0.05), upright(0.09, 0.45, s * 0.13, 0.045, 0.26), upright(0.09, 0.58, s * 0.13, 0.06, 0.04), upright(0.33, 0.17, s * 0.17, 0.035, 0.36), upright(0.33, 0.36, s * 0.17, 0.05, 0.05),
+      hose(0.026, [0, 0.28, s * 0.14], [-0.14, 0.33, s * 0.15], [-0.34, 0.31, s * 0.15], [-0.47, 0.14, s * 0.14], [-0.47, -0.08, s * 0.15], [-0.3, -0.24, s * 0.2], [0, -0.26, s * 0.18])])]),
+  strips: mergeGeometries([rim(0.4, 0.172, 0.014), rim(0.45, 0.112, 0.012), disc(0.452, 0.05, 0.012), upright(0.15, -0.5, 0, 0.15, 0.015), ...[-0.05, 0.02, 0.09].map((y) => box(0.272, 0.23 + y, 0, 0.014, 0.03, 0.2)),
+    ...sides((s) => [hoop(s * 0.298, 0.2), upright(0.09, 0.602, s * 0.13, 0.04, 0.012), upright(0.33, 0.25, s * 0.17, 0.04, 0.03)])]) };
 } };
-// The Range Beam is built here too: a fat body opening into a wide horn, with glowing rims round its mouth.
-MODELS.cone = { long: 0.9, grip: [0.24, -0.03], strips: [], built: () => {
-  const tube = (x, front, back, l, open = false) => new THREE.CylinderGeometry(back, front, l, 28, 1, open).rotateZ(-Math.PI / 2).translate(x, 0.05, 0), rim = (x, r, thick = 0.012) => new THREE.TorusGeometry(r, thick, 8, 40).rotateY(Math.PI / 2).translate(x, 0.05, 0);
-  const horn = tube(-0.36, 0.2, 0.06, 0.24, true), inside = tube(-0.36, 0.19, 0.05, 0.24, true); inside.index.array.reverse(); inside.attributes.normal.array.forEach((x, i, a) => { a[i] = -x; });
-  return { shape: mergeGeometries([horn, inside, tube(-0.12, 0.075, 0.075, 0.26), tube(-0.04, 0.1, 0.1, 0.05), box(0.18, 0.04, 0, 0.32, 0.17, 0.13), box(0.24, -0.11, 0, 0.07, 0.18, 0.05)]),
-    strips: mergeGeometries([rim(-0.48, 0.2), rim(-0.38, 0.145, 0.008), rim(-0.29, 0.1, 0.008), tube(-0.27, 0.045, 0.045, 0.03), box(0.18, 0.13, 0, 0.26, 0.014, 0.03), ...both(0.18, 0.06, 0.067, 0.24, 0.028).map((b) => box(...b))]) };
+// The Range Beam is a wide dish of plates. Its lit parts are round, so `glow` adds them to the strips: a rim and an inner ring in the dish,
+// the lens and spike at its middle, coils on the neck and the battery under it. `as` names its shapes in the store, as for the others.
+MODELS.cone = { as: 'cone-dish', long: 0.95, grip: [0.3, -0.08], strips: [...both(0.2, 0.062, 0.087, 0.34, 0.018), [0.02, 0.17, 0, 0.16, 0.01, 0.022]], glow: () => {
+  const Y = 0.056, rim = (x, r, thick) => new THREE.TorusGeometry(r, thick, 8, 40).rotateY(Math.PI / 2).translate(x, Y, 0);
+  return [rim(-0.478, 0.216, 0.011), rim(-0.4, 0.12, 0.008), rim(-0.27, 0.088, 0.01), rim(-0.215, 0.082, 0.01), rim(-0.16, 0.078, 0.01),
+    new THREE.CylinderGeometry(0.052, 0.052, 0.02, 24).rotateZ(Math.PI / 2).translate(-0.428, Y, 0), new THREE.ConeGeometry(0.03, 0.07, 8).rotateZ(Math.PI / 2).translate(-0.47, Y, 0), new THREE.CylinderGeometry(0.046, 0.046, 0.16, 20).rotateZ(Math.PI / 2).translate(-0.13, -0.188, -0.002)];
 } };
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 
@@ -60,16 +75,16 @@ export function chargeAt(spent, whole) {
 
 const box = (x, y, z, l, h, w) => new THREE.BoxGeometry(l, h, w).translate(x, y, z);
 function parts(store, id) {
-  const m = MODELS[id], k = m ? id : 'plain', s = store[k] ??= {};
+  const m = MODELS[id], k = m ? m.as ?? id : 'plain', s = store[k] ??= {};
   if (!s.sweep) { // renamed whenever its contents change, as an open page keeps the old ones
     const { strips, hoop } = m && !m.built ? m : PLAIN;
-    s.sweep = meter(mergeGeometries([...strips.map((b) => box(...b)), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]));
+    s.sweep = meter(mergeGeometries([...strips.map((b) => box(...b)), ...(m?.glow?.() ?? []), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]));
     s.shape ??= mergeGeometries([new THREE.CylinderGeometry(0.045, 0.055, 0.55, 12).rotateZ(Math.PI / 2).translate(-0.2, 0.03, 0), box(0.2, 0.01, 0, 0.4, 0.15, 0.11), box(0.14, -0.13, 0, 0.07, 0.16, 0.05)].map((g) => g.toNonIndexed()));
   }
   if (m?.built && !s.fetched) { s.fetched = s.ready = true; const made = m.built(); s.shape = made.shape; s.sweep = meter(made.strips); }
   if (m && !m.built && !s.fetched) { // renamed from `asked`, so a page whose models were lost to the plain shape gets them back
     s.fetched = true; s.ready = false; s.map = null;
-    new GLTFLoader().load(`/assets/gun-${id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh) { s.map = x.material.map; s.shape = x.geometry; s.ready = true; } }),
+    new GLTFLoader().load(`/assets/gun-${m.file ?? id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh) { s.map = x.material.map; s.light = m.shine ? x.material.emissiveMap : null; s.shape = x.geometry; s.ready = true; } }),
       undefined, (e) => console.warn(`no model for ${id}, using a plain shape`, e));
   }
   return s;
@@ -78,7 +93,8 @@ export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id);
 
 // Something that holds a gun. show(id, colour) may be called every frame: it only changes
 // anything when the gun does, or when its model arrives. charge(0 to 1) sets how full its strips are. The hand is at 0,0,0 and it points along -z.
-export function holder(store, scale = 1) {
+// onMap: it lies there to be picked up, so a gun worn on the back shows as its machine and not its trigger.
+export function holder(store, scale = 1, onMap = false) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
   const metal = new THREE.MeshLambertMaterial(), { m: lit, charge } = meterMaterial();
   const body = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit);
@@ -86,13 +102,14 @@ export function holder(store, scale = 1) {
   let now = null;
   g.charge = (v) => { charge.value = v; };
   g.show = (id, colour = 0xffffff) => {
+    if (onMap) id = MODELS[id]?.pack ?? id;
     const s = parts(store, id), key = `${id} ${colour} ${!!s.ready}`;
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
     body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour);
-    metal.map = metal.emissiveMap = s.map || null; if (s.map) metal.color.setScalar(2.4); else metal.color.set(0x8a93ad); // the pictures are dark
-    metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = 1.1; metal.needsUpdate = true;
+    metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(2.4); else metal.color.set(0x8a93ad); // the pictures are dark
+    metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);
     // the model's x runs along z once turned
     turned.position.set(0, -grip[1] * long * scale, -grip[0] * long * scale);
@@ -100,3 +117,14 @@ export function holder(store, scale = 1) {
   };
   return g;
 }
+
+// The machine on the back of a fighter whose gun has one. Call every frame, after wear(): a jetpack moves out behind it.
+export function haul(store, fighter, id, colour, low) {
+  const u = fighter.userData, pack = MODELS[id]?.pack;
+  if (pack && !u.rig) { u.rig = holder(store); fighter.add(u.rig); }
+  if (!u.rig) return;
+  u.rig.visible = !!pack; if (!pack) return;
+  u.rig.show(pack, colour); u.rig.position.set(0, 1.22 - 0.55 * low, 0.24 - 0.2 * low);
+  if (u.pack?.visible) u.pack.position.z += 0.5;
+}
+export const oneHanded = (id) => !!MODELS[id]?.pack;

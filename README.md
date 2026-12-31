@@ -6,6 +6,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
     npm test           # physics, multiplayer, bots and live updates (about 45 s)
+    npm run balance    # bots with one gun each and endless ammo: which guns are too strong or weak, and what moved since the last run
 
 `HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
 `/?watch` is the big screen view; Esc there goes back to the game's menu.
@@ -37,12 +38,15 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
+| `public/guide.js` | the Guide in the menu: every gun and power-up, with figures worked out from the level's numbers. A new gun appears by itself, told by its `how`; a new power-up needs a line in `POWER_TEXT` | "Game updated" |
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
+| `public/dummy.js` | how a practice dummy looks and tumbles. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
 | `tools/tts.sh`, `tools/tts.py` | records an announcer line into `assets/voice/`, through reflect's key and spend guard. A new level or bot needs its line recorded and listed in `LINES` in `game.js` | the next line recorded |
+| `tools/balance.js` | the weapon balance run. It plays the real rules on its own clock and never touches the running game; reports go to `.balance/`. New guns are included by themselves | nothing |
 | `public/main.js` | the page's own swapper | nothing until they refresh |
 
 - `.hot/status.json` says whether the last save went live or was refused, and why. Check it after every edit.

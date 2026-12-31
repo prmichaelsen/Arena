@@ -104,6 +104,22 @@ export function sunder(rules) {
   deck(38, 45, -107, -100, 26, SPIRE);
   way([40, 16, -85.5], [40, 26, -102], [35, 26, -101]);
   pad([30, 8, -126], [30, 26, -101], 3);
+  // rails up both sides of all three flights and round their landings' open edges. Each piece starts 0.8 m
+  // (a body's width) before its step, so nobody backing down is ever within a step's height (STEP) of its top
+  const RAIL = 1.1, T = 0.3;
+  const railed = (a, b, wide) => {
+    const k = a[0] !== b[0] ? 0 : 2, long = b[k] - a[k], s = Math.sign(long), n = Math.ceil((b[1] - a[1]) / 0.75), up = (b[1] - a[1]) / n;
+    for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+      const p = a[k] + long * i / n - (i ? s * 0.8 : 0), q = a[k] + long * (i + 1) / n - (i < n - 1 ? s * 0.8 : 0);
+      const mid = a[2 - k] + side * (wide / 2 - T / 2 - 0.02), y = a[1] + up * i, u = [Math.min(p, q), Math.max(p, q)], v = [mid - T / 2, mid + T / 2];
+      box(...(k ? v : u), y, y + up + RAIL, ...(k ? u : v), SPIRE);
+    }
+  };
+  railed([4, 0, -124], [20, 8, -124], 7); railed([44, 8, -115.25], [26, 16, -115.25], 6.5); railed([41, 16, -87], [41, 26, -100], 6);
+  const edge = (x0, x1, z0, z1, y) => box(x0, x1, y, y + RAIL, z0, z1, SPIRE);
+  edge(44, 49, -122, -122 + T, 8); edge(49 - T, 49, -122 + T, -112 - T, 8); edge(44, 49, -112 - T, -112, 8);
+  edge(19, 26, -119, -119 + T, 16); edge(19, 19 + T, -119 + T, -112, 16);
+  edge(38, 45, -107, -107 + T, 26); edge(45 - T, 45, -107 + T, -100, 26); edge(38, 38 + T, -107 + T, -104, 26);
   box(26, 27, 26, 27.2, -100, -92, SPIRE); box(30, 38, 26, 27.05, -92.8, -92, SPIRE);
 
   // ---------- Ridge: broken stepped rock across the middle ----------
@@ -180,7 +196,7 @@ export function sunder(rules) {
   way([146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 17, -11], [169, 17, -11], [169, 20, -28], [169, 20, -31],
     [166, 20, -31], [152, 23, -31], [149, 23, -31], [149, 23, -28], [149, 26, -15.75], [156, 26, -15.75], [159, 26, -21]);
   // the grav lift in the middle of the map: straight to the top of the pink tower
-  at('open'); pad([4, 0, -2], [113, 26, -11], 4);
+  at('open'); pad([4, 0, -2], [113, 26, -11], 4); Object.assign(pads.at(-1), { colour: ARCH, path: 0x9a1fff }); // pink, with its flight drawn in purple light
   at('arch');
   box(171.2, 172, 14, 15.2, -28, -14, ARCH); box(152, 160, 14, 15.05, -34, -33.2, ARCH);
   box(165.2, 166, 26, 27.2, -29, -13, ARCH); box(154, 163, 26, 27.05, -29, -28.2, ARCH); // the east one stops whoever the lift threw
@@ -208,7 +224,7 @@ export function sunder(rules) {
   at('shelf'); gun('gravity', -83, 9, -88); spawn(-83, 9, -92);
   at('zig'); gun('grenade', 110, 12, 70);
   // the three snipers: the tops of the Gatehouse, the Spire (the crown) and the pink tower
-  const sniper = (...p) => items.push({ p: move(p), gun: 'sniper', wait: 45000 });
+  const sniper = (...p) => items.push({ p: move(p), gun: 'sniper', wait: 90000 });
   at('gate'); sniper(-150, 22, -106);
   at('spire'); sniper(32, 26, -98);
   at('arch'); sniper(159, 26, -21);
@@ -217,6 +233,7 @@ export function sunder(rules) {
   gun('grenade', -5, 0, 70);
   gun('shotgun', -60, 0, 20); gun('shotgun', 24, 0, -84); gun('shotgun', -100, 0, -38);
   items.push({ p: move([-60, 0, 13]), power: 'speed', wait: 30000 }); // a few steps from the Yard's shotgun, for the two together
+  at('zig'); items.push({ p: move([122, 17, 58]), power: 'jetpack', wait: 30000 }); at('open'); // the top of the orange pyramid
   for (const p of [[-92, 0, 22], [-92, 0, -36], [-86, 0, -14], [-4, 0, -80], [44, 0, -94], [-40, 0, -20], [14, 0, -8], [-74, 0, 12], [-20, 0, 80],
     [-60, 0, 80], [36, 0, 80], [34, 0, 16], [118, 0, 50], [118, 0, 70], [62, 0, -20], [118, 0, -40], [40, 0, -44]]) spawn(...p);
 
@@ -264,5 +281,5 @@ export function sunder(rules) {
     if (top > 8) box(x - 0.7, x + 0.7, top, top + 1.15, z - 0.7, z + 0.7, GREY);
   }
 
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: scenery(pads.find((p) => p.p[1] === 0 && p.to[1] === 26), rules.gravity) };
+  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: scenery() };
 }

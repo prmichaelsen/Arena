@@ -1,5 +1,6 @@
 // The sniper's particles: a flash at the muzzle, rings that open one after another down the path of the
-// shot, and where it strikes a ring spreading out under a tall plume, high enough to be read from across the map.
+// shot, and where it strikes a ring spreading over the surface under a tall plume standing straight out of it, so
+// it lies flat on a wall as it does on the ground. It is high enough to be read from across the map.
 // Worked out on the graphics card, so a shot costs one draw.
 import * as THREE from 'three';
 
@@ -13,16 +14,17 @@ export function sniperShots() {
     seed.set([Math.random(), Math.random(), Math.random()], i * 3); // z says which part: rings, muzzle, ground ring or plume
   }
   geo.setAttribute('position', new THREE.BufferAttribute(dir, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
-  const make = (from, to, at, colour) => {
+  const make = (from, to, at, colour, face = new THREE.Vector3(0, 1, 0)) => { // face: which way the surface it struck faces
     const way = to.clone().sub(from), len = way.length() || 1; way.divideScalar(len);
     const side = new THREE.Vector3(0, 1, 0).cross(way); if (side.lengthSq() < 0.01) side.set(1, 0, 0).cross(way); side.normalize();
+    const along = new THREE.Vector3(1, 0, 0); if (Math.abs(face.x) > 0.7) along.set(0, 0, 1); along.cross(face).normalize();
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { t: { value: 0 }, from: { value: from }, at: { value: at }, way: { value: way }, side: { value: side }, len: { value: len }, tall: { value: 800 }, colour: { value: new THREE.Color(colour) } },
+      uniforms: { t: { value: 0 }, from: { value: from }, at: { value: at }, way: { value: way }, side: { value: side }, face: { value: face }, along: { value: along }, len: { value: len }, tall: { value: 800 }, colour: { value: new THREE.Color(colour) } },
       vertexShader: `
-        attribute vec3 seed; uniform float t, len, tall; uniform vec3 from, at, way, side; varying float glow, white;
+        attribute vec3 seed; uniform float t, len, tall; uniform vec3 from, at, way, side, face, along; varying float glow, white;
         void main() {
-          vec3 up = cross(way, side), p; float size = 0.1, a = seed.y * 6.2832; white = 0.0;
+          vec3 up = cross(way, side), over = cross(along, face), p; float size = 0.1, a = seed.y * 6.2832; white = 0.0;
           if (seed.z < 0.5) {
             float d = min(len, (floor(seed.x * ceil(len / ${RING}.0)) + 0.5) * ${RING}.0), age = t - d / 700.0;
             float r = 0.12 + 1.0 * (1.0 - exp(-4.0 * max(0.0, age)));
@@ -34,12 +36,12 @@ export function sniperShots() {
             glow = 1.0 - t / 0.22; white = 0.7; size = 0.14;
           } else if (seed.z < 0.76) {
             float out1 = 1.0 - exp(-4.0 * t);
-            p = at + vec3(cos(a), 0.0, sin(a)) * (0.3 + 3.6 * out1 * mix(0.85, 1.0, seed.x));
+            p = at + face * 0.06 + (along * cos(a) + over * sin(a)) * (0.3 + 3.6 * out1 * mix(0.85, 1.0, seed.x));
             glow = 1.0 - t / 1.0; white = max(0.0, 0.5 - t); size = 0.18;
           } else {
             float rise = 1.0 - exp(-3.0 * t);
-            p = at + vec3(position.x, 0.0, position.z) * (0.15 + 0.9 * rise * (1.0 - seed.x)) ;
-            p.y += seed.x * seed.x * 9.0 * rise + position.y * 0.4 * rise;
+            p = at + (along * position.x + over * position.z) * (0.15 + 0.9 * rise * (1.0 - seed.x));
+            p += face * (seed.x * seed.x * 9.0 * rise + position.y * 0.4 * rise);
             glow = 1.0 - t / mix(0.7, ${SNIPER_LIFE.toFixed(1)}, seed.y); white = max(0.0, 0.8 - t * 3.0); size = 0.26;
           }
           vec4 eye = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * eye;
