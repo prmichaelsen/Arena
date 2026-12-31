@@ -40,14 +40,14 @@ function pair(st) {
   const x = pair(), shots = () => x.heard.filter((m) => m.t === 'rail').length;
   x.start(); x.pass(10000); assert.equal(shots(), 0, 'fired by itself'); assert.equal(x.me.ammo[GUN], 4); assert.equal(x.foe.hp, 100);
   x.go(); assert.equal(shots(), 1); assert.equal(x.me.ammo[GUN], 3); assert(x.foe.dead, 'a full charge kills from full health'); assert.equal(x.heard.findLast((m) => m.t === 'rail').k, 1);
-  for (let i = 0; i < 6; i++) { x.pass(1100); x.start(); x.pass(50); x.go(); }
-  assert.equal(shots(), 4, 'four shots'); x.pass(1100); x.start(); assert.equal(x.me.charging, null, 'nothing left to charge');
+  for (let i = 0; i < 6; i++) { x.pass(1500); x.start(); x.pass(50); x.go(); }
+  assert.equal(shots(), 4, 'four shots'); x.pass(1500); x.start(); assert.equal(x.me.charging, null, 'nothing left to charge');
 }
 { // nobody gets a charge they did not hold
   const x = pair(); x.go(); assert.deepEqual(x.hits(), [15], 'never held'); x.pass(1500);
   x.place(); x.told.length = 0; x.say({ t: 'charge', w: GUN, k: 1, at: now - 9000 }); x.say({ t: 'fire', w: GUN, d: [0, -0.03, -1], k: 1 }); assert.deepEqual(x.hits(), [15], 'claimed one');
   x.place(); x.told.length = 0; x.start(); x.pass(900); x.go(); assert.deepEqual(x.hits(), [], 'still reloading'); // it cannot charge while it reloads either
-  x.pass(1150 + 2500); assert.equal(x.me.charging.k, 1, 'an early press starts once it is ready');
+  x.pass(1650 + 2500); assert.equal(x.me.charging.k, 1, 'an early press starts once it is ready');
   x.say({ t: 'charge', w: 'rail' }); x.say({ t: 'charge', w: 'constructor' }); assert.equal(x.me.charging, null, 'only a gun that charges');
   const y = pair(); y.me.ammo = {}; y.start(); assert.equal(y.me.charging, null, 'without the gun');
 }
@@ -74,6 +74,48 @@ function pair(st) {
   x.pass(40); assert.equal(seen()[14][4], 0); x.start(); x.pass(40); assert(seen()[14][4] > 0 && seen()[13] === GUN); x.pass(1210); assert(Math.abs(seen()[14][4] - 0.5) < 0.03, `half way: ${seen()[14][4]}`);
   x.pass(5000); assert.equal(seen()[14][4], 1); x.go(); x.pass(40); assert.equal(seen()[14][4], 0);
 }
+{ // fires again after 1.4 s, and not after 1
+  const x = pair(), shots = () => x.heard.filter((m) => m.t === 'rail').length;
+  x.go(); x.pass(1000); x.go(); assert.equal(shots(), 1, 'fired again after 1 s'); x.pass(400); x.go(); assert.equal(shots(), 2, 'still waiting after 1.4 s');
+}
+// One shot at someone `off` radians to the right of the crosshair (their nearest side), `far` metres ahead, let go at charge `k`.
+const box = (x0, x1, z0, z1, y = 3) => ({ min: [x0, 0, z0], max: [x1, y, z1], c: 0 });
+function aimed({ off, far = 10, k = 1, walls = [], as = 'person', lock = w.lock, st = {}, low = false }) {
+  const x = game(st, { ...flat, boxes: [floor, ...walls], weapons: { ...level.weapons, laser: { ...w, lock } } }), me = x.join('Ann'), foe = x.join('Bob');
+  me.ammo[GUN] = 4; x.pass(50); me.p = [0, 0.01, 0]; if (as === 'bot') me.bot = true; Object.assign(foe, { p: [far * Math.tan(off) + S.HALF, 0.01, -far], hp: 100, dead: false, hist: [], low });
+  if (k) me.charging = { w: GUN, k, at: now }; me.hold = GUN;
+  x.told.length = 0; x.g.message(me.id, { t: 'fire', w: GUN, d: [0, -0.03, -1] });
+  const shot = x.heard.findLast((m) => m.t === 'rail'); return { hit: foe.hp < 100 || foe.dead, shot, foe, end: shot.b };
+}
+{ // the shot bends to someone in the rings, by that ring's pull, and hits where a straight one misses
+  const [outer, middle, inner] = w.lock.rings, straight = null;
+  // at each ring's far edge, as far off as a straight shot misses and its pull still reaches
+  for (const [ring, off, far] of [[0, outer * 0.75, 6], [1, middle * 0.95, 12], [2, inner * 0.95, 60]]) {
+    const at = [Math.tan(off) * far + S.HALF, -far], bent = aimed({ off, far });
+    assert(!aimed({ off, far, lock: straight }).hit, `ring ${ring}: a straight shot hits anyway`); assert(bent.hit, `ring ${ring}: missed`); assert(bent.shot.way.length >= 8, 'told as a curve');
+    // beside them it has come `pull` of the way over: seen on someone it goes past, so with the pull of this ring alone and a thin shot
+    const past = [...bent.shot.way, bent.end].findLast((p) => p[2] >= at[1] - 0.01); if (!ring) assert(Math.abs(past[0] / at[0] - w.lock.pulls[0]) < 0.03, `pull: ${past[0] / at[0]}`);
+  }
+  const over = (o) => { const { shot, end } = aimed(o), z = -(o.far ?? 10) - 4, p = [[0, 0, 0], ...(shot.way ?? []), end], i = p.findIndex((q) => q[2] <= z); return p[i - 1][0] + (p[i][0] - p[i - 1][0]) * (z - p[i - 1][2]) / (p[i][2] - p[i - 1][2]); };
+  assert(!aimed({ off: outer * 1.03 }).shot.way, 'bent for someone outside the rings'); assert(Math.abs(aimed({ off: outer * 1.03 }).end[0]) < 0.01);
+  // where it goes by, far off in the outer ring: the longer the charge, the further over; a tap hardly at all
+  const by = [0.08, 0.25, 0.5, 0.75, 1].map((k) => over({ off: outer * 0.9, far: 40, k })); assert(by.every((n, i) => n > (i ? by[i - 1] : 0)) && by[0] < by[4] * 0.1, `charge: ${by}`);
+  assert(!aimed({ off: middle * 0.95, far: 12, k: 0.08 }).hit && !aimed({ off: middle * 0.95, far: 12, k: 0 }).shot.way, 'a tap bends like a full charge');
+  assert(aimed({ off: middle * 0.95, far: 12, as: 'bot' }).hit, 'a bot gets the same bend');
+  console.log(`laser bend, 40 m off in the outer ring: ${by.map((n) => n.toFixed(1)).join(', ')} m over`);
+}
+{ // walls: one on the curve stops it, one that hides them all means no bend, and a head over a wall is enough
+  const o = { off: w.lock.rings[1] * 0.95, far: 12 }; assert(aimed(o).hit);
+  const post = aimed({ ...o, walls: [box(0.55, 0.95, -9.7, -9.3)] }); assert(!post.hit && post.shot.way && post.end[2] > -9.8, `a post on the curve: ${JSON.stringify(post.shot)}`);
+  const hidden = aimed({ ...o, walls: [box(0.7, 3, -11, -10.6)] }); assert(!hidden.hit && !hidden.shot.way, 'bent to someone out of sight');
+  assert(aimed({ ...o, walls: [box(0.7, 3, -11, -10.6, 1.3)] }).shot.way, 'a head over a wall');
+  for (const bad of [{ rings: [0.1, 0.1, 0.05], pulls: [0.4, 0.7, 0.9] }, { rings: [0.2, 0.1], pulls: [0.4, 0.7] }, { rings: [0.2, 0.1, 0.05], pulls: [0.4, 0.7, 1.2] }, {}]) assert.throws(() => S.checkLevel({ ...flat, weapons: { ...level.weapons, laser: { ...w, lock: bad } } }), /lock/);
+  assert.throws(() => S.checkLevel({ ...flat, weapons: { ...level.weapons, rail: { ...level.weapons.rail, lock: w.lock } } }), /lock/);
+}
+{ // half a metre wide all the way along: beside them is enough, and never through a wall
+  const no = { lock: null, far: 10 }; assert(aimed({ ...no, off: 0.045 }).hit, '0.45 m beside them'); assert(!aimed({ ...no, off: 0.06 }).hit, '0.6 m beside them');
+  assert(!aimed({ ...no, off: 0.045, walls: [box(0.2, 3, -9, -8.8)] }).hit, 'wide through a wall');
+}
 { // it lies in the Sandbox and nowhere else, and walking over it gives four shots
   for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === GUN).length, l.id === 'sandbox' ? 1 : 0, l.name);
   const x = game({ level: 'sandbox' }, level), me = x.join('Ann'), it = S.items.find((i) => i.gun === GUN);
@@ -85,5 +127,5 @@ function pair(st) {
   assert(x.heard.some((m) => m.t === 'kill' && m.w === w.name)); console.log(`bots fired it ${shots.length} times in 90 s`);
 }
 { const { facts, table } = gunFacts(w), of = (k) => facts.find((f) => f[0] === k)?.[1];
-  assert(/15/.test(of('Damage')) && /120/.test(of('Damage')) && of('Charge') && /4 shots/.test(of('Ammo')) && !of('Headshot'), JSON.stringify(facts)); assert.deepEqual([table.rows[0][1], table.rows[0].at(-1)], [15, 120]); }
+  assert(/15/.test(of('Damage')) && /120/.test(of('Damage')) && of('Charge') && /4 shots/.test(of('Ammo')) && !of('Headshot') && /95%/.test(of('Bends')) && /1.4 s/.test(of('Reload')), JSON.stringify(facts)); assert.deepEqual([table.rows[0][1], table.rows[0].at(-1)], [15, 120]); }
 Date.now = real; console.log('charge ok');

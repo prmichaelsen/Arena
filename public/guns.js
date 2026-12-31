@@ -44,14 +44,14 @@ MODELS.cone = { as: 'cone-dish', long: 0.95, grip: [0.3, -0.08], strips: [...bot
   return [rim(-0.478, 0.216, 0.011), rim(-0.4, 0.12, 0.008), rim(-0.27, 0.088, 0.01), rim(-0.215, 0.082, 0.01), rim(-0.16, 0.078, 0.01),
     new THREE.CylinderGeometry(0.052, 0.052, 0.02, 24).rotateZ(Math.PI / 2).translate(-0.428, Y, 0), new THREE.ConeGeometry(0.03, 0.07, 8).rotateZ(Math.PI / 2).translate(-0.47, Y, 0), new THREE.CylinderGeometry(0.046, 0.046, 0.16, 20).rotateZ(Math.PI / 2).translate(-0.13, -0.188, -0.002)];
 } };
-// The rainbow laser: a long tube with a three-sided prism at its front, coils down it and a block for the shoulder. Built here;
-// `rainbow` makes its strips run through every colour, and while it charges they fill from the back to the front.
-MODELS.laser = { as: 'laser-prism', rainbow: true, long: 1.15, grip: [0.1, -0.05], strips: [], built: () => {
-  const Y = 0.04, tube = (x, r, l, n = 20, front = r) => new THREE.CylinderGeometry(r, front, l, n).rotateZ(Math.PI / 2).translate(x, Y, 0), coil = (x, r, n = 32, thick = 0.011) => new THREE.TorusGeometry(r, thick, 8, n).rotateY(Math.PI / 2).translate(x, Y, 0);
-  return { shape: mergeGeometries([tube(-0.1, 0.046, 0.56), tube(-0.37, 0.1, 0.13, 3, 0.085), tube(-0.29, 0.066, 0.04), box(0.2, 0.035, 0, 0.36, 0.11, 0.085), box(0.4, 0.015, 0, 0.05, 0.17, 0.075), tube(0.17, 0.017, 0.26).translate(0, 0.07, 0),
-    box(0.03, 0.115, 0, 0.1, 0.035, 0.03), box(0.13, -0.09, 0, 0.05, 0.15, 0.04), box(-0.12, -0.03, 0, 0.1, 0.05, 0.04)]),
-  strips: mergeGeometries([coil(-0.44, 0.082, 3, 0.012), tube(-0.437, 0.034, 0.012, 3), ...[-0.235, -0.17, -0.105, -0.04].map((x) => coil(x, 0.053)), ...[0.025, 0.055].flatMap((y) => both(0.2, y, 0.045, 0.3, 0.012)).map((b) => box(...b)), box(0.427, 0.015, 0, 0.006, 0.12, 0.045)]) };
-} };
+// The rainbow laser: an alien thing, grown rather than built, from Meshy. `rainbow` makes its strips run through every colour, and while
+// it charges they fill from the back to the front: a seam along its back and one down each flank. The other two looks are kept
+// as assets/laser-beetle.glb and laser-nautilus.glb.
+const seam = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 40, r, 6);
+MODELS.laser = { as: 'laser-manta', src: '/assets/laser-manta.glb', shine: 1, day: 1, rainbow: true, long: 1.35, grip: [0.27, -0.04], strips: [],
+  fit: (g) => g.clone().scale(1, 1.15, 1.7), // the model is as thin as the picture was flat
+  glow: () => [seam(0.0055, [0.24, 0.094, 0], [0.16, 0.1, 0], [0.08, 0.092, 0], [0, 0.066, 0], [-0.12, 0.058, 0], [-0.3, 0.05, 0], [-0.38, 0.064, 0]),
+    ...[1, -1].map((s) => seam(0.005, [0.2, 0.026, s * 0.042], [0.1, 0.04, s * 0.04], [0, 0.043, s * 0.03], [-0.15, 0.037, s * 0.024], [-0.3, 0.033, s * 0.024], [-0.42, 0.026, s * 0.042]))] };
 // The Dash Beam: black, with its two beams folded back along its sides and white light along every edge. Built here too.
 MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, strips: [], built: () => {
   const cone = (x, y, z, r, l) => new THREE.CylinderGeometry(0.004, r, l, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).translate(x, y, z); // a spike, its point at -x
@@ -145,7 +145,7 @@ export function holder(store, scale = 1, onMap = false) {
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
     body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
-    metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark
+    metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(MODELS[id].day ?? 2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark, but for one with a `day` of its own
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.vertexColors = !!s.shape.attributes.color; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);
     // the model's x runs along z once turned

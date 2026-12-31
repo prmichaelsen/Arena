@@ -45,6 +45,8 @@ export function gunFacts(w) {
     const at = (k) => Math.round(S.chargedDamage(w, k)), from = [S.TAP, 0.25, 0.5, 0.75, 1];
     add('Damage', `${at(0)} for a quick tap, ${at(1)} fully charged${at(1) >= HEALTH ? ', which kills from full health' : ''}`);
     add('Charge', `full after ${secs(w.charge)}, then it waits until you let go; twice as fast with Overdrive`);
+    if (w.lock) { const [out, mid, inner] = w.lock.pulls.map((x) => Math.round(x * 100)); add('Bends', `towards someone inside the rings: ${out}% of the way over in the outer one, ${mid}% in the middle, ${inner}% in the inner, when fully charged. Less charge bends it less, and walls stop it`); }
+    if (w.wide) add('Width', `hits up to ${tidy(w.wide)} m beside it`);
     add('Lost if', 'you die, change gun or open the menu; no shot is used');
     add('Reach', 'any distance, at full damage');
     table = { title: 'Damage, by how long you hold', head: from.map((k) => secs(k * w.charge)), rows: [['Damage', ...from.map(at)]] };

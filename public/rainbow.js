@@ -77,22 +77,39 @@ export function charges(scene) {
   };
 }
 
-// The beam, as wide as the charge was long: bands of colour running down it round a white middle.
-export function beamMesh(from, to, k, thin) {
-  const len = from.distanceTo(to), wide = 0.05 + 0.17 * k;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(wide, thin ? 0.02 : wide, len, 14, 1, true), new THREE.ShaderMaterial({
+// The beam along `points`, a straight line or a curve: a soft shell of colours running down it round a white middle. It is as wide as it
+// hits at a full charge (the gun's `wide`), and thinner for less. `thin`: your own, which opens out slowly, so that it does not fill your view.
+const ROUND = 14;
+export function beamMesh(points, k, thin, wide = 0.2) {
+  const pts = points.map((p) => new THREE.Vector3(...p)), n = pts.length, size = wide * (0.3 + 0.7 * k), at = [], out = [], along = [], index = [];
+  const opens = thin ? 9 : 2.5, start = thin ? 0.02 : 0.06; // metres over which it opens out, from how wide
+  const last = pts[n - 1], before = pts[n - 2]; // the last stretch may be long, so it gets a corner where the opening ends
+  if (last.distanceTo(before) > opens) pts.splice(n - 1, 0, before.clone().lerp(last, opens / last.distanceTo(before)));
+  const side = new THREE.Vector3(), up = new THREE.Vector3(), go = new THREE.Vector3(), v = new THREE.Vector3(); let far = 0;
+  pts.forEach((p, i) => {
+    if (i) far += p.distanceTo(pts[i - 1]);
+    go.copy(pts[Math.min(i + 1, pts.length - 1)]).sub(pts[Math.max(i - 1, 0)]).normalize();
+    if (!i) side.set(0, 1, 0).cross(go); if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+    side.addScaledVector(go, -side.dot(go)).normalize(); up.crossVectors(go, side); // carried along the curve, so it does not twist
+    const r = start + (size - start) * Math.min(1, far / opens);
+    for (let j = 0; j <= ROUND; j++) { const w = j / ROUND * 2 * Math.PI; v.copy(side).multiplyScalar(Math.cos(w)).addScaledVector(up, Math.sin(w)); at.push(p.x + v.x * r, p.y + v.y * r, p.z + v.z * r); out.push(v.x * r, v.y * r, v.z * r); along.push(far); }
+    if (i) for (let j = 0; j < ROUND; j++) { const b = i * (ROUND + 1) + j, a = b - ROUND - 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  });
+  const geo = new THREE.BufferGeometry(); geo.setIndex(index);
+  for (const [name, list, by] of [['position', at, 3], ['outward', out, 3], ['along', along, 1]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, by)); // outward: from the middle to the skin
+  const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { t: { value: 0 }, k: { value: k }, len: { value: len } },
+    uniforms: { t: { value: 0 }, k: { value: k } },
     vertexShader: `
-      uniform float t; varying float along, rim;
-      void main() { along = uv.y; vec4 p = modelViewMatrix * vec4(position * vec3(1.0 + t, 1.0, 1.0 + t), 1.0); rim = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }`,
+      attribute vec3 outward; attribute float along; uniform float t; varying float far, rim;
+      void main() { far = along; vec4 p = modelViewMatrix * vec4(position + outward * t * 0.5, 1.0); rim = abs(dot(normalize(normalMatrix * outward), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }`,
     fragmentShader: HUE + `
-      uniform float t, k, len; varying float along, rim;
+      uniform float t, k; varying float far, rim;
       void main() {
-        vec3 c = hue(along * len / 9.0 - t * 2.5);
-        gl_FragColor = vec4(mix(c * 1.3, vec3(1.5), smoothstep(0.75, 1.0, rim) * (1.0 - t) * (0.35 + 0.5 * k)), (0.35 + 0.65 * rim) * (1.0 - t) * (1.0 - t));
+        vec3 c = hue(far / 9.0 - t * 2.5);
+        gl_FragColor = vec4(mix(c * 1.3, vec3(1.5), smoothstep(0.88, 1.0, rim) * (1.0 - t) * (0.5 + 0.5 * k)), (0.12 + 0.4 * rim + 0.45 * smoothstep(0.88, 1.0, rim)) * (1.0 - t) * (1.0 - t));
       }`,
   }));
-  m.position.copy(from).lerp(to, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); m.frustumCulled = false;
+  m.frustumCulled = false;
   return m;
 }

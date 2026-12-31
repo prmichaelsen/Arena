@@ -13,6 +13,8 @@ import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
 import { crateLook, wreck } from './crates.js';
+import { lockOn } from './bend.js';
+import { lockSight } from './lockon.js';
 import { holder, fetchGuns, chargeAt, haul, inView } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
@@ -412,6 +414,7 @@ export function start(keep) {
   }
   // the Range Beam (cone.js), and its hum, which climbs as it heats up
   const sight = reachSight(); // its crosshair (reach.js)
+  const rings = lockSight(); // and the rings of a gun that bends its shot (lockon.js)
   const beams = cones(scene, S.rayWorld);
   function hum() {
     if (!ac || muted) return null;
@@ -436,8 +439,10 @@ export function start(keep) {
   }
   // the rainbow laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
   const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, master) : null);
-  function rainbowShot(a, b, k, own) {
-    const m = beamMesh(V(a), V(b), k, own); effect(m, 0.25 + (BEAM_LIFE - 0.25) * k, (t) => { m.material.uniforms.t.value = t; });
+  // `way`: the corners of a shot that bent (bend.js). They run from the shooter's eye, so they are shifted to start at the muzzle.
+  function rainbowShot(a, m0, k, own) {
+    const b = m0.b, way = m0.way ?? [], from = a.map((x, i) => x - m0.a[i]), wide = S.WEAPONS[m0.w]?.wide;
+    const m = beamMesh([a, ...way.map((p, n) => p.map((x, i) => x + from[i] * (1 - (n + 1) / way.length))), b], k, own, wide); effect(m, 0.25 + (BEAM_LIFE - 0.25) * k, (t) => { m.material.uniforms.t.value = t; });
     for (const c of SPARKS) burst(b, c, 3 + Math.round(6 * k), 5 + 6 * k);
     for (const at of own ? [b] : [a, b]) { const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(0xffc8ff); l.intensity = 40 + 140 * k; }
   }
@@ -686,9 +691,9 @@ export function start(keep) {
     rail(m) {
       let a = m.a;
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
-      if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (w.wide && !w.pellets) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
+      if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (w.wide && !w.pellets && !w.charge) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
       else if (!m.n) sfx.shot(w, a, m.k);
-      if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m.b, m.k ?? 0, m.by === myId);
+      if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, m.by === myId);
       if (w.burst && m.by !== myId) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
       (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035, m.hit, m.a);
     },
@@ -1381,10 +1386,12 @@ export function start(keep) {
     jets?.frame();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = S.WEAPONS[weapon];
-    if (wide?.kind === 'cone' && alive && !over && joined && !watching) {
+    if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
       const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
-      sight.show(reachOf(camera.position.toArray(), S.dir(yaw, pitch), wide, others, assist * S.ASSIST), Math.tan(wide.angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2, `#${new THREE.Color(wide.colour).getHexString()}`);
-    } else sight.hide();
+      const eye = camera.position.toArray(), aim = S.dir(yaw, pitch), px = (angle) => Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
+      if (wide.lock) { sight.hide(); rings.show(wide.lock.rings.map(px), lockOn(wide.lock, eye, aim, others)?.ring ?? -1, charging ? charging.k : null, now); }
+      else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`); }
+    } else { rings.hide(); sight.hide(); }
     for (const [id, r] of flying) {
       if (r.off && r.age < EASE) r.mesh.position.addScaledVector(r.off, -Math.min(dt, EASE - r.age) / EASE);
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);

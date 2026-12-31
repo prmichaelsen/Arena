@@ -2,6 +2,7 @@
 // people play, so it keeps nothing of its own: everything that must survive lives in
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
+import { lockOn, wayOf } from './public/bend.js';
 import { graph, route, walkable } from './paths.js';
 import { blastCrates } from './crates.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
@@ -278,7 +279,8 @@ export function create(st, level, { send, cast }) {
   // A wide beam also hits whoever it passes within `wide` metres of. Never through walls: the shooter must be
   // able to see the part of them it passed, and so must the shot where it went by.
   const clear = (a, b) => { const v = sub(b, a), l = len(v); return l < 0.01 || S.rayWorld(a, unit(v)) >= l - 0.01; };
-  function passed(o, d, far, at, h, wide) {
+  // eye and aim: the shooter's own, where a bent shot's stretch starts further on.
+  function passed(o, d, far, at, h, wide, eye = o, aim = d) {
     const along = (q) => Math.max(0, Math.min(far - 0.05, sub(q, o).reduce((n, x, i) => n + x * d[i], 0)));
     let q = [at[0], at[1] + h / 2, at[2]], c;
     for (let i = 0; i < 4; i++) { // closest points of the shot and the body, each found from the other in turn
@@ -286,9 +288,9 @@ export function create(st, level, { send, cast }) {
       q = [0, 1, 2].map((i) => i === 1 ? Math.min(Math.max(c[1], at[1]), at[1] + h) : Math.min(Math.max(c[i], at[i] - S.HALF), at[i] + S.HALF));
     }
     const miss = len(sub(q, c));
-    if (miss > wide || sub(q, o).reduce((n, x, i) => n + x * d[i], 0) < 1) return null; // wide of them, or behind the gun
+    if (miss > wide || sub(q, eye).reduce((n, x, i) => n + x * aim[i], 0) < 1) return null; // wide of them, or behind the gun
     const spot = [q[0] * 0.8 + at[0] * 0.2, Math.min(Math.max(q[1], at[1] + 0.15), at[1] + h - 0.15), q[2] * 0.8 + at[2] * 0.2];
-    return clear(o, spot) && clear(c, spot) ? { miss, q: spot } : null;
+    return clear(eye, spot) && clear(c, spot) ? { miss, q: spot } : null;
   }
   // How far off its aim a gun's next shot may go. With `spray` it grows from `spread` to `spray` over the first `wild`
   // shots of a volley; a gap longer than two shots steadies it again, four times as fast as it grew.
@@ -339,25 +341,33 @@ export function create(st, level, { send, cast }) {
         cast({ t: 'rocket', id: r.id, by: p.id, w: weapon, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
       }
-      let far = S.rayWorld(o, d), victim = null, head = 0, near = null;
-      const wall = far;
-      for (const e of all()) {
-        if (e === p || !here(e)) continue;
-        // rewind the target to where the shooter saw it
+      // where each of the others was when the shooter saw them
+      const folk = all().filter((e) => e !== p && here(e)).map((e) => {
         let at = e.p, low = e.low, yaw = e.yaw;
         if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
-        const skull = rayBall(o, d, headOf(at, yaw, low), HEAD), t = Math.min(skull, S.rayPlayer(o, d, at, S.tall({ low })));
-        // bots aim at the chest, so their lucky headshots do not count
-        if (t < far) { head = +(skull < far && !p.bot && w.crit !== 1); far = t; victim = e; }
-        const by = reach && passed(o, d, wall, at, S.tall({ low }), reach);
-        if (by && (!near || by.miss < near.miss)) near = { ...by, e };
+        return { e, p: at, low, yaw };
+      });
+      // a gun with `lock` bends towards whoever is in its rings, more the longer it was charged (public/bend.js)
+      const lock = w.lock && lockOn(w.lock, o, d, folk), way = lock ? wayOf(o, d, lock.at, w.lock.pulls[lock.ring] * held) : [{ o, d, len: Infinity }];
+      let far, wall, leg, went = 0, victim = null, head = 0, near = null;
+      for (leg of way) { // straight, or a curve in short straight stretches: the first wall or body ends it
+        went++; far = wall = Math.min(S.rayWorld(leg.o, leg.d), leg.len);
+        for (const { e, p: at, low, yaw } of folk) {
+          const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low), HEAD), t = Math.min(skull, S.rayPlayer(leg.o, leg.d, at, S.tall({ low })));
+          // bots aim at the chest, so their lucky headshots do not count
+          if (t < far) { head = +(skull < far && !p.bot && w.crit !== 1); far = t; victim = e; }
+          const by = reach && passed(leg.o, leg.d, wall, at, S.tall({ low }), reach, o, d);
+          if (by && (!near || by.miss < near.miss)) near = { ...by, e };
+        }
+        if (victim || wall < leg.len) break;
       }
-      const hit = victim ? o.map((x, i) => x + d[i] * far) : near?.q; // a body in the line comes before a near miss
+      const end = leg.o.map((x, i) => x + leg.d[i] * far), hit = victim ? end : near?.q; // a body in the line comes before a near miss
       victim ??= near?.e ?? null;
-      cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon, ...(w.charge ? { k: Math.round(held * 100) / 100 } : {}), ...(w.wide && hit ? { hit: round(hit) } : {}) });
-      if (far === wall) crates.shot(o, d, far, p.id);
+      cast({ t: 'rail', by: p.id, a: round(o), b: round(end), c, n, w: weapon, ...(w.charge ? { k: Math.round(held * 100) / 100 } : {}), ...(w.wide && hit ? { hit: round(hit) } : {}),
+        ...(way.length > 1 ? { way: way.slice(1, went).map((x) => round(x.o)) } : {}) }); // `way`: the corners of a bent shot
+      if (far === wall) crates.shot(leg.o, leg.d, far, p.id);
       const damage = w.charge ? S.chargedDamage(w, held) : w.damage, shove = (w.push ?? 6) * (w.charge ? damage / w.damage : 1);
-      if (victim) { push(victim, d.map((x) => x * shove)); hurt(victim, damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
+      if (victim) { push(victim, leg.d.map((x) => x * shove)); hurt(victim, damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
     }
   }
 

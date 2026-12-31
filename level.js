@@ -23,6 +23,8 @@
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
 // `charge`, for a beam: hold to charge, let go to fire. A full charge takes this many ms and then holds until it is let go; it never
 // fires by itself. A quick tap does `tap` damage, a full charge `damage`. Others see and hear it charging.
+// `lock`, for a gun with `charge`: its shot bends towards someone near the crosshair. `rings`: three rings round the crosshair, the outer
+// first, in radians (0.1 is 1 m at 10 m). `pulls`: how much of the way over to someone in that ring a full charge bends it, 0 to 1; less charge bends less.
 // `crit: 1`: no extra for a shot to the head. `rainbow`: drawn in every colour; `colour` is then only for small things such as sparks.
 // Keys 1 to 9, then 0, pick guns in the order they are listed.
 import { more } from './levels.js'; // the other levels
@@ -52,8 +54,8 @@ weapons.plasma = { name: 'PLASMA GUN', kind: 'rocket', bolt: true, sound: 'plasm
 weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, angle: 0.3, range: 14, push: 0, burst: 20, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0,
   how: 'Left-click and hold to sweep a cone in front of you. The longer you keep it firing, the more it hurts. Let go to fill the bar.' };
 // How bots use it: `a.charge` in sim.js. Only in the Sandbox so far, which lists every gun by itself.
-weapons.laser = { name: 'RAINBOW LASER', kind: 'beam', reload: 1000, charge: 2500, tap: 15, damage: 120, crit: 1, push: 12, ammo: 4, rainbow: true, colour: 0xff5ad8,
-  how: 'Left-click and hold to charge, let go to fire. The longer you hold, the more it hurts: a full bar kills. It waits at full until you let go, and everyone can see and hear it coming.' };
+weapons.laser = { name: 'RAINBOW LASER', kind: 'beam', reload: 1400, charge: 2500, tap: 15, damage: 120, crit: 1, wide: 0.5, lock: { rings: [0.17, 0.1, 0.05], pulls: [0.4, 0.7, 0.95] }, push: 12, ammo: 4, rainbow: true, colour: 0xff5ad8,
+  how: 'Left-click and hold to charge, let go to fire: a full bar kills. The shot bends towards someone inside the rings, more in the inner ones and the longer you charge. Everyone can see and hear it coming.' };
 // The dash beam carries whoever fires it `range` metres in `lasts` ms. The beams reach `wing` metres to each side by the end
 // and curve back like the arms of a crossbow, `bow` metres at the tips,
 // and the damage climbs from `least` to `damage` over the first `full` metres.

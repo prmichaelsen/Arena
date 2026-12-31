@@ -1,7 +1,8 @@
 # Shrinks one of Meshy's machines for the game: 1 high, its middle at 0,0,0, one 1024 px picture, and a second picture
 # that lights it: the metal faintly and the glowing parts strongly. Run:
-#   uv run --with pillow --with numpy python3 pack.py <raw.glb> <out.glb> [pink]
+#   uv run --with pillow --with numpy python3 pack.py <raw.glb> <out.glb> [pink] [gun]
 # The glowing parts are the cyan ones (the jetpacks), or with `pink` the pink ones (the Seismic Pulse machines).
+# With `gun` it is 0.9575 long instead of 1 high, as guns.js wants its models.
 import io, json, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -10,7 +11,7 @@ def blob(v): v = j['bufferViews'][v]; o = v.get('byteOffset', 0); return c[o:o +
 mesh = j['meshes'][0]['primitives'][0]; mat = j['materials'][mesh['material']]
 tex = j['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]; im = Image.open(io.BytesIO(blob(j['images'][tex['source']]['bufferView']))).convert('RGB').resize((1024, 1024), Image.LANCZOS)
 a = np.asarray(im).astype(float) / 255; r, g, bl = a[..., 0], a[..., 1], a[..., 2]
-one, other = (r, g) if sys.argv[3:] == ['pink'] else (g, r)
+one, other = (r, g) if 'pink' in sys.argv[3:] else (g, r)
 hot = np.clip((np.minimum(one, bl) - other - 0.2) / 0.2, 0, 1) * np.clip((bl - 0.4) / 0.2, 0, 1)
 hot = np.asarray(Image.fromarray((hot * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))).astype(float)[..., None] / 255
 print('share of the picture that glows', round(float((hot > 0.5).mean()), 3))
@@ -31,7 +32,8 @@ def acc(x, kind, comp):
     accs.append(k); return len(accs) - 1
 assert len(j['meshes']) == 1 and len(j['meshes'][0]['primitives']) == 1
 P = data(mesh['attributes']['POSITION']).astype('<f4'); lo, hi = P.min(0), P.max(0); print('raw size', lo, hi)
-P = ((P - (lo + hi) / 2) / (hi[1] - lo[1])).astype('<f4'); I = data(mesh['indices']); print('size', P.min(0), P.max(0), 'triangles', len(I) // 3)
+size = (hi[0] - lo[0]) / 0.9575 if 'gun' in sys.argv[3:] else hi[1] - lo[1]
+P = ((P - (lo + hi) / 2) / size).astype('<f4'); I = data(mesh['indices']); print('size', P.min(0), P.max(0), 'triangles', len(I) // 3)
 at = {'POSITION': acc(P, 'VEC3', 5126), 'NORMAL': acc(data(mesh['attributes']['NORMAL']).astype('<f4'), 'VEC3', 5126), 'TEXCOORD_0': acc(data(mesh['attributes']['TEXCOORD_0']).astype('<f4'), 'VEC2', 5126)}
 idx = acc(I.astype('<u4'), 'SCALAR', 5125)
 J = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0}], 'meshes': [{'primitives': [{'attributes': at, 'indices': idx, 'material': 0}]}],

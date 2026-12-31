@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
-  Rainbow Laser (hold to charge), dash beam, dash weapon, wing beams, dash.js,
+  Rainbow Laser (hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, npm run powers,
@@ -31,6 +31,7 @@ seeded_questions:
   - "How do exploding crates work, and which levels have them?"
   - "How does the Rainbow Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
+  - "How does the Rainbow Laser bend towards a target?"
   - "How does the dash beam work, and what did the originator choose?"
   - "What does projectile assist do, and who gets it?"
 extras:
@@ -133,7 +134,7 @@ Guns found on the map:
 | Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. A curved line on the ground marks where it stops hurting: at 14 m or at a wall. The line is true in the middle; its sides bend back towards the eye so that it looks round, though the cone hurts to 14 m there too. Its crosshair (`public/reach.js`) is a ring as wide as the cone, with the metres to whoever is in it, or to the surface aimed at: closed and bright in reach, dashed and "too far" out of it. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
 | Dash Beam | Sandbox only, for the originator to try | throws you 18 m in 0.42 s in a straight line wherever you aim, up and down too; walls stop you. Two black beams with white glowing edges slide out to your left and right, from 0.5 m at the start to 5 m at the end, curved back like the arms of a crossbow so that the tips trail 2 m behind you, and hit everyone they meet once | 20 at the start, climbing to 100 from 17 m on | 10 | 0.9 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
-| Rainbow Laser | the Sandbox only, for now | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 4 | 1 s |
+| Rainbow Laser | the Sandbox only, for now | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 4 | 1.4 s |
 
 - Pickup is always automatic. Whether you also switch to the new gun is a Settings choice for each player, on by default.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
@@ -149,6 +150,16 @@ Guns found on the map:
     (`public/rainbow.js`). Your own reload bar fills with the colours, and flashes at full.
   - A shot to the head does no more than one to the body: with double damage, half a charge would kill.
   - Bots charge it to somewhere between half and full, then fire.
+  - Its shot bends ("make it bend towards the target ... three different layers like an onion ... the longer you charge, the
+    more the curve will follow them", 2026-12-31). Three rings sit round the crosshair, 9.7, 5.7 and 2.9 degrees wide on
+    each side. Someone inside one when you let go pulls the shot 40, 70 or 95% of the way over to them at a full charge,
+    and less in step with the charge. The beam still hits at once. It leaves along your aim, curves more and more, and
+    stops at a wall on the curve. Only someone you can see pulls it, so the rings give nobody away. Bots get the same.
+    All six numbers are `lock` in `level.js`; the rule is `public/bend.js`, which the server decides with.
+  - It hits up to 0.5 m beside the beam, reloads in 1.4 s, and the beam is drawn as wide as it hits.
+  - The rings are the "talon" look, made from pictures drawn on Replicate; the ring someone is in lights up, and its
+    light runs round it with the charge. The gun is the "manta", from Meshy. The two other reticles and the beetle and
+    nautilus guns are in `agent/design/mocks/rainbow-laser` and, for the guns, on stands in the Sandbox to pick from.
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.

@@ -140,6 +140,8 @@ export function checkLevel(l) {
     need(w.burst === undefined || (w.burst >= 1 && w.refill > 0), `weapon ${id}: burst must be at least 1, with a refill above 0`);
     need(w.spray === undefined || (w.spray >= w.spread && w.wild >= 1), `weapon ${id}: spray must be at least its spread, with a wild of at least 1`);
     need(w.charge === undefined || (w.kind === 'beam' && w.charge >= 100 && w.tap >= 1 && w.tap <= w.damage && !w.burst && !w.pellets), `weapon ${id}: charge is for a beam that fires one shot at a time, at least 100 ms, with a tap from 1 to its damage`);
+    need(w.lock === undefined || (w.charge && ['rings', 'pulls'].every((k) => Array.isArray(w.lock?.[k]) && w.lock[k].length === 3 && w.lock[k].every((x) => num(x) && x > 0 && x <= 1)) && w.lock.rings[0] <= 0.5 && w.lock.rings[0] > w.lock.rings[1] && w.lock.rings[1] > w.lock.rings[2]),
+      `weapon ${id}: lock is for a beam that charges, and needs three rings in radians, the outer first and at most 0.5, and three pulls above 0 and at most 1`);
     need(w.ammo === undefined || w.ammo >= 1, `weapon ${id}: ammo must be at least 1`);
   }
   need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
