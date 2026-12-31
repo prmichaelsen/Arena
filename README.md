@@ -53,6 +53,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `level-sunder.js`); how they carry people is in `shared.js` | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
+| `crates.js`, `public/crates.js` | exploding crates: damage, reach and return; how they look. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |

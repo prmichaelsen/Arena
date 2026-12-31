@@ -8,7 +8,7 @@ summary: >
   high walkways, sniper nests, spawns, pickups, bot routes, conveyor belts, and the five-wake
   build plan with its current position. Also: asymmetric map, snipers nests,
   Halo-style, levels menu, level-sunder.js, wake notes,
-  conveyor belts, belts-test.js.
+  conveyor belts, belts-test.js, exploding crates, sunder-crates.js.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
   Five separate wakes build one level; this carries the layout and the build
@@ -19,6 +19,7 @@ seeded_questions:
   - "What is the layout of the Sunder level?"
   - "Which wake of the Sunder build is next?"
   - "Where are the conveyor belts on Sunder and how fast are they?"
+  - "Where do Sunder's exploding crates stand?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -382,3 +383,10 @@ round (one lap is about 12 s) and is never carried off an edge.
 - Bots need nothing new. In 30 minutes of ten bots, none stopped on or beside
   the belts, and the longest stay was 2.4 s (1.6 s there without belts).
 - Only Sunder has belts. `belts-test.js` checks all of this but the bot match.
+
+## Exploding crates (2026-12-31)
+
+25 crates that blow up when shot stand on the ground in groups of two and three: fourteen in the Yard, and a group
+each in the south middle, the north middle, below the Dam, the middle east and the open edge. `sunder-crates.js`
+lists where each group is wanted, and puts it on the nearest ground that is clear of boxes, routes, spawns, pads
+and pickups. A wall added later therefore moves a group aside. The rules are in the game's design document.

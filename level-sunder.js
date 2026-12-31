@@ -2,6 +2,7 @@
 // agent/design/design.arena-sunder-level~530a54d9.md. x is east, z is south, metres.
 // `ways` are walkable routes (lists of [x, y, z]); the tests walk each one both ways.
 import { scenery, AT, NEST } from './sunder-scenery.js';
+import { sunderCrates } from './sunder-crates.js';
 
 export function sunder(rules) {
   const boxes = [], pads = [], items = [], spawns = [], ways = [], belts = [];
@@ -412,5 +413,6 @@ export function sunder(rules) {
     }
   }
 
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, scenery: drawn };
+  const crates = sunderCrates(clear); // the ones that blow up, once everything else is in place
+  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, scenery: drawn };
 }

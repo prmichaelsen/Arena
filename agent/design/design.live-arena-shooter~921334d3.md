@@ -8,8 +8,8 @@ summary: >
   the browser that people change through reflect while it is being played:
   movement, guns, health, scoring, map, bots, big screen view, live updates,
   what is decided and what is open, rooms (private rooms by link,
-  matchmaking) and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
-  jump, railgun, live demo, level.js.
+  matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
+  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js.
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -22,6 +22,7 @@ seeded_questions:
   - "How does the arena game work?"
   - "What is the concept of the game project?"
   - "What can be changed while people are playing?"
+  - "How do exploding crates work, and which levels have them?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -343,6 +344,29 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
 Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it. Bots pick up
 overdrive but not the jetpack or speed, as their path following does not know either.
+
+## Exploding crates
+
+An orange crate with a flame on each side blows up when it is shot, and hurts whoever is near. The
+originator asked for them on 2026-12-31. Only Sunder has them: 25, in twos and threes, most of them in
+the Yard. The older maps stay without.
+
+- Any gun sets one off with one hit, and so does a blast that reaches it. A wall stops a beam but, as
+  for people, not a blast.
+- Its blast does up to 100 damage and reaches 6 m, weaker further out. Someone right beside it loses
+  about 87, so one crate alone does not kill a player with full health. It throws people back, and does
+  half its damage to whoever set it off.
+- One crate sets off others within reach, each about a tenth of a second or more after the last.
+- Whoever fired the first shot gets every kill, through a chain too. The kill feed says CRATE.
+- It comes back after 20 s, once nobody is within 3 m of it. All of them are back at a new match.
+- Bots walk round them and set them off by accident. They do not aim at them.
+
+A level lists them as `crates: [{ p }]`, at most 30, and `checkLevel` refuses one that is inside
+something or has no floor. The figures and rules are in `crates.js`, the look is in `public/crates.js`,
+and `crates-test.js` checks both the rules and which levels have them. Standing crates are kept in the
+same squares as the level's boxes (`setCrates` in `public/shared.js`), so people, bots and shots meet them
+as they meet a box. The server says which are gone in every update (`cr`, one bit each), which is how
+someone who joins late knows.
 
 ## Rooms
 

@@ -12,6 +12,7 @@ import { dummy } from './dummy.js';
 import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
+import { crateLook, wreck } from './crates.js';
 import { holder, fetchGuns, chargeAt, haul } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
@@ -120,7 +121,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, padRings = [], itemMeshes = [], turnStands = () => {};
+  let world = null, padRings = [], itemMeshes = [], turnStands = () => {}, crates, wrecked = 0;
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
   const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
@@ -175,6 +176,7 @@ export function start(keep) {
     }
     belts(world, S.belts, clockU);
     turnStands = stands(world, S.shows, label);
+    crates = crateLook(world); wrecked = 0;
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
       if (it.power) { // jetpack or overdrive: its shape and name over a hoop
@@ -333,6 +335,17 @@ export function start(keep) {
     ball.position.set(...at);
     effect(ball, 0.35, (k) => { ball.scale.setScalar(0.3 + 0.47 * radius * Math.sqrt(k)); ball.material.opacity = 0.4 * (1 - k) ** 2; });
     const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 160;
+  }
+  // Which crates are gone, one bit each. One that comes back never does so round a player, but this page may be a moment ahead.
+  function showCrates(gone) {
+    if (gone === wrecked) return;
+    wrecked = gone; S.setCrates(gone); crates.show(gone);
+    if (alive) me.p = S.unstick(me.p, S.tall(me));
+  }
+  function crateBlast(m) {
+    showCrates(wrecked | 1 << m.k); boom(m.p, m.c, m.r);
+    burst(m.p, 0xffe08a, 30, 17); const [plates, fly] = wreck(m.p); effect(plates, 1.4, fly);
+    sound({ from: 70, to: 24, time: 0.9, vol: 0.8 }, m.p); sound({ noise: true, from: 6000, to: 200, time: 0.3, vol: 0.5 }, m.p);
   }
   // Seismic Pulse: two rings race out along the floor to the edge of its reach, under a faint dome
   function pulse(at, colour, radius) {
@@ -584,6 +597,7 @@ export function start(keep) {
       // smallest delay seen is the best estimate of the clock difference
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
+      showCrates(m.cr || 0);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -598,7 +612,7 @@ export function start(keep) {
     spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
-    boom(m) { const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (S.WEAPONS[r?.w]?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
+    boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (S.WEAPONS[r?.w]?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
       let a = m.a;
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
@@ -1262,7 +1276,7 @@ export function start(keep) {
     beams.frame(dt, now / 1000, beamFrom);
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
-    turnStands(now);
+    turnStands(now); crates.update(dt);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);

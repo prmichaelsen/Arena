@@ -34,18 +34,35 @@ export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? [];
   const seen = maps.get(boxes);
-  if (seen) { ({ bounds, gx, gz, gw, gd, grid } = seen); return; }
+  if (seen) { ({ bounds, gx, gz, gw, gd, grid } = seen); standing = seen; crates = seen.crates; return; }
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
   // sort the boxes into squares of the map, so that a big level costs little more than a small one
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
   gw = Math.floor(bounds.max[0] / CELL) - gx + 1; gd = Math.floor(bounds.max[2] / CELL) - gz + 1;
   grid = Array.from({ length: gw * gd }, () => []);
   const span = (lo, hi, from, n) => [Math.max(0, Math.floor((lo - 1) / CELL) - from), Math.min(n - 1, Math.floor((hi + 1) / CELL) - from)];
-  for (const b of boxes) {
-    const [x0, x1] = span(b.min[0], b.max[0], gx, gw), [z0, z1] = span(b.min[2], b.max[2], gz, gd);
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) grid[z * gw + x].push(b);
-  }
-  maps.set(boxes, { bounds, gx, gz, gw, gd, grid });
+  const squares = (b) => {
+    const [x0, x1] = span(b.min[0], b.max[0], gx, gw), [z0, z1] = span(b.min[2], b.max[2], gz, gd), list = [];
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) list.push(grid[z * gw + x]);
+    return list;
+  };
+  for (const b of boxes) for (const q of squares(b)) q.push(b);
+  crates = (l.crates ?? []).map(crateBox);
+  const inSquares = crates.map(squares); crates.forEach((b, i) => inSquares[i].forEach((q) => q.push(b)));
+  standing = { bounds, gx, gz, gw, gd, grid, crates, inSquares, gone: 0 };
+  maps.set(boxes, standing);
+}
+// Crates that blow up when shot: a level's `crates`, each { p: the middle of its underside }. The ones that are standing
+// lie in the map's squares with the boxes, so they stop people and shots just as a box does. setCrates says which are
+// gone, as a number with one bit for each. The rules are in crates.js, the look in public/crates.js.
+export const CRATE = 1.4; // how long each side is
+export let crates = [];
+let standing = { gone: 0 };
+const crateBox = ({ p }) => ({ min: [p[0] - CRATE / 2, p[1], p[2] - CRATE / 2], max: [p[0] + CRATE / 2, p[1] + CRATE, p[2] + CRATE / 2] });
+export function setCrates(gone) {
+  const changed = gone ^ standing.gone; if (!changed) return;
+  crates.forEach((b, i) => { if (changed >> i & 1) for (const q of standing.inSquares[i]) if (gone >> i & 1) q.splice(q.indexOf(b), 1); else q.push(b); });
+  standing.gone = gone;
 }
 const CELL = 5, maps = new WeakMap();
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
@@ -103,6 +120,14 @@ export function checkLevel(l) {
     need(vec(b.min) && vec(b.max) && b.min.every((x, k) => x < b.max[k]) && Array.isArray(b.v) && b.v.length === 2 && b.v.every(num), `belt ${i} is malformed`);
     const speed = Math.hypot(...b.v); need(speed > 0 && speed < l.rules.speed * 0.8, `belt ${i} must move, and well below running speed`);
     need(l.boxes.some((x) => x.max[1] === b.max[1] && [0, 2].every((k) => x.min[k] <= b.min[k] && x.max[k] >= b.max[k])), `belt ${i} must lie on top of a box`);
+  });
+  need(l.crates === undefined || (Array.isArray(l.crates) && l.crates.length <= 30), 'crates must be a list of at most 30');
+  (l.crates ?? []).forEach((c, i) => {
+    need(vec(c.p), `crate ${i} is malformed`);
+    const a = crateBox(c), meets = (b) => [0, 1, 2].every((k) => a.min[k] + 0.01 < b.max[k] && a.max[k] > b.min[k] + 0.01);
+    need(!l.boxes.some(meets) && !l.crates.slice(0, i).some((o) => meets(crateBox(o))), `crate ${i} (${c.p}) is inside something`);
+    need(l.boxes.some((b) => rayBox([c.p[0], c.p[1] + 0.1, c.p[2]], [0, -1, 0], b.min, b.max) < 0.2), `crate ${i} (${c.p}) has no floor`);
+    need(!l.spawns.some((s) => hits([s[0], s[1] + 0.05, s[2]], a)), `crate ${i} (${c.p}) is on a spawn point`);
   });
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {

@@ -3,6 +3,7 @@
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
 import { graph, route, walkable } from './paths.js';
+import { blastCrates } from './crates.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -17,6 +18,7 @@ export function create(st, level, { send, cast }) {
     plan: boxes.filter((b) => !b.roof).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const playing = () => ({ ...(levels.find((l) => l.id === st.level) || levels[0]), menu });
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
+  const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
   const all = () => Object.values(st.players);
   const here = (p) => !p.dead && !p.away && !p.paused; // in the arena and able to be hit
   // the level may have changed under people's feet
@@ -145,7 +147,8 @@ export function create(st, level, { send, cast }) {
   }
   function explode(r, at) {
     const w = r.w;
-    cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius, s: w.sound });
+    cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius, s: w.sound, k: r.crate });
+    crates.shake(at, w.radius, r.by);
     for (const p of all()) {
       if (!here(p)) continue;
       // distance to the nearest point of the body, as splash damage should be
@@ -164,6 +167,7 @@ export function create(st, level, { send, cast }) {
   function pulse(p, w) {
     const mid = [p.p[0], p.p[1] + S.tall(p) / 2, p.p[2]];
     cast({ t: 'pulse', by: p.id, p: round(p.p), c: w.colour, r: w.radius });
+    crates.shake(mid, w.radius, p.id);
     for (const e of all()) {
       if (e === p || !here(e)) continue;
       const near = [0, 1, 2].map((i) => Math.min(Math.max(mid[i], e.p[i] - (i === 1 ? 0 : S.HALF)), e.p[i] + (i === 1 ? S.tall(e) : S.HALF)));
@@ -195,6 +199,7 @@ export function create(st, level, { send, cast }) {
       });
       if (caught) hurt(e, w.damage * (1 + (w.ramp - 1) * k), p, w.name);
     }
+    crates.sweep(o, aim, w.range, slope, p.id);
   }
   // Where the fighter model's head is, from its feet: to its right, up, and forward. Measured from the model;
   // crouched, it leans out in front of the body. A beam that meets it does the gun's damage times `crit`, or 2.
@@ -274,6 +279,7 @@ export function create(st, level, { send, cast }) {
       const hit = victim ? o.map((x, i) => x + d[i] * far) : near?.q; // a body in the line comes before a near miss
       victim ??= near?.e ?? null;
       cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon, ...(w.wide && hit ? { hit: round(hit) } : {}) });
+      if (far === wall) crates.shot(o, d, far, p.id);
       if (victim) { push(victim, d.map((x) => x * (w.push ?? 6))); hurt(victim, w.damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
     }
   }
@@ -304,7 +310,7 @@ export function create(st, level, { send, cast }) {
   // where bots go when they have nothing better to do; on a level with routes, its high places too
   const places = () => [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
   let goals = places(), paths, pathsOf; // made when a bot first needs them, and again for another level
-  const routes = () => { if (pathsOf !== S.boxes) { pathsOf = S.boxes; paths = graph(playing()); } return paths; };
+  const routes = () => { if (pathsOf !== S.boxes) { pathsOf = S.boxes; S.setCrates(0); paths = graph(playing()); crates.place(); } return paths; };
   const sees = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) > l - 0.5; };
   const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
   // Keeps a bot out of the void: it stops at edges, jumps gaps it can clear, and
@@ -506,7 +512,7 @@ export function create(st, level, { send, cast }) {
   // Everyone shares one arena, so a new level is a new match for everyone.
   function change(id) {
     st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.rockets = []; st.itemAt = [];
-    now_ = playing(); S.setLevel(now_); goals = places();
+    now_ = playing(); S.setLevel(now_); crates.reset(); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (prop(p)) dismiss(p);
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount() } });
@@ -532,7 +538,7 @@ export function create(st, level, { send, cast }) {
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
     if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); roster(); }
     if (st.overUntil && now > st.overUntil) {
-      st.overUntil = 0; st.rockets = [];
+      st.overUntil = 0; st.rockets = []; crates.reset();
       for (const p of all()) { p.frags = 0; p.deaths = 0; spawn(p); }
       cast({ t: 'start' });
     }
@@ -550,6 +556,7 @@ export function create(st, level, { send, cast }) {
       p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();
     }
+    crates.tick(now, all());
     st.rockets = st.rockets.filter((r) => {
       if (r.w.drop) r.v[1] -= r.w.drop * dt;
       const stepLen = len(r.v) * dt, d = unit(r.v);
@@ -571,7 +578,7 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
+      cast({ t: 's', now, cr: crates.gone() || undefined, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now)]]) });
     }
@@ -582,7 +589,7 @@ export function create(st, level, { send, cast }) {
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
   // rooms share shared.js, so each puts its own level in place before it does anything
-  const mine = (f) => (...a) => { S.setLevel(now_); return f(...a); };
+  const mine = (f) => (...a) => { S.setLevel(now_); crates.place(); return f(...a); };
   const api = {
     tick, roster,
     get level() { return { ...now_, skill: st.skill, bots: botCount(), aim: st.aim, host: host()?.name ?? '' }; },
