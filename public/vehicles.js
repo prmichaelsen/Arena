@@ -6,12 +6,13 @@ import * as S from './shared.js';
 
 // Metres and seconds. half, tall: the box that walls and rocks stop. long, wide, high: the body that shots hit (half
 // lengths, and the height). seats: how far right, up and back of the vehicle's middle each rider's feet are; the first one drives.
-// ram: speed above which hitting someone hurts, and damage for each m/s beyond it.
+// ram: speed above which hitting someone hurts, and damage for each m/s beyond it. fixed: its gun does not turn but points where the vehicle
+// does, and a bot shoots at most this far to either side of the nose, in radians; a person's nose follows where they look.
 export const KINDS = {
   buggy: { name: 'BUGGY', gun: 'buggyrail', hp: 320, half: 1.25, tall: 1.3, long: 2.1, wide: 1.25, high: 1.05, seats: [[-0.48, 0.5, 0.1], [0.48, 0.5, 0.1]],
     top: 31, back: 11, pull: 19, brake: 34, turn: 2.5, grip: 5.5, ram: [9, 6], eye: [8, 2.7] },
   bike: { name: 'HOVER BIKE', gun: 'bolts', hp: 160, half: 0.8, tall: 1.4, long: 1.5, wide: 0.5, high: 0.95, seats: [[0, 0.42, 0.35]], hover: true,
-    top: 27, back: 27, pull: 34, boost: 42, turn: 6, ram: [12, 4.5], eye: [6, 2.2] },
+    top: 27, back: 27, pull: 34, boost: 42, turn: 6, ram: [12, 4.5], eye: [6, 2.2], fixed: 0.2 },
 };
 // Their guns, in the terms of level.js. Only the driver fires them, and they are never picked up.
 export const GUNS = {

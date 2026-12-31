@@ -18,7 +18,8 @@ summary: >
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive,
   buggy railgun, BUGGY RAIL, six shots, PLASMA BOLTS (named Bike Bolts until
   2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js,
-  bolts.js, plasma-pod-1.glb, vehicle guns.
+  bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
+  bots fire backwards, bot-drive.js.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -26,7 +27,8 @@ rationale: >
   vehicle that was already weighed and turned down.
 applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
-  vehicle, changing the hover bike's gun or its shots, changing move() or
+  vehicle, changing the hover bike's gun or its shots, changing how bots
+  drive or shoot from a vehicle, changing move() or
   rayWorld() in shared.js
 seeded_questions:
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
@@ -38,6 +40,7 @@ seeded_questions:
   - "gulch canyon level layout"
   - "What does the hover bike's gun look like, and where is its model made?"
   - "plasma bolts bike bolts rename"
+  - "Can a bot on a hover bike shoot behind it?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -162,7 +165,14 @@ same triangles, in the browser and on the server.
 - **Bots** get in when they pass an empty one, two bots at a time at most.
   They drive the loop, shoot, and swerve at people just ahead of them. They
   get out after 25 to 55 s, or when the vehicle is nearly destroyed. They do
-  not ride as passengers.
+  not ride as passengers. The code is in `bot-drive.js`.
+- **Where bots shoot from a vehicle.** The bike's pods do not turn, so a bot
+  shoots at most 11.5 degrees (`fixed` in `public/vehicles.js`) to either
+  side of the bike's nose. To hit somebody beside or behind it, it turns the
+  nose to them, as fast as a person's bike turns, and rides on along the loop
+  sideways or tail first. Until 2026-12-31 it shot in any direction while it
+  flew straight on. The buggy's gun turns on its roof, so from there bots and
+  people shoot any way. `tools/driver-aim.js` measures the angle.
 
 The driver's own page moves the vehicle and reports where it is, as people on
 foot do. With nobody or a bot at the wheel, the server moves it. Both run

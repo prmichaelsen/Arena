@@ -5,11 +5,12 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:vehicles", "vehicles", "topic:bots", "bots", "hover-bike", "buggy"]
 // summary: >
-//   How ArenaCraft's bots drive the hover bike and the buggy: when they get in, where they go, whom they shoot. Also: chauffeur, hails, bots at the wheel, track.
+//   How ArenaCraft's bots drive the hover bike and the buggy: when they get in, where they go, whom they shoot. On a bike they shoot only where its nose points and turn it to their target; the buggy's gun turns on its roof. Also: chauffeur, hails, bots at the wheel, track, fixed, bots fire backwards.
 // applies: >
 //   changing how bots drive or shoot from a vehicle, adding a vehicle that bots drive
 // seeded_questions:
 //   - "How do ArenaCraft's bots drive?"
+//   - "Why can a bot not shoot behind its hover bike?"
 //   - "bot driver chauffeur hover bike buggy"
 // @scry.entry.end
 // Bots at the wheel. On a level with vehicles and a `track` to drive round, a bot near an empty one sometimes gets in, two at most at a
@@ -20,6 +21,7 @@ import { KINDS, ahead } from './public/vehicles.js';
 
 const DRIVERS = 2;
 const sub = (a, b) => a.map((x, i) => x - b[i]), len = (a) => Math.hypot(...a), unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: trackOf, skill: skillOf }) {
   function hails(b, now) { // true: it has got in
@@ -44,16 +46,22 @@ export function botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, 
     a.leg ??= track.reduce((m, p, i) => (flat(p) < flat(track[m]) ? i : m), 0);
     while (flat(track[a.leg]) < 8) a.leg = (a.leg + a.way + n) % n;
     const foe = st.players[a.foe] && here(st.players[a.foe]) ? st.players[a.foe] : null;
-    let to = track[a.leg]; const [fx, fz] = ahead(c.yaw);
+    let to = track[a.leg]; const [fx, fz] = K.fixed && speed > 2.5 ? [c.v[0] / speed, c.v[2] / speed] : ahead(c.yaw); // the way it goes; the bike's nose may be elsewhere
     if (foe && !foe.car && Math.abs(foe.p[1] - c.p[1]) < 2 && flat(foe.p) < 24 && ((foe.p[0] - c.p[0]) * fx + (foe.p[2] - c.p[2]) * fz) > flat(foe.p) * 0.8) to = foe.p;
     if (speed > 2.5) a.moved = now; else if (now - (a.moved ??= now) > 1100) { a.back = now + 900; a.moved = now + 900; }
-    a.wheel = now < (a.back || 0) ? { f: -1, s: 0, jump: false, yaw: c.yaw } : { f: 1, s: 0, jump: !!K.hover && to === track[a.leg] && c.fuel > 0.6 && Math.random() < 0.02, yaw: Math.atan2(c.p[0] - to[0], c.p[2] - to[2]) };
+    const back = now < (a.back || 0), go = Math.atan2(c.p[0] - to[0], c.p[2] - to[2]), boost = !back && !!K.hover && to === track[a.leg] && c.fuel > 0.6 && Math.random() < 0.02;
+    a.wheel = back ? { f: -1, s: 0, jump: false, yaw: c.yaw } : { f: 1, s: 0, jump: boost, yaw: go };
     if (!foe) { b.yaw = c.yaw; b.pitch = 0; return; }
     const skill = skillOf(), lead = w.kind === 'rocket' ? len(sub(foe.p, b.p)) / w.speed : 0, at = [0, 1, 2].map((i) => foe.p[i] + (i === 1 ? 0.6 + (w.drop || 0) * lead * lead / 2 : foe.v[i] * lead * skill.lead)), d = unit(sub(at, eye(b)));
-    b.yaw = Math.atan2(-d[0], -d[2]); b.pitch = Math.asin(d[1]);
+    const aim = Math.atan2(-d[0], -d[2]); b.pitch = Math.asin(d[1]);
+    if (K.fixed) { // its gun points where the bike does, so the nose goes to the target while it rides on the way it was going, as a person does by looking there
+      const way = back ? go + Math.PI : go; Object.assign(a.wheel, { f: Math.cos(way - aim), s: -Math.sin(way - aim), yaw: aim }); b.yaw = c.yaw;
+      if (Math.abs(wrap(aim - c.yaw)) > K.fixed) return; // not round yet
+    } else b.yaw = aim; // the buggy's gun turns on its roof
     if (now - a.since < skill.react || now < (a.shoot || 0) || now < b.ready) return;
     a.shoot = now + w.reload + (w.bolt ? (Math.random() < 0.08 ? 900 : 0) : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]));
-    const miss = () => (Math.random() - 0.5) * 0.13 * skill.miss; fire(b, cars.gunOf(b)[0], S.dir(b.yaw + miss(), b.pitch + miss()));
+    const miss = () => (Math.random() - 0.5) * 0.13 * skill.miss, most = K.fixed ?? Infinity;
+    fire(b, cars.gunOf(b)[0], S.dir(c.yaw + Math.max(-most, Math.min(most, wrap(aim + miss() - c.yaw))), b.pitch + miss()));
   }
   return { hails, chauffeur };
 }
