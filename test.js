@@ -335,11 +335,21 @@ console.log('physics ok');
   console.log('assault rifle ok');
 }
 { // the originator asked for none of the four new guns on the maps that were there before them, and later for every gun on Vantage
-  const old = [level, ...level.levels.filter((l) => ['Foundry', 'Moonshot', 'Pocket'].includes(l.name))], vantage = level.levels.find((l) => l.id === 'vantage');
+  const old = [level, ...level.levels.filter((l) => ['Foundry', 'Moonshot', 'Pocket'].includes(l.name))], vantage = S.allLevels(level).find((l) => l.id === 'vantage');
   assert.equal(old.length, 4);
-  const here = ['laser', 'dash']; // guns for the Sandbox only, so far
-  for (const l of [level, ...level.levels]) for (const i of l.items) assert(!here.includes(i.gun) || l.id === 'sandbox', `${l.name} has ${i.gun}`);
-  for (const [k, w] of Object.entries(S.WEAPONS)) if (w.ammo && !here.includes(k)) assert(vantage.items.filter((i) => i.gun === k).length >= 2, `Vantage has too few of ${k}`);
+  const here = ['laser', 'dash']; // guns for the Sandbox and Vantage only, so far
+  for (const l of [level, ...level.levels]) for (const i of l.items) assert(!here.includes(i.gun) || ['sandbox', 'vantage'].includes(l.id), `${l.name} has ${i.gun}`);
+  S.setLevel(vantage); // one of each on both halves, away from where people appear, and a walk from the way beside it takes you onto it
+  for (const [k, from] of [['laser', [-10, 12.1, 8.5]], ['dash', [0, 6, 47]]]) {
+    const at = vantage.items.filter((i) => i.gun === k).map((i) => i.p); assert.equal(at.length, 2, `Vantage needs two of ${k}`); assert.deepEqual(at[1], [-at[0][0], at[0][1], -at[0][2]], `${k} on both halves`);
+    at.forEach((q, n) => {
+      const s = n ? -1 : 1, e = run(body([from[0] * s, from[1] + 1, from[2] * s]), idle, 1); let t = 0;
+      for (; t < 6 && Math.hypot(...q.map((x, i) => x - e.p[i])) > 1; t += DT) S.move(e, { ...idle, f: 1, yaw: Math.atan2(e.p[0] - q[0], e.p[2] - q[2]) }, DT);
+      assert(t < 6, `the ${k} at ${q} cannot be walked to: ended at ${e.p}`); assert(vantage.spawns.every((x) => Math.hypot(...x.map((y, i) => y - q[i])) > 10), `${k} on a spawn`);
+    });
+  }
+  S.setLevel(level);
+  for (const [k, w] of Object.entries(S.WEAPONS)) if (w.ammo) assert(vantage.items.filter((i) => i.gun === k).length >= 2, `Vantage has too few of ${k}`);
   for (const l of old) for (const i of l.items) assert(!['rifle', 'plasma', 'pulse', 'cone'].includes(i.gun), `${l.name} has ${i.gun}`);
   console.log('no new gun on an old map ok');
 }

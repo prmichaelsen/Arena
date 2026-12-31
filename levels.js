@@ -232,6 +232,9 @@ export function more({ rules, weapons = {} }) {
     // power-ups (asked for on 2026-12-31): on the four long walkways at the sides, a jetpack on two and speed on two, and one Overdrive on top of the centre tower
     item({ p: [95, 11, 50], power: 'jetpack', wait: 30000 }); item({ p: [95, 9, -50], power: 'speed', wait: 30000 });
     items.push({ p: [-3.5, 17, 0], power: 'haste', wait: 30000 });
+    // the Rainbow Laser and the dash beam (asked for on 2026-12-31); last, so the other pickups keep their numbers
+    item(gun('laser', 3, 17, 9)); // at the top of each stair up the centre tower: the longest views outside the nests, and everyone sees you charge
+    item(gun('dash', 4, 6, 57)); // on the square half way along each centre span: dash along it, up to the decks or down into the courts
     // the ways up, for bots
     for (const x of [1, -1]) {
       way([51 * x, 0, 86.5], [18 * x, 8, 87.5]); way([51 * x, 0, 13.5], [84 * x, 10, 13.5]);

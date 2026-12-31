@@ -271,6 +271,9 @@ from those in to a centre deck.
   lifts his earlier "no new guns on the old maps" for Vantage only). Seismic Pulse: in the trench under each bridge.
   Assault rifle: on each base. Plasma gun: on each side platform. Range beam: on the centre
   deck, where the walkway from each base comes in (moved there on 2026-12-31, because hardly anyone found it in the courts).
+  Rainbow Laser: on the landing at the top of each stair up the centre tower, which has the longest views outside the
+  nests. Dash beam: on the square half way along each centre span, with the courts below on both sides. The originator
+  asked for these two on Vantage on 2026-12-31. Bots leave the dash beam where it lies (`bots: false`).
 - The four pits beside the Seismic Pulse trenches each hold a blue health (100, back after 30 s), as a reward for the
   risk of going down (the originator asked for this on 2026-12-31). Two of them held grenades and two a green health.
 - Every other health below ground on Vantage is blue too (asked for on 2026-12-31: "any pit where we have a health bar"):

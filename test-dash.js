@@ -104,5 +104,5 @@ try {
     now += 5000; fire(); g.tick(3); g.sim.message(me.id, { t: 'pause', on: true }); g.tick(); assert(!me.dash, 'pausing ends it');
   }
 } finally { Date.now = real; S.setLevel(level); }
-for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === 'dash').length, l.id === 'sandbox' ? 1 : 0, `dash beam on ${l.name}`);
+for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === 'dash').length, { sandbox: 1, vantage: 2 }[l.id] ?? 0, `dash beam on ${l.name}`);
 console.log('dash beam ok: damage climbs, one hit a dash, ten dashes');
