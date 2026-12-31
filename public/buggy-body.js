@@ -12,7 +12,7 @@ const plain = () => (shapes ??= { ring: new THREE.TorusGeometry(RING[0], RING[1]
 
 // Puts the body on `frame`, and the wheels on `g`, as the frame leans in a bend and they do not. glow: the material of its lights.
 export function buggyBody(g, frame, glow) {
-  const skin = () => new THREE.MeshPhongMaterial({ color: new THREE.Color().setScalar(1.25), specular: 0x20262e, shininess: 35 }), metal = skin(), rubber = skin(), box = new THREE.MeshLambertMaterial({ color: 0x4a515e });
+  const skin = (k) => new THREE.MeshPhongMaterial({ color: new THREE.Color().setScalar(k), specular: 0x20262e, shininess: 35 }), metal = skin(1.65), rubber = skin(1.35), box = new THREE.MeshLambertMaterial({ color: 0x4a515e });
   const mesh = (geo, material, to, turned) => { const m = new THREE.Mesh(geo, material); m.userData.shared = true; if (turned) m.rotation.y = Math.PI; to.add(m); return m; };
   const hull = mesh(plain().hull, box, frame); mesh(plain().pin, box, frame); // plain shapes until the models are here, and if they never come
   const wheels = WHEELS.map((at) => {

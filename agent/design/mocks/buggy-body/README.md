@@ -58,10 +58,17 @@ on the surface by `pack.py`. The rings are made in `buggy-body.js`.
 
 ## What it costs to draw
 
-| buggy with wheels, without the gun | triangles | draw calls |
-|------------------------------------|----------:|-----------:|
-| near                               |    37,400 |         10 |
-| wheels from 22 m, body from 45 m   |     6,700 |         10 |
+Measured in the Sandbox on 2026-12-31, for one buggy with its launcher:
+
+| buggy                      | triangles | draw calls |
+|----------------------------|----------:|-----------:|
+| plain shapes, 6 m away     |    26,400 |         21 |
+| this model, 6 m away       |    46,600 |         16 |
+| plain shapes, 65 m away    |    13,800 |         16 |
+| this model, 65 m away      |    15,600 |         13 |
+
+On a box with no graphics card a frame took no longer than before. The wheels
+change to few triangles from 22 m on and the body from 45 m.
 
 The files are 1.6 MB together. Until they have loaded, and if they never do,
 plain grey shapes of the same size stand in.
