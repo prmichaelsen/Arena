@@ -3,6 +3,7 @@
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
 import { lockOn, wayOf } from './public/bend.js';
+import { HEAD, headOf } from './public/head.js';
 import { graph, route, walkable } from './paths.js';
 import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
@@ -357,12 +358,7 @@ export function create(st, level, { send, cast }) {
     p.p = [...body.p]; p.v = [...body.v]; p.ground = body.ground; p.flung = body.flung;
     if (!body.dash) p.dash = null;
   }
-  // Where the fighter model's head is, from its feet: to its right, up, and forward. Measured from the model;
-  // crouched, it leans out in front of the body. A beam that meets it does the gun's damage times `crit`, or 2.
-  const HEAD = 0.25, headOf = (at, yaw, low, big = 1) => {
-    const [side, up, fore] = (low ? [0.25, 0.94, 0.58] : [-0.03, 1.57, 0.18]).map((x) => x * big), s = Math.sin(yaw), c = Math.cos(yaw);
-    return [at[0] + c * side - s * fore, at[1] + up, at[2] - s * side - c * fore];
-  };
+  // A beam that meets the head (public/head.js) does the gun's damage times `crit`, or 2.
   // how far along a ray it meets the ball at `mid`, or Infinity
   const rayBall = (o, d, mid, r) => {
     const to = sub(mid, o), along = to[0] * d[0] + to[1] * d[1] + to[2] * d[2], off = r * r - (len(to) ** 2 - along * along);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import level from './level.js';
 import { graph, route } from './paths.js';
+import { HEAD, headOf } from './public/head.js';
 S.checkLevel(level);
 const l = S.allLevels(level).find((x) => x.id === 'sunder'); S.setLevel(l);
 const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 }, bad = [];
@@ -57,9 +58,9 @@ for (const pad of l.pads) {
   const spots = [...l.ways.flatMap((w) => w.slice(1).flatMap((b, i) => [0, 0.25, 0.5, 0.75, 1].map((t) => w[i].map((v, c) => v + (b[c] - v) * t)))), ...l.spawns, ...l.items.map((i) => i.p), ...Object.values({ a: [-108, 22, -84], b: [24, 26, -75], c: [36, 26, -76] })].filter((p) => p[0] < 100);
   let over = 0;
   for (const p of spots) for (let z = -23; z <= -4; z++) {
-    const eye = [p[0], p[1] + S.EYE, p[2]], to = Math.atan2(p[2] - z, p[0] - x), head = [x + Math.cos(to) * 0.58, 26, z + Math.sin(to) * 0.58];
+    const eye = [p[0], p[1] + S.EYE, p[2]], head = headOf([x, 26, z], Math.atan2(x - p[0], z - p[2]), true), r = HEAD - 0.01;
     if (sees(eye, [x, 26 + S.EYE, z])) over++;
-    for (const t of [[x - 0.5, 27.1, z - 0.5], [x - 0.5, 27.1, z + 0.5], [x + 0.5, 27.1, z - 0.5], [x + 0.5, 27.1, z + 0.5], [x, 26.6, z], [head[0], 27.19, head[2]]]) if (sees(eye, t)) { bad.push(`${p} can hit someone crouched behind the pink tower's wall at z ${z}`); break; }
+    for (const t of [[x - 0.5, 27.1, z - 0.5], [x - 0.5, 27.1, z + 0.5], [x + 0.5, 27.1, z - 0.5], [x + 0.5, 27.1, z + 0.5], [x, 26.6, z], ...[[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, 0, r], [0, 0, -r]].map((q) => q.map((v, i) => v + head[i]))]) if (sees(eye, t)) { bad.push(`${p} can hit someone crouched behind the pink tower's wall at z ${z}`); break; }
   }
   if (over < spots.length * 2) bad.push(`someone standing at the pink tower's wall sees almost nothing: ${over}`);
   console.log(`pink tower wall: ${over} lines of fire over it from ${spots.length} places, standing; none, crouched`);

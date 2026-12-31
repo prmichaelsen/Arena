@@ -264,7 +264,8 @@ export function sunder(rules) {
   // a low wall along the front, for the sniper: 1.3 m hides someone crouched (their head reaches 1.19) and is shot over
   // standing (from 1.6). It stands 6 m further out than the deck used to end: any closer and a lift rider who pulls back meets it
   const low = (x0, x1, z0, z1) => box(x0, x1, 26, 27.3, z0, z1, ARCH);
-  low(142, 142.5, -33.5, -13); low(142.5, 148, -13.5, -13); // and round the south corner
+  // 0.15 m thick, on the outer side: right up against it you can shoot down as steeply as 28 degrees (it was half a metre, and 18)
+  low(142, 142.15, -33.5, -13); low(142.15, 148, -13.15, -13); // and round the south corner
 
   // ---------- high walkways: one loop (Dam, Shelf, Spire, Aqueduct, Ziggurat, Crane, Dam) and a chord ----------
   at('open');

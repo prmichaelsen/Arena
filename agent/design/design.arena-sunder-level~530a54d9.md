@@ -330,6 +330,14 @@ you would be hidden".
 - It is 1.3 m high and runs along the whole front, then 6 m round the south
   corner. A crouched player's head reaches 1.19 m and a standing player shoots
   from 1.6 m. Anything of 1 m or less would simply be walked over (`STEP`).
+- It is 0.15 m thick. At first it was 0.5 m, and the originator found it "too
+  thick, it needs to be thinner so it's easier to perch and shoot over". The
+  outer face stayed where it was. Someone right up against it can now shoot
+  down at 28 degrees instead of 18.
+- A crouched player's head leans 0.8 m out in front of their middle, which half
+  a metre of wall had hidden. On every level it now stops at whatever is solid
+  in front of it, for shots and in the drawing (`public/head.js`). The tip of a
+  long gun still shows through.
 - The front moved 6 m further out, to local x 142. With the wall on the old
   edge (x 148), a lift rider who pulls back in flight hit it and fell. From
   x 142 on they all pass over it. The lift itself is unchanged.
@@ -341,6 +349,8 @@ you would be hidden".
   wall and give them away.
 - Bots aim at the head when a low wall hides the chest (`think` in `sim.js`).
 - `test-sunder.js` checks the wall, the lift rides and the cover.
+  `test-low-wall.js` fires every gun over it and at it, and runs, dashes and
+  throws people at it.
 
 ## Purple tower: a rail along the back of the top (2026-12-31)
 
