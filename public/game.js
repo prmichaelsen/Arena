@@ -10,6 +10,7 @@ import { build } from './shapes.js';
 import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
 import { wear, pickup, footTrail } from './powers.js';
+import { stands } from './stands.js';
 import { holder, fetchGuns, chargeAt, haul } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
@@ -22,6 +23,7 @@ import { trails, TRAIL_LIFE } from './trail.js';
 import { cones } from './cone.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
+import { muzzleFlashes } from './muzzle.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -117,7 +119,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, padRings = [], itemMeshes = [];
+  let world = null, padRings = [], itemMeshes = [], turnStands = () => {};
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
   const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
@@ -170,6 +172,7 @@ export function start(keep) {
         m.position.copy(V(p.p)).addScaledVector(ahead, along); m.position.y += 0.09; world.add(m);
       }
     }
+    turnStands = stands(world, S.shows, label);
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
       if (it.power) { // jetpack or overdrive: its shape and name over a hoop
@@ -368,6 +371,7 @@ export function start(keep) {
   const trail = trails(); scene.add(trail.warm);
   // the assault rifle: a short streak and a few sparks, as ten a second would hide the fight behind anything more
   function tracer(a, b, colour, r) { beam(a, b, colour, r, 0.07); burst(b, colour, 3, 4); }
+  const muzzles = muzzleFlashes(scene, gun); // and a flash at its barrel (muzzle.js)
   function railShot(a, b, colour, r) {
     beam(a, b, colour, r, 0.18);
     const m = trail.make(V(a), V(b), colour);
@@ -598,6 +602,7 @@ export function start(keep) {
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
       if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (w.wide && !w.pellets) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
       else if (!m.n) sfx.shot(w, a);
+      if (w.burst && m.by !== myId) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
       (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
@@ -664,9 +669,9 @@ export function start(keep) {
   }
   const coolFor = was.coolFor || {}; // how long each of those cooldowns is, for the bar
   const cool = was.cool || {}; // when each gun that cools on its own is ready again
-  let zooming = 0, zoom = 1; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
-  let unzoomed = -1e9; // when a held zoom was last let go
-  let padScope = false; // it is the controller's zoom button that holds the scope open
+  let { zooming = 0, zoom = 1 } = was; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
+  let { unzoomed = -1e9 } = was; // when a held zoom was last let go
+  let { padScope = false } = was; // it is the controller's zoom button that holds the scope open
   const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, aim: undefined, host: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
@@ -674,6 +679,7 @@ export function start(keep) {
   let { touching = false, byTouch = matchMedia('(pointer: coarse)').matches } = was;
   let { loose = false } = was; // resumed with Esc: playing, though the browser has not given the mouse back yet
   let { onPad = false } = was;
+  let { wide = false } = was; // full screen was asked for with the menu's button; Fight and Resume go back to it
   const locked = () => touching || loose || onPad || document.pointerLockElement === renderer.domElement;
   let sens = 0.0022 * saved('mouse', 1);
 
@@ -823,7 +829,23 @@ export function start(keep) {
     if (byTouch || !renderer.domElement.requestPointerLock) touchOn(); else grab(); // some tablets cannot capture a mouse
   };
   // some browsers refuse a new lock for a second after Esc; the menu stays up, so just click again
-  function grab() { try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* same */ } }
+  function grab() { hold(); if (wide) widen().then((ok) => { if (ok && !signal.aborted && locked()) hold(); }); }
+  function hold() { if (document.pointerLockElement !== renderer.domElement) try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* same */ } }
+  // Full screen on a computer. Browsers make Esc leave it as well as let go of the mouse, so a pause shows the
+  // window again, and the next Fight or Resume goes back. Only a click or a key may ask: a controller may not.
+  async function widen() {
+    if (document.fullscreenElement) return true;
+    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); return true; } catch { return false; }
+  }
+  // A controller's press on the button is refused, so it waits for the next click or key, which may ask.
+  let due = false;
+  const showWide = () => { $('wide').hidden = byTouch || !document.fullscreenEnabled; $('wide').textContent = document.fullscreenElement ? 'Leave full screen' : due ? 'Now click or press a key' : 'Full screen'; };
+  const nowWide = (e) => { if (due && e.isTrusted && e.code !== 'Escape' && e.target !== $('wide') && e.target !== $('go')) widen(); }; // those two ask for themselves
+  for (const k of ['click', 'keydown']) document.addEventListener(k, nowWide, { signal, capture: true });
+  $('wide').onclick = async () => {
+    if (document.fullscreenElement) { wide = false; document.exitFullscreen().catch(() => {}); return; }
+    wide = true; due = !await widen(); showWide();
+  };
   // Shortcut extensions such as Vimium swallow single letters unless a text box has
   // focus, so an invisible one is focused while playing. inputMode 'none' keeps the on-screen keyboard of a
   // handheld or tablet shut, and a controller on its own needs no text box at all.
@@ -835,6 +857,7 @@ export function start(keep) {
   // Without the mouse you are paused: the server takes you out of the arena until you return.
   const tellPause = () => { if (joined && !watching) tell({ t: 'pause', on: !locked() }); };
   function showMenu() {
+    showWide();
     if (locked() && !touching) { if (!chatting) catchKeys(); } else typing.blur();
     $('touch').style.display = touching ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
@@ -878,7 +901,7 @@ export function start(keep) {
     // Full screen and sideways where the phone allows it; an iPhone does not, and plays in the page.
     try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* same */ }
   }
-  // A controller needs no captured mouse. Start or the jump button plays from the menu, and Start pauses.
+  // A controller needs no captured mouse. Start plays from the menu, as does A or Cross on Fight, and Start pauses.
   function padOn() {
     startAudio(); localStorage.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
@@ -891,12 +914,13 @@ export function start(keep) {
       if (watching) return;
       if (what === 'pause' && locked()) stopPlaying();
       else if (what === 'pause' && !locked()) padOn();
-      else if (what === 'jump' && !locked()) choose();
-      else if (what === 'crouch' && !locked()) spot = null; // back to the top button
+      else if (what === 'select') choose();
+      else if (what === 'back') spot = null; // back to the top button
       else if (what === 'gun' && locked()) swap();
       else if (what === 'zoom' && locked()) { scopeKey(true); padScope = !scopeToggles(); }
       else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
     },
+    menu: () => !locked(),
     gone() { note('Controller disconnected'); if (byPad()) stopPlaying(); },
   });
   $('pad-learn').onclick = () => hand.learn();
@@ -971,7 +995,11 @@ export function start(keep) {
   $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', crouching());
   showMenu(); tellPause(); drawChat(); if (draft !== null) openChat(draft); // still typing when a new version arrived
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) onPad = false; changed(); }, { signal });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) touchOff(); }, { signal }); // the phone's back gesture
+  document.addEventListener('fullscreenchange', () => {
+    due = false; showWide(); if (document.fullscreenElement) return;
+    if (!locked() && performance.now() - freed > 500) wide = false; // left from the menu, so it is no longer wanted
+    touchOff(); // the phone's back gesture
+  }, { signal });
   addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); showSettings(); resize(); } }, { signal, capture: true });
   document.addEventListener('mousemove', (e) => {
     if (!locked() || (onPad && !document.pointerLockElement)) return;
@@ -980,7 +1008,11 @@ export function start(keep) {
   }, { signal });
   document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) scopeKey(true); }, { signal }); // a shot does not end the typing
   document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) scopeKey(false); }, { signal });
-  document.addEventListener('wheel', () => { if (locked()) swap(); }, { passive: true, signal });
+  // Two fingers holding the scope open on a trackpad also scroll as they aim, and the scroll runs on after they lift. None of that changes gun.
+  let drift = -1e9; // when a scroll was last ignored for that
+  document.addEventListener('wheel', (e) => {
+    if (zooming || e.buttons & 2 || e.timeStamp - drift < 250) drift = e.timeStamp; else if (locked()) swap();
+  }, { passive: true, signal });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   // switching away pauses at once, without waiting for the browser to give the mouse back
   const leave = () => { if (joined && !watching) tell({ t: 'pause', on: true }); };
@@ -1034,6 +1066,7 @@ export function start(keep) {
     const d = aimed(aiming(), aim);
     tell({ t: 'fire', w: weapon, d, seen: serverNow() - DELAY });
     if (w.kind === 'cone') beams.fire(myId, w, d, undefined, hum); else sfx.shot(w);
+    if (w.burst && w.kind === 'beam') muzzles.mine();
     if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
   }
 
@@ -1052,7 +1085,7 @@ export function start(keep) {
     $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
-  const ranking = () => [...people.values()].filter((w) => !w.dummy && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
+  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
   function drawBoard() {
     const show = keys.Tab || hand.scores || over || watching;
     $('board').style.display = show && joined ? 'block' : 'none';
@@ -1140,7 +1173,7 @@ export function start(keep) {
   }
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt);
     readPad(dt);
     if (alive && !over && locked()) {
       if (aim) [yaw, pitch] = pull(aiming(), aim, dt);
@@ -1227,6 +1260,7 @@ export function start(keep) {
     beams.frame(dt, now / 1000, beamFrom);
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
+    turnStands(now);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);
@@ -1239,8 +1273,8 @@ export function start(keep) {
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); beams.clear(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
-        tab, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, aim, aimWish, hostId, hostName, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, aim, aimWish, hostId, hostName, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

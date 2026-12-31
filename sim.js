@@ -31,9 +31,10 @@ export function create(st, level, { send, cast }) {
   const unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
   const round = (a) => a.map((x) => Math.round(x * 100) / 100);
 
+  const prop = (p) => p.dummy || p.flyer; // part of the level, not a fighter
   function add(name, key) {
     const id = st.nextId++;
-    const taken = new Set(all().filter((o) => !o.dummy).map((o) => o.colour));
+    const taken = new Set(all().filter((o) => !prop(o)).map((o) => o.colour));
     const colour = COLOURS.find((c) => !taken.has(c)) ?? COLOURS[id % COLOURS.length];
     const p = { id, name, key, bot: !key, away: 0, colour, p: [0, 0, 0], v: [0, 0, 0],
       yaw: 0, pitch: 0, ground: false, hp: 0, frags: 0, deaths: 0, dead: true, respawn: 0, epoch: 0,
@@ -43,11 +44,12 @@ export function create(st, level, { send, cast }) {
   }
   function spawn(p) {
     if (p.dummy) return stand(p);
+    if (p.flyer) return launch(p);
     // the spawn point furthest from any living enemy, with a little luck
     let best = S.spawns[0], score = -1;
     for (const s of S.spawns) {
       let near = 40;
-      for (const o of all()) if (o !== p && !o.dummy && here(o)) near = Math.min(near, len(sub(o.p, s)));
+      for (const o of all()) if (o !== p && !prop(o) && here(o)) near = Math.min(near, len(sub(o.p, s)));
       near += Math.random() * 8;
       if (near > score) { score = near; best = s; }
     }
@@ -62,6 +64,7 @@ export function create(st, level, { send, cast }) {
       if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
       return;
     }
+    if (p.flyer) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return; } // never harmed
     p.hp -= Math.round(amount);
     if (!by) by = p; // the shooter has left
     if (by !== p) p.shoved = { by: by.id, at: Date.now() };
@@ -92,6 +95,36 @@ export function create(st, level, { send, cast }) {
       if (have.some((p) => p.dummy === i + 1)) return;
       const p = add('Dummy', null); p.dummy = i + 1; p.colour = 0xffc21f; stand(p);
     });
+  }
+  // ---------- flyers ----------
+  // A level's `flyers` fly round and round its `path` with a jetpack on, to show how it looks on a player. They are kept
+  // out of the scores, the number of bots, the pickups and bots' aim as dummies are, and they never shoot or get hurt;
+  // a hit only knocks them off their line for a moment. The flying is a player's own, but the tank never runs dry.
+  function launch(p) {
+    const f = now_.flyers[p.flyer - 1], i = f.from ?? 0, at = f.path[i], to = f.path[(i + 1) % f.path.length];
+    Object.assign(p, { p: [...at], v: [0, 0, 0], yaw: Math.atan2(at[0] - to[0], at[2] - to[2]), pitch: 0, hp: 100, dead: false, low: false, ground: false, flung: false, hist: [], ammo: {}, ai: { leg: i + 1 } });
+  }
+  function setFlyers() { // as many as the level has
+    const want = now_.flyers ?? [], have = all().filter((p) => p.flyer);
+    for (const p of have) if (!want[p.flyer - 1]) dismiss(p);
+    want.forEach((f, i) => {
+      if (have.some((p) => p.flyer === i + 1)) return;
+      const p = add(f.name, null); p.flyer = i + 1; launch(p);
+    });
+  }
+  function cruise(p, dt, now) {
+    const path = now_.flyers?.[p.flyer - 1]?.path, a = p.ai; if (!path) return;
+    let to = path[(a.leg ??= 0) % path.length];
+    if (Math.hypot(to[0] - p.p[0], to[2] - p.p[2]) < 4) { to = path[a.leg = (a.leg + 1) % path.length]; a.by = 0; }
+    if (now > (a.by ||= now + 8000)) return launch(p); // knocked somewhere it cannot get back from
+    const face = Math.atan2(p.p[0] - to[0], p.p[2] - to[2]), rise = p.p[1] + p.v[1] * 0.35 - to[1];
+    p.yaw += Math.atan2(Math.sin(face - p.yaw), Math.cos(face - p.yaw)) * Math.min(1, dt * 5);
+    a.burn = rise < (a.burn ? 0.5 : -0.3); // bursts, not a flicker
+    p.jet = true; p.fuel = 1; p.has = { jetpack: now + 30000 };
+    // nothing slows a flyer in the air, so it steers by what its speed lacks of 7 m/s towards the next point
+    const x = -Math.sin(face) * 7 - p.v[0], z = -Math.cos(face) * 7 - p.v[2];
+    S.move(p, { f: +(Math.hypot(x, z) > 0.7), s: 0, jump: a.burn, yaw: Math.atan2(-x, -z) }, dt);
+    if (p.p[1] < S.bounds.min[1] - 12) launch(p);
   }
   function knock(p, v) {
     const k = 1.2 * Math.min(3, 1 + (DUMMY_HP - p.hp) / 150), up = 0.5 * Math.hypot(v[0], v[2]); // a little upwards, or the floor would stop it at once
@@ -255,6 +288,14 @@ export function create(st, level, { send, cast }) {
     hard: { react: 250, rest: [100, 500], miss: 0.55, lead: 1, turn: 14 },
     brutal: { react: 120, rest: [0, 150], miss: 0.25, lead: 1, turn: 20 },
   };
+  // Bots with the sniper, which kills in one shot, are toned down: they aim `miss` times worse than with other guns
+  // on normal (difficulty changes that less than it does for other guns, or hard bots would never miss), wait
+  // `rest` ms more between shots and `react` ms more before the first. Half of them (`holds`) stay up where they found it
+  // and shoot from there, moving to another high place after `bored` ms with nobody in sight. The other half run at
+  // people and only fire it within `range` metres, like a shotgun; further off they use their usual guns.
+  const SNIPE = { hold: { miss: 3, range: 200 }, rush: { miss: 5, range: 15 }, rest: [1000, 2500], react: 700, bored: 20000 };
+  // which half a bot is in: kept for as long as it is here, and new ones even up the two halves
+  const holds = (b) => { if (b.holds === undefined) { const n = all().filter((o) => o !== b && o.holds !== undefined).reduce((n, o) => n + (o.holds ? 1 : -1), 0); b.holds = n ? n < 0 : Math.random() < 0.5; } return b.holds; };
   if (!Object.hasOwn(SKILLS, st.skill)) st.skill = 'normal';
   function setSkill(me, id) {
     if (typeof id !== 'string' || !Object.hasOwn(SKILLS, id) || id === st.skill) return;
@@ -312,12 +353,14 @@ export function create(st, level, { send, cast }) {
     steer(-dx, -dz); a.goalEnd = 0; a.strafe = -(a.strafe || 1);
   }
   function think(b, now, dt) {
-    const a = b.ai, skill = SKILLS[st.skill];
+    const a = b.ai, skill = SKILLS[st.skill], how = b.ammo.sniper > 0 ? SNIPE[holds(b) ? 'hold' : 'rush'] : null, camps = how === SNIPE.hold, rushes = how === SNIPE.rush;
+    if (!camps) a.perch = null; else if (!a.perch) { a.perch = [...b.p]; a.seen = now; a.path = null; a.goal = a.perch; }
+    const near = () => Math.hypot(a.perch[0] - b.p[0], a.perch[2] - b.p[2]) < 2.5 && Math.abs(a.perch[1] - b.p[1]) < 1.5; // of its perch
     if (!a.next || now > a.next) { // reconsider a few times a second
       a.next = now + 250;
       let best = Infinity; a.foe = 0;
       for (const e of all()) {
-        if (e === b || e.dummy || !here(e)) continue;
+        if (e === b || prop(e) || !here(e)) continue;
         const d = len(sub(e.p, b.p));
         if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
       }
@@ -326,10 +369,23 @@ export function create(st, level, { send, cast }) {
       a.want = Object.values(b.ammo).some((n) => n > 0) ? null : S.items.filter((it, i) => it.gun && S.WEAPONS[it.gun].bots !== false && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
         .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
-      const stuck = a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
+      if (camps) {
+        if (a.foe) a.seen = now;
+        else if (now - a.seen > SNIPE.bored) { const high = goals.filter((g) => g[1] > 5 && g[1] > a.perch[1] - 8); if (high.length) a.perch = high[Math.floor(Math.random() * high.length)]; a.seen = now; }
+      }
+      const home = camps && near(), stuck = !home && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p];
       a.jump = stuck || (a.foe && Math.random() < 0.15);
-      if (stuck || !a.goal || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 1.5 && (!a.path || Math.abs(a.goal[1] - b.p[1]) < 2) || now > a.goalEnd) {
+      // someone sniping has somewhere to be: its perch, or the nearest fighter
+      let prey = null;
+      if (camps && !home) prey = a.perch;
+      if (rushes) { const e = st.players[a.foe] ?? all().filter((e) => e !== b && !prop(e) && here(e)).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0]; if (e && drop(...e.p) < 20) prey = [e.p[0], e.p[1] - drop(...e.p), e.p[2]]; }
+      if (home) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
+      else if (prey && !stuck && b.ground) {
+        if (!a.goal || now > (a.replan || 0) && len(sub(a.goal, prey)) > 6 || now > a.goalEnd) {
+          const map = routes(); a.replan = now + 1500; a.goal = prey; a.path = map ? route(map, b.p, prey) : null; a.goalEnd = now + 15000;
+        }
+      } else if (stuck || !a.goal || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 1.5 && (!a.path || Math.abs(a.goal[1] - b.p[1]) < 2) || now > a.goalEnd) {
         const map = routes(); // with routes, anywhere will do
         const open = map ? goals : goals.filter((g) => sees(eye(b), [g[0], g[1] + 1, g[2]]) && len(sub(g, b.p)) > 3);
         const from = open.length && !stuck ? open : goals;
@@ -349,7 +405,7 @@ export function create(st, level, { send, cast }) {
     if (foe) {
       const dist = len(sub(foe.p, b.p));
       // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
-      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)).dry));
+      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (k === 'sniper' ? how.range : S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)).dry));
       const guns = found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
       // a cone is only worth firing with something in its bar: once empty, let it fill well up first
       for (const k of guns.filter((k) => S.WEAPONS[k].kind === 'cone')) {
@@ -363,18 +419,21 @@ export function create(st, level, { send, cast }) {
       const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
-      input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
-      if (now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready) {
-        a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])); // an automatic gun rests when its bar is empty
-        const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * skill.miss;
+      input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;
+      const careful = weapon === 'sniper' ? how : null;
+      if (now - a.since > skill.react + (careful ? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready) {
+        a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])) + (careful ? SNIPE.rest[0] + Math.random() * (SNIPE.rest[1] - SNIPE.rest[0]) : 0); // an automatic gun rests when its bar is empty
+        const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * (careful ? careful.miss * (0.6 + 0.4 * skill.miss) : skill.miss);
         fire(b, weapon, S.dir(face + miss(), pitch + miss()));
       }
     }
+    else if (camps && near()) face = b.yaw + 0.08; // nobody about: it looks round
     const turn = Math.atan2(Math.sin(face - b.yaw), Math.cos(face - b.yaw));
     b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
     // a far enemy on a level with routes does not stop them going where they were going
-    const on = a.path && (!foe || len(sub(foe.p, b.p)) > 30), want = a.want || (on ? step : null);
+    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || (rushes && Math.abs(foe.p[1] - b.p[1]) > 2)), want = a.want || (on ? step : camps && !near() ? a.perch : null);
+    if (camps && near()) { input.f = 0; input.s = foe ? (a.strafe || 1) * 0.4 : 0; input.jump = false; }
     a.to = !a.want && on ? Math.max(0.3, Math.hypot(step[0] - b.p[0], step[2] - b.p[2])) : 0;
     if (want) { // run there while still facing the enemy
       const dx = want[0] - b.p[0], dz = want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
@@ -400,7 +459,7 @@ export function create(st, level, { send, cast }) {
     if ((n !== 'auto' && !(Number.isInteger(n) && n >= 0 && n <= BOT_NAMES.length)) || n === botCount()) return;
     if (now_.noBots) st.botsHere = n; else st.bots = n;
     cast({ t: 'bots', n, by: me.name });
-    const bots = all().filter((p) => p.bot && !p.dummy); // extra ones go at once; new ones arrive over the next few seconds
+    const bots = all().filter((p) => p.bot && !prop(p)); // extra ones go at once; new ones arrive over the next few seconds
     while (n !== 'auto' && bots.length > n) dismiss(bots.pop());
     roster();
   }
@@ -427,7 +486,7 @@ export function create(st, level, { send, cast }) {
   }
   const dismiss = (b) => { delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
-    const everyone = all().filter((p) => !p.dummy), bots = everyone.filter((p) => p.bot);
+    const everyone = all().filter((p) => !prop(p)), bots = everyone.filter((p) => p.bot);
     const count = botCount(), want = count !== 'auto' ? count : Math.max(0, (FILL && Math.max(FILL, now_.fill || 0)) - (everyone.length - bots.length));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
@@ -441,11 +500,11 @@ export function create(st, level, { send, cast }) {
     st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.rockets = []; st.itemAt = [];
     now_ = playing(); S.setLevel(now_); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
-    for (const p of all()) if (p.dummy) dismiss(p);
+    for (const p of all()) if (prop(p)) dismiss(p);
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount() } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
     for (const p of all()) spawn(p);
-    setDummies(); roster();
+    setDummies(); setFlyers(); roster();
     cast({ t: 'start', level: now_.name });
   }
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
@@ -463,7 +522,7 @@ export function create(st, level, { send, cast }) {
   function tick(dt, now) {
     st.tick++;
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
-    if (st.tick % 30 === 0) { balanceBots(); setDummies(); roster(); }
+    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); roster(); }
     if (st.overUntil && now > st.overUntil) {
       st.overUntil = 0; st.rockets = [];
       for (const p of all()) { p.frags = 0; p.deaths = 0; spawn(p); }
@@ -474,6 +533,7 @@ export function create(st, level, { send, cast }) {
       if (p.paused) continue; // out of the arena until they come back
       if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
       if (p.dummy) tumble(p, dt, now);
+      else if (p.flyer) cruise(p, dt, now);
       else if (p.bot && !st.overUntil) think(p, now, dt);
       if (p.p[1] < S.bounds.min[1] - 12) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
@@ -496,7 +556,7 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || p.dummy || (p.bot && (S.WEAPONS[it.gun]?.bots === false || it.power === 'jetpack' || it.power === 'speed')) || (!it.gun && !it.power && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (!here(p) || prop(p) || (p.bot && (S.WEAPONS[it.gun]?.bots === false || it.power === 'jetpack' || it.power === 'speed')) || (!it.gun && !it.power && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
         if (it.power) (p.has ??= {})[it.power] = now + S.POWERS[it.power].lasts; else if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
@@ -508,7 +568,7 @@ export function create(st, level, { send, cast }) {
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now)]]) });
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy })),
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy, flyer: p.flyer })),
     host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), aim: st.aim } });
 
   // ---------- connections ----------

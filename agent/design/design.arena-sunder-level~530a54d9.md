@@ -278,3 +278,79 @@ way, roughly 250 by 200 metres" (question 5). The ground went from 335 by
 - Fewer cover crates, to match the smaller ground.
 - `test-sunder.js` checks the 250 by 200 m size and the nest sight lines
   (78 to 174 m).
+
+## Upper level (2026-12-31)
+
+The originator asked for "another level of platforms that's even higher than
+that one". It is a second network of 10 m walkways at 23 m, above the lower
+ones at 9 to 16 m, which stay. Its points are the `P` table in
+`level-sunder.js` (the "upper level" block); edit a point there.
+
+- It joins the Gatehouse (22), the Spire crown (26), the pink tower (26, from
+  the east), the Shrine (17) and the crane cab (18), so every nest is a way up.
+  Two pads from the ground lead to the middle: (20, 2) and (-44, -20).
+- One loop round the north and west, a crossing at z = 20, and a southern run
+  to the cab.
+- Keep clear: the grav lift's flight (no crossing near z = -6 between x = 30
+  and x = 60), the air between the middle and the Dam ledge, and the sight
+  lines from the tower to the Shrine. A walkway down x = 98 blocked those
+  completely, which is why the east leg is at x = 74 and the tower is joined
+  from outside the ground's east edge.
+- The Gatehouse pad now starts at (-92, -66) so that it clears the walkway.
+- Pictures: `sunder/upper/`.
+
+## Pink tower: the stairs come out on the right (2026-12-31)
+
+The originator asked for the spiral on the stump (the pink tower) to reach the
+top not at the front but on the right side, for someone up there facing the
+map: the north side. This replaces the four flights above.
+
+- Three flights now: south 14 to 18, east 18 to 21, north 21 to 26, then a
+  landing level with the top deck. The front (west) flight is gone.
+- The east flight must stay at 21 or lower: the upper walkway passes over it
+  with 2.9 m of headroom.
+- The top deck is 18 by 15 m. Its front edge reaches 4 m further out, to local
+  x 148, to catch a grav lift rider who pulls back in flight.
+
+## Purple tower: a rail along the back of the top (2026-12-31)
+
+The originator asked for a rail on the back of the purple tower (the Spire), so
+that people running up to the top do not immediately fall off. It runs the
+length of the crown's north edge, 1.1 m high, and turns the north-west corner
+up to the west walkway. The west and east sides stay open to the walkways. The
+jump pad from the 8 m deck still clears it.
+
+## Orange corner: a rail round the back (2026-12-31)
+
+The originator asked for a rail on the back corner of the orange sniper spot
+(the Gatehouse), so that it is not as easy to fall off. It is 1.1 m high and
+runs along the whole west and north edges of the deck, then turns the
+north-east corner down to the upper walkway. The south edge (the stair, the
+crow's nest) and the walkway itself stay open. Both lifts still land there.
+
+## Shelf: double-sided stairs (2026-12-31)
+
+The originator asked for the "gray ziggurat" (the Shelf, which draws as gray) to
+have double-sided staircases on its lower level. Both flights from the first
+terrace (3) to the second (6) run along the wall to a landing, so each has a
+twin coming up to the same landing from its other end. The two ground stairs
+are climbed head-on and the flights to the top terrace are unchanged.
+
+## Crow's nest: a funnel, a steeper climb, taller and longer (2026-12-31)
+
+The originator asked for a wider entrance with walls on the corners that funnel
+people in, steeper angles, and a taller and longer nest.
+
+- Mouth: 6.6 m between the tips of two angled corner walls, open above, down to
+  a passage 3.8 m wide (it was 2.8). The floor fills in to the deck's edges.
+- Climb: 5 m over 14 m, about 20 degrees (it was 2 m over 11, about 10). The
+  bunker's floor is at 27 (it was 24), its ceiling 3.9 m high (it was 3), and
+  it is 10 m deep (it was 7).
+- The window's lower edge is 1.12 m above the floor (it was 1.32), so the
+  Shelf can still be seen from the higher nest; crouching still hides you.
+- Cost: the high walkway now hides the crane cab from the window, and the Shelf
+  sees only the south edge of the Gatehouse deck.
+- The south ground pad throws 2 m higher to clear the corner wall. The orange
+  lift is unchanged: a higher arc threw some riders off the map. A rider who
+  holds hard left all the way now hits the nest and drops to the ground.
+- The passage needs a ceiling of at least 3.1 m, or nobody can step up the climb.

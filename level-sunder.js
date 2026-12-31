@@ -1,7 +1,7 @@
 // Sunder: a broken Forerunner site, large and nowhere alike. Layout and reasons:
 // agent/design/design.arena-sunder-level~530a54d9.md. x is east, z is south, metres.
 // `ways` are walkable routes (lists of [x, y, z]); the tests walk each one both ways.
-import { scenery, AT } from './sunder-scenery.js';
+import { scenery, AT, NEST } from './sunder-scenery.js';
 
 export function sunder(rules) {
   const boxes = [], pads = [], items = [], spawns = [], ways = [];
@@ -73,9 +73,45 @@ export function sunder(rules) {
   deck(-160, -142, -112, -98, 22, DAM);
   stair([-151, 14, -83], [-151, 22, -98], 6, DAM);
   way([-148, 14, -80], [-152, 14, -82], [-152, 22, -97], [-152, 22, -104]);
-  pad([-132, 0, -108], [-147, 22, -106], 4);
-  box(-142.8, -142, 22, 23.1, -110, -102, DAM); box(-160, -152, 22, 23.2, -112, -111.2, DAM);
+  pad([-143, 0, -86], [-146, 22, -104], 6); // from the south, between the ledge's stair and the crow's nest
+  box(-160, -152, 22, 23.2, -112, -111.2, DAM);
   for (const [x, z] of [[-157, -109], [-145, -109]]) leg(x, z, 22, 3);
+
+  // The crow's nest (NEST, in sunder-scenery.js): a covered passage, wide at its mouth, out of the Gatehouse's south-east corner, diagonally
+  // over the map, to a bunker with one long low window. Boxes cannot lie at an angle, so it is made of rows of small ones,
+  // `bare` so that they are not drawn; the scenery draws its smooth walls over them.
+  at('open');
+  {
+    const N = NEST, cm = (v) => Math.round(v * 100) / 100, F = N.floor(N.end);
+    const bare = (x0, x1, y0, y1, z0, z1) => boxes.push({ min: [x0, y0, z0].map(cm), max: [x1, y1, z1].map(cm), c: DAM, bare: true });
+    const half = (list, s) => { const i = list.findIndex((p, k) => k && s <= p[0]), [a, b] = [list[i - 1], list[i]]; return i < 0 ? -1 : a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0] || 1); };
+    const inside = (list, s, t) => s >= N.start && Math.abs(t) < half(list, s);
+    // rows `size` deep of cells for which `is(s, t)` says the same thing (not null), cut every `long` metres
+    const rows = (size, long, is, make) => {
+      const [x0, , z0] = N.corner, lo = -5, hi = 23;
+      for (let z = z0 + lo; z < z0 + hi; z += size) {
+        let from = 0, was = null;
+        for (let x = x0 + lo; x <= x0 + hi; x += size) {
+          const what = is(...N.from(x + size / 2, z + size / 2), x, z);
+          if (what === was && (x - from < long - 0.01 || N.from(from, z)[0] > N.ramp)) continue; // the bunker's floor is level: whole rows
+          if (was !== null) make(was, from, x, z, z + size, N.from((from + x) / 2, z + size / 2)[0]);
+          from = x; was = what;
+        }
+      }
+    };
+    const deckHere = (x, z) => x < N.corner[0] && z < N.corner[2];
+    rows(0.5, 0.5, (s, t, x, z) => (!deckHere(x, z) && (inside(N.outer, s, t) || (s < N.start && Math.max(-s, Math.abs(t)) < N.outer[0][1])) ? 1 : null), // and the floor in front of the funnel, back to the deck's edges
+     
+      (_, a, b, c, d, s) => bare(a, b, N.floor(s) - N.under, N.floor(s), c, d));
+    rows(0.5, 1, (s, t) => (s >= 0 && inside(N.outer, s, t) ? 1 : null), (_, a, b, c, d, s) => bare(a, b, N.floor(s) + N.high(s), N.floor(s) + N.high(s) + N.roof, c, d));
+    // the walls: cells of 0.25, and of 0.125 at the front, whose wall is too thin for the larger ones to fill
+    const front = (x, z) => N.from((Math.floor(x * 4) + 0.5) / 4, (Math.floor(z * 4) + 0.5) / 4)[0] > N.end - 0.75;
+    for (const size of [0.25, 0.125]) rows(size, 1, (s, t, x, z) => (front(x, z) !== (size < 0.25) || !inside(N.outer, s, t) || inside(N.inner, s, t) ? null : s > N.end - 0.5 && Math.abs(t) < N.window.half ? 2 : 1), (what, a, b, c, d, s) => {
+      if (what === 1) return bare(a, b, N.floor(s) - 0.1, N.floor(s) + N.wall(s), c, d);
+      bare(a, b, F, F + N.window.low, c, d); bare(a, b, F + N.window.top, F + N.high(N.end), c, d);
+    });
+    way([-107, 22, -82], N.at(N.start - 0.5, 0, 22), N.at(0, 0, 22), N.at(N.ramp, 0, F), N.at(N.end - 1.2, 0, F));
+  }
 
   // ---------- Shelf: a hillside in three terraces ----------
   at('shelf');
@@ -84,9 +120,12 @@ export function sunder(rules) {
   box(-104, -62, 6, 9, -100, -77, SHELF);
   stair([-90, 0, -56], [-90, 3, -66], 8, SHELF); stair([-36, 0, -90], [-46, 3, -90], 8, SHELF);
   stair([-82, 3, -70], [-72, 6, -70], 6, SHELF); deck(-72, -66, -73, -67, 6, SHELF); stair([-51, 3, -98], [-51, 6, -88], 6, SHELF); deck(-54, -48, -88, -82, 6, SHELF);
+  // both flights off the first terrace have a twin coming up to the same landing from its other end
+  stair([-56, 3, -70], [-66, 6, -70], 6, SHELF); stair([-51, 3, -72], [-51, 6, -82], 6, SHELF);
   stair([-111, 6, -88], [-104, 9, -88], 6, SHELF); stair([-59, 6, -91], [-59, 9, -83], 6, SHELF); deck(-62, -56, -83, -77, 9, SHELF);
   way([-90, 0, -53], [-90, 3, -68], [-85, 3, -71], [-73, 6, -71], [-73, 6, -75], [-108, 6, -75], [-111, 6, -88], [-101, 9, -88], [-101, 9, -81]);
   way([-33, 0, -90], [-47, 3, -90], [-47, 3, -100], [-51, 3, -100], [-51, 6, -85], [-54.9, 6, -85], [-54.9, 6, -93.5], [-59, 6, -93.5], [-59, 9, -80], [-66, 9, -80]);
+  way([-47, 3, -90], [-47, 3, -69], [-55, 3, -69.5], [-69, 6, -70], [-73, 6, -75]); way([-47, 3, -69], [-51, 3, -70.5], [-51, 6, -85]); // the twins
   box(-96, -90, 9, 10.3, -90, -88.6, SHELF); box(-76, -73, 9, 11.4, -97, -94, SHELF);
 
   // ---------- Spire: a thin tower, decks at 8 and 16, the crown at 26 ----------
@@ -96,13 +135,18 @@ export function sunder(rules) {
   for (const [x, z] of [[21.5, -128.5], [42.5, -128.5], [20, -86], [44, -86]]) leg(x, z, z < -100 ? 8 : 16);
   box(30.5, 33.5, 0, 7, -99.5, -96.5, SPIRE); box(30.5, 33.5, 8, 15, -99.5, -96.5, SPIRE); box(30.5, 33.5, 16, 25, -99.5, -96.5, SPIRE);
   stair([4, 0, -124], [20, 8, -124], 7, SPIRE);
-  deck(44, 49, -122, -112, 8, SPIRE); stair([44, 8, -115.25], [26, 16, -115.25], 6.5, SPIRE); deck(19, 26, -119, -112, 16, SPIRE); // a landing at each end
-  way([2, 0, -124], [22, 8, -124], [42, 8, -121], [46.5, 8, -120], [46.5, 8, -115], [23, 16, -115], [23, 16, -108]);
+  // the feet of the two upper flights turn a corner: two wide steps facing the way people come running, a big
+  // corner landing 1.5 m up, then the flight itself
+  stair([41, 8, -124.25], [44, 9.5, -124.25], 11.5, SPIRE); deck(44, 51, -130, -112, 9.5, SPIRE);
+  stair([44, 9.5, -115.25], [26, 16, -115.25], 6.5, SPIRE); deck(19, 26, -119, -112, 16, SPIRE);
+  way([2, 0, -124], [22, 8, -124], [39, 8, -124], [47, 9.5, -124], [47, 9.5, -115], [23, 16, -115], [23, 16, -108]);
   // N2 crown: stair from the 16 deck, pad from the 8 deck
   deck(26, 38, -104, -92, 26, SPIRE);
-  stair([41, 16, -87], [41, 26, -100], 6, SPIRE);
+  deck(35, 36, -84, -79, 16, SPIRE); stair([36, 16, -83], [38, 17.5, -83], 8, SPIRE); deck(38, 44, -87, -79, 17.5, SPIRE);
+  stair([41, 17.5, -87], [41, 26, -100], 6, SPIRE);
   deck(38, 45, -107, -100, 26, SPIRE);
-  way([40, 16, -85.5], [40, 26, -102], [35, 26, -101]);
+  way([30, 16, -85.5], [41, 17.5, -83], [41, 26, -102], [35, 26, -101]);
+  way([45, 16, -98], [45, 16, -93], [35, 16, -93], [34, 16, -85.5]); // from the east walkway, under the flight
   pad([30, 8, -126], [30, 26, -101], 3);
   // rails up both sides of all three flights and round their landings' open edges. Each piece starts 0.8 m
   // (a body's width) before its step, so nobody backing down is ever within a step's height (STEP) of its top
@@ -115,12 +159,16 @@ export function sunder(rules) {
       box(...(k ? v : u), y, y + up + RAIL, ...(k ? u : v), SPIRE);
     }
   };
-  railed([4, 0, -124], [20, 8, -124], 7); railed([44, 8, -115.25], [26, 16, -115.25], 6.5); railed([41, 16, -87], [41, 26, -100], 6);
+  railed([4, 0, -124], [20, 8, -124], 7); railed([44, 9.5, -115.25], [26, 16, -115.25], 6.5); railed([41, 17.5, -87], [41, 26, -100], 6);
   const edge = (x0, x1, z0, z1, y) => box(x0, x1, y, y + RAIL, z0, z1, SPIRE);
-  edge(44, 49, -122, -122 + T, 8); edge(49 - T, 49, -122 + T, -112 - T, 8); edge(44, 49, -112 - T, -112, 8);
+  // (these are a little thicker than the flights' rails, so nobody running along one catches on the end of the next)
+  const TT = T + 0.06;
+  box(41, 44, 8, 9.5 + RAIL, -130, -130 + T, SPIRE); edge(44, 51, -130, -130 + T, 9.5); edge(51 - T, 51, -130 + T, -112 - TT, 9.5); edge(44, 51, -112 - TT, -112, 9.5);
+  box(36, 38, 16, 17.5 + RAIL, -79 - T, -79, SPIRE); edge(38, 44, -79 - T, -79, 17.5); edge(44 - TT, 44, -87, -79 - T, 17.5);
   edge(19, 26, -119, -119 + T, 16); edge(19, 19 + T, -119 + T, -112, 16);
-  edge(38, 45, -107, -107 + T, 26); edge(45 - T, 45, -107 + T, -100, 26); edge(38, 38 + T, -107 + T, -104, 26);
-  box(26, 27, 26, 27.2, -100, -92, SPIRE); box(30, 38, 26, 27.05, -92.8, -92, SPIRE);
+  edge(38, 45, -107, -107 + T, 26); edge(38, 38 + T, -107 + T, -104, 26);
+  box(30, 38, 26, 27.05, -92.8, -92, SPIRE);
+  edge(26, 38, -104, -104 + T, 26); edge(26, 26 + T, -104 + T, -103, 26); // the back of the crown, up to the west walkway
 
   // ---------- Ridge: broken stepped rock across the middle ----------
   for (const [k, list] of [['ridgeW', [
@@ -171,35 +219,39 @@ export function sunder(rules) {
   stair([98, 0, -54.5], [122, 12, -54.5], 7, ARCH); deck(122, 129, -59, -51, 12, ARCH); deck(129, 137, -59, -56, 12, ARCH);
   way([95, 0, -54.5], [131, 12, -54.5], [133, 12, -46]);
   way([133, 12, -46], [133, 12, -21], [133, 12, 8]);
-  // N5 the pink tower: a wide deck at 14 (walkway from the Aqueduct, pad from the ground), then four
-  // wide flights round the outside that spiral up to a top deck at 26, as high as the Spire's crown
+  // N5 the pink tower: a wide deck at 14 (walkway from the Aqueduct, pad from the ground), then three
+  // wide flights round the outside (south, east, north) up to a top deck at 26, as high as the Spire's crown.
+  // They come out on its north side, on the right of someone up there facing the map; the front stays open
   deck(146, 172, -34, -8, 14, ARCH);
   box(155, 163, 0, 13, -25, -17, ARCH);
   box(157, 161, 14, 25, -23, -19, ARCH);
   pad([162, 0, 10], [160, 14, -16], 8); // high enough to clear the first flight
-  stair([152, 14, -11], [166, 17, -11], 6, ARCH); deck(166, 172, -14, -8, 17, ARCH);
-  stair([169, 17, -14], [169, 20, -28], 6, ARCH); deck(166, 172, -34, -28, 20, ARCH);
-  stair([166, 20, -31], [152, 23, -31], 6, ARCH); deck(146, 152, -34, -28, 23, ARCH);
-  stair([149, 23, -28], [149, 26, -14], 6, ARCH); deck(152, 166, -29, -13, 26, ARCH);
+  stair([152, 14, -11], [166, 18, -11], 6, ARCH); deck(166, 172, -14, -8, 18, ARCH);
+  stair([169, 18, -14], [169, 21, -28], 6, ARCH); deck(166, 172, -34, -28, 21, ARCH); // no higher: the upper walkway passes over it
+  stair([166, 21, -31], [156, 26, -31], 6, ARCH); deck(148, 156, -34, -28, 26, ARCH); deck(148, 166, -28, -13, 26, ARCH); // its front reaches out far enough to catch a lift rider who pulls back
   // a wall along the outer edge of every flight and landing, 1.5 m above whatever step it stands on;
-  // the inner side is open to the decks, and the grav lift comes in over the west one
+  // the inner side is open to the decks
   const wall = (x0, x1, z0, z1, floor) => box(x0, x1, floor, floor + 1.5, z0, z1, ARCH);
-  for (let i = 0; i < 4; i++) { // the four steps of each flight, 3.5 m long and 0.75 m high
-    const p = 3.5 * i, q = p + 3.5, up = 0.75 * (i + 1);
-    wall(152 + p, 152 + q, -8.5, -8, 14 + up); wall(171.5, 172, -14 - q, -14 - p, 17 + up);
-    wall(166 - q, 166 - p, -34, -33.5, 20 + up); wall(146, 146.5, -28 + p, -28 + q, 23 + up);
-  }
-  wall(166, 172, -8.5, -8, 17); wall(171.5, 172, -14, -8.5, 17);
-  wall(171.5, 172, -34, -28, 20); wall(166, 171.5, -34, -33.5, 20);
-  wall(146, 152, -34, -33.5, 23); wall(146, 146.5, -33.5, -28, 23);
-  wall(146.5, 152, -14.5, -14, 26); // the end of the last flight
-  way([146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 17, -11], [169, 17, -11], [169, 20, -28], [169, 20, -31],
-    [166, 20, -31], [152, 23, -31], [149, 23, -31], [149, 23, -28], [149, 26, -15.75], [156, 26, -15.75], [159, 26, -21]);
+  for (let i = 0; i < 6; i++) wall(152 + 14 * i / 6, 152 + 14 * (i + 1) / 6, -8.5, -8, 14 + 4 * (i + 1) / 6);
+  for (let i = 0; i < 4; i++) wall(171.5, 172, -17.5 - 3.5 * i, -14 - 3.5 * i, 18.75 + 0.75 * i);
+  for (let i = 0; i < 7; i++) wall(166 - 10 * (i + 1) / 7, 166 - 10 * i / 7, -34, -33.5, 21 + 5 * (i + 1) / 7);
+  wall(166, 172, -8.5, -8, 18); wall(171.5, 172, -14, -8.5, 18);
+  wall(171.5, 172, -34, -28, 21); wall(166, 171.5, -34, -33.5, 21);
+  wall(148, 156, -34, -33.5, 26); wall(148, 148.5, -33.5, -28, 26); // round the landing at the top
+  way([146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 18, -11], [169, 18, -11], [169, 21, -28], [169, 21, -31],
+    [166, 21, -31], [156, 26, -31], [154, 26, -31], [154, 26, -26], [159, 26, -21]);
   // the grav lift in the middle of the map: straight to the top of the pink tower
   at('open'); pad([4, 0, -2], [113, 26, -11], 4); Object.assign(pads.at(-1), { colour: ARCH, path: 0x9a1fff }); // pink, with its flight drawn in purple light
+  // and its twin, the same throw west: to the top of the orange corner (the Gatehouse), by the sniper. The ledge along
+  // the corner's north side catches riders who push hard to the right all the way, who would leave the map without it
+  pad([-10, 0, -40], [-109, 22, -82], 8); Object.assign(pads.at(-1), { colour: 0xff8a1f, path: 0xff6a00 });
+  deck(-120, -102, -94, -90, 22, DAM);
+  // the back corner: a rail along the whole west and north edges, so nobody by the sniper runs off into space
+  box(-120, -119.7, 22, 23.1, -94, -76, DAM); box(-119.7, -102, 22, 23.1, -94, -93.7, DAM);
+  box(-102.3, -102, 22, 23.1, -93.7, -89, DAM); // and round its east end, up to the walkway
   at('arch');
   box(171.2, 172, 14, 15.2, -28, -14, ARCH); box(152, 160, 14, 15.05, -34, -33.2, ARCH);
-  box(165.2, 166, 26, 27.2, -29, -13, ARCH); box(154, 163, 26, 27.05, -29, -28.2, ARCH); // the east one stops whoever the lift threw
+  box(165.2, 166, 26, 27.2, -28, -26, ARCH); box(165.2, 166, 26, 27.2, -16, -13, ARCH); box(157, 165.2, 26, 27.05, -28, -27.2, ARCH); // the east one stops whoever the lift threw
 
   // ---------- high walkways: one loop (Dam, Shelf, Spire, Aqueduct, Ziggurat, Crane, Dam) and a chord ----------
   at('open');
@@ -215,6 +267,40 @@ export function sunder(rules) {
   // across the platforms the walkways meet at
   way([-70, 9, -56], [-46, 9, -60], [-28, 9, -74]); way([10, 16, -74], [18, 16, -74], [22, 16, -60]); way([10, 16, -74], [20, 16, -79], [38, 16, -74]);
   way([0, 12, -29], [-10, 12, -20]); way([68, 12, 40], [67, 12, 52], [64, 12, 60]); way([-30, 10, 44], [-42, 10, 44]); way([-36, 10, 38], [-36, 10, 44]);
+
+  // ---------- the upper level: a second network at 23, joining the high nests ----------
+  at('open');
+  {
+    // junctions, then the places where it meets a nest (at the nest's own height, at its edge)
+    const P = {
+      n1: [-56, 23, -84], n2: [-18, 23, -84], n3: [-18, 23, -74], n4: [74, 23, -79], n5: [74, 23, -48], n6: [140, 23, -48], n7: [74, 23, 20],
+      n8: [140, 23, -11], n9: [86, 23, 20], n10: [40, 23, 20], n11: [40, 23, 66], n12: [-6, 23, 66], n13: [-56, 23, 20],
+      gate: [-102, 22, -84], crownW: [18, 26, -74], crownE: [37, 26, -79], tower: [124, 26, -11], shrine: [86, 17, 39], cab: [-27, 18, 66],
+    };
+    const colour = { n1: DAM, n2: SHELF, n3: SPIRE, n4: SPIRE, n5: SPIRE, n6: ARCH, n7: ARCH, n8: ARCH, n9: ZIG, n10: ZIG, n11: ZIG, n12: YARD, n13: RAFT };
+    for (const [a, b] of [['gate', 'n1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'crownW'], ['crownE', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n8'],
+      ['n8', 'tower'], ['n5', 'n7'], ['n9', 'n7'], ['n9', 'shrine'], ['n7', 'n10'], ['n10', 'n11'], ['n11', 'n12'], ['n12', 'cab'], ['n10', 'n13'], ['n13', 'n1']]) {
+      const p = [...P[a]], q = [...P[b]], k = p[0] !== q[0] ? 0 : 2, s = Math.sign(q[k] - p[k]);
+      if (a in colour) p[k] += s * W / 2;
+      if (b in colour) q[k] -= s * W / 2;
+      if ((q[k] - p[k]) * s > 0) run(p, q, W, colour[a] ?? colour[b], 0.5);
+    }
+    for (const [n, c] of Object.entries(colour)) { const [x, y, z] = P[n]; deck(x - W / 2, x + W / 2, z - W / 2, z + W / 2, y, c); }
+    // a pillar under a junction, only where it would stand in nothing's way
+    for (const n in colour) {
+      const [x, y, z] = P[n], m = 2.5;
+      const hit = boxes.some((b) => b.max[1] > 0 && b.min[1] < y - 1 && x + m > b.min[0] && x - m < b.max[0] && z + m > b.min[2] && z - m < b.max[2]);
+      if (!hit && ['n1', 'n4', 'n6', 'n10', 'n12'].includes(n)) leg(x, z, y);
+    }
+    const route = (...names) => ways.push(names.map((n) => (typeof n === 'string' ? P[n] : n)));
+    route([-112, 22, -82], 'gate', 'n1', 'n2', 'n3', 'crownW', [24, 26, -70], [27, 26, -77]);
+    route([32, 26, -78], 'crownE', 'n4', 'n5', 'n6', 'n8', 'tower', [117, 26, -11]);
+    route('n5', 'n7', 'n9', 'shrine', [87, 17, 43], [87, 17, 49]);
+    route('n9', 'n7', 'n10', 'n11', 'n12', 'cab', [-31, 18, 66]);
+    route('n10', 'n13', 'n1');
+  }
+  // two pads from the ground up to the crossing
+  pad([20, 0, 2], [20, 23, 18], 4); pad([-44, 0, -20], [-54, 23, -20], 4);
 
   // ---------- pickups and spawns ----------
   at('spire'); hp(100, 22, 16, -90);
@@ -234,6 +320,7 @@ export function sunder(rules) {
   gun('shotgun', -60, 0, 20); gun('shotgun', 24, 0, -84); gun('shotgun', -100, 0, -38);
   items.push({ p: move([-60, 0, 13]), power: 'speed', wait: 30000 }); // a few steps from the Yard's shotgun, for the two together
   at('zig'); items.push({ p: move([122, 17, 58]), power: 'jetpack', wait: 30000 }); at('open'); // the top of the orange pyramid
+  at('yard'); items.push({ p: move([-69, 18, 84]), power: 'haste', wait: 30000 }); at('open'); // Overdrive, on the crane cab
   for (const p of [[-92, 0, 22], [-92, 0, -36], [-86, 0, -14], [-4, 0, -80], [44, 0, -94], [-40, 0, -20], [14, 0, -8], [-74, 0, 12], [-20, 0, 80],
     [-60, 0, 80], [36, 0, 80], [34, 0, 16], [118, 0, 50], [118, 0, 70], [62, 0, -20], [118, 0, -40], [40, 0, -44]]) spawn(...p);
 
@@ -281,5 +368,34 @@ export function sunder(rules) {
     if (top > 8) box(x - 0.7, x + 0.7, top, top + 1.15, z - 0.7, z + 0.7, GREY);
   }
 
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: scenery() };
+  // low cover up top, to one side, with open sky between
+  for (const [x, y, z] of [[-80, 22.6, -87], [-36, 23, -87], [56, 23, -82], [77, 23, -62], [105, 23, -51], [130, 23, -45], [77, 23, -6], [12, 23, 17],
+    [-30, 23, 23], [-59, 23, -30], [-59, 23, -60], [37, 23, 44], [16, 23, 69]]) {
+    const top = Math.max(...boxes.filter((b) => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] <= y + 1).map((b) => b.max[1]));
+    if (top > 20) box(x - 1.2, x + 1.2, top, top + 1.15, z - 0.7, z + 0.7, GREY);
+  }
+
+  // The great shapes of the scenery stop people and shots. Boxes cannot slope, so each shape is a stack of rows of `bare`
+  // ones that follows its outline; the scenery draws it.
+  const solids = [], drawn = scenery(solids);
+  for (const pts of solids) {
+    const cm = (v) => Math.round(v * 100) / 100, cut = (ps, k, v) => { // where a flat cut at v crosses the shape
+      const out = []; ps.forEach((a, i) => ps.slice(i + 1).forEach((b) => { if ((a[k] - v) * (b[k] - v) < 0) { const t = (v - a[k]) / (b[k] - a[k]); out.push(a.map((n, j) => n + (b[j] - n) * t)); } })); return out;
+    };
+    const ends = (ps, k) => [Math.min(...ps.map((p) => p[k])), Math.max(...ps.map((p) => p[k]))];
+    // nudged, so that a cut never runs exactly through a corner
+    const [y0, y1] = ends(pts, 1), at = (y) => cut(pts, 1, y + 1e-4), size = (y) => [0, 2].flatMap((k) => ends(at(y), k));
+    for (let lo = y0, hi; lo < y1 - 0.01; lo = hi) { // a layer goes on up for as long as the outline moves less than 0.7 m
+      hi = Math.min(y1, lo + 0.9);
+      for (const from = size(lo + 0.01); hi < y1; hi = Math.min(y1, hi + 0.3)) if (size(Math.min(y1, hi + 0.3) - 0.01).some((v, i) => Math.abs(v - from[i]) > 0.7)) break;
+      const slice = at((lo + hi) / 2), [z0, z1] = ends(slice, 2);
+      const rows = pts.length === 8 ? 1 : Math.ceil((z1 - z0) / 1.3); // eight corners: a block, square to the map
+      for (let r = 0; r < rows; r++) {
+        const a = z0 + (z1 - z0) * r / rows, b = z0 + (z1 - z0) * (r + 1) / rows, [x0, x1] = ends(cut(slice, 2, (a + b) / 2 + 1e-4), 0);
+        if (hi > 0 && x1 - x0 > 0.05 && b - a > 0.05) boxes.push({ min: [x0, Math.max(0, lo), a].map(cm), max: [x1, hi, b].map(cm), c: GREY, bare: true });
+      }
+    }
+  }
+
+  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: drawn };
 }

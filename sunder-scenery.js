@@ -1,13 +1,35 @@
 // Sunder's landmarks and ground colours: a different great shape over each area, so a player
-// can tell where they are from far off. Only the picture: nothing here stops a move or a shot,
-// so everything is high overhead, outside the walkable ground, flat on it, or under a deck.
+// can tell where they are from far off. The floating stones and other great shapes are also handed to
+// level-sunder.js as `solids` (the corners of one convex piece each), which makes them stop people and shots.
+// The rest is only the picture: lights, halos, the arches under the Aqueduct, and what lies flat on the ground.
 // Each entry is { c: colour, kind: how shapes.js draws it, pts: a flat convex face }.
 // How far each area of level-sunder.js is moved from the coordinates it is written in, [east, south].
 // To pull an area closer or push it away, change its line: its walkways' ends move with it by hand.
 export const AT = { open: [0, 0], dam: [40, 0], damS: [40, -12], gate: [40, 22], shelf: [34, 24], spire: [-8, 24], raft: [0, 6],
   ridgeW: [14, 20], ridgeE: [6, 4], yard: [30, -24], zig: [-36, -6], arch: [-42, 10] };
 
-export function scenery() {
+// The crow's nest: a covered passage, its mouth opening like a funnel on the deck, running diagonally out from the south-east corner of the Gatehouse, climbing
+// to a bunker shaped like a triangle with rounded corners, with one long low window. Places in it are (s, t): s metres
+// out along the diagonal, t to the side. `outer` and `inner` are its walls' two faces as [s, half the width there].
+export const NEST = (() => {
+  const corner = [-102, 22, -76], start = -1.8, neck = 1.5, ramp = 14, end = 24, front = 0.2, rise = 5, R = Math.SQRT1_2;
+  const profile = (mouth, half, flare, far, front) => { // the mouth from `start` to `neck` (roofed from 0), the passage, then the flare, then a curve round to the front
+    const a = [far - 2.2 * (far - ramp) / 7, 0], c = [far, front - 2.4], k = (s) => half + (flare - half) * (s - ramp) / (far - ramp);
+    a[1] = k(a[0]); const b = [far, flare], out = [[start, mouth], [0, half + (mouth - half) * neck / (neck - start)], [neck, half], [ramp, half]];
+    for (let i = 0; i <= 6; i++) { const q = i / 6, p = 1 - q; out.push([0, 1].map((j) => p * p * a[j] + 2 * p * q * b[j] + q * q * c[j])); }
+    return out;
+  };
+  // `front` is the thickness of the wall with the window: half the 0.4 of the others, so that a gun reaches out past it
+  return { corner, start, ramp, end, front, roof: 0.3, under: 0.5, inner: profile(3.3, 1.9, 5.5, end - front, 5.5), outer: profile(3.7, 2.3, 6, end, 6),
+    high: (s) => 3.3 + 0.6 * Math.min(1, Math.max(0, s / ramp)), // floor to ceiling: 3.3 at the mouth, 3.9 in the bunker; less than 3.1 on the climb and nobody can step up it
+    wall: (s) => (s < 0 ? 3.3 + s * 0.7 : 3.3 + 0.6 * Math.min(1, s / ramp)), // the walls' height: up to the ceiling, and open above at the mouth, low enough for the orange lift's riders to pass over
+    window: { half: 3.1, low: 1.12, top: 1.8 }, // from one rounded corner to the other, where the inside wall's curve ends; above the bunker's floor; standing eyes are at 1.6, crouched ones are hidden
+    floor: (s) => corner[1] + rise * Math.min(1, Math.max(0, s / ramp)),
+    at: (s, t, y) => [corner[0] + (s + t) * R, y, corner[2] + (s - t) * R],
+    from: (x, z) => [(x - corner[0] + z - corner[2]) * R, (x - corner[0] - z + corner[2]) * R] };
+})();
+
+export function scenery(solids = []) {
   const out = [];
   let o = AT.open;
   const at = (k) => { o = AT[k]; };
@@ -25,16 +47,17 @@ export function scenery() {
     face(c, kind, a, o); face(c, kind, b, o);
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(c, kind, [a[i], a[j], b[j], b[i]], o); }
   };
+  const solid = (...pts) => solids.push(pts.map(([x, y, z]) => [x + o[0], y, z + o[1]]));
   const rect = (x, y, z, w, d) => [[x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2]];
-  const spike = (c, kind, base, tip) => { const o = mid([...base, tip]); face(c, kind, base, o); base.forEach((p, i) => face(c, kind, [p, base[(i + 1) % base.length], tip], o)); };
-  const gem = (c, kind, x, y, z, w, up, down) => { const r = [[x - w, y, z], [x, y, z - w], [x + w, y, z], [x, y, z + w]]; for (const tip of [[x, y + up, z], [x, y - down, z]]) r.forEach((p, i) => face(c, kind, [p, r[(i + 1) % 4], tip], [x, y, z])); };
+  const spike = (c, kind, base, tip) => { solid(...base, tip); const o = mid([...base, tip]); face(c, kind, base, o); base.forEach((p, i) => face(c, kind, [p, base[(i + 1) % base.length], tip], o)); };
+  const gem = (c, kind, x, y, z, w, up, down) => { const r = [[x - w, y, z], [x, y, z - w], [x + w, y, z], [x, y, z + w]]; solid(...r, [x, y + up, z], [x, y - down, z]); for (const tip of [[x, y + up, z], [x, y - down, z]]) r.forEach((p, i) => face(c, kind, [p, r[(i + 1) % 4], tip], [x, y, z])); };
   // a thick ring round (x,y,z): `flat` lies level, else it stands facing south
   const ring = (c, kind, [x, y, z], r, wide, deep, flat, sides = 24, from = 0, to = 1) => {
     const n = Math.max(1, Math.round(sides * (to - from)));
     for (let i = 0; i < n; i++) {
       const [a, b] = [i, i + 1].map((k) => (from + (to - from) * k / n) * Math.PI * 2);
       const end = (t) => [[r, 0], [r + wide, 0], [r + wide, deep], [r, deep]].map(([q, h]) => flat ? [x + Math.cos(t) * q, y + h, z + Math.sin(t) * q] : [x + Math.cos(t) * q, y + Math.sin(t) * q, z + h - deep / 2]);
-      block(c, kind, end(a), end(b));
+      block(c, kind, end(a), end(b)); if (kind === 'wall') solid(...end(a), ...end(b));
     }
   };
   const DAM = 0xff5a3c, SHELF = 0x9fb4e8, SPIRE = 0x9b6bff, RIDGE = 0x00a8bb, RAFT = 0x00e5ff, YARD = 0x7cff4f, ZIG = 0xffc23f, ARCH = 0xff2bd6;
@@ -42,10 +65,67 @@ export function scenery() {
   // ---------- Dam: three fins of unequal height on the wall, and drain lights down its face ----------
   at('dam');
   for (const [z, top, lean] of [[-70, 58, -5], [-44, 46, -3], [22, 38, 4]]) {
-    block(DAM, 'wall', rect(-157, 26, z, 5, 9), rect(-157, top, z + lean, 2, 2.4));
+    block(DAM, 'wall', rect(-157, 26, z, 5, 9), rect(-157, top, z + lean, 2, 2.4)); solid(...rect(-157, 26, z, 5, 9), ...rect(-157, top, z + lean, 2, 2.4));
     spike(DAM, 'lit', rect(-157, top, z + lean, 2, 2.4), [-157, top + 7, z + lean * 1.4]);
   }
   for (const z of [-75, -45, -15, 15, 45]) face(DAM, 'lit', [[-153.95, 15.5, z - 0.35], [-153.95, 24.5, z - 0.35], [-153.95, 24.5, z + 0.35], [-153.95, 15.5, z + 0.35]], [-160, 20, z]);
+
+  // ---------- the crow's nest: its smooth walls, over the small boxes level-sunder.js makes it of ----------
+  at('open');
+  {
+    const N = NEST, { inner, outer, window: w } = N, top = (s) => N.floor(s) + N.wall(s), last = outer.length - 1;
+    // a face through [s, t, height] points, looking towards `to`
+    const show = (kind, pts, to) => { const ps = pts.map(([s, t, y]) => N.at(s, t, y)), m = mid(ps), q = N.at(...to); face(DAM, kind, ps, m.map((v, i) => 2 * v - q[i])); };
+    const mids = (a, b) => (a + b) / 2;
+    for (let i = 1; i < last; i++) {
+      const [[a, p], [b, q]] = [outer[i], outer[i + 1]], [[c, u], [d, v]] = [inner[i], inner[i + 1]], y = N.floor(mids(c, d));
+      const axis = [mids(c, d), 0, y + 1], up = [mids(a, b), 0, 90], down = [mids(a, b), 0, -90];
+      const quad = (kind, f, g, to) => show(kind, [[f[0], -f[1], f[2]], [f[0], f[1], f[2]], [g[0], g[1], g[2]], [g[0], -g[1], g[2]]], to);
+      quad('floor', [c, u, N.floor(c)], [d, v, N.floor(d)], up); quad('wall', [c, u, top(c)], [d, v, top(d)], down);
+      quad('wall', [a, p - 0.25, top(a) + N.roof], [b, q - 0.25, top(b) + N.roof], up); quad('wall', [a, p, N.floor(a) - N.under], [b, q, N.floor(b) - N.under], down);
+      for (const k of [-1, 1]) {
+        // from `lo` above the floor to `hi` above it, or above the ceiling if `ceil`
+        const side = (kind, f, g, lo, hi, to, ceil = false, both = false) => { const l = both ? top : N.floor, h = ceil ? top : N.floor; show(kind, [[f[0], k * f[1], l(f[0]) + lo], [g[0], k * g[1], l(g[0]) + lo], [g[0], k * g[1], h(g[0]) + hi], [f[0], k * f[1], h(f[0]) + hi]], to); };
+        const far = [mids(a, b), k * 60, y];
+        side('wall', [c, u], [d, v], 0, 0, axis, true); side('wall', [a, p], [b, q], -N.under, 0.15, far, true);
+        show('wall', [[a, k * p, top(a) + 0.15], [b, k * q, top(b) + 0.15], [b, k * (q - 0.25), top(b) + N.roof], [a, k * (p - 0.25), top(a) + N.roof]], [mids(a, b), k * 60, 90]); // the roof's cut edge
+        side('lit', [c, u - 0.02], [d, v - 0.02], 0.12, 0.2, axis); side('lit', [a, p + 0.02], [b, q + 0.02], -0.1, 0.02, far); side('lit', [a, p + 0.02], [b, q + 0.02], -0.02, 0.06, far, true, true);
+      }
+    }
+    // the front, inside and out, round the window; then the window's own four sides
+    const F = N.floor(N.end), H = N.high(N.end), lo = F + w.low, hi = F + w.top, fi = N.end - N.front, wall = (kind, s, t0, t1, y0, y1, to) => show(kind, [[s, t0, y0], [s, t1, y0], [s, t1, y1], [s, t0, y1]], to);
+    for (const [s, half, y0, y1, to] of [[fi, inner[last][1], F, F + H, [0, 0, F + 1]], [N.end, outer[last][1], F - N.under, F + H + 0.15, [60, 0, F + 1]]]) {
+      wall('wall', s, -half, half, y0, lo, to); wall('wall', s, -half, half, hi, y1, to);
+      if (half > w.half + 0.01) for (const k of [-1, 1]) wall('wall', s, k * w.half, k * half, lo, hi, to);
+      const g = s + (s === fi ? -0.02 : 0.02);
+      for (const [y2, y3] of [[lo - 0.08, lo - 0.03], [hi + 0.03, hi + 0.08]]) wall('lit', g, -w.half, w.half, y2, y3, to);
+    }
+    const h = outer[last][1];
+    show('wall', [[N.end, -h, F + H + 0.15], [N.end, h, F + H + 0.15], [N.end, h - 0.25, F + H + N.roof], [N.end, 0.25 - h, F + H + N.roof]], [60, 0, 90]);
+    for (const [y, to] of [[lo, 90], [hi, -90]]) show('dark', [[fi, -w.half, y], [fi, w.half, y], [N.end, w.half, y], [N.end, -w.half, y]], [fi, 0, to]);
+    for (const k of [-1, 1]) show('dark', [[fi, k * w.half, lo], [N.end, k * w.half, lo], [N.end, k * w.half, hi], [fi, k * w.half, hi]], [fi, 0, lo]);
+    // the doorway: the ends of the walls and roof, a light round it, and the floor beside the deck's corner, out to the funnel's walls
+    const Y = N.corner[1], [i0, o0] = [inner[1][1], outer[1][1]], A = N.start, [ia, oa] = [inner[0][1], outer[0][1]], m = N.wall(A), H0 = N.high(0);
+    wall('wall', 0, -o0, o0, Y + H0, Y + H0 + N.roof - 0.1, [-60, 0, Y]); wall('lit', -0.02, -i0, i0, Y + H0 + 0.08, Y + H0 + 0.18, [-60, 0, Y]);
+    for (const k of [-1, 1]) {
+      // the funnel's wall on this side: its end, its two faces, its top, and lights along its foot and top edge
+      wall('wall', A, k * ia, k * oa, Y - N.under, Y + m, [-60, 0, Y]); wall('lit', A - 0.02, k * (ia + 0.15), k * (ia + 0.25), Y + 0.1, Y + m, [-60, 0, Y]);
+      const run = (kind, t0, t1, lo, hi, to) => show(kind, [[A, k * t0, lo[0]], [0, k * t1, lo[1]], [0, k * t1, hi[1]], [A, k * t0, hi[0]]], to), tops = [Y + m, Y + H0], up = (v) => tops.map((y) => y + v);
+      run('wall', ia, i0, [Y, Y], tops, [A, 0, Y]); run('wall', oa, o0, [Y - N.under, Y - N.under], tops, [A, k * 60, Y]);
+      show('wall', [[A, k * ia, Y + m], [A, k * oa, Y + m], [0, k * o0, Y + H0], [0, k * i0, Y + H0]], [A, 0, 90]);
+      run('lit', ia - 0.02, i0 - 0.02, [Y + 0.12, Y + 0.12], [Y + 0.2, Y + 0.2], [A, 0, Y]); run('lit', ia - 0.02, i0 - 0.02, up(-0.16), up(-0.08), [A, 0, Y]); run('lit', oa + 0.02, o0 + 0.02, up(-0.16), up(-0.08), [A, k * 60, Y]);
+    }
+    // the mouth's floor, just under the deck's top so that it shows only beyond the deck and in the gaps its cut corner leaves
+    for (const [y, to] of [[Y - 0.03, 90], [Y - N.under, -90]]) show('floor', [[A, -oa, y], [A, oa, y], [0, o0, y], [0, -o0, y]], [0, 0, to]);
+    for (const [y, to] of [[Y - 0.03, 90], [Y - N.under, -90]]) show('floor', [[A, -oa, y], [A, oa, y], [-oa, oa, y], [-oa, -oa, y]], [-3, 0, to]);
+    for (const k of [-1, 1]) show('wall', [[-oa, k * oa, Y - N.under], [A, k * oa, Y - N.under], [A, k * oa, Y - 0.03], [-oa, k * oa, Y - 0.03]], [-3, k * 60, Y]);
+    // the keel it hangs on: a hull under the bunker that ends in a point
+    const bunker = outer.filter(([s]) => s >= N.ramp), rim = [...bunker, ...[...bunker].reverse().map(([s, t]) => [s, -t])], K = [N.ramp + 5, 0], b0 = F - N.under;
+    const ringAt = (k, y) => rim.map(([s, t]) => [K[0] + (s - K[0]) * k, t * k, y]), stages = [ringAt(0.93, b0), ringAt(0.6, b0 - 1), ringAt(0.52, b0 - 1.3), ringAt(0.02, b0 - 5)];
+    for (let n = 1; n < stages.length; n++) rim.forEach((_, i) => { const j = (i + 1) % rim.length, m = [0, 1].map((c) => mids(stages[n - 1][i][c], stages[n - 1][j][c]));
+      show(n === 2 ? 'lit' : 'wall', [stages[n - 1][i], stages[n - 1][j], stages[n][j]], [K[0] + (m[0] - K[0]) * 20, m[1] * 20, b0 - 20]);
+      show(n === 2 ? 'lit' : 'wall', [stages[n - 1][i], stages[n][j], stages[n][i]], [K[0] + (m[0] - K[0]) * 20, m[1] * 20, b0 - 20]); });
+  }
 
   // ---------- Shelf: a great standing ring behind the top terrace ----------
   at('shelf');
@@ -56,7 +136,7 @@ export function scenery() {
   // ---------- Spire: a needle with two halos ----------
   at('spire');
   spike(SPIRE, 'lit', rect(32, 33, -98, 1.6, 1.6), [32, 78, -98]);
-  spike(SPIRE, 'wall', rect(32, 33, -98, 1.6, 1.6), [32, 27.5, -98]);
+  spike(SPIRE, 'wall', rect(32, 33, -98, 1.6, 1.6), [32, 29.5, -98]); // its tip is over the heads of people at the sniper
   ring(SPIRE, 'lit', [32, 38, -98], 9, 0.8, 0.5, true, 32);
   ring(SPIRE, 'lit', [32, 50, -98], 5, 0.6, 0.4, true, 24);
 
@@ -76,7 +156,7 @@ export function scenery() {
   // ---------- Yard: a load hanging from the crane ----------
   at('yard');
   block(YARD, 'dark', rect(-62, 26, 57.5, 0.2, 0.2), rect(-62, 30, 57.5, 0.2, 0.2));
-  block(YARD, 'wall', rect(-62, 22.5, 57.5, 6, 3), rect(-62, 26, 57.5, 6, 3));
+  block(YARD, 'wall', rect(-62, 22.5, 57.5, 6, 3), rect(-62, 26, 57.5, 6, 3)); solid(...rect(-62, 22.5, 57.5, 6, 3), ...rect(-62, 26, 57.5, 6, 3));
   for (const y of [23, 25.3]) block(YARD, 'lit', rect(-62, y, 57.5, 6.2, 3.2), rect(-62, y + 0.2, 57.5, 6.2, 3.2));
   gem(YARD, 'lit', -88.5, 34, 57.5, 1.8, 2.6, 2.6);
 
@@ -96,8 +176,8 @@ export function scenery() {
       face(ARCH, 'lit', [[x + (x > 133 ? 0.42 : -0.42), y0, z0], [x + (x > 133 ? 0.42 : -0.42), y1, z1], [x + (x > 133 ? 0.42 : -0.42), y1 + 0.18, z1], [x + (x > 133 ? 0.42 : -0.42), y0 + 0.18, z0]], [133, y0, z0]);
     }
   }
-  for (const [x, z, top, ox, oz] of [[175, -32, 38, 3, -2], [176, -21, 33, 4, 0], [175, -10, 29, 2, 2], [159, -38, 34, 0, -3]]) {
-    block(ARCH, 'wall', rect(x, 6, z, 2.4, 2.4), rect(x + ox, top, z + oz, 1.2, 1.2));
+  for (const [x, z, top, ox, oz] of [[175, -32, 38, 3, -2], [174.5, -29, 33, -1, 0], [175, -10, 29, 2, 2], [159, -38, 34, 0, -3]]) {
+    block(ARCH, 'wall', rect(x, 6, z, 2.4, 2.4), rect(x + ox, top, z + oz, 1.2, 1.2)); solid(...rect(x, 6, z, 2.4, 2.4), ...rect(x + ox, top, z + oz, 1.2, 1.2));
     spike(ARCH, 'lit', rect(x + ox, top, z + oz, 1.2, 1.2), [x + ox * 1.5, top + 5, z + oz * 1.5]);
   }
 

@@ -1,0 +1,62 @@
+{
+ "id": "01a2cb53-9668-7465-85fa-42b4f3961b71",
+ "type": "text-to-3d",
+ "name": "",
+ "model_type": "smart-topology",
+ "seed": 1098275936,
+ "prompt": "futuristic handheld cone beam emitter cannon, wide round flared dish muzzle made of overlapping armored petals with a crystal emitter rod in the center, thick coil rings stepping down in size behind it, chunky angular armored body, cylindrical battery under the barrel, one pistol grip, no magazine, no scope, single weapon only, no hands, no person, no stand, compact chunky silhouette, brushed gunmetal and dark grey armor plating with fine mechanical detail, neutral grey colours, stylized sci-fi arena shooter game weapon, Halo inspired",
+ "texture_prompt": "",
+ "texture_image_url": "",
+ "status": "SUCCEEDED",
+ "created_at": 1798707584846,
+ "progress": 100,
+ "started_at": 1798707584854,
+ "finished_at": 1798707645642,
+ "model_urls": {
+  "glb": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.glb?Expires=1798966845&Signature=n~wLHBfZfIAAcMKBqZSvH0-WTcny5MZtQzd27lNDNPYzznZyh31iN5Wyly0WUCTsW0AayQrJMRjCFXkh3a-4n6s994toNKK8sGWu5nl5fssWHBj5y0hwx9lWaqgKyXmF4jT7ceb4iSOe9DlAg8pu1DINd0AXeyvHti1A4sj082VtUyoB9dAAmgBKY7v-oVmI15UN6ME9SIELGkUmyvzFSYxB-aYxoGwxGpqhPBcwp4e5ObpYFYKfriuLx62OFPZLaoExudY7BdlL3sup9dPZ5MAWZrqhUdm8U9MeWx5iAsmJ3PqPWtzNtzCJpJX4mmFYuJkBTH-Bsoy7AoPqAmK-uw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "fbx": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.fbx?Expires=1798966845&Signature=YybLdf6AzUJSgMUANjfiUXAS9J~QRPVix45Qk~qCoCf6bjkd-WbS91u33YUtsBe7udCU-OsaAswzNMcXF8nlNNRlTX-HPhTX8VLG9O1O6XJq9JBdVaIfTSztIlxXDGgF2cv2i~6MV13GU7Lp-5Aox2hsoedzm7BP~Q56QYrnL6pkv8S1RZoyHnZpBYafEddEByzyN1BYP4OvU3wQrCjHVuwlOZ~Z8u4rtaZDrXfmRn~EwRXhiQ7WlhBcxRcoq43TQPuDWDI5SW3tl1AF0sO1jpMNVptknPtC0n7xAM-JmGq-0jSUOjLY-0hmVF0~F7Uk~yLbtkbTUL7TY4hi2Bcquw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "usdz": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.usdz?Expires=1798966845&Signature=AIevND2PzcUX1JhULgIBfmvfiC1GAKUtu6U-7eKT0mFefY9NjBi2J~6E0~Z3BzkSAhJq4RLzS4196rRzjZg38BGK~~T3qJgaTopsoDK~BQN72erQf~imJ2i9nMqhEhiWMe~cUmxHKP4l2db99o0xDwYd1G0b8a7ZI6X0yQ~sQvlnCpB8kxeyLdSxfXF-4aknRYP3~bz~2ihYb3dk9YPoEBfJ3Y0fmjplznIbBv-2Tv7~DqdIUkPu4fzCNmUJSoJ0NRXOrvpbOixMRb8XPwMA0yxNHOIGijn7Je0CUYXfO1VncwUQ654Vc-SisfqsJ685Mpq6UdChNZQDhz95B5pNeQ__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "obj": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.obj?Expires=1798966845&Signature=nN71894gxj722rWzhqZ~ni5IEPZaQBw3qjN1GDAwYfvoKNO89OmlzoFmoLfs6G4XUnQqaLpA04MSL~uMMmSuc6RVsjy1VkiY~031G61FlEa2t3g~36htWHTlerxIIo8Cerws2Hp5sUyifvQlqN42BhtG8yhhA8l65nQ2MyVeyvEV1yBhLxAceCYbkqPuxLAuDb28ksoc9Jdvw8W0NqmUcqOvCRMig4D596b1j-M~wAQrudb5zVqUI55DP3U6qhFf0YZppdTkY6mAQYQr75sJtAGnWVrs4GbyhjnzBck8Zr7hLC3Kx7TJs7Wu5TBpMvVdHyJGD4Iz1ubPMm9jhyosSw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "mtl": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.mtl?Expires=1798966845&Signature=TxWrTF39LQA338b34i7DlsOTQ3x5qKmK9jUf-t1tXkW1Dhz8h8tGijNvy-SXRpl8tBhXwFPdf2cX6FiuCe2AaIM25WU-lN5T2awDzxsaFRFTFIJ-uX22KK1eQlsveTpntXLcB1y7f-N8-yoTUHdYPFAohK5CqKFZZwkt3lSyUtTI5OoMc~DLaZi55Ln0M3TQ8GVJ7LSb~NPwIh5gm8argFI5tWTyNSxMAojxQmRg7kmICsUdMum6S2aRKfnbK0HAyfRtCJdAWBYUaRvi4lxgGLaQeLgNvMyqXwAr1NdhbNavEcTTCFxhrlRxUbb9HbN5~kVxQdlMGdHE89pgVILh7w__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "stl": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.stl?Expires=1798966845&Signature=lLraZddGDD7NXg6lBJhVxZBsgNZC8~lmc4kHcTyUZBD9VqcY4QMYlAZumOyQwhaSL~hM1jBk4biotcCImLa4jXSZOiO9mJbCaIyCNuwDBa56OyBTfLA6~NrER6RUn3~r5RRQd-8RxsU0ML7mRiof49OwqaaLlinrwjbR1FOEguqnBzqY9E3B3avDWGeU52Vv1bLrCXFbTj-jvm0GVvDE~-bx6ax4i9fEFetrinm8qMBEUmyNn2jHPjtkjPOC48waUdpFvxYm6mbItSraqF~28~TI6~i1CHoPd5~Y6UV15QlvLP0HnCX58034Ypp58p9WMhVQjyaFYIzrkOUz9FyS8A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+ },
+ "thumbnail_url": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/preview.png?Expires=1798966845&Signature=LxSlTrSCfQooZSF9iUWoBGrhLoBSuRH3UJTEc~ChRPvwKB0KyNO172xrDiU704VMx1EWWf4X-y-EPfWk3gcfGnkEENh~JaNmRWl4Ndh3IfNxUm7R5UlsYo1FPYaOVrTUy3diZvDRnEXS~99lmyg9J0QlecRMPhFciF0w69oCfFd1nPs~o8LWWxe7VL-4hS6tMTFbAGZ21XXL1JQZq7FhQYSldasahM91Pt5zSHDJ8JLEb9S8lL6KQlVZGtc7WY-Zo3rgEYvJbv3wU30zi0qnnNXj32ZXHmdpMRV7TbL4dIQIObq4wP2P3CouL10aluZvwKpTWoRzprmJFBXJDyqfEw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+ "texture_urls": [
+  {
+   "base_color": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/texture_0.png?Expires=1798966845&Signature=TFbprCPre6SqI031tymnSbH8pmJGuueHJuCTGy9OXMHKZug~qtCYFUeF322VZfYjSRQ4jIp1pjPdO4uk1CDTdNbtQikXLmh8RnpQuxcx-CAedZ0luOomy6vnRfdz-mtTQ~-ElmJFjV8MidWZDj77-9imWYyapQz-eEOeFT-v4IIkcH-1JPNIjJkhWUHcDIK1aGKBzKMhipEoCzzgKlBiOsJGu9XCcMrL0gfU5ZC9-jRW0sTMcY9IbYb~3y1OiqmQV5CwDsPNfv-IJwFr0R91OgRNJ75V-9ELtV~gkyBgSQvgQK~ouA~ONcHgu-SHXe7i6b-yY5BFX72~EE7iNpqeKg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  }
+ ],
+ "consumed_credits": 15,
+ "task_error": null,
+ "expires_at": 1798966845642,
+ "input": {
+  "ai_model": "meshy-t2.5",
+  "prompt": "futuristic handheld cone beam emitter cannon, wide round flared dish muzzle made of overlapping armored petals with a crystal emitter rod in the center, thick coil rings stepping down in size behind it, chunky angular armored body, cylindrical battery under the barrel, one pistol grip, no magazine, no scope, single weapon only, no hands, no person, no stand, compact chunky silhouette, brushed gunmetal and dark grey armor plating with fine mechanical detail, neutral grey colours, stylized sci-fi arena shooter game weapon, Halo inspired",
+  "target_polycount": 4000,
+  "texture_model": "meshy-7"
+ },
+ "output": {
+  "seed": 1098275936,
+  "model_urls": {
+   "fbx": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.fbx?Expires=1798966845&Signature=YybLdf6AzUJSgMUANjfiUXAS9J~QRPVix45Qk~qCoCf6bjkd-WbS91u33YUtsBe7udCU-OsaAswzNMcXF8nlNNRlTX-HPhTX8VLG9O1O6XJq9JBdVaIfTSztIlxXDGgF2cv2i~6MV13GU7Lp-5Aox2hsoedzm7BP~Q56QYrnL6pkv8S1RZoyHnZpBYafEddEByzyN1BYP4OvU3wQrCjHVuwlOZ~Z8u4rtaZDrXfmRn~EwRXhiQ7WlhBcxRcoq43TQPuDWDI5SW3tl1AF0sO1jpMNVptknPtC0n7xAM-JmGq-0jSUOjLY-0hmVF0~F7Uk~yLbtkbTUL7TY4hi2Bcquw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+   "glb": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.glb?Expires=1798966845&Signature=n~wLHBfZfIAAcMKBqZSvH0-WTcny5MZtQzd27lNDNPYzznZyh31iN5Wyly0WUCTsW0AayQrJMRjCFXkh3a-4n6s994toNKK8sGWu5nl5fssWHBj5y0hwx9lWaqgKyXmF4jT7ceb4iSOe9DlAg8pu1DINd0AXeyvHti1A4sj082VtUyoB9dAAmgBKY7v-oVmI15UN6ME9SIELGkUmyvzFSYxB-aYxoGwxGpqhPBcwp4e5ObpYFYKfriuLx62OFPZLaoExudY7BdlL3sup9dPZ5MAWZrqhUdm8U9MeWx5iAsmJ3PqPWtzNtzCJpJX4mmFYuJkBTH-Bsoy7AoPqAmK-uw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+   "mtl": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.mtl?Expires=1798966845&Signature=TxWrTF39LQA338b34i7DlsOTQ3x5qKmK9jUf-t1tXkW1Dhz8h8tGijNvy-SXRpl8tBhXwFPdf2cX6FiuCe2AaIM25WU-lN5T2awDzxsaFRFTFIJ-uX22KK1eQlsveTpntXLcB1y7f-N8-yoTUHdYPFAohK5CqKFZZwkt3lSyUtTI5OoMc~DLaZi55Ln0M3TQ8GVJ7LSb~NPwIh5gm8argFI5tWTyNSxMAojxQmRg7kmICsUdMum6S2aRKfnbK0HAyfRtCJdAWBYUaRvi4lxgGLaQeLgNvMyqXwAr1NdhbNavEcTTCFxhrlRxUbb9HbN5~kVxQdlMGdHE89pgVILh7w__&Key-Pair-Id=K1VGYTHIYLM9UM",
+   "obj": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.obj?Expires=1798966845&Signature=nN71894gxj722rWzhqZ~ni5IEPZaQBw3qjN1GDAwYfvoKNO89OmlzoFmoLfs6G4XUnQqaLpA04MSL~uMMmSuc6RVsjy1VkiY~031G61FlEa2t3g~36htWHTlerxIIo8Cerws2Hp5sUyifvQlqN42BhtG8yhhA8l65nQ2MyVeyvEV1yBhLxAceCYbkqPuxLAuDb28ksoc9Jdvw8W0NqmUcqOvCRMig4D596b1j-M~wAQrudb5zVqUI55DP3U6qhFf0YZppdTkY6mAQYQr75sJtAGnWVrs4GbyhjnzBck8Zr7hLC3Kx7TJs7Wu5TBpMvVdHyJGD4Iz1ubPMm9jhyosSw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+   "stl": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.stl?Expires=1798966845&Signature=lLraZddGDD7NXg6lBJhVxZBsgNZC8~lmc4kHcTyUZBD9VqcY4QMYlAZumOyQwhaSL~hM1jBk4biotcCImLa4jXSZOiO9mJbCaIyCNuwDBa56OyBTfLA6~NrER6RUn3~r5RRQd-8RxsU0ML7mRiof49OwqaaLlinrwjbR1FOEguqnBzqY9E3B3avDWGeU52Vv1bLrCXFbTj-jvm0GVvDE~-bx6ax4i9fEFetrinm8qMBEUmyNn2jHPjtkjPOC48waUdpFvxYm6mbItSraqF~28~TI6~i1CHoPd5~Y6UV15QlvLP0HnCX58034Ypp58p9WMhVQjyaFYIzrkOUz9FyS8A__&Key-Pair-Id=K1VGYTHIYLM9UM",
+   "usdz": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/model.usdz?Expires=1798966845&Signature=AIevND2PzcUX1JhULgIBfmvfiC1GAKUtu6U-7eKT0mFefY9NjBi2J~6E0~Z3BzkSAhJq4RLzS4196rRzjZg38BGK~~T3qJgaTopsoDK~BQN72erQf~imJ2i9nMqhEhiWMe~cUmxHKP4l2db99o0xDwYd1G0b8a7ZI6X0yQ~sQvlnCpB8kxeyLdSxfXF-4aknRYP3~bz~2ihYb3dk9YPoEBfJ3Y0fmjplznIbBv-2Tv7~DqdIUkPu4fzCNmUJSoJ0NRXOrvpbOixMRb8XPwMA0yxNHOIGijn7Je0CUYXfO1VncwUQ654Vc-SisfqsJ685Mpq6UdChNZQDhz95B5pNeQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  },
+  "thumbnail_url": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/preview.png?Expires=1798966845&Signature=LxSlTrSCfQooZSF9iUWoBGrhLoBSuRH3UJTEc~ChRPvwKB0KyNO172xrDiU704VMx1EWWf4X-y-EPfWk3gcfGnkEENh~JaNmRWl4Ndh3IfNxUm7R5UlsYo1FPYaOVrTUy3diZvDRnEXS~99lmyg9J0QlecRMPhFciF0w69oCfFd1nPs~o8LWWxe7VL-4hS6tMTFbAGZ21XXL1JQZq7FhQYSldasahM91Pt5zSHDJ8JLEb9S8lL6KQlVZGtc7WY-Zo3rgEYvJbv3wU30zi0qnnNXj32ZXHmdpMRV7TbL4dIQIObq4wP2P3CouL10aluZvwKpTWoRzprmJFBXJDyqfEw__&Key-Pair-Id=K1VGYTHIYLM9UM",
+  "alpha_thumbnail_url": null,
+  "texture_urls": [
+   {
+    "base_color": "https://assets.meshy.ai/1f60cc32-f7db-4995-8843-cfb27c580435/tasks/01a2cb53-9668-7465-85fa-42b4f3961b71/output/texture_0.png?Expires=1798966845&Signature=TFbprCPre6SqI031tymnSbH8pmJGuueHJuCTGy9OXMHKZug~qtCYFUeF322VZfYjSRQ4jIp1pjPdO4uk1CDTdNbtQikXLmh8RnpQuxcx-CAedZ0luOomy6vnRfdz-mtTQ~-ElmJFjV8MidWZDj77-9imWYyapQz-eEOeFT-v4IIkcH-1JPNIjJkhWUHcDIK1aGKBzKMhipEoCzzgKlBiOsJGu9XCcMrL0gfU5ZC9-jRW0sTMcY9IbYb~3y1OiqmQV5CwDsPNfv-IJwFr0R91OgRNJ75V-9ELtV~gkyBgSQvgQK~ouA~ONcHgu-SHXe7i6b-yY5BFX72~EE7iNpqeKg__&Key-Pair-Id=K1VGYTHIYLM9UM",
+    "metallic": null,
+    "roughness": null,
+    "normal": null,
+    "metallic_roughness": null,
+    "emission": null
+   }
+  ],
+  "face_count": 3998
+ }
+}

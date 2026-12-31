@@ -118,7 +118,7 @@ Guns found on the map:
 | Shotgun | under the tower, two side decks | 10 pellets that spread (0.08); each still hits if it passes within 0.3 m of someone (`wide`) | 9 each | 10 | 0.9 s |
 | Grenades | both balconies | lobbed in an arc that kicks up 5 m/s first (`lift`), so a level shot lands about 22 m away; explode on contact, 7.5 m radius | up to 120 | 8 | 0.9 s |
 | Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a bright core with particles spiralling in from exactly that reach, 18 m across; when it goes off they rush to the middle, then scatter (`public/swarm.js`); and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
-| Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it | 55 beside you, 22 at the edge | 10 | 0.7 s |
+| Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it. It does not look like a gun: it is a heavy machine carried on your back, with a trigger on a cable in your hand while the other hand holds the shoulder strap; a jetpack moves out behind it, and on the map the machine is what lies there | 55 beside you, 22 at the edge | 10 | 0.7 s |
 | Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. A curved line on the ground marks where it stops hurting: at 14 m or at a wall. The line is true in the middle; its sides bend back towards the eye so that it looks round, though the cone hurts to 14 m there too. Its crosshair (`public/reach.js`) is a ring as wide as the cone, with the metres to whoever is in it, or to the surface aimed at: closed and bright in reach, dashed and "too far" out of it. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
 
@@ -126,7 +126,7 @@ Guns found on the map:
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
-  Its shot plays at 70% volume together with a copy of itself an octave down (`clip` in `public/game.js`).
+  Its shot plays at 0.42 of its volume, with copies of itself one and two octaves down (`clip` in `public/game.js`).
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.
@@ -224,6 +224,16 @@ from those in to a centre deck.
   around them in solid pieces, so there is no gap to space. Vantage lists `ways`, so bots go down and up.
   The originator asked for this on 2026-12-31.
 - North and south halves are the same, turned half way round, in different colours.
+- Every gun that is a pickup is somewhere here, at least twice (the originator asked for this on 2026-12-31, which
+  lifts his earlier "no new guns on the old maps" for Vantage only). Seismic Pulse: in the trench under each bridge.
+  Assault rifle: on each base. Plasma gun: on each side platform. Range beam: on the centre
+  deck, where the walkway from each base comes in (moved there on 2026-12-31, because hardly anyone found it in the courts).
+- The four pits beside the Seismic Pulse trenches each hold a blue health (100, back after 30 s), as a reward for the
+  risk of going down (the originator asked for this on 2026-12-31). Two of them held grenades and two a green health.
+- Every other health below ground on Vantage is blue too (asked for on 2026-12-31: "any pit where we have a health bar"):
+  the two pits by the side platforms that hold health, and the four sunken courts behind the bases.
+- Power-ups (the originator asked for them on 2026-12-31): two jetpacks and two speeds, one in the middle of each of the
+  four long side walkways, and one Overdrive on top of the centre tower. Each is back 30 s after it is taken.
 - Bots top it up to 10 fighters instead of 5 (`fill` in `levels.js`).
 - Haze starts further away on large levels, and beams reach 500 m on every level.
 
@@ -331,7 +341,7 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 | `speed` | runs 1.5 times as fast, with sparks behind the feet | 40 s |
 
 Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
-Ziggurat's 17 m deck). `haste` is on no level until the originator says where. `jet-test.js` holds the list and checks it. Bots pick up
+Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it. Bots pick up
 overdrive but not the jetpack or speed, as their path following does not know either.
 
 ## Rooms

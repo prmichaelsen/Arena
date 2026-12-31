@@ -13,6 +13,7 @@ const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lig
 // glowing edge lines as [{ colour, soft, geo }].
 // `extra` are a level's own faces that are only for show (see sunder-scenery.js).
 export function build(boxes, extra = []) {
+  boxes = boxes.filter((b) => !b.bare); // `bare` boxes stop people and shots, and the level's scenery draws what they look like
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
 
