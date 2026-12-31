@@ -12,7 +12,7 @@
   canvas { display: block }
   body > canvas { position: fixed; left: 0; top: 0; width: 100% !important; height: 100% !important }
   .hud { position: fixed; pointer-events: none; text-shadow: 0 2px 6px #000 }
-  #cross { left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px; background: linear-gradient(#fff,#fff) 50%/2px 22px no-repeat, linear-gradient(#fff,#fff) 50%/22px 2px no-repeat, linear-gradient(#000,#000) 50%/4px 24px no-repeat, linear-gradient(#000,#000) 50%/24px 4px no-repeat } /* always white with a dark edge: blending with the picture behind made it black over anything bright */
+  #cross { left: 50%; top: 50%; width: 25px; height: 25px; margin: -12.5px; background: linear-gradient(#fff,#fff) 50%/3px 23px no-repeat, linear-gradient(#fff,#fff) 50%/23px 3px no-repeat, linear-gradient(#0009,#0009) 50%/5px 25px no-repeat, linear-gradient(#0009,#0009) 50%/25px 5px no-repeat } /* always white, with an edge that keeps it in sight on white. The white is wider than both edges together, and they are half see-through: thinner arms between solid black ones read as a black cross over anything bright */
   #mark { left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(45deg); font-size: 44px; color: #ff4040; opacity: 0 }
   /* health, gun and speed sit together, bottom centre, with no backdrop; hidden until you are in a match */
   #dash { left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 28px; row-gap: 4px; white-space: nowrap }
