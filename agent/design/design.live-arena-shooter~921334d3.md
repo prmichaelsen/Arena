@@ -116,7 +116,7 @@ a faster shot.
 | Gun | Behaviour | Damage | Reload |
 |---|---|---|---|
 | Rocket | Flies at 45 m/s and explodes, 4 m radius, strong push | up to 100, less with distance | 0.8 s |
-| Rail | Hits instantly at any range, small push; leaves a line of particles with a spiral round it and sparks where it hits (`public/trail.js`) | 90 | 1.5 s |
+| Rail | Hits instantly at any range, small push; leaves a line of particles with a spiral round it and sparks where it hits (`public/trail.js`) | 90 | 1 s |
 
 Guns found on the map:
 

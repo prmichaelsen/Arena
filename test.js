@@ -206,6 +206,11 @@ S.setLevel(level);
   now += 400; assert(shot(me, [0, 90, 0], 'rail'), 'other guns should be ready soon after'); now += 1600;
   assert(!shot(me, [-140, level_, -140]) && !b.dead, 'fired again before cooling, after switching guns');
   now += 600; assert(shot(me, [-140, level_, -140]) && b.dead, 'should be ready after 3 s');
+  // the railgun: a second shot is refused before 1 s and accepted after it; overdrive halves the wait
+  const railAgain = (ms) => { now += 20000; assert(shot(me, [0, 90, 0], 'rail'), 'the first rail shot'); now += ms; return shot(me, [0, 90, 0], 'rail'); };
+  assert(!railAgain(900), 'the railgun fired again before 1 s'); assert(railAgain(1000), 'the railgun was not ready after 1 s');
+  const quick = (ms) => { a.has = { haste: now + 60000 }; const again = railAgain(ms); a.has = {}; return again; };
+  assert(!quick(400), 'with overdrive, the railgun fired again before 0.5 s'); assert(quick(500), 'with overdrive, the railgun was not ready after 0.5 s');
   // people and bots pick it up
   now += 100000; a.ammo = {}; put(a, [100.5, 18, 101]); a.bot = true; put(b, far); game.tick(1 / 60, now); assert.equal(a.ammo.sniper, 8, 'a bot left the sniper');
   now += 100000; a.ammo = {}; a.bot = false; put(a, [100.5, 18, 101]); game.tick(1 / 60, now); assert.equal(a.ammo.sniper, 8);
@@ -455,7 +460,7 @@ try {
   await new Promise((r) => srv.stdout.once('data', r));
   const a = await client('Ann'), b = await client('<b>Bob</b>');
   a.stand([-9, 0, 24]); b.stand([9, 0, 24], 1); await until(() => b.row(b.id)?.[12] === 1, 'crouch is shown'); await wait(300);
-  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await wait(1600);
+  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await wait(1100);
   assert.equal(b.row(b.id)[6], 100, 'a level shot passes over someone crouching');
   // others see the gun in your hands, and never one you do not have
   const hold = (w) => a.say({ t: 'm', e: a.spawn.e, p: [-9, 0, 24], v: [0, 0, 0], yaw: 0, pitch: 0, c: 0, w });
@@ -467,7 +472,7 @@ try {
   a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); await wait(200);
   assert.equal(b.row(b.id)[6], 10, 'reload time is enforced');
   a.say({ t: 'fire', w: 'nonsense', d: [1, 0, 0] }); a.ws.send('garbage'); a.say(null); a.say({ t: 'm', e: 1, p: ['x'] });
-  await wait(1500);
+  await wait(1000);
   a.say({ t: 'fire', w: 'rocket', d: [1, -0.01, 0] });
   const kill = await until(() => b.log.find((m) => m.t === 'kill'), 'rocket kill');
   assert(kill.by === a.id && kill.who === b.id);
@@ -484,13 +489,13 @@ try {
   // pausing: gone from the arena, cannot be hurt, then back in the same place
   const spot = [9, 0, 24]; a.stand([-9, 0, 24]); b.stand(spot); await until(() => b.row(b.id)[1] === 9 && a.row(a.id)[1] === -9, 'in place');
   b.say({ t: 'pause', on: true }); await until(() => b.row(b.id)[9] === 1 && b.row(b.id)[10] === 1, 'paused');
-  const hp = b.row(b.id)[6]; await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); b.stand([0, 0, 24]); await wait(300);
+  const hp = b.row(b.id)[6]; await wait(1000); a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); b.stand([0, 0, 24]); await wait(300);
   assert.equal(b.row(b.id)[6], hp, 'cannot be hit while paused');
   b.say({ t: 'pause', on: false }); await until(() => b.row(b.id)[9] === 0, 'back');
   assert.deepEqual(b.row(b.id).slice(1, 4), spot, 'back in the same place');
-  await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); await until(() => b.row(b.id)[6] === hp - 90, 'can be hit again');
+  await wait(1000); a.say({ t: 'fire', w: 'rail', d: [1, -0.03, 0] }); await until(() => b.row(b.id)[6] === hp - 90, 'can be hit again');
   // headshots: twice the damage, following where the head really is
-  const last = () => a.log.filter((m) => m.t === 'hit').at(-1), shoot = async (d) => { const n = a.log.filter((m) => m.t === 'hit').length; await wait(1550); a.say({ t: 'fire', w: 'rail', d }); await wait(250); return a.log.filter((m) => m.t === 'hit').length > n ? last() : null; };
+  const last = () => a.log.filter((m) => m.t === 'hit').at(-1), shoot = async (d) => { const n = a.log.filter((m) => m.t === 'hit').length; await wait(1050); a.say({ t: 'fire', w: 'rail', d }); await wait(250); return a.log.filter((m) => m.t === 'hit').length > n ? last() : null; };
   const fresh = async (low) => { await until(() => b.row(b.id)?.[6] === 100 && !b.row(b.id)[9], 'a fresh target'); b.stand(spot, low); await until(() => b.row(b.id)[1] === 9 && b.row(b.id)[12] === low, 'in place'); await wait(300); };
   const again = async () => { const e = b.spawn.e; b.stand([0, S.bounds.min[1] - 30, 0]); await until(() => b.spawn.e > e, 'back again'); };
   await again(); await fresh(0);
