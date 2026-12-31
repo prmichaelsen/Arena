@@ -14,6 +14,7 @@ import { dummy } from './dummy.js';
 import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
+import { views, stand, under, shot, FOOT, SEAT, NEAR } from './third.js';
 import { crateLook, wreck } from './crates.js';
 import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
@@ -466,8 +467,15 @@ export function start(keep) {
   }
   const GUARD = new THREE.Vector3(0, 0, -0.1 * 0.62); // where the beams join the weapon, in the hand's own measure
   const dashes = wings(scene); // the dash beam's two beams (dash.js)
+  // My own gun's muzzle: the one in front of me, or in third person the one in my soldier's hands.
+  function muzzle() {
+    const u = third() && people.get(myId)?.mesh?.userData, held = (u && (u.body?.held ?? u.held)) || gun;
+    return held.localToWorld(new THREE.Vector3(0, 0.03, held.userData.muzzle || -0.5));
+  }
   const beamFrom = (id) => {
-    if (id === myId) return alive ? { at: gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle || -0.5)), eye: camera.position, d: S.dir(yaw, pitch) } : null;
+    if (id === myId && !alive) return null;
+    if (id === myId && third()) { const { o, d } = aimed(); return { at: muzzle(), eye: V(o), d }; }
+    if (id === myId) return { at: muzzle(), eye: camera.position, d: S.dir(yaw, pitch) };
     const w = people.get(id); if (!w?.mesh || w.dead || w.paused) return null;
     const y = w.mesh.rotation.y, side = 0.22, out = 0.75; // about where their gun's muzzle is
     return { at: new THREE.Vector3(Math.cos(y) * side - Math.sin(y) * out, lerp(1.32, 0.75, w.mesh.userData.low || 0), -Math.sin(y) * side - Math.cos(y) * out).add(w.mesh.position),
@@ -593,11 +601,11 @@ export function start(keep) {
   }
   const feet = footTrail(); scene.add(feet.points); // the sparks behind a fast runner (powers.js)
   const EASE = 0.2; // s a plasma ball takes to get from the muzzle onto its true path, which starts at the shooter's eye
-  function launch(m) {
+  function launch(m, carried) { // carried: in the air already when this version of the page took over
     const isRocket = !m.size && !m.drop && m.c === S.WEAPONS.rocket?.colour, v = V(m.v), age = m.age || 0;
     const mesh = gunFor(m.w)?.bolt ? plasma(m.c) : m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
     mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v, age, smoke: 0 });
-    const from = gunFor(m.w)?.bolt && !age && beamFrom(m.by)?.at; // drawn from the gun; where it hits is unchanged
+    const from = !age && !carried && (gunFor(m.w)?.bolt || (m.by === myId && third())) && beamFrom(m.by)?.at; // drawn from the gun; where it hits is unchanged
     if (from && from.distanceTo(mesh.position) < 3) { flying.get(m.id).off = from.clone().sub(mesh.position); mesh.position.copy(from); }
     if (isRocket) { mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); const trail = flying.get(m.id).trail = missile.trail(V(m.p).addScaledVector(v, -age), v, m.c); trail.material.uniforms.t.value = age; scene.add(trail); }
   }
@@ -611,7 +619,7 @@ export function start(keep) {
       lit = true; const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 160;
     });
   }
-  for (const r of was.flying || []) launch(r);
+  for (const r of was.flying || []) launch(r, true);
   // a rocket's smoke hangs in the air after it goes off
   function land(r) {
     dispose(r.mesh); if (!r.trail) return;
@@ -658,7 +666,7 @@ export function start(keep) {
   let carsSaid = was.cars ?? null; // the last word from the server, for the next version of this file
   const drives = () => (wheel ? VH.KINDS[wheel.kind] : null);
   const rideKey = () => (byPad() ? 'RIDE button' : touching ? 'RIDE' : 'E');
-  function getOut() { if (wheel) camera.position.y = me.p[1] + S.EYE; ride = wheel = null; me.low = false; }
+  function getOut() { ride = wheel = null; me.low = false; }
   function rideHud(now) {
     const el = $('ride'), button = $('touch').querySelector('[data-do=ride]'), mine = ride && cars.cars.get(ride.id), near = !ride && alive && !over && locked() ? cars.near(me.p) : null; let text = '', more = '';
     if (mine) {
@@ -678,6 +686,20 @@ export function start(keep) {
     for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(cars.riding(id)?.c.id === ride.id)) far = Math.min(far, skip + S.rayPlayer(from, d, w.mesh.position.toArray(), S.HEIGHT, 0.15));
     for (const c of cars.cars.values()) if (c.id !== ride.id) far = Math.min(far, skip + VH.rayCar(from, d, c));
     return o.map((x, i) => x + d[i] * far);
+  }
+  // ---------- third person (third.js) ----------
+  let camBy = localStorage.getItem('arena-camera') === 'third' ? 'third' : 'first', eyeAt = [0, -1e9, 0], room = 0; // eyeAt: my eye, smoothed over stairs; room: how far back the camera is
+  const third = () => views(camBy, { zooming, watching, driving: !!wheel });
+  // the camera keeps out of vehicles as well as walls, but for the one I sit in
+  const hull = (o, d) => { let far = Infinity; for (const c of cars.cars.values()) if (c.id !== ride?.id) far = Math.min(far, VH.rayCar(o, d, c)); return far; };
+  const stood = (eye) => stand(eye, yaw, pitch, ride ? SEAT : FOOT, (o, d) => Math.min(S.rayWorld(o, d), hull(o, d)));
+  // Where a shot of mine starts and which way it goes. In third person that is at the point under the crosshair, so `d` is not quite the way I look.
+  function aimed() {
+    const o = [me.p[0], me.p[1] + S.eyeUp(me), me.p[2]]; if (!third()) return { o, d: S.dir(yaw, pitch) };
+    const { from, d } = stood(Math.abs(eyeAt[1] - o[1]) < 1.3 ? [o[0], eyeAt[1], o[2]] : o), others = [], w = S.WEAPONS[weapon];
+    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
+    const t = under(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
+    return { o, ...shot(o, from.map((x, i) => x + d[i] * t)), curved: !!w.drop || w.kind === 'pulse' };
   }
   function shootCar(now) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready) return;
@@ -756,11 +778,12 @@ export function start(keep) {
     rail(m) {
       let a = m.a;
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
-      if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (w.wide && !w.pellets && !w.charge) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
+      const near = m.by === myId && !third(); // my own, seen from right behind the gun
+      if (m.by === myId) a = muzzle().toArray(); else if (w.wide && !w.pellets && !w.charge) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
       else if (!m.n) sfx.shot(w, a, m.k);
-      if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, m.by === myId);
-      if (w.burst && m.by !== myId) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
-      (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035, m.hit, m.a);
+      if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, near);
+      if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
+      (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); },
@@ -975,13 +998,14 @@ export function start(keep) {
     $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
-    $('set-switch').checked = autoSwitch;
+    $('set-switch').checked = autoSwitch; $('set-camera').value = camBy;
     $('set-overlay').checked = overlay; $('touch').classList.toggle('bare', !overlay);
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
+  $('set-camera').onchange = (e) => { camBy = e.target.value; store('camera', camBy); showSettings(); };
   $('set-switch').onchange = (e) => { autoSwitch = e.target.checked; store('switch', +autoSwitch); showSettings(); };
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
@@ -1258,13 +1282,13 @@ export function start(keep) {
     ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : w.charge ? 0.6 + 2.2 * power : w.kind === 'dash' ? 0 : 1;
     if (w.swap) { coolFor[weapon] = w.reload * k; cool[weapon] = now + coolFor[weapon]; }
     report();
-    const d = S.dir(yaw, pitch);
+    const { o, d } = aimed();
     tell({ t: 'fire', w: weapon, d, seen: serverNow() - DELAY });
     if (w.kind === 'cone') beams.fire(myId, w, d, undefined, hum); else sfx.shot(w, undefined, power);
-    if (w.burst && w.kind === 'beam') muzzles.mine();
+    if (w.burst && w.kind === 'beam' && !third()) muzzles.mine();
     if (w.kind === 'dash') { S.dash(me, w, d); const [x, , z] = me.dash.d, l = Math.hypot(x, z); dashes.start(myId, w, me.dash.d, l > 0.01 ? [-z / l, 0, x / l] : [Math.cos(yaw), 0, -Math.sin(yaw)]); }
     if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
-    const box = S.switches.length && struck(S, [me.p[0], me.p[1] + (me.low ? S.LOW_EYE : S.EYE), me.p[2]], d); if (box) openChoice(box.menu);
+    const box = S.switches.length && struck(S, o, d); if (box) openChoice(box.menu);
   }
 
   // ---------- screen text ----------
@@ -1330,7 +1354,9 @@ export function start(keep) {
     const t = serverNow() - DELAY;
     for (const [id, w] of people) {
       if (!w.mesh) continue;
-      const s = w.snaps; w.mesh.visible = !w.dead && s.length > 0;
+      const mine = id === myId && !wheel; // me in third person: drawn from what this page knows, not from what the server says
+      const s = mine ? [{ p: [me.p[0], eyeAt[1] - lerp(S.EYE, S.LOW_EYE, duck), me.p[2]], yaw, pitch, low: +!!me.low }] : w.snaps;
+      w.mesh.visible = mine ? third() && alive && camera.position.distanceTo(V(eyeAt)) > NEAR : !w.dead && s.length > 0;
       if (!w.mesh.visible) continue;
       let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
       const a = s[i], b = s[i + 1] || a, k = b === a ? 0 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
@@ -1341,11 +1367,11 @@ export function start(keep) {
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
       (u.body || u).flash(0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)));
-      (u.body || u.held).show(w.holds, S.WEAPONS[w.holds]?.colour, seated?.seat === 0);
-      const [jet, boost, thrust, speed] = w.pw || [0, 0, 0];
-      feet.step(id, speed > 0, w.mesh.position, dt);
-      wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low || 0, performance.now()); haul(guns, w.mesh, w.holds, S.WEAPONS[w.holds]?.colour, u.low || 0);
-      if (thrust && !roar(id, p) && performance.now() - (w.puffed || 0) > 120) { w.puffed = performance.now(); sfx.jet(p); }
+      const holds = mine ? weapon : w.holds; (u.body || u.held).show(holds, S.WEAPONS[holds]?.colour, seated?.seat === 0);
+      const [jet, boost, thrust, speed] = (mine ? [+!!me.jet, +!!me.haste, me.thrust, +!!me.swift] : w.pw) || [0, 0, 0];
+      if (!mine) feet.step(id, speed > 0, w.mesh.position, dt);
+      wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low || 0, performance.now()); haul(guns, w.mesh, holds, S.WEAPONS[holds]?.colour, u.low || 0);
+      if (thrust && !mine && !roar(id, p) && performance.now() - (w.puffed || 0) > 120) { w.puffed = performance.now(); sfx.jet(p); }
       if (w.dummy && u.said !== 1e6 - w.hp && w.hp > 0) {
         u.said = 1e6 - w.hp;
         for (const x of [...u.tag.children]) { u.tag.remove(x); x.material.map.dispose(); x.material.dispose(); }
@@ -1353,7 +1379,7 @@ export function start(keep) {
       }
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
-        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9);
+        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9, mine);
         u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = id !== myId && shown(p, c); continue; // whoever drives does not see their own name
       }
       u.head.rotation.x = u.arm.rotation.x = lerp(a.pitch, b.pitch, k);
@@ -1361,7 +1387,7 @@ export function start(keep) {
       // crouched: hips down, one leg forward and one back, everything within the lower hit box
       const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
       u.torso.position.y = lerp(1.08, 0.57, c); u.torso.scale.y = lerp(1, 0.7, c);
-      u.head.position.y = lerp(1.6, 0.83, c); u.arm.position.y = lerp(1.2, 0.62, c); u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = shown(p, c);
+      u.head.position.y = lerp(1.6, 0.83, c); u.arm.position.y = lerp(1.2, 0.62, c); u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = id !== myId && shown(p, c);
       u.legs.forEach((l, j) => { const way = j ? -1 : 1; l.position.y = lerp(0.76, 0.35, c); l.rotation.x = way * lerp(swing, 1.08 + swing * 0.25, c); });
     }
   }
@@ -1390,7 +1416,7 @@ export function start(keep) {
     const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xb9ccc0, transparent: true, depthWrite: false })); ring.position.set(p[0], S.bogs[0].y + 0.03, p[2]);
     effect(ring, 0.9, (k) => { ring.scale.setScalar(0.4 + k * (was ? 1.3 : 2.4)); ring.material.opacity = 0.4 * (1 - k); });
   }
-  let pivotY = 0;
+  let pivotY = 0, beyond = 1; // beyond: how much smaller the gun's rings are in third person
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt);
@@ -1430,12 +1456,17 @@ export function start(keep) {
     } else {
       // smooth the camera over stairs
       duck = lerp(duck, me.low ? 1 : 0, 1 - Math.exp(-18 * dt));
-      const target = me.p[1] + (alive ? lerp(S.EYE, S.LOW_EYE, duck) : 0.4), y = camera.position.y;
-      const near = Math.hypot(camera.position.x - me.p[0], camera.position.z - me.p[2]) < 2;
-      camera.position.set(me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]);
-      camera.rotation.set(pitch, yaw, alive ? 0 : 0.5);
+      const behind = third(), target = me.p[1] + (alive || behind ? lerp(S.EYE, S.LOW_EYE, duck) : 0.4), y = eyeAt[1];
+      const near = Math.hypot(eyeAt[0] - me.p[0], eyeAt[2] - me.p[2]) < 2;
+      eyeAt = [me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]];
+      if (behind) { // over the shoulder: at once closer when something is behind me, and gently back
+        const s = stood(eyeAt); room = s.room < room ? s.room : lerp(room, s.room, 1 - Math.exp(-7 * dt));
+        camera.position.set(...s.from.map((x, i) => x - s.d[i] * room));
+      } else camera.position.set(...eyeAt);
+      camera.rotation.set(pitch, yaw, alive || behind ? 0 : 0.5);
     }
-    kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel; gun.show(inView(weapon), S.WEAPONS[weapon].colour);
+    document.body.classList.toggle('behind', camBy === 'third' && !wheel && joined);
+    kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel && !third(); gun.show(inView(weapon), S.WEAPONS[weapon].colour);
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
       if (charging) gun.charge(charging.k); $('reload').className = charging ? `rainbow${charging.k >= 1 ? ' full' : ''}` : '';
@@ -1472,7 +1503,7 @@ export function start(keep) {
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
-    { const w = people.get(myId); if (w) { if (wheel && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!wheel && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves
+    { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
     drawPeople(dt);
     jets?.frame();
     if (alive && locked() && !watching && S.circles.length) stepMusic();
@@ -1480,10 +1511,18 @@ export function start(keep) {
     const wide = wheel ? null : S.WEAPONS[weapon];
     if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
       const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
-      const eye = camera.position.toArray(), aim = S.dir(yaw, pitch), px = (angle) => Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
+      // in third person the camera is further off than the gun, so what the gun covers looks smaller
+      const { o: eye, d: aim, far } = aimed(); beyond = lerp(beyond, third() ? far / (far + room) : 1, 1 - Math.exp(-12 * dt));
+      const px = (angle) => beyond * Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
       if (wide.lock) { sight.hide(); rings.show(wide.lock.rings.map(px), lockOn(wide.lock, eye, aim, others)?.ring ?? -1, charging ? charging.k : null, now); }
       else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`); }
     } else { rings.hide(); sight.hide(); }
+    { // a wall that is not under the crosshair but in the way of the gun: a mark where the shot will end
+      camera.updateMatrixWorld();
+      const a = third() && alive && !over && joined && !me.dash ? aimed() : null, at = a?.short && !a.curved ? V(a.o).addScaledVector(V(a.d), a.short).project(camera) : null, on = !!at && at.z < 1;
+      $('stop').hidden = !on; $('cross').style.opacity = on ? 0.35 : '';
+      if (on) $('stop').style.transform = `translate(${((at.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - at.y) * innerHeight / 2).toFixed(1)}px)`;
+    }
     for (const [id, r] of flying) {
       if (r.off && r.age < EASE) r.mesh.position.addScaledVector(r.off, -Math.min(dt, EASE - r.age) / EASE);
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
@@ -1506,8 +1545,9 @@ export function start(keep) {
     beams.frame(dt, now / 1000, beamFrom);
     if (charging) glows.show(myId, charging.k, climb);
     for (const [id, w] of people) if (id !== myId && w.pw?.[4] > 0) glows.show(id, w.pw[4], climb);
-    glows.frame(dt, now / 1000, beamFrom, camera.position, myId);
+    glows.frame(dt, now / 1000, beamFrom, camera.position, third() ? 0 : myId);
     dashes.frame(dt, (id) => {
+      if (id === myId && third()) return alive ? { at: new THREE.Vector3(...me.p), up: lerp(1.08, 0.6, duck), k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
       if (id === myId) return alive ? { at: gun.localToWorld(GUARD.clone()), own: camera.getWorldQuaternion(new THREE.Quaternion()), k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
       const w = people.get(id); return !w?.mesh || w.dead || w.paused ? null : { at: w.mesh.position, up: lerp(1.08, 0.6, w.mesh.userData.low || 0) };
     });

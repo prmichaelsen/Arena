@@ -14,7 +14,8 @@ summary: >
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, npm run powers,
-  health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED).
+  health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED),
+  third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -35,6 +36,7 @@ seeded_questions:
   - "How does the dash beam work, and what did the originator choose?"
   - "What does projectile assist do, and who gets it?"
   - "How much does the Range Beam slow people, and for how long?"
+  - "How does the third-person camera aim, and what does it let a player see?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -227,8 +229,23 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow,
+Settings (bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow and the camera,
 remembered by the browser) and Controls.
+
+### Third person
+
+Asked for by the originator on 2026-12-31 as a Settings choice, `Camera`: first person (default) or third person.
+It is each player's own view. Nothing about it is sent, and the server's hit rules are the same for both.
+
+- The camera stands 2.7 m behind the right shoulder (`FOOT` in `public/third.js`). It moves in when a wall, a roof,
+  the ground or a vehicle is behind you, and eases back out.
+- A shot starts at your eye, as in first person, and goes to the point under the crosshair. It is drawn from the
+  muzzle. When a wall that the camera sees past stops the shot, a red cross marks where it stops.
+- Zooming the rail or the sniper is first person until you let go. A driver keeps the vehicle's camera.
+- **What it lets a player see.** The camera is 0.3 m above the eye looking level, and 1.3 m above it looking 23 degrees
+  down, so it sees over a wall that hides you completely. Between 2,000 pairs of random places on each level, 4 to 35 m
+  apart, it sees someone in 25% to 60% of the cases where first person sees nobody. Whether that needs a limit is
+  the originator's to decide.
 
 | Level | What it is |
 |---|---|

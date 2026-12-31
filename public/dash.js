@@ -65,13 +65,13 @@ export function wings(scene) {
     // `id` sets off along d with the beams going out along +-across. ms: how long until it ends, for other people's; our own says so itself.
     start(id, w, d, across, ms) { end(id); live.set(id, { ...make(), w, d: new THREE.Vector3(...d), across: new THREE.Vector3(...across), ms, age: ms === undefined ? 0 : -DELAY, k: 0, over: null }); },
     // where(id): { at, up } the feet and how far up the beams are, or { at, own, k } for our own: the front of the weapon in our hand, how we
-    // are turned, and how much is done (null once it is over). Our own are small and stay on the weapon, so that the whole bow is in sight.
+    // are turned, and how much is done (null once it is over); in third person { at, up, k }, at full size. Our own are small and stay on the weapon, so that the whole bow is in sight.
     frame(dt, where) {
       for (const [id, c] of live) {
         const f = where(id); if (!f) { end(id); continue; }
         c.age += dt;
         if (c.over === null) {
-          if (f.own) { if (f.k === null) c.over = c.age; else c.k = f.k; } else { c.k = Math.max(0, Math.min(1, c.age * 1000 / c.w.lasts)); if (c.age * 1000 >= c.ms) { c.k = Math.min(1, c.ms / c.w.lasts); c.over = c.age; } }
+          if ('k' in f) { if (f.k === null) c.over = c.age; else c.k = f.k; } else { c.k = Math.max(0, Math.min(1, c.age * 1000 / c.w.lasts)); if (c.age * 1000 >= c.ms) { c.k = Math.min(1, c.ms / c.w.lasts); c.over = c.age; } }
         }
         const gone = c.over === null ? 0 : (c.age - c.over) / FADE; if (gone >= 1) { end(id); continue; }
         const reach = wingAt(c.w, c.k), shown = c.age >= 0;

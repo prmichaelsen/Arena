@@ -85,10 +85,12 @@ export function soldier(gltf, parent, colour, guns) {
   const right = V(), pole = V(), hand = V();
 
   return {
+    held,
     show(id, c, away) { gun = id; held.visible = !away; held.show(id, c); }, // away: hands on the wheel
     flash,
-    // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot
-    update(dt, at, yaw, pitch, low, off) {
+    // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot; square: chest kept to the
+    // front, for your own in third person: the idle clip turns side on, and from right behind that hides the gun
+    update(dt, at, yaw, pitch, low, off, square) {
       const step = Math.max(dt, 0.001), soft = 1 - Math.exp(-14 * dt);
       if (last && Math.hypot(at[0] - last[0], at[2] - last[2]) < 4) { vx += ((at[0] - last[0]) / step - vx) * soft; vz += ((at[2] - last[2]) / step - vz) * soft; } else vx = vz = 0;
       last = [...at];
@@ -122,6 +124,11 @@ export function soldier(gltf, parent, colour, guns) {
       // chest and head back towards the aim, half way for the lower spine
       turnBone(bone.Spine02, q1.setFromAxisAngle(UP, -facing * 0.5));
       turnBone(bone.Spine01, q1.setFromAxisAngle(UP, -facing * 0.5));
+      if (square) {
+        bone.LeftArm.getWorldPosition(a); bone.RightArm.getWorldPosition(b); b.sub(a);
+        const side = Math.atan2(right.z * b.x - right.x * b.z, right.x * b.x + right.z * b.z), over = side - Math.max(-0.3, Math.min(0.3, side));
+        for (const n of ['Spine02', 'Spine01']) turnBone(bone[n], q1.setFromAxisAngle(UP, -over * 0.5));
+      }
       turnBone(bone.Spine, q1.setFromAxisAngle(right, pitch * 0.45));
       for (const [x, r] of rest) x.quaternion.copy(r);
       bone.Spine.updateWorldMatrix(false, true);
