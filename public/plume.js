@@ -80,7 +80,7 @@ const plasma = () => new THREE.ShaderMaterial({
 const pool = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: power },
   vertexShader: 'varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'uniform float k; varying vec2 at; void main() { float r = 1.0 - min(1.0, length(at)); gl_FragColor = vec4(0.05, 0.55, 1.0, r * r * k); }',
+  fragmentShader: 'uniform float k; varying vec2 at; void main() { float r = max(0.0, 1.0 - dot(at, at)); gl_FragColor = vec4(0.04, 0.5, 1.0, r * r * r * k); }',
 });
 
 // The jets of one jetpack, to add to it where its nozzles are, `apart` metres to each side of the middle. They show nothing
@@ -100,8 +100,8 @@ export function jets(apart) {
     floor.visible = false; if (!k) return;
     g.getWorldPosition(at); const far = S.rayWorld([at.x, at.y, at.z], [0, -1, 0]), near = 1 - far / LIT;
     if (near <= 0) return;
-    floor.visible = true; floor.position.y = 0.03 - far; floor.scale.setScalar(1.6 + far * 0.7);
-    shine = 0.42 * k * near * near * (0.9 + 0.1 * Math.sin(t * 40));
+    floor.visible = true; floor.position.y = 0.03 - far; floor.scale.setScalar(2.4 + far * 0.6);
+    shine = 0.75 * k * near * near * (0.9 + 0.1 * Math.sin(t * 40));
   };
   return g;
 }
