@@ -706,7 +706,7 @@ export function start(keep) {
     const { from, d } = stood(Math.abs(eyeAt[1] - o[1]) < 1.3 ? [o[0], eyeAt[1], o[2]] : o), others = [], w = S.WEAPONS[weapon];
     for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w) && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
     const t = sighted(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
-    return { o, ...shot(o, from.map((x, i) => x + d[i] * t)), curved: !!w.drop || w.kind === 'pulse' };
+    return { o, ...shot(o, from.map((x, i) => x + d[i] * t)) };
   }
   function shootCar(now) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready) return;
@@ -1582,12 +1582,6 @@ export function start(keep) {
       if (wide.lock) { sight.hide(); rings.show(wide.lock.rings.map(px), lockOn(wide.lock, eye, aim, others)?.ring ?? -1, charging ? charging.k : null, now); }
       else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`); }
     } else { rings.hide(); sight.hide(); }
-    { // a wall that is not under the crosshair but in the way of the gun: a mark where the shot will end
-      camera.updateMatrixWorld();
-      const a = third() && alive && !over && joined && !me.dash ? aimed() : null, at = a?.short && !a.curved ? V(a.o).addScaledVector(V(a.d), a.short).project(camera) : null, on = !!at && at.z < 1;
-      $('stop').hidden = !on; $('cross').style.opacity = on ? 0.35 : '';
-      if (on) $('stop').style.transform = `translate(${((at.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - at.y) * innerHeight / 2).toFixed(1)}px)`;
-    }
     for (const [id, r] of flying) {
       if (r.off && r.age < EASE) r.mesh.position.addScaledVector(r.off, -Math.min(dt, EASE - r.age) / EASE);
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);

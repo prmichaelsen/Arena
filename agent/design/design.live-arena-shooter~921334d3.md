@@ -259,7 +259,8 @@ It is each player's own view. Nothing about it is sent, and the server's hit rul
 - The camera stands 2.7 m behind the right shoulder (`FOOT` in `public/third.js`). It moves in when a wall, a roof,
   the ground or a vehicle is behind you, and eases back out.
 - A shot starts at your eye, as in first person, and goes to the point under the crosshair. It is drawn from the
-  muzzle. When a wall that the camera sees past stops the shot, a red cross marks where it stops.
+  muzzle. When a wall that the camera sees past stops the shot, nothing says so:
+  the crosshair is the only thing in the middle (the originator, 2026-12-31).
 - Zooming the rail or the sniper is first person until you let go. A driver keeps the vehicle's camera.
 - **What it lets a player see.** The camera is 0.3 m above the eye looking level, and 1.3 m above it looking 23 degrees
   down, so it sees over a wall that hides you completely. Between 2,000 pairs of random places on each level, 4 to 35 m

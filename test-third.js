@@ -1,6 +1,7 @@
 // The third-person camera (public/third.js): it stays out of walls, a shot lands under the crosshair, and zooming is
 // first person. `node test-third.js`.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as S from './public/shared.js';
 import { stand, under, shot, views, FOOT, SEAT } from './public/third.js';
 import { create } from './sim.js';
@@ -31,9 +32,9 @@ for (const l of levels) { // everywhere people start or walk to, looking all rou
     if (S.rayWorld(eye, [0, 1, 0]) < 0.1) continue;
     assert(sees(eye, s.from) && sees(s.from, s.at), `${l.id}: the camera at ${s.at} is cut off from ${eye}, yaw ${yaw}, pitch ${pitch}`);
     for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) assert(S.rayWorld(s.at, d) > 0.02, `${l.id}: the camera at ${s.at} touches something, from ${eye}, yaw ${yaw}, pitch ${pitch}`);
-    // the shot ends at the point under the crosshair, unless a wall is in its way, and then `short` says so
+    // the shot ends at the point under the crosshair, unless a wall is in its way
     const far = under(s.from, s.d, []), to = on(s.from, s.d, far), a = shot(eye, to), end = on(eye, a.d, Math.min(220, S.rayWorld(eye, a.d)));
-    if (a.short !== null) { blocked++; continue; }
+    if (S.rayWorld(eye, a.d) < a.far - 0.35) { blocked++; continue; }
     if (far < 200) { landed++; assert(len(sub(end, to)) < 0.45 || S.rayWorld(eye, a.d) > a.far, `${l.id}: a shot at ${to} ends at ${end}`); }
   }
 }
@@ -57,9 +58,12 @@ assert(moved > 100 && blocked > 10 && landed > 1000);
     if (!head) { now += 9000; const hp = foe.hp; game.message(me.id, { t: 'fire', w: 'rail', d: s.d }); if (foe.hp === hp) plain++; } // the same without the correction
   }
   assert(plain > 10, 'shooting along the line of sight instead would miss up close');
-  // a wall between the gun and the crosshair's point: the page says so, and the shot ends there
+  // a wall between the gun and the crosshair's point: the shot ends there
   const wall = { min: [-3, 0, -3], max: [0.35, 3, -2.8], c: 0 }; S.setLevel({ ...flat, boxes: [...flat.boxes, wall] });
   const eye = [0, 1.61, 0], s = stand(eye, 0, 0), a = shot(eye, on(s.from, s.d, under(s.from, s.d, [{ p: [0.62, 0, -20] }])));
-  assert(a.far > 19 && Math.abs(a.short - 2.8) < 0.1, `past the corner for the camera, stopped by it for the gun: ${a.short}`);
+  const wallAt = S.rayWorld(eye, a.d);
+  assert(a.far > 19 && Math.abs(wallAt - 2.8) < 0.1, `past the corner for the camera, stopped by it for the gun: ${wallAt}`);
 }
+// the page shows no mark for that and never dims the crosshair: the originator wants only the +
+for (const f of ['game.js', 'index.html']) { const page = readFileSync(new URL(`./public/${f}`, import.meta.url), 'utf8'); assert(!/id="stop"|\$\('stop'\)|\$\('cross'\)\.style\.opacity/.test(page), `${f}: only the crosshair in the middle`); }
 console.log(`third-person tests passed (${looks} views, ${moved} with the camera moved in, ${blocked} with the shot stopped short)`);

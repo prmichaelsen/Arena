@@ -48,8 +48,8 @@ export function under(from, d, others, reach = 0.1, metal = () => Infinity, ray 
   }
   return far;
 }
-// The way to shoot from `eye` at the point `to`. short: how far the shot gets if a wall stops it well before that, else null.
-export function shot(eye, to, ray = S.rayWorld) {
-  const v = to.map((x, i) => x - eye[i]), far = Math.hypot(...v) || 1, d = v.map((x) => x / far), wall = ray(eye, d);
-  return { d, far, short: wall < far - 0.35 ? wall : null };
+// The way to shoot from `eye` at the point `to`, and how far off that is. A wall in between stops the shot, and nothing on the screen says so.
+export function shot(eye, to) {
+  const v = to.map((x, i) => x - eye[i]), far = Math.hypot(...v) || 1, d = v.map((x) => x / far);
+  return { d, far };
 }
