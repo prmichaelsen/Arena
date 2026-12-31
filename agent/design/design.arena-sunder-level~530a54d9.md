@@ -212,4 +212,4 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
   `test-sunder.js`.
 - Other work may have changed the live guns by then: check that no new gun is
   forced onto Sunder against the originator's wishes, and rerun the tests.
-- Screenshots: `/tmp/pw/sunder4/shot.mjs PORT '[[name,x,y,z,lx,ly,lz]]'`.
+- Screenshots: `agent/design/sunder/shot.mjs` (run from `/tmp/pw`), `PORT '[[name,x,y,z,lx,ly,lz]]'`.
