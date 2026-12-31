@@ -114,7 +114,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 - A file that does not parse, or a level that fails `checkLevel`, is refused. A version that crashes within seconds is rolled back.
 - If a change needs several files, save them together (within 0.2 s), for example by moving finished copies into place.
 - `sim.js` must keep everything that matters in `st`, as plain data, and `game.js` must return it from `stop()`. Anything else is lost on a swap.
-- The human who has been in the game longest is the host. Only the host changes bot difficulty, number of bots and projectile assist (0 to 10, off at 0: a bigger hitbox for people's shots, never for bots'), for everyone.
+- The human who has been in the game longest is the host. Only the host changes bot difficulty, number of bots, projectile assist (0 to 10, off at 0: a bigger hitbox for people's shots, never for bots') and Vehicles (hover bikes on Gulch, off at the start), for everyone.
 - Chat goes to everyone in the arena and the big screen. It is not stored, and there is no word filter. `talk` in `sim.js` holds the limits.
 - A paused player (Esc, which also resumes, or switching window) vanishes from the arena and others' scoreboards until they resume, in the same place with the same health.
 - A dropped player vanishes at once. Their place is kept for 10 seconds in case they reconnect.

@@ -75,7 +75,8 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
     assert(mine.p[2] < v.p[2] - 25 && !hard, `the ${v.kind} has no way ahead: ${mine.p}`);
   }
 }
-for (const l of S.allLevels(level)) if (l.id !== 'sandbox') assert(!l.vehicles, `${l.name} has vehicles`); // only the Sandbox, until the originator has chosen for Gulch
+for (const l of S.allLevels(level)) if (!['sandbox', 'gulch'].includes(l.id)) assert(!l.vehicles, `${l.name} has vehicles`);
+assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').vehicles.map((v) => v.kind))], ['bike']); // the originator's choice: no buggies on Gulch
 { // the host turns them off: riders are put down, none are left, and nobody else can do it; on again, they are back in place
   const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' }); g.tick(0.1);
   g.sim.message(bob.id, { t: 'driving', on: false }); assert(ann.car, 'someone who is not the host turned them off');
@@ -90,11 +91,10 @@ for (const l of S.allLevels(level)) if (l.id !== 'sandbox') assert(!l.vehicles, 
   assert.equal(s.last('s').cars.length, box.vehicles.length); s.sim.message(bob.id, { t: 'ride' }); assert(bob.car);
   for (const on of [true, false]) { s.sim.message(bob.id, { t: 'driving', on }); s.tick(0.1); assert(bob.car && s.last('s').cars.length === box.vehicles.length, 'the setting changed the Sandbox'); }
 }
-{ // bots drive where a level has vehicles and a track, here the canyon with some put in it: three minutes, with some kills from the wheel, and never under the ground
+{ // bots drive where a level has vehicles and a track, here the canyon with its hover bikes: three minutes, with some kills from the wheel, and never under the ground
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);
-  const vehicles = [['buggy', -97, 32, 2.4], ['buggy', 100, -4, 0.2], ['buggy', 14, 0, -1.6], ['bike', -26, 50, -1.4], ['bike', -82, -56, 0.8], ['bike', 40, 54, 1.6], ['bike', 66, 0, 0], ['bike', -56, 12, 2.2]].map(([kind, x, z, yaw]) => ({ kind, p: [x, S.ground.height(x, z) + 0.05, z], yaw }));
   const st = { bots: 8, driving: true }; let drove = 0, far = 0, byCar = 0; const was = {};
-  const sim = create(st, { ...level, ...gulch, levels: undefined, vehicles }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY CANNON', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
+  const sim = create(st, { ...level, ...gulch, levels: undefined }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY CANNON', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
   for (let i = 0; i < 60 * 180; i++) {
     now += 1000 / 60; sim.tick(1 / 60, now);
     for (const c of st.cars.list) { if (c.back) continue; assert(c.p[1] > S.ground.height(c.p[0], c.p[2]) - 0.05, `a vehicle is under the ground at ${c.p}`); if (c.seats[0]) { drove++; far += Math.hypot(c.p[0] - (was[c.id]?.[0] ?? c.p[0]), c.p[2] - (was[c.id]?.[2] ?? c.p[2])); } was[c.id] = [...c.p]; }

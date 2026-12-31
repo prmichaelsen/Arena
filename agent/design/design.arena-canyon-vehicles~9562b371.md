@@ -6,9 +6,12 @@ weight: 0.8
 summary: >
   Gulch, the canyon level: its layout, how sloped ground works in the
   browser and on the server, the vehicle ideas that were weighed, and the
-  rules of the two that were built, the buggy and the hover bike.
-  Also how the ramps and the paths to the snipers are shaped. The vehicles stand in the Sandbox; which of them go on Gulch is not decided
-  yet. Also: canyon-ground.js, ramps, crag paths, vehicles in the Sandbox, where are the vehicles,
+  rules of the two that were built, the buggy and the hover bike. Both
+  stand in the Sandbox. Gulch has hover bikes only, and only while the host
+  has the Vehicles setting on; it is off by default (question 1578).
+  Also how the ramps and the paths to the snipers are shaped. Also:
+  Vehicles setting, vehicles off by default, driving, canyon-ground.js,
+  ramps, crag paths, vehicles in the Sandbox, where are the vehicles,
   canyon, terrain, height map, ground grid, public/terrain.js,
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive.
@@ -35,8 +38,8 @@ extras:
 
 The request was a level in a canyon with "actual terrain", vehicle ideas,
 and some of those vehicles on the map. Both vehicles that were built stand in
-the Sandbox, one of each. Gulch has none yet: which of them it gets, and
-whether a match setting turns them off, is still to be chosen.
+the Sandbox, one of each. For Gulch the originator chose, on 2026-12-31
+(question 1578): "hover bike only, vehicle toggle, default off".
 
 ## The level
 
@@ -106,8 +109,13 @@ same triangles, in the browser and on the server.
 | Health | 320 | 160 |
 | Gun, fired by the driver | cannon: one shell every 0.7 s, 55 damage, 3.2 m blast | bolts: 11 damage each, from a bar that refills |
 | Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
-| On Gulch | 3 | 5 |
+| On Gulch, with Vehicles on | none | 5 |
 
+- **The Vehicles setting** (Settings) is the host's, for everyone in the
+  arena, and starts off. Turning it off puts riders down beside their vehicle
+  and takes the vehicles away; turning it on puts them back in their places.
+  The Sandbox always has its two, whatever the setting says
+  (`vehiclesAlways` in `levels.js`), so that they can be tried there.
 - **Driving.** The keys or stick say which way to go, seen from the way the
   driver looks, and the vehicle turns itself that way. It is the same input
   as walking, so it works with keys, a controller and touch.

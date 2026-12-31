@@ -366,7 +366,7 @@ with them. No Quake maps, models or audio are used.
   fight. They pick up and use everything as other bots do.
 - **The host** is the human who has been in the game longest (`host` in `sim.js`;
   ids only count up). Only the host changes what is set for everyone: bot
-  difficulty, number of bots and projectile assist. The server refuses anyone else, and
+  difficulty, number of bots, projectile assist and Vehicles. The server refuses anyone else, and
   their controls are disabled, with a line saying who the host is. A dropped
   connection or a reload keeps the role for 10 s; then it passes to the next
   longest. Bots and `/?watch` screens are never host. A choice made before
