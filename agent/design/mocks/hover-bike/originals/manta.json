@@ -1,0 +1,11 @@
+{
+ "id": "01a2cde3-4fd0-7452-adff-32b335e8b31d",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture shows one hover bike four times on plain light grey: top left its exact left side with the nose to the left, top right the same bike exactly from above with the nose to the left, bottom left exactly from the front, bottom right from behind and above. It is a rough grey blockout. Redraw the same picture as a finished high-end video game vehicle. Keep the four views where they are, at the same size, and keep the proportions: the same length, width and height, a long low nose, a pair of short handlebars, an open low flat saddle in the middle, a raised tail behind it, one round engine on each side at the back with a wide open round nozzle that points straight back, a flat fin on each side of the nose, and two round lift discs flat under it, one under the nose and one under the tail. The second picture shows the gun that will be bolted onto each of the two front fins. The bike is the same species of alien machine as that gun, grown rather than built: overlapping plates of deep violet and indigo iridescent chitin with magenta highlights and thin dark seams, dark graphite joints between them, and slim glowing teal slits. Its nose is the head of a manta ray: a broad smooth arched shell that narrows to a blunt point, with one long teal slit along each flank from nose to handlebars; the tail is a folded pair of wing plates. The saddle, the handlebars, the insides of the nozzles and the lift discs are dark graphite and do not glow. Do not draw the guns: the top of each front fin stays an empty flat dark graphite mount. No rider, no wheels, no text, no logo, no cast shadow, nothing that sticks out further than the rough original. All four views show exactly the same finished design. Even studio light, plain light grey background."
+ }
+}

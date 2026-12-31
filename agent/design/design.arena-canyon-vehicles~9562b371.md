@@ -17,7 +17,7 @@ summary: >
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive,
   buggy railgun, BUGGY RAIL, six barrels, volley, buggy-gun.js, buggy-body.js, PLASMA BOLTS (named Bike Bolts until
-  2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js,
+  2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js, bike-body.js, hover bike body model,
   bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
   bots fire backwards, bot-drive.js.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
@@ -150,6 +150,10 @@ same triangles, in the browser and on the server.
   as the plain shapes before them, with the wheels, seats and gun in the same
   places ([how they were made](mocks/buggy-body/README.md)).
   `public/buggy-body.js` draws them.
+- **The hover bike's body** (2026-12-31) is a Meshy model in the style of its
+  guns, `public/bike-body.js`. How it was made is in
+  [its own page](mocks/hover-bike/README.md). It has the size of the plain one
+  it replaced.
 - **The hover bike's gun, Plasma Bolts** (2026-12-31; it was called Bike
   Bolts), is a pair of alien pods in the style of the Energy Laser, one on
   each front fin. They fire in turn: magenta darts with three hooked blades,

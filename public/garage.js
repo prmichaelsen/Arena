@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shared.js';
 import * as V from './vehicles.js';
 import { bikeGun } from './bike-gun.js';
+import { bikeBody } from './bike-body.js';
 import { buggyGun } from './buggy-gun.js';
 import { buggyBody } from './buggy-body.js';
 
@@ -30,7 +31,7 @@ let shapes = null;
 const SHAPES = () => (shapes ??= {
   buggy: { gun: [0, 2.36, 1.22] }, // where its gun turns; the gun itself is in buggy-gun.js, and the body with its wheels in buggy-body.js
   bike: {
-    body: {
+    body: { // shown until its model has loaded (bike-body.js)
       [HULL]: join([
         slab([[-2.0, 0.58], [-1.3, 0.92], [-0.62, 1.06], [-0.42, 0.9], [-0.2, 0.52], [-1.1, 0.42], [-1.9, 0.5]], 0.34),   // the long nose
         slab([[0.62, 0.62], [0.74, 0.98], [1.0, 1.1], [1.75, 0.98], [1.86, 0.8], [1.3, 0.55]], 0.36),                       // tail
@@ -64,10 +65,10 @@ function model(kind) {
   g.rotation.order = 'YXZ';
   const metal = {}; const skin = (k) => (k === 'glow' ? glow : metal[k] ??= (own.push(metal[k] = paint(new THREE.MeshPhongMaterial({ color: +k, specular: 0x66707f, shininess: +k === HULL ? 60 : 20 }))), metal[k]));
   const put = (parts, to) => { for (const [k, geo] of Object.entries(parts)) { const m = new THREE.Mesh(geo, skin(k)); m.userData.shared = true; to.add(m); } };
-  const frame = new THREE.Group(); frame.position.y = shape.lift ?? 0; g.add(frame); if (shape.body) put(shape.body, frame);
+  const frame = new THREE.Group(), plain = new THREE.Group(); frame.position.y = shape.lift ?? 0; g.add(frame); frame.add(plain); if (shape.body) put(shape.body, plain);
   let gun = null; if (shape.gun) { gun = new THREE.Group(); gun.rotation.order = 'YXZ'; gun.position.set(...shape.gun); frame.add(gun); }
-  const pods = shape.pods ? bikeGun(frame) : null, block = gun && buggyGun(gun), body = kind === 'buggy' ? buggyBody(g, frame, glow) : null;
-  return { g, frame, gun, block, pods, wheels: body?.wheels ?? [], glow, dispose() { for (const m of own) m.dispose(); for (const x of [pods, block, body]) x?.dispose(); } };
+  const pods = shape.pods ? bikeGun(frame) : null, block = gun && buggyGun(gun), body = kind === 'buggy' ? buggyBody(g, frame, glow) : bikeBody(frame, glow, plain);
+  return { g, frame, gun, block, pods, wheels: body.wheels ?? [], glow, dispose() { for (const m of own) m.dispose(); for (const x of [pods, block, body]) x?.dispose(); } };
 }
 
 // sound: () => ({ ac, master, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes

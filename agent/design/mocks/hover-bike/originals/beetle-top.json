@@ -1,0 +1,11 @@
+{
+ "id": "01a2cde4-c1a8-769b-ad43-b27bfeb132f9",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "3:2",
+  "background": "opaque",
+  "prompt": "This picture shows an alien hover bike seen exactly from above, nose to the left; it is symmetrical. Redraw the same picture sharper and with finer detail, as a finished high-end video game asset. Change nothing about the design: the same outline, parts, proportions, position and size in the picture, the same violet and indigo iridescent chitin plates, dark graphite parts and glowing teal slits. Add crisp plate edges, fine grain in the chitin, small ridges and joints in the graphite. Thin seams instead of thick drawn outlines. Even studio light, plain light grey background, no shadow, no text, nothing new sticking out."
+ }
+}
