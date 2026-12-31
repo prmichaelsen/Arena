@@ -101,12 +101,57 @@ them when the goal is out of sight. Levels without waypoints behave as now.
 - Tests to add: every walkway leg walked both ways; every nest reached by both
   ways; a long shot across; no area mirrors another is shown by the plan.
 
+- Added by the originator during wake 2: other requests are putting a sniper
+  weapon in one of Vantage's nests and adding touch controls. Do not revert
+  them, do not put a sniper weapon on Sunder, and take fresh live `levels.js`,
+  `level.js`, `sim.js` and `public/game.js` just before going live.
+  `/root/workplace/arena-sunder-base` is the live folder as copied in wake 2,
+  for telling this build's changes from others'.
+
+## As built (after wake 2)
+
+Top view of the built level: `sunder/blockout.png` (brighter is higher).
+
+![block-out](sunder/blockout.png)
+
+- The Dam wall is 26 m, not 22, so that its top cannot be walked from the
+  Gatehouse. The ledge is x -154 to -146.
+- The crown is reached by a stair on the east of the 16 deck with a landing;
+  the Shrine's north stair runs along the Ziggurat's top deck.
+- `level-sunder.js` exports `sunder(rules)`. Its `ways` lists are walkable
+  routes and pads carry their target in `to`.
+- `test-sunder.js` walks every route both ways, throws every pad, checks spawns
+  and pickups, and checks the sight lines on all five nests (86 to 222 m).
+  `npm test` runs it first.
+
 ## Position
 
 | Wake | Work | State |
 |---|---|---|
 | 1 | read code, layout, plan drawing | done |
-| 2 | block out ground, areas, walkways, nests in the copy; check reach | next |
-| 3 | cover, crates, pads, pickups, spawns, bot waypoints | |
+| 2 | block out ground, areas, walkways, nests in the copy; check reach | done |
+| 3 | cover, crates, bot waypoints; review pads, pickups, spawns | next |
 | 4 | landmarks and colour per area; pictures at player height and from above | |
 | 5 | long bot matches, fixes, `npm test`, go live, commit, final report with pictures | |
+
+## Notes for wake 3
+
+- Work in `/root/workplace/arena-sunder`. Run `node test-sunder.js` after edits.
+- Cover still to add: Yard crates and containers (1.3 to 4.5) and the crane's
+  mast and jib; crates and low walls across the open ground, above all the
+  south middle and the north middle; some cover on the walkways.
+- Pickups and 18 spawns are in place as listed above; move them if cover
+  lands on them (the test reports it).
+- Bot waypoints: build the graph from `ways` (merge points within 3 m, then
+  check it is one connected piece) and from `pads`. `sim.js` should follow it
+  only when the goal is out of sight. Ground waypoints are still needed.
+- Bots already pass the test on Sunder without waypoints (5 kills, none fell,
+  in 15 s).
+- Other wakes run tests too, so port 3911 may be taken; run a temporary copy
+  of `test.js` with another port. The machine was heavily loaded, and 3D
+  screenshots in software timed out; the top view renders fine.
+
+## Notes for wake 5
+
+- `server.js` treats only `level.js` and `levels.js` as level files, so saving
+  `level-sunder.js` counts as a code change and players' pages reload the code.
