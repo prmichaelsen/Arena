@@ -55,16 +55,19 @@ export function checkLevel(l) {
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
   l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and either hp or a gun that has ammo`));
   const guns = Object.entries(l.weapons || {});
-  need(guns.length > 0 && guns.length < 10, 'needs 1 to 9 weapons');
+  need(guns.length > 0 && guns.length < 13, 'needs 1 to 12 weapons');
   for (const [id, w] of guns) {
-    need(w.name && ['rocket', 'beam'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket or beam`);
+    need(w.name && ['rocket', 'beam', 'pulse', 'cone'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket, beam, pulse or cone`);
     need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);
+    if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
-    for (const k of ['colour', 'push', 'pellets', 'spread', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
+    if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
+    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
     need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);
     need(w.sound === undefined || typeof w.sound === 'string', `weapon ${id}: sound must be text`);
+    need(w.burst === undefined || (w.burst >= 1 && w.refill > 0), `weapon ${id}: burst must be at least 1, with a refill above 0`);
     need(w.ammo === undefined || w.ammo >= 1, `weapon ${id}: ammo must be at least 1`);
   }
   need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
@@ -195,6 +198,17 @@ export function move(e, input, dt) {
   }
   return event;
 }
+
+// The bar of an automatic gun (`burst`): how many shots are left, and whether it was drained and must fill up first.
+// `c` is what drain() last returned, or nothing for a full bar. The browser and the server both work it out from this.
+const REST = 400; // ms after the last shot before it starts to refill
+export function charge(w, c, now) {
+  if (!c) return { left: w.burst, dry: false };
+  if (w.open) { const left = Math.min(w.burst, c.left + Math.max(0, now - c.at) / w.refill * w.burst); return { left, dry: left < 1 }; } // dry only for as long as one shot takes to refill
+  const left = Math.min(w.burst, c.left + Math.max(0, now - c.at - REST) / w.refill * w.burst);
+  return { left, dry: c.dry && left < w.burst };
+}
+export function drain(w, c, now) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
 
 export const dir = (yaw, pitch) => [
   -Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];

@@ -15,6 +15,7 @@ import { SOUNDS } from './sounds.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
+import { cones } from './cone.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -214,7 +215,8 @@ export function start(keep) {
     g.connect(master); src.start(t); src.stop(t + time);
   }
   const sfx = {
-    shot: (w, at) => (w.sound && clip(w.sound, 0.7, at)) || (w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    shot: (w, at) => w.kind === 'pulse' ? sfx.pulse(at) : (w.sound && clip(w.sound, 0.7, at)) || (w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    pulse: (at) => { sound({ from: 130, to: 26, time: 0.6, vol: 0.9 }, at); sound({ noise: true, from: 900, to: 60, time: 0.5, vol: 0.7 }, at); sound({ type: 'triangle', from: 520, to: 70, time: 0.22, vol: 0.3 }, at); },
     blast: (at) => { if (clip('shotgun', 0.7, at)) return; sound({ noise: true, from: 5000, to: 300, time: 0.25, vol: 0.55 }, at); sound({ from: 160, to: 50, time: 0.15, vol: 0.4 }, at); },
     rocket: (at, own) => (own && clip(own, 0.7, at)) || sound({ noise: true, from: 1800, to: 200, time: 0.35, vol: 0.4 }, at),
     boom: (at, own) => { if (own && clip(`${own}-hit`, 1, at)) return; sound({ noise: true, from: 1400, to: 50, time: 0.7, vol: 0.9 }, at); sound({ from: 110, to: 30, time: 0.5, vol: 0.7 }, at); },
@@ -226,6 +228,7 @@ export function start(keep) {
     pad: () => sound({ from: 220, to: 900, time: 0.4, vol: 0.25 }),
     ouch: () => sound({ type: 'sawtooth', from: 200, to: 90, time: 0.18, vol: 0.2 }),
     item: () => sound({ from: 600, to: 1200, time: 0.2, vol: 0.2 }),
+    empty: () => sound({ type: 'square', from: 420, to: 110, time: 0.18, vol: 0.12 }),
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
   function announce(text) {
@@ -258,8 +261,43 @@ export function start(keep) {
     effect(ball, 0.35, (k) => { ball.scale.setScalar(0.3 + 0.47 * radius * Math.sqrt(k)); ball.material.opacity = 0.4 * (1 - k) ** 2; });
     const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 160;
   }
+  // Seismic Pulse: two rings race out along the floor to the edge of its reach, under a faint dome
+  function pulse(at, colour, radius) {
+    const glow = (geo, opacity) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(...at); return m; };
+    const grow = (k) => Math.max(0.01, radius * (1 - (1 - k) ** 2.5));
+    for (const [wide, up, life, opacity] of [[0.16, 0.12, 0.42, 1], [0.05, 0.7, 0.55, 0.8]]) {
+      const m = glow(new THREE.RingGeometry(1 - wide, 1, 72).rotateX(-Math.PI / 2), opacity); m.position.y += up;
+      effect(m, life, (k) => { const r = grow(k); m.scale.set(r, 1, r); m.material.opacity = opacity * (1 - k * k); });
+    }
+    const dome = glow(ballGeo, 0.16); effect(dome, 0.42, (k) => { const r = grow(k); dome.scale.set(r, r * 0.45, r); dome.material.opacity = 0.16 * (1 - k); });
+    burst([at[0], at[1] + 0.3, at[2]], colour, 30, 13);
+    const l = lights[lightAt++ % lights.length]; l.position.set(at[0], at[1] + 1, at[2]); l.color.set(colour); l.intensity = 160;
+  }
+  // the Range Beam (cone.js), and its hum, which climbs as it heats up
+  const beams = cones(scene);
+  function hum() {
+    if (!ac || muted) return null;
+    const g = ac.createGain(), f = ac.createBiquadFilter(), notes = [['sawtooth', 1], ['square', 1.505], ['sine', 0.5]].map(([type, times]) => { const o = ac.createOscillator(); o.type = type; o.connect(f); o.start(); return [o, times]; });
+    g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 6; f.connect(g).connect(master);
+    return {
+      set(heat, show, at) {
+        const t = ac.currentTime, near = Math.min(1, 7 / (1 + camera.position.distanceTo(at)));
+        for (const [o, times] of notes) o.frequency.setTargetAtTime((85 + 190 * heat) * times, t, 0.03);
+        f.frequency.setTargetAtTime(380 + 2200 * heat, t, 0.03); g.gain.setTargetAtTime(muted ? 0 : (0.07 + 0.06 * heat) * show * near, t, 0.03);
+      },
+      stop() { const t = ac.currentTime; g.gain.setTargetAtTime(0, t, 0.03); for (const [o] of notes) o.stop(t + 0.2); setTimeout(() => g.disconnect(), 400); },
+    };
+  }
+  const beamFrom = (id) => {
+    if (id === myId) return alive ? { at: gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle || -0.5)), d: S.dir(yaw, pitch) } : null;
+    const w = people.get(id); if (!w?.mesh || w.dead || w.paused) return null;
+    const y = w.mesh.rotation.y, side = 0.22, out = 0.75; // about where their gun's muzzle is
+    return { at: new THREE.Vector3(Math.cos(y) * side - Math.sin(y) * out, lerp(1.32, 0.75, w.mesh.userData.low || 0), -Math.sin(y) * side - Math.cos(y) * out).add(w.mesh.position) };
+  };
   // the railgun: a thin flash, then particles (trail.js)
   const trail = trails(); scene.add(trail.warm);
+  // the assault rifle: a short streak and a few sparks, as ten a second would hide the fight behind anything more
+  function tracer(a, b, colour, r) { beam(a, b, colour, r, 0.07); burst(b, colour, 3, 4); }
   function railShot(a, b, colour, r) {
     beam(a, b, colour, r, 0.18);
     const m = trail.make(V(a), V(b), colour);
@@ -324,7 +362,7 @@ export function start(keep) {
   function drop(id) { const w = people.get(id); if (w?.mesh) dispose(w.mesh); people.delete(id); }
 
   // ---------- network ----------
-  let { myId = 0, epoch = 0, alive = false, joined = false, clock = null, over = false, yaw = 0, pitch = 0, hp = 0, lostAt = 0, ammo = {}, lesson = null } = was; // ammo: shots left in guns from the map; lesson: the gun being explained
+  let { myId = 0, epoch = 0, alive = false, joined = false, clock = null, over = false, yaw = 0, pitch = 0, hp = 0, lostAt = 0, ammo = {}, bars = {}, lesson = null } = was; // bars: how drained each automatic gun is; ammo: shots left in guns from the map; lesson: the gun being explained
   const me = was.me || { p: [0, 0, 0], v: [0, 0, 0], ground: false };
   for (const w of was.people || []) people.set(w.id, { ...w, mesh: w.id === myId ? null : fighter(w) });
   if (!art.soldier) new GLTFLoader().load('/assets/soldier.glb', (gltf) => {
@@ -341,9 +379,22 @@ export function start(keep) {
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
   const swarm = swarms(); scene.add(swarm.warm);
   const missile = rockets(keep.rocket ??= {}); scene.add(missile.warm); // rocket.js
+  // the plasma gun: a stretched ball of light with a white middle, and a small splash where it lands
+  function plasma(colour) {
+    const g = new THREE.Group();
+    for (const [c, r, long, opacity] of [[0xffffff, 0.06, 0.22, 1], [colour, 0.13, 0.42, 0.75]]) {
+      const m = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.scale.set(r, long, r); m.userData.shared = true; g.add(m);
+    }
+    return g;
+  }
+  function splash(at, colour) {
+    sound({ noise: true, from: 2600, to: 400, time: 0.12, vol: 0.18 }, at); burst(at, colour, 5, 4);
+    const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 40;
+  }
   function launch(m) {
     const isRocket = !m.size && !m.drop && m.c === S.WEAPONS.rocket?.colour, v = V(m.v), age = m.age || 0;
-    const mesh = m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
+    const mesh = S.WEAPONS[m.w]?.bolt ? plasma(m.c) : m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
     mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v, age, smoke: 0 });
     if (isRocket) { mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); const trail = flying.get(m.id).trail = missile.trail(V(m.p).addScaledVector(v, -age), v, m.c); trail.material.uniforms.t.value = age; scene.add(trail); }
   }
@@ -444,17 +495,19 @@ export function start(keep) {
         if (w.snaps.length > 20) w.snaps.shift();
       }
     },
-    spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; bars = {}; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p, m.s); },
-    boom(m) { const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
+    boom(m) { const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (S.WEAPONS[r?.w]?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
       let a = m.a;
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
       if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (w.wide) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
       else if (!m.n) sfx.shot(w, a);
-      (w.wide ? sniperShot : w.pellets > 1 ? beam : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035, m.hit);
+      (w.burst ? tracer : w.wide ? sniperShot : w.pellets > 1 ? beam : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035, m.hit);
     },
+    pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
+    cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) beams.fire(m.by, w, m.d, m.k, hum); },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
       const now = performance.now(), mark = $('mark').style;
       if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; sfx.hit(); }
@@ -780,7 +833,7 @@ export function start(keep) {
     if (e.repeat) return;
     if (locked() && crouchToggles() && ['ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) keys.low = !keys.low;
     if (locked() && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyT') && !e.ctrlKey && !e.metaKey && !e.altKey) return openChat();
-    const pick = e.code.startsWith('Digit') && Object.keys(S.WEAPONS)[e.code[5] - 1]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap();
+    const pick = e.code.startsWith('Digit') && Object.keys(S.WEAPONS)[(+e.code[5] || 10) - 1]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
   }, { signal });
   document.addEventListener('keyup', (e) => {
@@ -799,12 +852,18 @@ export function start(keep) {
     pad.fired();
     if (!usable(weapon)) swap(starter());
     if (now < (cool[weapon] ?? 0)) return; // a gun with `swap` cools on its own, whatever else was fired since
-    const w = S.WEAPONS[weapon]; ready = now + (w.swap ?? w.reload); reloadStart = now; kick = w.swap ? 2.5 : 1;
+    const w = S.WEAPONS[weapon];
+    if (w.burst) { // drained: nothing until the bar is full
+      if (S.charge(w, bars[weapon], now).dry) return;
+      bars[weapon] = S.drain(w, bars[weapon], now); if (bars[weapon].dry) sfx.empty();
+    }
+    ready = now + (w.swap ?? w.reload); reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : 1;
     if (w.swap) cool[weapon] = now + w.reload;
     report();
     tell({ t: 'fire', w: weapon, d: S.dir(yaw, pitch), seen: serverNow() - DELAY });
-    sfx.shot(w); if (lesson?.gun === weapon) lesson.fired = true;
-    if (w.ammo && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
+    if (w.kind === 'cone') beams.fire(myId, w, S.dir(yaw, pitch), undefined, hum); else sfx.shot(w);
+    if (lesson?.gun === weapon) lesson.fired = true;
+    if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
   }
 
   // ---------- screen text ----------
@@ -817,7 +876,8 @@ export function start(keep) {
     $('how').style.display = show ? '' : 'none'; if (!show) return;
     $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', onPad ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
-    $('how').lastElementChild.textContent = onPad ? `${ammo[weapon]} shots  ·  the change-gun button switches` : touching ? `${ammo[weapon]} shots  ·  GUN changes gun` : `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
+    const shots = w.burst ? 'Never runs out' : `${ammo[weapon]} shots`;
+    $('how').lastElementChild.textContent = onPad ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.paused || w.id === myId).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
@@ -844,7 +904,7 @@ export function start(keep) {
     if (watching) return;
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
-    $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo ? ` ${ammo[weapon] ?? 0}` : '')
+    $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
     $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : '';
@@ -915,7 +975,10 @@ export function start(keep) {
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1); }
     const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
-    $('reload').firstElementChild.style.width = `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / S.WEAPONS[weapon].reload) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
+    const auto = S.WEAPONS[weapon].burst && S.charge(S.WEAPONS[weapon], bars[weapon], now), bar = $('reload').firstElementChild.style; // red: drained, and filling up
+    if (auto) gun.charge(auto.left / S.WEAPONS[weapon].burst);
+    bar.background = auto?.dry && !S.WEAPONS[weapon].open ? '#ff5050' : '';
+    bar.width = auto ? `${100 * auto.left / S.WEAPONS[weapon].burst}%` : `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / S.WEAPONS[weapon].reload) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
     if (padScope && !hand.zoom) { zooming = padScope = false; } // the controller's button was let go
     if (!canScope()) zooming = padScope = false; // death, another gun or the menu closes it, and it stays closed
     zoom += ((zooming ? S.WEAPONS[weapon].zoom : 1) - zoom) * (1 - Math.exp(-14 * dt));
@@ -939,7 +1002,7 @@ export function start(keep) {
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
       if (r.size) r.mesh.material.uniforms.t.value = r.age; else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
       if (r.trail) { r.trail.material.uniforms.t.value = r.age; r.mesh.rotateY(r.age * 5); r.mesh.visible = r.mesh.position.distanceToSquared(camera.position) > 2; }
-      else if (!r.size && (r.smoke += dt) > 0.035) {
+      else if (!r.size && !S.WEAPONS[r.w]?.bolt && (r.smoke += dt) > 0.035) {
         r.smoke = 0; const puff = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: r.c, transparent: true }));
         puff.position.copy(r.mesh.position); effect(puff, 0.4, (k) => { puff.scale.setScalar(1.6 + k * 2); puff.material.opacity = 0.6 * (1 - k); });
       }
@@ -953,6 +1016,7 @@ export function start(keep) {
         effects.splice(i, 1);
       } else e.step(e.age / e.life, dt);
     }
+    beams.frame(dt, now / 1000, beamFrom);
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
@@ -965,8 +1029,8 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready, cool,
+      off.abort(); clearInterval(hud); beams.clear(); draft = chatting ? $('say').value : null; chatting = false;
+      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, weapon, ready, cool,
         tab, wish, skill, skillWish, bots, botsWish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

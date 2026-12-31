@@ -2,16 +2,23 @@
 // playing and it changes around them: nobody respawns, reconnects or reloads.
 // A level that fails its checks is refused and the current one stays.
 
-// kind 'rocket' flies and explodes; kind 'beam' hits at once.
+// kind 'rocket' flies and explodes; kind 'beam' hits at once;
+// kind 'pulse' hits everyone within `radius` of whoever fires it, all round, and never them.
 // Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share),
 // size (metres: passing this close to anyone is a hit; it flies as a swarm of particles as wide as its `radius`).
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
 // shots and is lost on death; finding another adds its shots to yours. A gun without `ammo` is everyone's from the start and never runs out.
+// `burst` makes a gun automatic: that many shots drain its bar, which refills in `refill` ms once you stop firing.
+// Drained completely, it will not fire until the bar is full again. It never runs out, so its `ammo` only makes it a pickup.
+// `open`, with `burst`: the bar refills all the time, even while firing, and anything in it can be fired at once.
+// `bolt`: a rocket drawn as a small ball of light with a small splash.
+// kind 'cone' hits everyone in sight within `range` metres and `angle` radians of the aim. Kept firing for `warm` ms,
+// it works up to `ramp` times its damage, and it cools again within about half a second of letting go.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `zoom`: how many times closer things look while the right button is held.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
-// Keys 1 to 9 pick guns in the order they are listed.
+// Keys 1 to 9, then 0, pick guns in the order they are listed.
 import { more } from './levels.js'; // the other levels
 
 const weapons = {
@@ -27,7 +34,15 @@ const weapons = {
   // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
   sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, ammo: 4, bots: false, colour: 0xff1f3d,
     how: 'Left-click: one shot kills, at any distance.' },
+  pulse: { name: 'SEISMIC PULSE', kind: 'pulse', reload: 700, damage: 55, radius: 8, push: 14, ammo: 8, range: 7, colour: 0xff3d7f,
+    how: 'Left-click to blast everyone around you. No need to aim, and it never hurts you. Get close: it reaches 8 metres.' },
 };
+weapons.rifle = { name: 'ASSAULT RIFLE', kind: 'beam', sound: 'rifle', reload: 100, damage: 8, spread: 0.018, push: 0.4, burst: 30, refill: 2500, ammo: 1, range: 25, colour: 0xf4f7ff,
+    how: 'Left-click and hold to keep firing. The bar drains as you fire. Empty it, and you wait until it is full again.' };
+weapons.plasma = { name: 'PLASMA GUN', kind: 'rocket', bolt: true, sound: 'plasma', reload: 120, speed: 60, damage: 14, radius: 1.2, push: 1.5, self: 0, burst: 20, refill: 5000, open: true, ammo: 1, range: 30, colour: 0x3a6bff,
+  how: 'Left-click and hold to keep firing. The bar drains as you fire and is always refilling, so you never have to wait for it to fill.' };
+weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, angle: 0.3, range: 14, push: 0, burst: 20, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0,
+  how: 'Left-click and hold to sweep a cone in front of you. The longer you keep it firing, the more it hurts. Let go to fill the bar.' };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
 const sky = 0x02030b;
 

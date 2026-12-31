@@ -50,7 +50,7 @@ export function create(st, level, { send, cast }) {
       if (near > score) { score = near; best = s; }
     }
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null,
-      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, hold: null, epoch: p.epoch + 1 });
+      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
   function hurt(p, amount, by, weapon, head = 0) {
@@ -89,6 +89,42 @@ export function create(st, level, { send, cast }) {
       hurt(p, w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1), st.players[r.by], w.name);
     }
   }
+  // A blast all round whoever fires it: strongest right beside them, 40% as strong at its edge, and nothing to them.
+  function pulse(p, w) {
+    const mid = [p.p[0], p.p[1] + S.tall(p) / 2, p.p[2]];
+    cast({ t: 'pulse', by: p.id, p: round(p.p), c: w.colour, r: w.radius });
+    for (const e of all()) {
+      if (e === p || !here(e)) continue;
+      const near = [0, 1, 2].map((i) => Math.min(Math.max(mid[i], e.p[i] - (i === 1 ? 0 : S.HALF)), e.p[i] + (i === 1 ? S.tall(e) : S.HALF)));
+      const d = len(sub(near, mid));
+      if (d >= w.radius) continue;
+      const power = 1 - 0.6 * d / w.radius, out = unit([e.p[0] - p.p[0], 0, e.p[2] - p.p[2]]), v = (w.push ?? 14) * power;
+      push(e, [out[0] * v, v * 0.4, out[2] * v]);
+      hurt(e, w.damage * power, p, w.name);
+    }
+  }
+  // A cone in front of whoever fires it, hitting everyone in it that they can see. It gets hotter the longer it
+  // is kept up; a gap longer than two shots cools it, four times as fast as it warmed.
+  function cone(p, w, weapon, aim, seen, now) {
+    const was = p.heat?.w === weapon ? p.heat : null, gap = was ? now - was.at : 0;
+    const n = was ? Math.max(0, was.n + 1 - Math.floor(Math.max(0, gap - 2 * w.reload) / w.reload * 4)) : 0;
+    const k = Math.min(1, n * w.reload / w.warm), o = eye(p), slope = Math.tan(w.angle);
+    p.heat = { w: weapon, at: now, n };
+    cast({ t: 'cone', by: p.id, w: weapon, d: round(aim), k: Math.round(k * 100) / 100 });
+    for (const e of all()) {
+      if (e === p || !here(e)) continue;
+      let at = e.p, low = e.low;
+      if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; }
+      const tall = S.tall({ low });
+      // feet, middle and head: any of them inside the cone, or within a body's width of it, with no wall between
+      const caught = [0.2, tall / 2, tall - 0.2].some((up) => {
+        const to = sub([at[0], at[1] + up, at[2]], o), far = len(to), along = to[0] * aim[0] + to[1] * aim[1] + to[2] * aim[2];
+        if (along <= 0 || far > w.range + S.HALF) return false;
+        return Math.sqrt(Math.max(0, far * far - along * along)) <= along * slope + S.HALF && S.rayWorld(o, unit(to)) > far - 0.05;
+      });
+      if (caught) hurt(e, w.damage * (1 + (w.ramp - 1) * k), p, w.name);
+    }
+  }
   // Where the fighter model's head is, from its feet: to its right, up, and forward. Measured from the model;
   // crouched, it leans out in front of the body. A beam that meets it does the gun's damage times `crit`, or 2.
   const HEAD = 0.25, headOf = (at, yaw, low) => {
@@ -121,18 +157,23 @@ export function create(st, level, { send, cast }) {
   function fire(p, weapon, aim, seen) {
     const now = Date.now(), w = S.WEAPONS[weapon];
     if (!w || !here(p) || st.overUntil || now < p.ready - 60 || now < (p.cool?.[weapon] ?? 0) - 60 || !loaded(p, weapon)) return;
-    if (w.ammo) p.ammo[weapon]--;
+    if (w.burst) { // a little early is allowed, as the player's own clock may run ahead of the messages
+      const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150).dry) return;
+      bars[weapon] = S.drain(w, bars[weapon], now);
+    } else if (w.ammo) p.ammo[weapon]--;
     p.hold = weapon;
     // a gun with `swap` cools on its own: the others are ready after that long, and putting it away does not hurry it
     if (w.swap) (p.cool ??= {})[weapon] = now + w.reload;
     p.ready = now + (w.swap ?? w.reload);
+    if (w.kind === 'pulse') return pulse(p, w);
+    if (w.kind === 'cone') return cone(p, w, weapon, aim, seen, now);
     const o = eye(p), c = w.colour ?? p.colour;
     for (let n = 0; n < (w.pellets ?? 1); n++) {
       const d = w.spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * w.spread)) : aim;
       if (w.kind === 'rocket') {
         const r = { id: st.nextId++, by: p.id, w, p: o, v: d.map((x) => x * w.speed), born: now };
         st.rockets.push(r);
-        cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
+        cast({ t: 'rocket', id: r.id, by: p.id, w: weapon, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
       }
       let far = S.rayWorld(o, d), victim = null, head = 0, near = null;
@@ -257,8 +298,13 @@ export function create(st, level, { send, cast }) {
     if (foe) {
       const dist = len(sub(foe.p, b.p));
       // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
-      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (S.WEAPONS[k].range ?? 200));
+      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now).dry));
       const guns = found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
+      // a cone is only worth firing with something in its bar: once empty, let it fill well up first
+      for (const k of guns.filter((k) => S.WEAPONS[k].kind === 'cone')) {
+        const { left } = S.charge(S.WEAPONS[k], b.bars?.[k], now); a.rest = left < 1.5 || (a.rest && left < S.WEAPONS[k].burst * 0.6);
+        if (a.rest) { guns.splice(guns.indexOf(k), 1); if (!guns.length) guns.push(...Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === 'rocket')); }
+      }
       const weapon = guns[(b.id + b.deaths) % guns.length] || Object.keys(S.WEAPONS).find((k) => loaded(b, k)), w = S.WEAPONS[weapon], flies = w.kind === 'rocket';
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; }
       // rockets lead the target and aim at its feet
@@ -266,9 +312,9 @@ export function create(st, level, { send, cast }) {
       const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
-      input.f = dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
+      input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
       if (now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready) {
-        a.shoot = now + w.reload + skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]);
+        a.shoot = now + w.reload + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])); // an automatic gun rests when its bar is empty
         const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * skill.miss;
         fire(b, weapon, S.dir(face + miss(), pitch + miss()));
       }

@@ -115,7 +115,13 @@ Guns found on the map:
 | Shotgun | under the tower, two side decks | 10 pellets that spread | 9 each | 10 | 0.9 s |
 | Grenades | both balconies | lobbed in an arc, explode on contact, 5.5 m radius | up to 120 | 8 | 0.9 s |
 | Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a bright core with particles spiralling in from exactly that reach, 18 m across; when it goes off they rush to the middle, then scatter (`public/swarm.js`); and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
+| Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it | 55 beside you, 22 at the edge | 8 | 0.7 s |
+| Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
+| Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
 
+- **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
+  empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
+  still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.
