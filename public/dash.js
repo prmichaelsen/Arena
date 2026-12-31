@@ -1,11 +1,11 @@
 // The Dash Beam: two black beams with white glowing edges that slide out to the left and right of whoever is dashing,
-// shortest when they set off and longest where the dash ends, and the dark sheet they sweep behind them.
+// shortest when they set off and longest where the dash ends, the dark sheet they sweep, and a ribbon behind each tip.
 // Picture only: how a dash moves is in shared.js, and whom the beams hit is in sim.js.
 import * as THREE from 'three';
 import { wingAt } from './shared.js';
 
 const DELAY = 0.08; // s: other fighters are drawn this far in the past (game.js), so their beams are too
-const FADE = 0.28, ROWS = 40; // s the beams take to go once the dash is over; how many places the sheet remembers
+const FADE = 0.28, ROWS = 40, TALL = 0.16; // s the beams take to go once the dash is over; how many places the sheet remembers; half the height of a ribbon
 
 // One beam, from 0 to 1 along +x: a four-sided spike, and a thin bar along each of its edges.
 const ROOT = 0.15, corners = [[ROOT, 0], [0, ROOT * 1.5], [-ROOT, 0], [0, -ROOT * 1.5]]; // [up, ahead]
@@ -14,7 +14,7 @@ function spike() {
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
 }
 function edges() {
-  const pos = [], R = 0.02;
+  const pos = [], R = 0.012;
   for (const [y, z] of corners) for (let i = 0; i < 4; i++) {
     const p = (n) => { const a = n * Math.PI / 2; return [Math.sin(a) * R, Math.cos(a) * R]; }, [a, b] = p(i), [c, d] = p(i + 1);
     pos.push(0, y + a, z + b, 1, a * 0.5, b * 0.5, 0, y + c, z + d, 0, y + c, z + d, 1, a * 0.5, b * 0.5, 1, c * 0.5, d * 0.5);
@@ -24,25 +24,26 @@ function edges() {
 
 export function wings(scene) {
   const live = new Map(), geo = { spike: spike(), edges: edges() };
-  const index = []; for (let i = 0; i < ROWS - 1; i++) for (const s of [0, 2]) { const a = i * 4 + s, b = a + 4; index.push(a, b, a + 1, b, b + 1, a + 1); }
-  function sheet() { // each row: left tip, left root, right root, right tip; `edge`: 1 at a tip, and when it was swept
+  const index = []; for (let i = 0; i < ROWS - 1; i++) for (const s of [0, 2, 4, 6]) { const a = i * 8 + s, b = a + 8; index.push(a, b, a + 1, b, b + 1, a + 1); }
+  function sheet() { // each row: left tip and root, right root and tip, then the ribbon behind each tip, bottom and top. `edge`: 1 at a tip, 2 to 3 up a ribbon; and when it was swept
     const g = new THREE.BufferGeometry().setIndex(index);
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ROWS * 12), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(ROWS * 8), 2).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ROWS * 24), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(ROWS * 16), 2).setUsage(THREE.DynamicDrawUsage));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, wide: { value: 3 } },
       vertexShader: 'attribute vec2 edge; varying vec2 f; void main() { f = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform float t, wide; varying vec2 f;
         void main() {
-          float left = clamp(1.0 - (t - f.y) / ${FADE.toFixed(2)}, 0.0, 1.0), line = smoothstep(1.0 - 0.11 / wide, 1.0 - 0.04 / wide, f.x);
-          gl_FragColor = vec4(vec3(line * 1.2), max(line, 0.5 * f.x) * left * left);
+          float left = clamp(1.0 - (t - f.y) / ${FADE.toFixed(2)}, 0.0, 1.0), ribbon = step(1.5, f.x);
+          float line = mix(smoothstep(1.0 - 0.11 / wide, 1.0 - 0.04 / wide, f.x), smoothstep(0.62, 0.85, abs(f.x - 2.5) * 2.0), ribbon);
+          gl_FragColor = vec4(vec3(line * 0.75), max(line, mix(0.5 * f.x, 0.85, ribbon)) * left * left);
         }`,
     }));
     m.frustumCulled = false; m.userData.shared = true; scene.add(m);
     return m;
   }
   function make() {
-    const black = new THREE.MeshBasicMaterial({ color: 0x030408, side: THREE.DoubleSide, transparent: true }), white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true });
+    const black = new THREE.MeshBasicMaterial({ color: 0x030408, side: THREE.DoubleSide, transparent: true }), white = new THREE.MeshBasicMaterial({ color: 0xccd0dc, side: THREE.DoubleSide, transparent: true });
     const beams = [1, -1].map((s) => { const g = new THREE.Group(); for (const [a, b] of [[geo.spike, black], [geo.edges, white]]) { const m = new THREE.Mesh(a, b); m.frustumCulled = false; m.userData.shared = true; g.add(m); } g.userData.s = s; scene.add(g); return g; });
     return { beams, black, white, sheet: sheet(), rows: [] };
   }
@@ -71,7 +72,7 @@ export function wings(scene) {
         for (const b of c.beams) {
           b.visible = shown; side.copy(c.across).multiplyScalar(b.userData.s); ahead.copy(c.d); up.crossVectors(ahead, side);
           b.quaternion.setFromRotationMatrix(turn.makeBasis(side, up, ahead)); b.position.copy(mid).addScaledVector(side, f.own ? 0.35 : 0.3); b.scale.set(Math.max(0.05, reach - 0.3), 1, 1);
-          b.scale.y = b.scale.z = 1 - 0.7 * gone;
+          b.scale.y = b.scale.z = (f.own ? 1 : 1.6) * (1 - 0.7 * gone); // stouter on others, to be seen from afar
         }
         c.black.opacity = c.white.opacity = 1 - gone * gone;
         c.sheet.visible = shown && c.rows.length > 1; const u = c.sheet.material.uniforms; u.t.value = c.age; u.wide.value = Math.max(0.5, reach);
@@ -79,8 +80,8 @@ export function wings(scene) {
         const { position, edge } = c.sheet.geometry.attributes, n = c.rows.length;
         for (let i = 0; i < ROWS && n; i++) {
           const r = c.rows[Math.min(i, n - 1)];
-          [[-r.reach, 1], [-0.3, 0], [0.3, 0], [r.reach, 1]].forEach(([out, tip], j) => {
-            position.setXYZ(i * 4 + j, r.p.x + c.across.x * out, r.p.y + c.across.y * out, r.p.z + c.across.z * out); edge.setXY(i * 4 + j, tip, r.at);
+          [[-r.reach, 1, 0], [-0.3, 0, 0], [0.3, 0, 0], [r.reach, 1, 0], [-r.reach, 2, -TALL], [-r.reach, 3, TALL], [r.reach, 2, -TALL], [r.reach, 3, TALL]].forEach(([out, tip, up], j) => {
+            position.setXYZ(i * 8 + j, r.p.x + c.across.x * out, r.p.y + up, r.p.z + c.across.z * out); edge.setXY(i * 8 + j, tip, r.at);
           });
         }
         position.needsUpdate = edge.needsUpdate = true;
