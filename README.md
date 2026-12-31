@@ -42,6 +42,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
+| `tools/tts.sh`, `tools/tts.py` | records an announcer line into `assets/voice/`, through reflect's key and spend guard. A new level or bot needs its line recorded and listed in `LINES` in `game.js` | the next line recorded |
 | `public/main.js` | the page's own swapper | nothing until they refresh |
 
 - `.hot/status.json` says whether the last save went live or was refused, and why. Check it after every edit.

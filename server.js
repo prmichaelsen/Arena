@@ -22,8 +22,29 @@ const conns = new Map(), watchers = new Set(); // player id -> socket; spectator
 const post = (ws, s) => { if (ws?.readyState === 1) ws.send(s); };
 const net = {
   send: (id, m) => post(conns.get(id), JSON.stringify(m)),
-  cast: (m) => { const s = JSON.stringify(m); for (const w of conns.values()) post(w, s); for (const w of watchers) post(w, s); },
+  cast: (m) => {
+    const s = JSON.stringify(m); for (const w of conns.values()) post(w, s); for (const w of watchers) post(w, s);
+    if (m.t === 'start') for (const p of Object.values(state.players)) if (!p.bot) record(p.name);
+  },
 };
+
+// ---------- "<name> wins" for people, in the announcer's voice ----------
+// The announcer's other lines are recorded in assets/voice/. A person's is made once, in the background,
+// by tools/tts.sh, and kept. Where that cannot run, browsers say the general line instead.
+const VOICE_ID = 'qVtAUsOVZH23NifAoDty'; // reflect's "Acknowledged" voice
+const TTS = process.env.ARENA_TTS || path.join(here, 'tools/tts.sh');
+const NAMES = path.join(here, 'assets/voice/names');
+const making = new Map(), refused = new Map(); // name line -> when it failed
+let queue = Promise.resolve(); // one call at a time
+const winClip = (text) => path.join(NAMES, `${createHash('sha1').update(`${VOICE_ID}\n${text}`).digest('hex')}.mp3`);
+function record(name) {
+  const text = `${name} wins`, file = winClip(text);
+  if (making.has(text) || Date.now() - refused.get(text) < 3600000 || fs.existsSync(file) || !fs.existsSync(TTS)) return;
+  queue = queue.then(() => promisify(execFile)('sh', [TTS, text, file, VOICE_ID], { timeout: 60000 }))
+    .catch((e) => { refused.set(text, Date.now()); console.error(`no clip for "${text}": ${String(e.stderr || e).trim().split('\n').at(-1)}`); })
+    .then(() => { making.delete(text); });
+  making.set(text, queue);
+}
 
 // ---------- versions ----------
 // Every version is a frozen copy in .hot/<v>/, so the browser and the server always run
@@ -127,13 +148,20 @@ try {
 } catch { /* first run */ }
 
 // ---------- web page ----------
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 const server = http.createServer(async (req, res) => {
   try {
     let url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (url === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
       return res.end('ok');
+    }
+    if (url === '/wins') { // waits for a clip that is being made
+      const text = `${new URL(req.url, 'http://x').searchParams.get('name')} wins`;
+      await making.get(text);
+      const body = await fs.promises.readFile(winClip(text));
+      res.writeHead(200, { 'content-type': 'audio/mpeg', 'cache-control': 'max-age=86400' });
+      return res.end(body);
     }
     if (url === '/boot') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -171,6 +199,7 @@ wss.on('connection', (ws) => {
     older?.close(4000, 'opened elsewhere');
     post(ws, JSON.stringify({ ...hi, id, resumed: got.resumed }));
     guard(() => cur.sim.enter(id, got.resumed));
+    const me = state.players[id]; if (me) record(me.name);
   });
   ws.on('close', () => {
     watchers.delete(ws);

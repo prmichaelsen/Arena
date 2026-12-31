@@ -179,13 +179,35 @@ export function start(keep) {
     if (ac) return; ac = new AudioContext(); openMaster();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    loadClips();
+    loadClips(); loadVoice();
   }
   const clips = {};
   function loadClips() {
     for (const [k, url] of Object.entries(SOUNDS)) fetch(url).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((c) => { clips[k] = c; }).catch((e) => console.error(`sound ${k} not loaded`, e));
   }
   if (ac) loadClips();
+  // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
+  // is made by the server while they play, so it is fetched as soon as the name is known.
+  const LINES = ['Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
+    'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Sandbox',
+    ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
+  const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
+  let saying = null;
+  function loadLine(text, url = `/assets/voice/${text.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.mp3`) {
+    if (!ac || voice[text] || asked.has(text)) return;
+    asked.add(text);
+    fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { voice[text] = c; })
+      .catch((e) => console.warn(`no clip for "${text}"`, e.message));
+  }
+  const loadWin = (name) => { if (!LINES.includes(`${name} wins`)) loadLine(`${name} wins`, `/wins?name=${encodeURIComponent(name)}`); };
+  const hush = () => { saying?.stop(); saying = null; };
+  function loadVoice() { for (const t of LINES) loadLine(t); for (const w of people.values()) if (!w.bot) loadWin(w.name); }
+  // Says a line, or the general one if that one is not here. Nothing waits for a clip.
+  function say(text) {
+    const buffer = voice[text] || voice[text.endsWith(' wins') ? 'We have a winner' : 'Fight'];
+    if (!ac || muted || !buffer) return;
+    hush(); saying = ac.createBufferSource(); saying.buffer = buffer; saying.connect(master); saying.start();
+  }
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   function clip(name, vol, at) {
     if (!clips[name]) return false;
@@ -231,11 +253,7 @@ export function start(keep) {
     empty: () => sound({ type: 'square', from: 420, to: 110, time: 0.18, vol: 0.12 }),
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
-  function announce(text) {
-    big(text);
-    if (muted || !window.speechSynthesis) return;
-    const u = new SpeechSynthesisUtterance(text); u.volume = volume / 100; u.pitch = 0.3; u.rate = 0.95; speechSynthesis.speak(u);
-  }
+  function announce(text) { big(text); say(text); }
 
   // ---------- effects ----------
   const effects = [];
@@ -365,6 +383,7 @@ export function start(keep) {
   let { myId = 0, epoch = 0, alive = false, joined = false, clock = null, over = false, yaw = 0, pitch = 0, hp = 0, lostAt = 0, ammo = {}, bars = {}, lesson = null } = was; // bars: how drained each automatic gun is; ammo: shots left in guns from the map; lesson: the gun being explained
   const me = was.me || { p: [0, 0, 0], v: [0, 0, 0], ground: false };
   for (const w of was.people || []) people.set(w.id, { ...w, mesh: w.id === myId ? null : fighter(w) });
+  if (ac) loadVoice(); // a hot swap keeps the audio and the players
   if (!art.soldier) new GLTFLoader().load('/assets/soldier.glb', (gltf) => {
     art.soldier = gltf;
     if (signal.aborted) return; // a newer version is running, and will use it from its next fighter on
@@ -477,6 +496,7 @@ export function start(keep) {
     },
     who(m) {
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
+      for (const w of m.ps) if (!w.bot) loadWin(w.name);
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
     },
     left(m) { drop(m.id); },
@@ -536,7 +556,7 @@ export function start(keep) {
     },
     over(m) { over = true; announce(m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); announce(m.level || 'Fight'); },
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
@@ -650,7 +670,7 @@ export function start(keep) {
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
-  const setMuted = (x) => { muted = x; store('muted', +x); if (x) window.speechSynthesis?.cancel(); showSettings(); };
+  const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
   $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked);
   showSettings();
