@@ -19,16 +19,18 @@ export function canyon(rules) {
   const B = (x, y, z, wide, tall, deep, c, more) => boxes.push({ min: [x - wide / 2, y, z - deep / 2], max: [x + wide / 2, y + tall, z + deep / 2], c, ...more });
   const STEEL = 0x8f9bb0, CYAN = 0x00e5ff, ORANGE = 0xff8a1f, ROCK = 0xb5653a;
 
-  // two bridges, from a mesa to the shelf across the canyon. Their decks lie a little into the ground at both ends
-  const bridge = (x, z0, z1, wide, c) => {
+  // two unfinished bridges, each from a shelf out over the canyon. The deck lies a little into the ground at the shelf and ends in the air
+  // toward the middle of the map (`open`: 0 at z0, 1 at z1). `hops`: where bots drop off that end or jump onto it, one way each (paths.js)
+  const hops = [], bridge = (x, z0, z1, wide, c, open) => {
     const y = Math.max(at(x, z0), at(x, z1), TOP) + 0.12;
     B(x, y - 0.8, (z0 + z1) / 2, wide, 0.8, z1 - z0, c);
     for (const s of [-1, 1]) for (const z of [z0 + 5, (z0 + z1) / 2, z1 - 5]) B(x + s * (wide / 2 - 0.3), y, z, 0.6, 1.1, 5, c); // low rails with gaps
     ways.push([[x, y, z0 + 1], [x, y, z1 - 1]]);
-    for (const [z, s] of [[z0, -1], [z1, 1]]) ways.push([[x, y, z - s], on(x, z + s * 5)]);
+    const [[z, s], [end, out]] = open ? [[z0, -1], [z1, 1]] : [[z1, 1], [z0, -1]]; ways.push([[x, y, z - s], on(x, z + s * 5)]);
+    const last = [x, y, end - out], far = on(x, end + out * 5); hops.push([last, far]); if (y - far[1] < 2) hops.push([on(x, end + out * 4), [x, y, end - out * 12], true]);
     return y;
   };
-  const south = bridge(-58, 32, 74, 7, ORANGE), north = bridge(18, -80, -41, 6, CYAN);
+  const south = bridge(-58, 32, 74, 7, ORANGE, 0), north = bridge(18, -80, -41, 6, CYAN, 1);
 
   // the ruin in the middle of the Bowl: a dais with steps on all sides, four pillars and a roof. No step may be higher than
   // shared.js's STEP, seen from the dirt too (canyon-ground.js, test-canyon-ruin.js)
@@ -94,5 +96,5 @@ export function canyon(rules) {
     fog: { colour: 0x8a4a38, near: 70, far: 420 },
     land: { floor: 0xd99a62, wall: 0xb5522e, bands: [0x7d2f22, 0xc4683a, 0xe0a068, 0x9a3c26, 0xd98850, 0xb04a2c], sun: [-0.62, 0.5, 0.6], light: 0xffd0a0, shade: 0x8a78b8, dusk: [0xff9a55, 0x6a2a50, 0x140a22],
       water: { y: -0.95, half: 6, colour: 0x39e6d0, path: river.filter((_, i) => i % 2 === 0).map((p) => p.map((v) => Math.round(v * 10) / 10)) } },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, ways, track, vehicles };
+    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, ways, hops, track, vehicles };
 }

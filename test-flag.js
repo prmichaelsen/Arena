@@ -15,10 +15,12 @@
 // Capture the Flag: taking, dropping, returning and scoring, places for the flags on every level (the Sandbox too), that bots play it,
 // and what the page says. `node test-flag.js`. Drives sim.js directly, without a server.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as S from './public/shared.js';
 import { MODES } from './public/modes.js';
 import { status } from './public/objective.js';
-import { flagNews } from './public/flag.js';
+import { FLAG_LINES, caller, flagNews } from './public/flag.js';
+import { lineFile } from './public/teams.js';
 import { graph, route } from './paths.js';
 import { floorAt, ringPoints } from './hill-places.js';
 import { flags } from './flag-places.js';
@@ -50,7 +52,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   for (const l of S.allLevels(level)) {
     S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }), [a, b] = flags(l.id).map((f) => f.p), far = Math.hypot(a[0] - b[0], a[2] - b[2]);
     for (const p of [a, b]) {
-      let ok = 0; for (const r of [1.5, 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && !S.blocked([x, f + 0.05, z]) && !S.beltAt([x, f, z])) ok++; }
+      let ok = 0; for (const r of [1.2, l.id === 'gulch' ? 1.8 : 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && !S.blocked([x, f + 0.05, z]) && !S.beltAt([x, f, z])) ok++; }
       assert(ok >= 22 && !S.blocked([p[0], p[1] + 0.05, p[2]]), `${l.id}: no room for a flag at ${p} (${ok} of 24)`); assert(!S.pads.some((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < 4), `${l.id}: a jump pad at the flag`);
     }
     assert(far > 35, `${l.id}: the flags are ${far} m apart`); assert(route(g, [a[0], a[1] + 0.05, a[2]], b) && route(g, [b[0], b[1] + 0.05, b[2]], a), `${l.id}: no way between the flags`); lines.push(`${l.id} ${Math.round(far)}`);
@@ -98,10 +100,27 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   for (const { id } of S.allLevels(level)) { const a = arena(level, { level: id, mode: 'flag', botsHere: 6 }); a.run(100); took += a.said('flag', 'take').length; home += a.said('flag', 'score').length; assert(a.said('flag', 'take').length, `no flag was taken on ${id}`); }
   assert(home >= 8, `bots brought home ${home}`); console.log(`bots on every level, 100 s each: ${took} flags taken, ${home} brought home`);
 }
-{ // what the page says
+{ // on Gulch each stands at the open end of an unfinished bridge, and a carrier who came down into the canyon gets back up to it
+  const l = S.allLevels(level).find((x) => x.id === 'gulch'); S.setLevel(l); const g = graph(l);
+  for (const { p } of flags('gulch')) {
+    assert(p[1] - S.ground.height(p[0], p[2]) > 6, `not on the bridge: ${p}`); const out = Math.sign(-p[2]), deck = (d) => p[1] + 1 - S.rayWorld([p[0], p[1] + 1, p[2] + d * out], [0, -1, 0]); assert(Math.abs(deck(4) - p[1]) < 0.1 && deck(7) < p[1] - 1 && Math.abs(deck(-15) - p[1]) < 0.1, 'it is at the open end');
+    for (const from of l.spawns) assert(route(g, [from[0], from[1] + 0.05, from[2]], p), `no way from ${from} up to the flag at ${p}`);
+  }
+}
+{ // what the page says: one small line, never anything in the middle of the screen
   const who = (id) => `P${id}`, gm = (...marks) => ({ left: 61000, marks: marks.map((m, team) => ({ ...m, team })) }), at = { home: true }, say = (g, mine, side) => status('flag', g, who, mine, side);
-  assert.equal(say(gm(at, { by: 7 }), 7, 0), 'You have their flag: bring it to yours  ·  1:01'); assert.match(say(gm({ by: 9 }, { by: 7 }), 7, 0), /^You have their flag\. Yours has to be home.*P9 has it/);
-  assert.equal(say(gm(at, { left: 11200 }), 1, 1), 'Your flag: on the ground, back in 12 s  ·  Their flag: at home  ·  1:01'); assert.match(say(gm(at, { by: 7 }), 0, undefined), /^Magenta flag: at home  ·  Cyan flag: P7 has it/);
-  const news = (m, side) => flagNews(m, { mine: 7, side, name: who }); assert.equal(news({ what: 'take', team: 1, by: 7 }, 0).big, 'You have their flag: bring it home'); assert.deepEqual([news({ what: 'take', team: 0, by: 9 }, 0).mood, news({ what: 'score', team: 0, by: 9 }, 0).big, news({ what: 'score', team: 0, by: 9 }, undefined).big], [-1, 'They score', 'Cyan scores']); assert(MODES.flag.teams);
-  console.log('the page says where both flags are');
+  assert.equal(say(gm(at, { by: 7 }), 7, 0), 'Bring it home: your magenta ring  ·  1:01'); assert.equal(say(gm({ by: 9 }, { by: 7 }), 7, 0), 'It counts once your own flag is home. Now: P9 has it  ·  1:01');
+  assert.equal(say(gm(at, { left: 11200 }), 1, 1), 'Your flag: dropped, home in 12 s  ·  Enemy flag: home  ·  1:01'); assert.match(say(gm(at, { by: 7 }), 0, undefined), /^Magenta flag: home  ·  Cyan flag: P7 has it/);
+  assert.equal(say({ ...gm(at, at), hint: true }, 1, 1), 'You are Cyan. Take the magenta flag and bring it home, to your own cyan flag  ·  1:01'); assert(MODES.flag.teams);
+  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), told = page.match(/    flag\(m\) \{.*/)[0]; assert(!told.includes('big('), 'nothing large on the screen'); assert.match(page, /LINES = \[[^\]]*FLAG_LINES/);
+  // the announcer, from each side; whoever only watches hears nothing
+  const line = (what, team, side) => flagNews({ what, team, by: 9 }, { side, name: who }).line;
+  assert.deepEqual(['take', 'drop', 'score', 'return', 'back'].map((w) => [line(w, 0, 0), line(w, 0, 1), line(w, 0, undefined)]), [['Your flag was taken', 'Enemy flag taken', null], ['Your flag was dropped', 'Enemy flag dropped', null], ['Enemy captured your flag', 'Enemy flag captured', null], ['Your flag is home again', null, null], ['Your flag is home again', null, null]]);
+  assert.equal(FLAG_LINES.length, 7); for (const t of FLAG_LINES) assert(fs.statSync(new URL(`.${lineFile(t)}`, import.meta.url)).size > 10000, `no recording of "${t}"`);
+  // one after the other, and what is old news is left out
+  const heard = [], real = globalThis.setTimeout; let clock = 0, due = []; globalThis.setTimeout = (f, ms) => { due.push([clock + ms, f]); return due.length; };
+  const calls = caller((t) => { heard.push([clock, t]); return 2; }, () => clock), pass = (to) => { for (due.sort((a, b) => a[0] - b[0]); due[0]?.[0] <= to; due.sort((a, b) => a[0] - b[0])) { const [t, f] = due.shift(); clock = t; f(); } clock = to; };
+  calls.say('a'); pass(500); calls.say('b'); pass(600); calls.say('c'); calls.say('d'); pass(20000); calls.say('e'); globalThis.setTimeout = real;
+  assert.deepEqual(heard, [[0, 'a'], [2060, 'b'], [4120, 'c'], [20000, 'e']]);
+  console.log('one small line, and seven lines of the announcer from each team\'s side, one after the other');
 }

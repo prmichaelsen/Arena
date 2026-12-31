@@ -50,6 +50,7 @@ export function graph(level) {
       const next = node(p); link(last, next); link(next, last); last = next;
     }
   }
+  for (const [from, to] of level.hops ?? []) link(node(from, 1), node(to, 1));
   for (const pad of level.pads) { const to = pad.to ?? landing(pad); if (to) link(node(pad.p, 1), node(to)); }
   for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
   const { min, max } = S.bounds;
@@ -70,6 +71,9 @@ export function graph(level) {
   nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) link(i, j); }));
   return { nodes, links, slow: new Map(), low: level.low ?? -Infinity, pits: level.low !== undefined };
 }
+
+// `hops` of a level: [from, to, jump], one way: down off an end, or with a jump over a gap. Should someone at p, whose next point is `next`, jump now?
+export const leap = (level, p, next) => !!level.hops?.some(([from, to, jump]) => jump && flat(from, p) < 2 && Math.abs(from[1] - p[1]) < 1.2 && flat(to, next) < 1.1 && Math.abs(to[1] - next[1]) < 1);
 
 // The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
 function join(g, p, back) {

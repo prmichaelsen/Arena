@@ -4,7 +4,7 @@
 import * as S from './public/shared.js';
 import { lockOn, wayOf } from './public/bend.js';
 import { HEAD, headOf } from './public/head.js';
-import { graph, route, walkable } from './paths.js';
+import { graph, leap, route, walkable } from './paths.js';
 import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
 import { botDrivers } from './bot-drive.js';
@@ -710,6 +710,7 @@ export function create(st, level, { send, cast }) {
       return;
     }
     mindTheGap(b, input);
+    if (b.ground && a.path?.length && leap(now_, b.p, a.path[0])) input.jump = true;
     if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.
     if (b.ground && !S.ground && !input.jump && !b.ai.leap && !b.ai.lip) {

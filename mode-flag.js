@@ -16,7 +16,9 @@
 // Capture the Flag: each team has a flag on a stand at its base (flag-places.js). Whoever touches the other team's flag carries it, and
 // brings it to their own stand while their own flag is on it: that is a point. A carrier who dies drops it where they are, as does one
 // who gets into a vehicle. A dropped flag goes home when someone of its own team touches it, or by itself after LIE ms.
-export const LIE = 30000, REACH = 1.8, HOME = 2.5; // metres: how near is touching a flag, and how near to the stand is bringing one home
+import { FLAG_HOME } from './public/modes.js';
+
+export const LIE = 30000, REACH = 1.8; // metres: how near is touching a flag. How near to the stand is home: FLAG_HOME
 const GUARD = 9, ESCORT = 7, ERRAND = 25; // metres: how far a guard strays from its flag, how near its friends keep to a carrier, and how far a carrier goes out of its way for its own flag
 
 export function flag(st, { S, here, fighters, spots, gain, cast }) {
@@ -53,7 +55,7 @@ export function flag(st, { S, here, fighters, spots, gain, cast }) {
       });
       for (const t of [0, 1]) {
         const f = m.flags[t], own = m.flags[1 - t]; // f: carried by the team whose flag is `own`
-        if (f.by && own.home && touches(st.players[f.by], base(1 - t), HOME)) { const by = f.by; gain(1 - t, 1); home(t); say('score', t, by); continue; }
+        if (f.by && own.home && touches(st.players[f.by], base(1 - t), FLAG_HOME)) { const by = f.by; gain(1 - t, 1); home(t); say('score', t, by); continue; }
         if (f.by) continue;
         const by = all.filter((p) => touches(p, f.p, REACH) && !(f.home && p.team === t)).sort((a, b) => flat(a.p, f.p) - flat(b.p, f.p))[0];
         if (by && by.team === t) { home(t); say('return', t, by.id); }

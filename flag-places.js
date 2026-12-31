@@ -28,7 +28,7 @@ const FLAGS = {
   vantage: both([0, -3, -44]),
   sirocco: both([-97, 0, -4]),
   sunder: [[-93, 0, -9], [48, 0, -54]],
-  gulch: [[-46, -1, 50], [54, -1, 54]],
+  gulch: [[-58, 11, 37], [18, 11, -46]], // on the two unfinished bridges, at the end toward the middle, at the originator's word
   mirewood: [[-45, 0, -24], [54, 0, 12]],
   sandbox: [[-30, 0, -20], [30, 0, -20]],
 };

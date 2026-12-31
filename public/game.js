@@ -51,7 +51,7 @@ import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
 import { MODES, RUN, TEAMS } from './modes.js';
 import { objectives, pointsLine, status } from './objective.js';
-import { flagNews, flagSound } from './flag.js';
+import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -283,7 +283,7 @@ export function start(keep) {
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
-  const LINES = [...TEAMS.map((_, i) => teamWins(i)), 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
+  const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
     'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
     ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
@@ -298,6 +298,7 @@ export function start(keep) {
   const hush = () => { saying?.stop(); saying = null; };
   function loadVoice() { for (const t of LINES) loadLine(t); for (const w of people.values()) if (!w.bot) loadWin(w.name); }
   // Says a line, or the general one if that one is not here. Nothing waits for a clip.
+  const flagCalls = caller((text) => { if (!voice[text]) return 0; say(text); return voice[text].duration; });
   function say(text) {
     const buffer = voice[text] || voice[/ wins!?$/.test(text) ? 'We have a winner' : 'Fight'];
     if (!ac || muted || !buffer) return;
@@ -597,6 +598,8 @@ export function start(keep) {
   const mate = (w) => w?.side !== undefined && w.side === people.get(myId)?.side;
   const sick = () => people.get(myId)?.side === 'sick'; // infected, in Outbreak: claws and no guns
   const yourTeam = (before) => { const t = TEAMS[people.get(myId)?.team]; return t ? `${before}: you are ${t.name}` : before; };
+  // At the start: which team I am on. In Capture the Flag it goes in the small line under the score, with where to bring the flag
+  let hintEnds = 0; const greetTeam = (before) => { if (mode === 'flag') hintEnds = performance.now() + 14000; else big(yourTeam(before), 2600); };
   const named = (id) => (people.get(id)?.side !== undefined ? people.get(id) : nameOf(id)); // for the kill feed
 
   // the match mode's circles, relic and marks (objective.js)
@@ -772,7 +775,7 @@ export function start(keep) {
         old.c = w.c; old.team = w.team; old.side = w.side; if (w.id === myId) { unload(); swap(starter()); if (turned) big('You are infected', 2600); } if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
       }
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
-      if (greet && teamsOn(mode) && people.has(myId)) big(yourTeam(MODES[mode].name), 2600); if (people.has(myId)) greet = false;
+      if (greet && teamsOn(mode) && people.has(myId)) greetTeam(MODES[mode].name); if (people.has(myId)) greet = false;
     },
     left(m) { drop(m.id); },
     s(m) {
@@ -780,7 +783,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; goals.set(gm?.marks, gm?.round);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(gm?.marks, gm?.round);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -819,7 +822,7 @@ export function start(keep) {
     // what happens in a match mode, for everyone to hear of
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
     relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
-    flag(m) { const n = flagNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.big) big(n.big, 2200); flagSound(sound, n); }, // Capture the Flag (flag.js)
+    flag(m) { const n = flagNews(m, { side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.line) flagCalls.say(n.line); }, // Capture the Flag (flag.js): the announcer tells it, nothing large on the screen
     bomb(m) {
       const mine = people.get(myId)?.side;
       if (m.what === 'round') setTimeout(() => { if (!signal.aborted && mine !== undefined) big(people.get(myId)?.side === m.attack ? 'You attack: plant the bomb' : 'You defend A and B', 2600); }, 700);
@@ -872,7 +875,7 @@ export function start(keep) {
     },
     over(m) { over = true; announce(m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.name || 'Fight'); if (teamsOn(mode)) big(yourTeam(m.name || 'Fight'), 2600); },
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
@@ -1655,7 +1658,7 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); goals.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, score, gm, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
