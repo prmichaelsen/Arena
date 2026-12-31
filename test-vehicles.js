@@ -130,6 +130,15 @@ assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').ve
   const secs = drove / 60; assert(secs > 30, `bots drove for only ${secs} s`); assert(far / secs > 9, `at ${far / secs} m/s they are mostly stuck`);
   console.log(`vehicles ok: bots drove ${Math.round(secs)} s in three minutes at ${Math.round(far / secs)} m/s, ${byCar} kills with vehicles`);
 }
+{ // new code loads while bots drive, again and again: they drive on (on 2026-12-31 that stopped the dev server's match, with no way to land anything)
+  const gulch = S.allLevels(level).find((l) => l.id === 'gulch'), yard = { ...level, ...gulch, levels: undefined }, net = { cast() {}, send() {} }; S.setLevel(yard);
+  let st = { bots: 8, driving: true }, sim = create(st, yard, net), loads = 0, after = 0; const drivers = () => Object.values(st.players).filter((p) => p.bot && p.car);
+  for (let i = 0; i < 60 * 120; i++) {
+    now += 1000 / 60; sim.tick(1 / 60, now); if (loads && drivers().length) after++;
+    if (i % 600 === 599 && drivers().length) { st = JSON.parse(JSON.stringify(st)); sim = create(st, yard, net); loads++; }
+  }
+  assert(loads > 2 && after > 600, `new code came ${loads} times, and bots drove for ${after} ticks after`);
+}
 { // bots shoot a buggy's railgun straight at people, and hit them
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'), yard = { ...level, ...gulch, levels: undefined, vehicles: gulch.vehicles.map((v) => ({ ...v, kind: 'buggy' })) }; S.setLevel(yard);
   let fired = 0, hits = 0; const st = { bots: 8, driving: true }, sim = create(st, yard, { cast(m) { if (m.t === 'rail' && m.w === 'buggyrail') { fired++; assert([...m.a, ...m.b].every(Number.isFinite), 'a shot at nowhere'); } if (m.t === 'kill' && m.w === 'BUGGY RAIL') hits++; }, send() {} });

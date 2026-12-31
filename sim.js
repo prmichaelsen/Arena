@@ -735,11 +735,12 @@ export function create(st, level, { send, cast }) {
     const near = cars.list().filter((c) => cars.up(c) && !c.seats[0] && !c.seats[1] && Math.abs(c.p[1] - b.p[1]) < 4 && len(sub(c.p, b.p)) < 28 && sees(eye(b), [c.p[0], c.p[1] + 1.6, c.p[2]])).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0];
     if (!near) return false;
     if (cars.free(b)?.c !== near) { a.hail = near.p; return false; }
-    cars.enter(b, near, 0); b.ai = { next: 0, until: now + 25000 + Math.random() * 30000, way: Math.random() < 0.5 ? 1 : -1 };
+    cars.enter(b, near, 0); b.ai = {};
     return true;
   }
   function chauffeur(b, now) {
     const a = b.ai, c = cars.of(b), track = now_.track, K = KINDS[c.kind], [, w] = cars.gunOf(b) ?? []; if (!w) return cars.leave(b);
+    if (!a.way) { a.way = Math.random() < 0.5 ? 1 : -1; a.until = now + 25000 + Math.random() * 30000; } // here and not on getting in: new code empties `ai` while it drives
     if (!a.next || now > a.next) {
       a.next = now + 250; a.foe = 0; let best = 90;
       for (const e of all()) if (e !== b && !prop(e) && here(e) && !mates(e, b) && !(e.car && e.car.id === b.car.id)) { const d = len(sub(e.p, b.p)); if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; } }
