@@ -8,16 +8,22 @@ import * as S from './shared.js';
 // lengths, and the height). seats: how far right, up and back of the vehicle's middle each rider's feet are; the first one drives.
 // ram: speed above which hitting someone hurts, and damage for each m/s beyond it.
 export const KINDS = {
-  buggy: { name: 'BUGGY', gun: 'cannon', hp: 320, half: 1.25, tall: 1.3, long: 2.1, wide: 1.25, high: 1.05, seats: [[-0.48, 0.5, 0.1], [0.48, 0.5, 0.1]],
+  buggy: { name: 'BUGGY', gun: 'buggyrail', hp: 320, half: 1.25, tall: 1.3, long: 2.1, wide: 1.25, high: 1.05, seats: [[-0.48, 0.5, 0.1], [0.48, 0.5, 0.1]],
     top: 31, back: 11, pull: 19, brake: 34, turn: 2.5, grip: 5.5, ram: [9, 6], eye: [8, 2.7] },
   bike: { name: 'HOVER BIKE', gun: 'bolts', hp: 160, half: 0.8, tall: 1.4, long: 1.5, wide: 0.5, high: 0.95, seats: [[0, 0.42, 0.35]], hover: true,
     top: 27, back: 27, pull: 34, boost: 42, turn: 6, ram: [12, 4.5], eye: [6, 2.2] },
 };
 // Their guns, in the terms of level.js. Only the driver fires them, and they are never picked up.
 export const GUNS = {
-  cannon: { name: 'BUGGY CANNON', kind: 'rocket', reload: 700, speed: 80, damage: 55, radius: 3.2, push: 12, self: 0, drop: 6, colour: 0xffb23f },
+  // the railgun of level.js, with six shots: 5 s to fire them and 5 s until it is full again, so 6 shots in 10 s to the 10 of the one on foot
+  buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 1000, damage: 90, push: 6, burst: 6, rest: 1200, refill: 3800, colour: 0x00e5ff },
   bolts: { name: 'BIKE BOLTS', kind: 'rocket', bolt: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff4fd8 },
 };
+// what the screen says of a vehicle's gun: a railgun counts its shots, the bike's bolts only have their bar. bar, now, k: as for charge()
+export function gunLine(w, bar, now, k) {
+  if (w.open || !w.burst) return w.name;
+  const { left, dry } = S.charge(w, bar, now, k); return dry ? `${w.name} 0  ·  refilling` : `${w.name} ${Math.floor(left + 1e-6)}`;
+}
 export const BOOST = 2.6, REFILL = 5; // seconds a full boost lasts, and takes to fill again
 export const REACH = 3.6; // how near someone must be to get in, from the vehicle's middle
 

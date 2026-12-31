@@ -730,9 +730,9 @@ export function start(keep) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready) return;
     if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); if (bars[K.gun].dry) sfx.empty(); }
     ready = now + w.reload * k; reloadStart = now; report();
-    const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.LOW_EYE, seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); at[1] += (w.drop || 0) * (far / w.speed) ** 2 / 2;
+    const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.LOW_EYE, seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); if (w.drop) at[1] += w.drop * (far / w.speed) ** 2 / 2;
     tell({ t: 'fire', w: K.gun, d: at.map((x, i) => (x - o[i]) / far), seen: serverNow() - DELAY });
-    if (w.bolt) sfx.shot(w); else sfx.launch();
+    sfx.shot(w);
   }
   let greet = false; // just joined: say which team I am on
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
@@ -812,9 +812,11 @@ export function start(keep) {
     rail(m) {
       let a = m.a;
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
-      const near = m.by === myId && !third(); // my own, seen from right behind the gun
+      const roof = VH.GUNS[m.w] && cars.tip(m.by)?.toArray(); // from a vehicle's gun
+      const near = m.by === myId && !third() && !roof; // my own, seen from right behind the gun
       if (m.by === myId) a = muzzle().toArray(); else if (w.wide && !w.pellets && !w.charge) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
       else if (!m.n) sfx.shot(w, a, m.k);
+      if (roof) a = roof;
       if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, near);
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
       (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
@@ -1411,7 +1413,7 @@ export function start(keep) {
     if (watching) return;
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
-    if (wheel) $('gun').firstElementChild.textContent = VH.GUNS[drives().gun].name;
+    if (wheel) $('gun').firstElementChild.textContent = VH.gunLine(VH.GUNS[drives().gun], bars[drives().gun], performance.now(), me.haste ? 0.5 : 1);
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);

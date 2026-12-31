@@ -7,6 +7,7 @@ import * as S from './shared.js';
 import * as V from './vehicles.js';
 
 const HULL = 0xa9b4c4, DARK = 0x353c4b, RUBBER = 0x17181d, IDLE = 0xffb23f; // IDLE: its lights with nobody in it; ridden, they take the driver's colour
+const TIP = -1.85; // where the barrel of the buggy's railgun ends
 const UPRIGHT = new THREE.Vector3(0, 1, 0);
 
 // ---------- shapes. Forward is -z ----------
@@ -51,8 +52,8 @@ const SHAPES = () => (shapes ??= {
       ]),
       glow: join([...both((s) => [box(0.3, 0.07, 0.03, s * 0.4, 0.66, -1.98, -0.3), box(0.015, 0.035, 1.35, s * 1.052, 0.56, 0.08), box(0.03, 0.02, 0.8, s * 0.42, 1.12, 1.45, 0.24)]), box(1.0, 0.045, 0.03, 0, 0.62, 2.17)]),
     },
-    gun: { at: [0, 2.22, 1.22], parts: { [HULL]: join([slab([[-0.4, -0.12], [-0.4, 0.1], [-0.2, 0.18], [0.35, 0.16], [0.45, -0.12]], 0.34, 0, 0.03), new THREE.CylinderGeometry(0.1, 0.12, 0.3, 10).rotateX(Math.PI / 2).translate(0, 0, -1.42)]),
-      [DARK]: join([new THREE.CylinderGeometry(0.065, 0.075, 1.2, 10).rotateX(Math.PI / 2).translate(0, 0, -0.85), box(0.12, 0.12, 0.4, 0.22, 0, 0.05)]), glow: join([new THREE.TorusGeometry(0.105, 0.018, 6, 18).translate(0, 0, -1.55), box(0.345, 0.03, 0.4, 0, 0.05, 0)]) } },
+    gun: { at: [0, 2.22, 1.22], parts: { [HULL]: join([slab([[-0.4, -0.12], [-0.4, 0.1], [-0.2, 0.18], [0.35, 0.16], [0.45, -0.12]], 0.34, 0, 0.03), ...both((s) => [box(0.05, 0.13, 1.5, s * 0.1, 0, -1.1)]), ...[-0.6, -1.0, -1.4].map((z) => box(0.3, 0.2, 0.09, 0, 0, z))]), // two rails, held apart by three clamps
+      [DARK]: join([box(0.14, 0.05, 1.3, 0, -0.06, -1.0), box(0.12, 0.12, 0.4, 0.22, 0, 0.05)]), glow: join([box(0.06, 0.03, 1.4, 0, 0.01, -1.08), box(0.345, 0.03, 0.4, 0, 0.05, 0)]) } },
     wheels: [[-1.02, 0.56, -1.35], [1.02, 0.56, -1.35], [-1.02, 0.56, 1.3], [1.02, 0.56, 1.3]],
   },
   bike: {
@@ -151,6 +152,8 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
         if (loud > 0.05) { c.hum ??= engine(); const pull = Math.min(1, speed / K.top); c.hum?.set(K.hover ? 120 + 150 * pull + (c.boosting ? 90 : 0) : 42 + 62 * pull, 260 + 900 * pull + (c.boosting ? 900 : 0), (K.hover ? 0.045 : 0.075) * (0.5 + 0.5 * pull) * loud); } else if (c.hum) { c.hum.stop(); c.hum = null; }
       }
     },
+    // the end of the gun on the roof of whatever this player drives, or null
+    tip(id) { const c = [...cars.values()].find((c) => c.seats?.[0] === id); if (!c?.look.gun) return null; c.look.g.updateMatrixWorld(); return c.look.gun.localToWorld(new THREE.Vector3(0, 0, TIP)); },
     riding(id) { for (const c of cars.values()) { const seat = c.seats?.indexOf(id) ?? -1; if (seat >= 0) return { c, seat }; } return null; },
     // where a rider sits in the picture, which leans with the vehicle
     sit(c, seat, to) { const [x, y, z] = V.KINDS[c.kind].seats[seat]; c.look.g.updateMatrixWorld(); return to.set(x, y + (c.look.frame.position.y), z).applyMatrix4(c.look.g.matrixWorld); },

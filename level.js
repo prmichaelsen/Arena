@@ -9,6 +9,7 @@
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
 // shots and is lost on death; finding another adds its shots to yours. A gun without `ammo` is everyone's from the start and never runs out.
 // `burst` makes a gun automatic: that many shots drain its bar, which refills in `refill` ms once you stop firing.
+// `rest`, with `burst`: how many ms after the last shot it starts to refill, 400 unless given. Longer than `reload`, or it refills between shots.
 // Drained completely, it will not fire until the bar is full again. It never runs out, so its `ammo` only makes it a pickup.
 // `open`, with `burst`: the bar refills all the time, even while firing, and anything in it can be fired at once.
 // `bolt`: a rocket drawn as a small ball of light with a small splash.

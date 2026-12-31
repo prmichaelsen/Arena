@@ -141,7 +141,7 @@ export function checkLevel(l) {
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
     need(w.slow === undefined || (w.slow > 0 && w.slow <= 1 && w.slowFor > 0 && w.slowFor <= 5000), `weapon ${id}: slow must be above 0 and at most 1, with a slowFor of up to 5000 ms`);
     if (w.kind === 'dash') need(w.range > 0 && w.range <= 60 && w.lasts >= 50 && w.lasts <= 2000 && w.wing >= 0.5 && w.wing <= 12 && (w.bow === undefined || (w.bow >= 0 && w.bow <= 6)) && (w.swift === undefined || (w.swift >= 1 && w.swift <= 3)) && (w.strike === undefined || (w.strike.from >= 0 && w.strike.full > w.strike.from && w.strike.full <= 90 && w.strike.more >= 0 && w.strike.more <= 2)) && w.least >= 0 && w.full > 0, `weapon ${id} needs a range, a time it lasts, a wing, a least damage and a full`);
-    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
+    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'rest', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
     need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);
@@ -430,14 +430,15 @@ export function move(e, input, dt) {
 
 // The bar of an automatic gun (`burst`): how many shots are left, and whether it was drained and must fill up first.
 // `c` is what drain() last returned, or nothing for a full bar. The browser and the server both work it out from this.
-const REST = 400; // ms after the last shot before it starts to refill
+const REST = 400; // ms after the last shot before it starts to refill, for a gun without a `rest` of its own
 export function charge(w, c, now, k = 1) { // k: how much of each wait is left, 0.5 with overdrive
   if (!c) return { left: w.burst, dry: false };
   if (w.open) { const left = Math.min(w.burst, c.left + Math.max(0, now - c.at) / (w.refill * k) * w.burst); return { left, dry: left < 1 }; } // dry only for as long as one shot takes to refill
-  const left = Math.min(w.burst, c.left + Math.max(0, now - c.at - REST * k) / (w.refill * k) * w.burst);
+  const left = Math.min(w.burst, c.left + Math.max(0, now - c.at - (w.rest ?? REST) * k) / (w.refill * k) * w.burst);
   return { left, dry: c.dry && left < w.burst };
 }
-export function drain(w, c, now, k = 1) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now, k).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
+// `early`: ms by which the shooter's clock may be ahead. Without it a bar the shooter sees full is a hair short here, and its last shot is lost.
+export function drain(w, c, now, k = 1, early = 0) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now + (w.open ? 0 : early), k).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
 
 // A gun with `charge` is held to charge up and fires when let go. `c` is { w: the gun, k: 0 to 1, at: when k was worked
 // out }; this brings it up to `now`. It stops at 1 and stays there. The browser and the server both work it out from this.

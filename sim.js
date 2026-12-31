@@ -417,7 +417,7 @@ export function create(st, level, { send, cast }) {
     const held = p.charging?.w === weapon ? charged(p, now) : 0; p.charging = null;
     if (w.burst) { // a little early is allowed, as the player's own clock may run ahead of the messages
       const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150, hurry(p)).dry) return;
-      bars[weapon] = S.drain(w, bars[weapon], now, hurry(p));
+      bars[weapon] = S.drain(w, bars[weapon], now, hurry(p), 150);
     } else if (w.ammo) p.ammo[weapon]--;
     p.hold = weapon;
     // a gun with `swap` cools on its own: the others are ready after that long, and putting it away does not hurry it
@@ -744,10 +744,10 @@ export function create(st, level, { send, cast }) {
     if (speed > 2.5) a.moved = now; else if (now - (a.moved ??= now) > 1100) { a.back = now + 900; a.moved = now + 900; }
     a.wheel = now < (a.back || 0) ? { f: -1, s: 0, jump: false, yaw: c.yaw } : { f: 1, s: 0, jump: !!K.hover && to === track[a.leg] && c.fuel > 0.6 && Math.random() < 0.02, yaw: Math.atan2(c.p[0] - to[0], c.p[2] - to[2]) };
     if (!foe) { b.yaw = c.yaw; b.pitch = 0; return; }
-    const skill = SKILLS[st.skill], lead = len(sub(foe.p, b.p)) / w.speed, at = [0, 1, 2].map((i) => foe.p[i] + (i === 1 ? 0.6 + (w.drop || 0) * lead * lead / 2 : foe.v[i] * lead * skill.lead)), d = unit(sub(at, eye(b)));
+    const skill = SKILLS[st.skill], lead = w.kind === 'rocket' ? len(sub(foe.p, b.p)) / w.speed : 0, at = [0, 1, 2].map((i) => foe.p[i] + (i === 1 ? 0.6 + (w.drop || 0) * lead * lead / 2 : foe.v[i] * lead * skill.lead)), d = unit(sub(at, eye(b)));
     b.yaw = Math.atan2(-d[0], -d[2]); b.pitch = Math.asin(d[1]);
     if (now - a.since < skill.react || now < (a.shoot || 0) || now < b.ready) return;
-    a.shoot = now + w.reload + (w.burst ? (Math.random() < 0.08 ? 900 : 0) : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]));
+    a.shoot = now + w.reload + (w.bolt ? (Math.random() < 0.08 ? 900 : 0) : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]));
     const miss = () => (Math.random() - 0.5) * 0.13 * skill.miss; fire(b, cars.gunOf(b)[0], S.dir(b.yaw + miss(), b.pitch + miss()));
   }
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
@@ -963,7 +963,7 @@ export function create(st, level, { send, cast }) {
       } else if (m.t === 'ride' && !me.dead && !st.overUntil) { cars.ride(me);
       } else if (m.t === 'charge') { // hold: a gun to start with, or nothing to put it away unfired
         if (Object.hasOwn(S.WEAPONS, m.w)) chargeUp(me, m.w, Date.now()); else me.charging = null;
-      } else if (m.t === 'fire' && vec(m.d) && len(m.d) > 0.5 && Object.hasOwn(S.WEAPONS, m.w)) {
+      } else if (m.t === 'fire' && vec(m.d) && len(m.d) > 0.5 && (Object.hasOwn(S.WEAPONS, m.w) || cars.gunOf(me)?.[0] === m.w)) { // the gun of the vehicle they drive is not on the list of guns
         const now = Date.now();
         fire(me, m.w, unit(m.d), Number.isFinite(m.seen) ? Math.max(now - 400, Math.min(now, m.seen)) : 0);
       }

@@ -41,7 +41,7 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   const row = g.last('s').cars.find((c) => c[0] === 1); assert(Math.hypot(row[1], row[3]) > 6 && row[6][0] === ann.id && row[6][1] === bob.id, `others see ${row}`);
   const shown = g.last('s').ps.find((p) => p[0] === bob.id); assert(Math.hypot(shown[1] - row[1], shown[3] - row[3]) < 1.2, 'the passenger is not in the vehicle'); assert.equal(shown[12], 1, 'riders are low');
   g.sim.message(bob.id, { t: 'm', e: bob.epoch, p: [50, 0, 50], v: [0, 0, 0], yaw: 1, pitch: 0.1, w: 'rocket' }); assert(Math.abs(bob.p[0]) < 30 && bob.yaw === 1, 'a passenger walked off');
-  g.sim.message(ann.id, { t: 'fire', w: 'rail', d: [0, 0, -1] }); assert.equal(g.last('rocket', ann.id).w, 'cannon', 'the driver fires the cannon');
+  g.sim.message(ann.id, { t: 'fire', w: 'rail', d: [0, 0, -1] }); assert.equal(g.last('rail', ann.id).w, 'buggyrail', 'the driver fires the railgun');
   g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [-0.999, 0, 0.03] }); assert.equal(g.last('rail', bob.id).w, 'rail'); assert.equal(ann.hp, 100, 'a passenger shot the driver');
   g.sim.message(ann.id, { t: 'ride' }); assert(!ann.car && g.last('off', ann.id).e === ann.epoch && Math.hypot(ann.p[0] - g.car(0).p[0], ann.p[2] - g.car(0).p[2]) > 1.5, 'not beside the vehicle');
   g.tick(5); assert(Math.hypot(...g.car(0).v) < 0.3, 'with nobody at the wheel it rolls on'); assert(bob.car, 'the passenger was thrown out');
@@ -59,6 +59,27 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   g.tick(1.6); g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [0, -0.04, -0.999] }); assert(g.car(1).back > now && !ann.car, 'not wrecked');
   assert(ann.hp < 100 || ann.dead, 'the rider was not hurt'); if (ann.dead) assert.equal(bob.frags, 1); else assert(ann.shoved?.by === bob.id);
   g.tick(0.2); assert.equal(g.last('s').cars.length, 1, 'a wreck is still shown'); g.tick(3); g.at(ann, -50, 0); g.tick(18); assert.equal(g.last('s').cars.length, 2, 'it did not come back'); assert.equal(g.car(1).hp, 160);
+}
+{ // the buggy's railgun: an instant beam of the damage of the one on foot, six shots, then nothing until it is full again
+  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'), w = V.GUNS.buggyrail, shots = () => g.sent.filter((m) => m.t === 'rail' && m.by === ann.id).length;
+  assert.equal(w.damage, level.weapons.rail.damage); assert.equal(w.reload, level.weapons.rail.reload); assert.equal(w.colour, level.weapons.rail.colour); assert(!level.weapons.buggyrail, 'it can be picked up');
+  g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' }); g.at(bob, -0.48, -30);
+  const pull = () => g.sim.message(ann.id, { t: 'fire', w: 'buggyrail', d: [0, -0.02, -1] }), hold = (sec) => { const n = shots(); for (let i = 0; i < sec * 60; i++) { pull(); g.tick(1 / 60); } return shots() - n; };
+  pull(); assert.equal(bob.hp, 10, 'not hit at once, or not for 90'); assert(!g.last('rocket')); g.at(bob, 60, 60); g.tick(9);
+  assert.equal(hold(5.5), 6, 'six shots'); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 0  ·  refilling'); assert.equal(hold(3), 0, 'it fires before it is full');
+  g.tick(3); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 6'); assert.equal(hold(2.5), 3); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 3');
+  g.tick(6); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 6', 'let go early, it refills too');
+  const n = hold(100); assert(n >= 55 && n <= 66, `${n} shots in 100 s, where the railgun on foot has 100`);
+  // the page fires the moment its own bar is full, and its messages take a little more or less time each: no shot of the six is lost
+  g.tick(9); let bar, sent = 0, free = now; const late = []; const was = shots();
+  for (let i = 0; i < 60 * 60; i++) {
+    if (now >= free && !S.charge(w, bar, now).dry) { bar = S.drain(w, bar, now); free = now + w.reload; sent++; late.push(now + 20 + (sent * 37) % 60); }
+    g.tick(1 / 60); while (late.length && late[0] <= now) { late.shift(); pull(); }
+  }
+  g.tick(0.1); while (late.length) { late.shift(); pull(); } assert(sent > 30); assert.equal(shots() - was, sent, 'the server refused a shot the page had fired');
+  assert.equal(V.gunLine(V.GUNS.bolts, null, now), 'BIKE BOLTS');
+  g.sim.message(ann.id, { t: 'ride' }); g.tick(0.1); const before = shots(); pull(); assert.equal(shots(), before, 'fired on foot');
+  g.tick(5); g.at(bob, 18.5, 0); g.sim.message(bob.id, { t: 'ride' }); assert.equal(bob.car?.id, 2); g.sim.message(bob.id, { t: 'fire', w: 'bolts', d: [0, 0, -1] }); assert.equal(g.last('rocket', bob.id)?.w, 'bolts', 'the bike does not fire');
 }
 { // left somewhere, it goes back to its place; a level change empties every seat; the state survives being saved
   const g = game(), ann = g.player('Ann'); g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' });
@@ -101,12 +122,18 @@ assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').ve
 { // bots drive where a level has vehicles and a track, here the canyon with its hover bikes: three minutes, with some kills from the wheel, and never under the ground
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);
   const st = { bots: 8, driving: true }; let drove = 0, far = 0, byCar = 0; const was = {};
-  const sim = create(st, { ...level, ...gulch, levels: undefined }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY CANNON', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
+  const sim = create(st, { ...level, ...gulch, levels: undefined }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY RAIL', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
   for (let i = 0; i < 60 * 180; i++) {
     now += 1000 / 60; sim.tick(1 / 60, now);
     for (const c of st.cars.list) { if (c.back) continue; assert(c.p[1] > S.ground.height(c.p[0], c.p[2]) - 0.05, `a vehicle is under the ground at ${c.p}`); if (c.seats[0]) { drove++; far += Math.hypot(c.p[0] - (was[c.id]?.[0] ?? c.p[0]), c.p[2] - (was[c.id]?.[2] ?? c.p[2])); } was[c.id] = [...c.p]; }
   }
   const secs = drove / 60; assert(secs > 30, `bots drove for only ${secs} s`); assert(far / secs > 9, `at ${far / secs} m/s they are mostly stuck`);
   console.log(`vehicles ok: bots drove ${Math.round(secs)} s in three minutes at ${Math.round(far / secs)} m/s, ${byCar} kills with vehicles`);
+}
+{ // bots shoot a buggy's railgun straight at people, and hit them
+  const gulch = S.allLevels(level).find((l) => l.id === 'gulch'), yard = { ...level, ...gulch, levels: undefined, vehicles: gulch.vehicles.map((v) => ({ ...v, kind: 'buggy' })) }; S.setLevel(yard);
+  let fired = 0, hits = 0; const st = { bots: 8, driving: true }, sim = create(st, yard, { cast(m) { if (m.t === 'rail' && m.w === 'buggyrail') { fired++; assert([...m.a, ...m.b].every(Number.isFinite), 'a shot at nowhere'); } if (m.t === 'kill' && m.w === 'BUGGY RAIL') hits++; }, send() {} });
+  for (let i = 0; i < 60 * 240; i++) { now += 1000 / 60; sim.tick(1 / 60, now); }
+  assert(fired > 20 && hits > 0, `bots fired it ${fired} times, for ${hits} kills`); console.log(`buggy railgun ok: bots fired it ${fired} times, for ${hits} kills`);
 }
 Date.now = real;

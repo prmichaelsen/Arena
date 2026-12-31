@@ -15,7 +15,8 @@ summary: >
   jump, vehicles in the Sandbox, where are the vehicles,
   canyon, terrain, height map, ground grid, public/terrain.js,
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
-  hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive.
+  hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive,
+  buggy railgun, BUGGY RAIL, six shots, bike bolts, vehicle guns.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -112,7 +113,7 @@ same triangles, in the browser and on the server.
 | Seats | driver and passenger | driver |
 | Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 42 with boost |
 | Health | 320 | 160 |
-| Gun, fired by the driver | cannon: one shell every 0.7 s, 55 damage, 3.2 m blast | bolts: 11 damage each, from a bar that refills |
+| Gun, fired by the driver | railgun: an instant beam, 90 damage, six shots | bolts: 11 damage each, from a bar that refills |
 | Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
 | On Gulch, with Vehicles on | none | 5 |
 
@@ -124,6 +125,12 @@ same triangles, in the browser and on the server.
 - **Driving.** The keys or stick say which way to go, seen from the way the
   driver looks, and the vehicle turns itself that way. It is the same input
   as walking, so it works with keys, a controller and touch.
+- **The buggy's railgun** (2026-12-31, in place of a cannon) has the damage,
+  the 1 s between shots and the colour of the railgun on foot. After six
+  shots it is empty and fires again only when it is full, 5 s after the last
+  one. That is 6 shots in 10 s, where the one on foot has 10. Let go early
+  and it starts to refill after 1.2 s. The screen counts the shots. It has
+  no zoom, because the driver looks from behind the buggy.
 - **Getting in and out** is E, the RIDE button on a touch screen, or Square
   on a controller. The hint appears within 2.6 m of a vehicle with a free
   seat, and the controls show for 9 seconds after getting in.
