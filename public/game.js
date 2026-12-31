@@ -448,7 +448,7 @@ export function start(keep) {
     for (const c of SPARKS) burst(b, c, 3 + Math.round(6 * k), 5 + 6 * k);
     for (const at of own ? [b] : [a, b]) { const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(0xffc8ff); l.intensity = 40 + 140 * k; }
   }
-  const GUARD = new THREE.Vector3(0, 0, -0.1 * 0.62); // where the beams join the blade, in the hand's own measure
+  const GUARD = new THREE.Vector3(0, 0, -0.1 * 0.62); // where the beams join the weapon, in the hand's own measure
   const dashes = wings(scene); // the dash beam's two beams (dash.js)
   const beamFrom = (id) => {
     if (id === myId) return alive ? { at: gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle || -0.5)), eye: camera.position, d: S.dir(yaw, pitch) } : null;
@@ -1422,7 +1422,7 @@ export function start(keep) {
       if (charging) $('reload').style.setProperty('--whole', `${100 / Math.max(0.01, charging.k)}%`); } // the colours span the whole bar, not only the part that is filled
     const under = me.ground && S.beltAt(me.p)?.v, bob = me.ground ? Math.min(1, Math.hypot(me.v[0] - (under?.[0] ?? 0), me.v[2] - (under?.[1] ?? 0)) / 10) : 0; // carried along by a belt is not walking
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
-    const blade = S.WEAPONS[weapon].kind === 'dash'; gun.rotation.x = blade ? 0.1 : 0; if (blade) gun.position.set(gun.position.x - 0.28, gun.position.y + 0.02, -0.5); // the dash beam: in the middle, pointing where you look
+    const fist = S.WEAPONS[weapon].kind === 'dash'; gun.rotation.x = fist ? 0.1 : 0; if (fist) gun.position.set(gun.position.x - 0.28, gun.position.y + 0.02, -0.5); // the dash beam: in the middle, pointing where you look
     const inHand = wheel ? VH.GUNS[drives().gun] : S.WEAPONS[weapon], auto = inHand.burst && S.charge(inHand, bars[wheel ? drives().gun : weapon], now, me.haste ? 0.5 : 1), bar = $('reload').firstElementChild.style; // red: drained, and filling up
     if (auto) gun.charge(auto.left / inHand.burst);
     bar.background = auto?.dry && !inHand.open ? '#ff5050' : '';

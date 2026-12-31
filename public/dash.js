@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { wingAt, wingBack } from './shared.js';
 
-const OWN = 0.13; // how large the beams are on our own blade, against their true size
+const OWN = 0.13; // how large the beams are on our own weapon, against their true size
 const DELAY = 0.08; // s: other fighters are drawn this far in the past (game.js), so their beams are too
 const FADE = 0.28, ROWS = 40, TALL = 0.16; // s the beams take to go once the dash is over; how many places the sheet remembers; half the height of a ribbon
 
@@ -64,8 +64,8 @@ export function wings(scene) {
     live, end, clear() { for (const id of [...live.keys()]) end(id); },
     // `id` sets off along d with the beams going out along +-across. ms: how long until it ends, for other people's; our own says so itself.
     start(id, w, d, across, ms) { end(id); live.set(id, { ...make(), w, d: new THREE.Vector3(...d), across: new THREE.Vector3(...across), ms, age: ms === undefined ? 0 : -DELAY, k: 0, over: null }); },
-    // where(id): { at, up } the feet and how far up the beams are, or { at, own, k } for our own: the guard of the blade in our hand, how we
-    // are turned, and how much is done (null once it is over). Our own are small and stay on the blade, so that the whole bow is in sight.
+    // where(id): { at, up } the feet and how far up the beams are, or { at, own, k } for our own: the front of the weapon in our hand, how we
+    // are turned, and how much is done (null once it is over). Our own are small and stay on the weapon, so that the whole bow is in sight.
     frame(dt, where) {
       for (const [id, c] of live) {
         const f = where(id); if (!f) { end(id); continue; }

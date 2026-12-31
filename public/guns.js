@@ -53,33 +53,31 @@ MODELS.laser = { as: 'laser-manta', src: '/assets/laser-manta.glb', shine: 1, da
   glow: () => [seam(0.0055, [0.24, 0.094, 0], [0.16, 0.1, 0], [0.08, 0.092, 0], [0, 0.066, 0], [-0.12, 0.058, 0], [-0.3, 0.05, 0], [-0.38, 0.064, 0]),
     ...[1, -1].map((s) => seam(0.005, [0.2, 0.026, s * 0.042], [0.1, 0.04, s * 0.04], [0, 0.043, s * 0.03], [-0.15, 0.037, s * 0.024], [-0.3, 0.033, s * 0.024], [-0.42, 0.026, s * 0.042]))] };
 // The Dash Beam: black, with its two beams folded back along its sides and white light along every edge. Built here too.
-MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, strips: [], built: () => {
+MODELS.dash = { as: 'dash-wings-2', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, strips: [], built: () => {
   const cone = (x, y, z, r, l) => new THREE.CylinderGeometry(0.004, r, l, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).translate(x, y, z); // a spike, its point at -x
   const sides = (f) => [f(1), f(-1)].flat();
-  return { shape: mergeGeometries([box(0.1, 0.02, 0, 0.44, 0.11, 0.08), cone(-0.29, 0.02, 0, 0.07, 0.36), box(0.25, -0.1, 0, 0.065, 0.17, 0.045), box(0.12, -0.06, 0, 0.1, 0.05, 0.03),
+  return { shape: mergeGeometries([box(0.1, 0.02, 0, 0.44, 0.11, 0.08), box(0.25, -0.1, 0, 0.065, 0.17, 0.045), box(0.12, -0.06, 0, 0.1, 0.05, 0.03),
     ...sides((s) => [cone(-0.06, 0.03, s * 0.088, 0.062, 0.84), box(0.33, 0.03, s * 0.06, 0.05, 0.12, 0.09)])]),
   strips: mergeGeometries([box(0.06, 0.079, 0, 0.34, 0.008, 0.01),
     ...sides((s) => [[0.045, 0], [-0.045, 0], [0, 0.045], [0, -0.045]].map(([up, out]) => new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0.3, 0.03 + up, s * 0.088 + out), new THREE.Vector3(-0.48, 0.03, s * 0.088)), 1, 0.0042, 5)))]) };
 } };
-// In your own hand it is a blade: held straight ahead in one fist, its two beams folded into a guard in front of the knuckles.
-MODELS.dash.view = 'dash-blade';
-MODELS['dash-blade'] = { as: 'dash-blade-2', long: 1, grip: [0, 0], tint: 0x2c303c, strips: [], built: () => {
-  const W = 0.062, T = 0.016, tip = -0.86, root = -0.1, hip = -0.6; // half as wide, half as thick; where it ends, starts, and begins to narrow
-  const ring = (x, w, t) => [[x, 0, -w], [x, t, 0], [x, 0, w], [x, -t, 0]], quads = (a, b) => a.flatMap((p, i) => { const j = (i + 1) % 4; return [p, a[j], b[i], a[j], b[j], b[i]].flat(); });
-  const blade = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...quads(ring(hip, W, T), ring(root, W * 0.8, T)), ...quads(ring(tip, 0.001, 0.001), ring(hip, W, T))], 3)); blade.computeVertexNormals();
-  const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; }, line = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.01), 24, r, 6);
-  const arm = (s, r) => { // one half of the guard, curved back like the beams and running out to a point
+// In your own view it is held straight ahead in one fist, in the middle, with its two beams folded back in front of the knuckles. Nothing
+// stands between them: the originator took out a sword that was there.
+MODELS.dash.view = 'dash-fist';
+MODELS['dash-fist'] = { as: 'dash-fist', long: 1, grip: [0, 0], tint: 0x2c303c, strips: [], built: () => {
+  const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; };
+  const arm = (s, r) => { // a folded beam, curved back like the open ones and running out to a point
     const path = new THREE.CatmullRomCurve3([[-0.1, 0, s * 0.03], [-0.095, 0, s * 0.1], [-0.06, 0, s * 0.17], [0, 0, s * 0.22]].map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(path, 20, r, 8), at = g.attributes.position, v = new THREE.Vector3(), mid = new THREE.Vector3();
     for (let i = 0; i < at.count; i++) { const k = Math.floor(i / 9) / 20; path.getPointAt(k, mid); v.fromBufferAttribute(at, i).lerp(mid, k ** 2 * 0.97); at.setXYZ(i, v.x, v.y, v.z); }
     return g;
   };
-  const shade = (k, g) => { const x = plain(g), n = x.attributes.position.count; x.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(k), 3)); return x; }; // the glove is lighter than the blade, so that it reads as a hand
+  const shade = (k, g) => { const x = plain(g), n = x.attributes.position.count; x.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(k), 3)); return x; }; // the glove is lighter than the rest, so that it reads as a hand
   const fingers = [-0.054, -0.018, 0.018, 0.054].map((z) => new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateZ(0.25).translate(-0.012, -0.005, z));
   const glove = [...fingers, new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateX(1.2).translate(0.02, 0.04, -0.03),
     box(0.055, 0, 0, 0.09, 0.075, 0.125)];
   const sleeve = new THREE.CylinderGeometry(0.042, 0.058, 0.6, 14).rotateZ(-Math.PI / 2 - 0.42).translate(0.36, -0.13, 0), cuff = new THREE.TorusGeometry(0.047, 0.005, 6, 24).rotateY(Math.PI / 2).rotateZ(-0.42).translate(0.13, -0.028, 0);
-  return { shape: mergeGeometries([...[blade, arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), sleeve].map((g) => shade(1, g)), ...glove.map((g) => shade(3.2, g))]),
-  strips: mergeGeometries([cuff, ...[1, -1].map((s) => line(0.0045, [root, 0, s * W * 0.8], [hip, 0, s * W], [tip, 0, 0])), line(0.003, [root, T, 0], [hip, T, 0], [tip + 0.05, 0.002, 0]), ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
+  return { shape: mergeGeometries([...[arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), sleeve].map((g) => shade(1, g)), ...glove.map((g) => shade(3.2, g))]),
+  strips: mergeGeometries([cuff, ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
 } };
 export const inView = (id) => MODELS[id]?.view ?? id; // what your own view shows for it
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
