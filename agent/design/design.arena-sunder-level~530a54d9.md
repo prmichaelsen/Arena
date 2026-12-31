@@ -130,8 +130,8 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
 |---|---|---|
 | 1 | read code, layout, plan drawing | done |
 | 2 | block out ground, areas, walkways, nests in the copy; check reach | done |
-| 3 | cover, crates, bot waypoints; review pads, pickups, spawns | next |
-| 4 | landmarks and colour per area; pictures at player height and from above | |
+| 3 | cover, crates, bot waypoints; review pads, pickups, spawns | done |
+| 4 | landmarks and colour per area; pictures at player height and from above | next |
 | 5 | long bot matches, fixes, `npm test`, go live, commit, final report with pictures | |
 
 ## Notes for wake 3
@@ -155,3 +155,34 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
 
 - `server.js` treats only `level.js` and `levels.js` as level files, so saving
   `level-sunder.js` counts as a code change and players' pages reload the code.
+
+## As built (after wake 3)
+
+![cover](sunder/cover.png)
+
+- 174 pieces of cover, 1.3 to 4.5 high (Vantage has 72 on the same area),
+  scattered by a fixed seed and kept off routes, spawns, pickups and pads; the
+  crane's mast and jib; blocks on one side of the walkways. 504 boxes in all
+  (Vantage 535).
+- Bot routes are in `paths.js` (514 points, from `ways`, pads, spawns, pickups
+  and a ground grid). `sim.js` follows them on a level that has `ways`.
+- `npm test` passed on the copy (port changed to 3923, 3911 was taken).
+  `node botmatch.mjs 120` with 10 bots: 62 kills, none fell, none stood still
+  for 8 s, 1.35 ms a tick.
+
+## Notes for wake 4
+
+- Work in `/root/workplace/arena-sunder`. `python3 topview.py` writes
+  `/tmp/sunder-top.svg`; screenshot it with playwright.
+- Do: a landmark per area that reads from far off, colour per area (boxes
+  already carry each area's colour), pictures at player height and from above.
+
+## Notes for wake 5 (added after wake 3)
+
+- `sunder-shared.patch` in the copy holds the changes to shared files
+  (`sim.js`, `levels.js`, `test.js`, `hot-test.js`, `package.json`) against the
+  live files of 2026-12-31 03:26Z. Apply it to the then-current files; new files
+  are `level-sunder.js`, `paths.js`, `test-sunder.js`.
+- Making the route graph takes about 250 ms once per level load, a visible
+  hitch for bots' first tick; measure it live or build it in pieces.
+- Bots are above 5 m only 12% of the time; consider sending them up more.
