@@ -112,8 +112,8 @@ export function start(keep) {
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
   let world = null, padRings = [], itemMeshes = [];
-  const SOFT = { far: 0.51, under: 0.47, post: 0.57 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
-  const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.4 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
+  const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
+  const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
   const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
     : kind === 'paint' ? new THREE.MeshLambertMaterial({ map: floorArt, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.3) }) // a tinted stretch of ground
     : kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
