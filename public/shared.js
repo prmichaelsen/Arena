@@ -166,7 +166,7 @@ export function checkLevel(l) {
   need(l.belts === undefined || (Array.isArray(l.belts) && l.belts.length <= 40), 'belts must be a list of at most 40');
   l.belts?.forEach((b, i) => {
     need(vec(b.min) && vec(b.max) && b.min.every((x, k) => x < b.max[k]) && Array.isArray(b.v) && b.v.length === 2 && b.v.every(num), `belt ${i} is malformed`);
-    const speed = Math.hypot(...b.v); need(speed > 0 && speed < l.rules.speed * 0.8, `belt ${i} must move, and well below running speed`);
+    const speed = Math.hypot(...b.v); need(speed > 0 && speed <= l.rules.speed * 2, `belt ${i} must move, at up to twice running speed`); // faster than that, nobody can turn off it or stop beside it
     need(l.boxes.some((x) => x.max[1] === b.max[1] && [0, 2].every((k) => x.min[k] <= b.min[k] && x.max[k] >= b.max[k])), `belt ${i} must lie on top of a box`);
   });
   need(l.crates === undefined || (Array.isArray(l.crates) && l.crates.length <= 30), 'crates must be a list of at most 30');
@@ -234,8 +234,8 @@ function footing(p) {
   return top;
 }
 // The conveyor belt under someone's feet, or null. A level's `belts` are { min, max, v: [east, south] }: the top of the
-// box (which must also be in `boxes`) moves at v metres a second.
-export const beltAt = (p) => belts.find((b) => Math.abs(p[1] - b.max[1]) < 0.1 && p[0] > b.min[0] && p[0] < b.max[0] && p[2] > b.min[2] && p[2] < b.max[2]) ?? null;
+// box (which must also lie on one of `boxes`, level with its top; the floor will do) moves at v metres a second. `c` is its colour.
+export const beltAt = (p) => belts.find((b) => Math.abs(p[1] - b.max[1]) < 0.1 && p[0] >= b.min[0] && p[0] < b.max[0] && p[2] >= b.min[2] && p[2] < b.max[2]) ?? null; // (a near edge counts, so there is no gap where two meet)
 // Keeps someone out of the sloped ground: lifted onto it where it can be walked on, and pushed off it, to slide
 // down, where it is too steep. `from` is where this step began. There is no way past the edge of the ground.
 const EDGE = 1;

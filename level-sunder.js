@@ -3,6 +3,7 @@
 // `ways` are walkable routes (lists of [x, y, z]); the tests walk each one both ways.
 import { scenery, AT, NEST } from './sunder-scenery.js';
 import { sunderCrates } from './sunder-crates.js';
+import { sunderBelts, onBelt, RUNOUTS, STOP } from './sunder-belts.js';
 
 export function sunder(rules) {
   const boxes = [], pads = [], items = [], spawns = [], ways = [], belts = [];
@@ -340,6 +341,7 @@ export function sunder(rules) {
   const near = (x, z, hw, hd, x1, z1, m) => Math.abs(x1 - x) < hw + m && Math.abs(z1 - z) < hd + m;
   const clear = (x, z, w, d, h) => {
     const hw = w / 2, hd = d / 2;
+    if (onBelt(belts, { min: [x - hw, 0, z - hd], max: [x + hw, h, z + hd] }, 1.5) || (belts.length && onBelt(RUNOUTS, { min: [x - hw, 0, z - hd], max: [x + hw, h, z + hd] }, 0.5))) return false;
     if (![[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].every(([i, j]) => grounds.some((g) => x + i >= g.min[0] && x + i <= g.max[0] && z + j >= g.min[2] && z + j <= g.max[2]))) return false;
     if (boxes.some((b) => b.max[1] > 0 && b.min[1] < h + 2 && x + hw + 2 > b.min[0] && x - hw - 2 < b.max[0] && z + hd + 2 > b.min[2] && z - hd - 2 < b.max[2])) return false;
     if ([...spawns, ...items.map((i) => i.p), ...pads.flatMap((p) => [p.p, p.to])].some((p) => p[1] < h + 1 && near(x, z, hw, hd, p[0], p[2], 3))) return false;
@@ -373,20 +375,14 @@ export function sunder(rules) {
   const steel = (x0, x1, y0, y1, z0, z1) => { box(x0, x1, y0, y1, z0, z1, YARD); boxes.at(-1).bare = true; };
   steel(-90, -87, 0, 30, 56, 59); steel(-90, -56, 30, 31, 56.5, 58.5); steel(-58, -57, 24, 30, 57, 58);
   steel(-101, -90, 30, 31, 56.5, 58.5); steel(-101, -96, 27, 30, 56, 59); steel(-90, -87, 26.5, 30, 59, 61.2);
-  // Conveyor belts: a ring of four round the crane's mast, each ending on the start of the next, so that whoever
-  // stands still is carried round and round. Low enough to step onto anywhere. public/belts.js draws them.
-  at('open');
-  {
-    const top = 0.5, pace = 7; // m/s; people run at 18
-    const ring = [[-75.5, -49, 23, 28, 1, 0], [-49, -44, 23, 46, 0, 1], [-70.5, -44, 46, 51, -1, 0], [-75.5, -70.5, 28, 51, 0, -1]]; // x0, x1, z0, z1, and which way: east, south
-    // the scattered cover was placed without knowing of the belts (or all of it would have moved): what stands in the way goes
-    const inWay = (b) => b.min[1] === 0 && ring.some(([x0, x1, z0, z1]) => b.max[0] > x0 - 1.5 && b.min[0] < x1 + 1.5 && b.max[2] > z0 - 1.5 && b.min[2] < z1 + 1.5);
-    boxes.push(...boxes.splice(covers).filter((b) => !inWay(b)));
-    for (const [x0, x1, z0, z1, east, south] of ring) {
-      box(x0, x1, 0, top, z0, z1, YARD); boxes.at(-1).bare = true;
-      belts.push({ min: [x0, 0, z0], max: [x1, top, z1], v: [east * pace, south * pace] });
-    }
-  }
+  // Conveyor belts: two lanes across the map, in sunder-belts.js. The scattered cover was placed without knowing of them (or
+  // all of it would have moved): what stands in their way goes, and so do two pillars, under walkways that hold without them
+  belts.push(...sunderBelts(grounds));
+  boxes.push(...boxes.splice(covers).filter((b) => !onBelt(belts, b, 1.5) && !onBelt(RUNOUTS, b, 0.5)));
+  at('open'); box(...STOP, GREY);
+  boxes.push(...boxes.splice(0).filter((b) => b.c !== GREY || !onBelt(belts, b)));
+  items.find((i) => i.hp && i.p[0] === 44 && i.p[2] === 10).p = [44, 0, 1]; // this health pack lay on a lane; now it is beside it
+  ways.find((w) => w[0][0] === 40 && w[0][2] === 50)[0] = [44.2, 0, 50]; // and the way up the Ziggurat's west face began on one
   // low cover on one side of some walkways
   at('open');
   for (const [x, y, z] of [[-88, 13, -59.8], [-10, 14, -77.8], [48, 16, -77.8], [54.2, 13, -56], [72, 12, -39.8], [80, 12, 31.8], [30, 11, 63.8],

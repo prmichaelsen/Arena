@@ -608,7 +608,9 @@ export function create(st, level, { send, cast }) {
       if (Math.random() < 0.25) a.strafe = Math.random() < 0.5 ? -1 : 1;
     }
     // the next point on the way; a pad's far end counts once they have landed there
-    while (a.path?.length > 1 && b.ground && Math.hypot(a.path[0][0] - b.p[0], a.path[0][2] - b.p[2]) < 1.3 && Math.abs(a.path[0][1] - b.p[1]) < 1.2) a.path.shift();
+    // a point is reached when they are at it. One on a belt is also reached once a belt has carried them past it: they could not run back
+    const belt = b.ground ? S.beltAt(b.p)?.v : null, past = ([x, y, z]) => belt && S.beltAt([x, y, z]) && (x - b.p[0]) * belt[0] + (z - b.p[2]) * belt[1] < 0;
+    while (a.path?.length > 1 && b.ground && Math.abs(a.path[0][1] - b.p[1]) < 1.2 && (Math.hypot(a.path[0][0] - b.p[0], a.path[0][2] - b.p[2]) < 1.3 || past(a.path[0]))) a.path.shift();
     const step = a.fly?.to ?? a.path?.[0] ?? a.goal;
     let input = { f: 1, s: 0, jump: a.jump && !b.jet, yaw: 0 };
     let face = Math.atan2(b.p[0] - step[0], b.p[2] - step[2]);

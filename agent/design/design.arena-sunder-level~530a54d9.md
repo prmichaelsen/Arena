@@ -9,7 +9,7 @@ summary: >
   derelict works (textures, crane, orange wall, landmarks), and the five-wake
   build plan with its current position. Also: asymmetric map, snipers nests,
   Halo-style, levels menu, level-sunder.js, wake notes,
-  conveyor belts, belts-test.js, exploding crates, sunder-crates.js,
+  conveyor belts, light lanes, sunder-belts.js, belts-test.js, exploding crates, sunder-crates.js,
   industrial look, look: 'works', works.js, works-steel.jpg, lattice crane, Dam pillars, bucket wheel.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
@@ -21,6 +21,7 @@ seeded_questions:
   - "What is the layout of the Sunder level?"
   - "Which wake of the Sunder build is next?"
   - "Where are the conveyor belts on Sunder and how fast are they?"
+  - "How do I make a conveyor belt that turns a corner?"
   - "Where do Sunder's exploding crates stand?"
   - "How is Sunder's industrial look drawn, and can another level use it?"
   - "Which pillars on Sunder's orange wall stop shots?"
@@ -386,29 +387,43 @@ people in, steeper angles, and a taller and longer nest.
 
 ## Conveyor belts (2026-12-31)
 
-The originator asked for conveyor belts that carry whoever stands on them,
-"maybe on Sunder", so that "you kind of strafe in the direction of the conveyor
-belt". Built: a ring of four belts in the Yard, round the crane's mast. Each
-belt ends on the start of the next, so someone standing still goes round and
-round (one lap is about 12 s) and is never carried off an edge.
+Two lanes of light run across the map, level with the ground. Whoever stands on
+one is carried along at 27 m/s; people run at 18. They replace a slow ring of
+four raised belts in the Yard. The originator, after trying the ring: "having a
+conveyor belt like stretching across the map", "they actually make you go pretty
+fast, so it's kind of a quick way to get across the map", "sink them into the
+ground", and "rather than having that orange color, I'd rather have them look
+more like sci-fi light panels".
 
-![from above](sunder/belts/above.jpg)
-![from the ground](sunder/belts/ground.jpg)
+![riding the lane west](sunder/belts/riding.jpg)
+![the lane west under the Aqueduct](sunder/belts/lane-west.jpg)
+![the lane east at the Ziggurat](sunder/belts/lane-east.jpg)
 
-- The ring runs from x -75.5 to -44 and z 23 to 51, clockwise seen from above.
-  Belts are 5 m wide and 0.5 m high, so they can be stepped onto anywhere.
-- They move at 7 m/s; people run at 18. Walking with a belt gives 25, against
-  it 11, and crouched against it 2. Jumping or stepping off keeps its speed.
-- A level lists them as `belts: [{ min, max, v: [east, south] }]`, each on top of
-  a box with the same top. `move` in `public/shared.js` works out grip and
-  running relative to the belt; `checkLevel` refuses a belt that is not well
-  below running speed. `public/belts.js` draws them, with arrows moving at the
-  real speed. The box is `bare`, so `shapes.js` leaves it alone.
-- Three pieces of scattered cover stood in the way and are gone. All others are
-  where they were. No spawn, pickup or jump pad is on a belt.
-- Bots need nothing new. In 30 minutes of ten bots, none stopped on or beside
-  the belts, and the longest stay was 2.4 s (1.6 s there without belts).
-- Only Sunder has belts. `belts-test.js` checks all of this but the bot match.
+| lane         | route                                                                                                       | length | standing on it | running beside it |
+|--------------|-------------------------------------------------------------------------------------------------------------|--------|----------------|-------------------|
+| west, violet | straight from the open edge, under the Aqueduct, to the foot of the Shelf's stairs                          | 167 m  | 6.4 s          | 9.3 s             |
+| east, cyan   | from below the Dam, past the Yard, to the Ziggurat, north along its foot, then out under the Aqueduct       | 255 m  | 9.7 s          | 14.2 s            |
+
+- Routes and speed are in `sunder-belts.js`. `PACE` there is the speed of all
+  belts, the Sandbox's too. `checkLevel` takes up to twice running speed.
+- Running along with a lane gives 45 m/s. Nobody can run against it. A jump or
+  a step off keeps its speed, so a jump from a lane goes far.
+- A corner works because each leg starts beside the end of the last. A rider
+  slides 4.5 m (speed / 6) before they have turned with it, so legs after a corner are 6 m
+  wide. A faster belt needs wider ones; `belts-test.js` fails if someone slides off.
+- A belt needs no box of its own: it lies on the ground's box. The strip carries,
+  the ground beside it does not. `public/belts.js` draws it 1.5 cm above the ground.
+- What stood in the way is gone: scattered cover, and two pillars under walkways,
+  at (58, -36) and (40, 20). The health pack from (44, 10) is now at (44, 1), and three pairs or
+  groups of exploding crates moved by 1 to 3 m. All other cover is where it was.
+- Past the end of the lane east a wall 5.5 m high stands on the map's edge.
+  Without it a jump off the end at full speed left the map.
+- Bots know the belts: `paths.js` counts a way along a belt as quicker and one
+  against it as closed, so they take a lane when it helps. A route point that a
+  belt has carried them past counts as reached (`sim.js`); before that they ran
+  against the belt for ever. In 10 minutes of ten bots 2 fell off the map (5 with
+  the ring), and they stood still for long no more often than before.
+- The Sandbox has two lanes as well, far down the range, there and back.
 
 ## Exploding crates (2026-12-31)
 

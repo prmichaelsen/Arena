@@ -2,6 +2,7 @@ import { sunder } from './level-sunder.js';
 import { canyon } from './level-canyon.js';
 import { forest } from './level-forest.js';
 import { KINDS } from './public/vehicles.js';
+import { PACE } from './sunder-belts.js';
 import { musicFloor } from './public/music.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
@@ -274,6 +275,8 @@ export function more({ rules, weapons = {} }) {
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
     return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches,
+      // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
+      belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them

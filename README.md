@@ -76,7 +76,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `levels.js` | the other levels in the menu; each can have its own gravity and speed | "Arena updated", if they are on it |
 | `level-sunder.js` | Sunder, the large asymmetrical level: areas, walkways, sniper nests, cover | code change, so pages reload the code |
 | `sunder-scenery.js` | Sunder's landmarks; show only, nothing blocks | with `level-sunder.js` |
-| `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `level-sunder.js`); how they carry people is in `shared.js` | "Game updated" |
+| `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `sunder-belts.js`); how they carry people is in `shared.js` | "Game updated" |
 | `level-canyon.js` | Gulch, the canyon: its ground is worked out from the lines of the canyon, and handed out as a grid of heights | code change |
 | `public/terrain.js` | sloped ground: heights, slopes and ray tests, for a level with a `ground` grid. Slopes up to 1.15 m a metre can be walked | "Game updated" |
 | `public/vehicles.js` | the vehicles: what each is, its gun and how it drives. Where they stand is a level's `vehicles`; bots drive round its `track` | "Game updated" |

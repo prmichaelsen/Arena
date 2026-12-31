@@ -1,47 +1,43 @@
-// How a level's conveyor belts look: dark rubber with bright arrows that run along it at the belt's real speed, between
-// steel rails, and smaller arrows along both sides, so that the way it goes shows from the ground too.
-// Picture only: beltAt() and move() in shared.js do the carrying. A belt's box in the level is `bare`, so shapes.js leaves it to this.
+// How a level's conveyor belts look: panels of light set into the floor. The panels stay where they are, and the light runs
+// along them at the belt's real speed: a wave with a pointed front, and thin beams down its length. A bright line marks each
+// side. Nothing stands above the floor.
+// Picture only: beltAt() and move() in shared.js do the carrying.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const AMBER = 0xffa51f, RAIL = 0.25;
+const LIFT = 0.015; // metres above the floor, so that the two do not flicker through each other
 
 export function belts(world, list, clockU) {
   if (!list.length) return;
-  const steel = [], moving = [];
-  for (const { min, max, v } of list) {
-    // laid out going towards +z, then turned to the way it runs
-    const pace = Math.hypot(...v), h = max[1] - min[1], east = Math.abs(v[0]) > Math.abs(v[1]);
-    const long = max[east ? 0 : 2] - min[east ? 0 : 2], wide = max[east ? 2 : 0] - min[east ? 2 : 0], half = wide / 2;
-    const put = new THREE.Matrix4().makeRotationY(Math.atan2(v[0], v[1])).setPosition((min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2);
-    const block = (w, y0, y1, d, x, z) => steel.push(new THREE.BoxGeometry(w, y1 - y0, d).translate(x, (y0 + y1) / 2, z).applyMatrix4(put));
-    // a flat strip with arrows: `run` is how far along it a corner is, how far across, half its width, and the pace
-    const strip = (w, turn, x, y) => {
-      const g = new THREE.PlaneGeometry(w, long), p = g.attributes.position, run = [];
-      for (let i = 0; i < p.count; i++) run.push(p.getY(i), p.getX(i), w / 2, pace);
-      g.setAttribute('run', new THREE.Float32BufferAttribute(run, 4));
-      moving.push(g.rotateX(Math.PI / 2).rotateZ(turn).translate(x, y, 0).applyMatrix4(put));
-    };
-    block(wide - 0.2, 0, h - 0.15, long, 0, 0);
-    for (const k of [-1, 1]) {
-      block(RAIL, h - 0.12, h + 0.02, long, k * (half - RAIL / 2), 0);
-      block(wide - RAIL * 2, h - 0.12, h + 0.01, 0.2, 0, k * (long / 2 - 0.1));
-      strip(h - 0.18, Math.PI / 2, k * (half - 0.04), h / 2 - 0.03);
+  const strips = list.map(({ min, max, v, c = 0x2ee6ff }) => {
+    const pace = Math.hypot(...v), way = v.map((x) => x / pace), mid = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2], half = [(max[0] - min[0]) / 2, (max[2] - min[2]) / 2];
+    const g = new THREE.PlaneGeometry(half[0] * 2, half[1] * 2).rotateX(-Math.PI / 2).translate(mid[0], max[1] + LIFT, mid[1]);
+    // for each corner: how far along it is, measured over the map so that the light runs on over a joint, how far across, half the width, and the pace
+    const p = g.attributes.position, wide = half[Math.abs(way[0]) > Math.abs(way[1]) ? 1 : 0], tint = new THREE.Color(c), run = [], hue = [];
+    for (let i = 0; i < p.count; i++) {
+      run.push(p.getX(i) * way[0] + p.getZ(i) * way[1], (p.getZ(i) - mid[1]) * way[0] - (p.getX(i) - mid[0]) * way[1], wide, pace);
+      hue.push(tint.r, tint.g, tint.b);
     }
-    strip(wide - RAIL * 2, 0, 0, h);
-  }
-  world.add(new THREE.Mesh(mergeGeometries(steel), new THREE.MeshPhongMaterial({ color: 0x59647a, specular: 0x5a6a80, shininess: 38 })));
-  world.add(new THREE.Mesh(mergeGeometries(moving), new THREE.ShaderMaterial({
-    uniforms: { clockU, c: { value: new THREE.Color(AMBER) } }, side: THREE.DoubleSide,
-    vertexShader: 'attribute vec4 run; varying vec4 at; void main() { at = run; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec4 at; uniform float clockU; uniform vec3 c;
-      // a stripe over the first \`w\` of every 1, soft at the edges, and its average where stripes get too fine to see
-      float stripe(float s, float w) { float f = fwidth(s), k = abs(fract(s) - 0.5) * 2.0; return mix(smoothstep(1.0 - w - f, 1.0 - w + f, k), w, clamp(f * 2.0 - 0.6, 0.0, 1.0)); }
+    g.setAttribute('run', new THREE.Float32BufferAttribute(run, 4)); g.setAttribute('hue', new THREE.Float32BufferAttribute(hue, 3));
+    return g;
+  });
+  world.add(new THREE.Mesh(mergeGeometries(strips), new THREE.ShaderMaterial({
+    uniforms: { clockU }, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+    vertexShader: 'attribute vec4 run; attribute vec3 hue; varying vec4 at; varying vec3 c; void main() { at = run; c = hue; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec4 at; varying vec3 c; uniform float clockU;
+      const float PANEL = 3.0, WAVE = 12.0, BEAM = 6.0; // metres: a panel, from one wave to the next, from one streak in a beam to the next
+      // 0 to 1 over every 1, dim behind and brightest at the front, or its average \`mean\` where it gets too fine to see
+      float comet(float s, float sharp, float mean) { float f = fract(s), w = fwidth(s); return mix(pow(f, sharp) * (1.0 - smoothstep(1.0 - max(w, 0.02) * 2.0, 1.0, f)), mean, clamp(w * 3.0 - 0.5, 0.0, 1.0)); }
+      float line(float d, float w) { float f = fwidth(d); return 1.0 - smoothstep(w, w + max(f, 0.015), d); }
       void main() {
-        float along = at.x - clockU * at.w, across = abs(at.y), top = step(0.6, at.z);
-        float arrow = stripe((along + across * mix(1.6, 0.75, top)) / mix(1.75, 3.5, top), mix(0.4, 0.2, top)) * (1.0 - smoothstep(0.78, 0.8, across / at.z));
-        float rib = stripe(along / 0.5, 0.16) * top;
-        gl_FragColor = vec4(mix(vec3(0.022, 0.025, 0.032) * (1.0 + 1.6 * rib), c * 0.8, arrow), 1.0);
+        float across = abs(at.y), go = at.x - mod(clockU * at.w, WAVE * BEAM);
+        float tile = abs(fract(at.x / PANEL) - 0.5) * PANEL, gap = line(PANEL * 0.5 - tile, 0.05), inner = 1.0 - smoothstep(0.0, 0.9, min(PANEL * 0.5 - tile, at.z - 0.3 - across));
+        float wave = comet((go + across * 0.9) / WAVE, 2.5, 0.28);
+        float beam = 0.0; for (float k = 0.0; k < 2.0; k++) beam += line(abs(across - k * at.z * 0.46), 0.05) * (0.25 + 0.9 * comet(go / BEAM + k * 0.5, 3.0, 0.25));
+        float side = line(abs(across - at.z + 0.16), 0.07);
+        vec3 lit = c * (0.05 + 0.10 * inner + 0.6 * wave) * (1.0 - 0.75 * gap) + mix(c, vec3(1.0), 0.45) * (0.75 * beam + 0.35 * wave * wave * wave);
+        lit = mix(lit, mix(c, vec3(1.0), 0.25) * (0.95 + 0.4 * wave), side);
+        gl_FragColor = vec4(vec3(0.008, 0.011, 0.02) + lit * step(across, at.z - 0.02), 1.0);
       }`,
   })));
 }

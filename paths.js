@@ -45,8 +45,12 @@ export function graph(level) {
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, S.ground.height(x + i, z + j) + 0.02, z + j]).find((p) => S.ground.over(p[0], p[2]) && !S.ground.steep(p[0], p[2]) && !S.blocked(p));
     if (p) node(p, 5);
   } else for (let x = min[0] + 6; x < max[0]; x += 15) for (let z = min[2] + 6; z < max[2]; z += 15) {
-    const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);
+    const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.beltAt(p) && !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);
     if (p) node(p, 5);
+  }
+  for (const { min, max, v } of S.belts) { // along the middle of every belt
+    const k = v[0] ? 0 : 2, long = max[k] - min[k], n = Math.ceil(long / 12);
+    for (let i = 0; i < n; i++) { const p = [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2]; p[k] = min[k] + long * (i + 0.5) / n; node(p, 1); }
   }
   nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < 24 && Math.abs(a[1] - b[1]) < (S.ground ? 14 : 3) && walkable(a, b)) link(i, j); }));
   return { nodes, links, slow: new Map() };
@@ -59,25 +63,32 @@ function join(g, p, back) {
   return (found || close[0])[1];
 }
 
-// How many times longer a link takes than on dry ground: the part of it that lies in a bog is waded.
+// How many times longer a link takes than on plain dry ground: the part of it that lies in a bog is waded, a belt going
+// the same way makes it quicker, and against a belt that is about as fast as they run nobody gets anywhere.
 function wade(g, i, j) {
-  if (!S.bogs.length) return 1;
+  if (!S.bogs.length && !S.belts.length) return 1;
   const k = i * g.nodes.length + j;
   if (!g.slow.has(k)) {
-    const a = g.nodes[i], b = g.nodes[j], n = Math.max(1, Math.ceil(flat(a, b) / 1.5)); let wet = 0;
-    for (let s = 0; s <= n; s++) { const x = a[0] + (b[0] - a[0]) * s / n, z = a[2] + (b[2] - a[2]) * s / n, y = Math.max(a[1], b[1]) + 1; if (S.wet([x, y - S.rayWorld([x, y, z], [0, -1, 0]), z])) wet++; }
-    g.slow.set(k, 1 + (1 / S.BOG_SPEED - 1) * wet / (n + 1));
+    const a = g.nodes[i], b = g.nodes[j], long = flat(a, b), n = Math.max(1, Math.ceil(long / 1.5)); let sum = 0;
+    for (let s = 0; s <= n; s++) {
+      const x = a[0] + (b[0] - a[0]) * s / n, z = a[2] + (b[2] - a[2]) * s / n, y = Math.max(a[1], b[1]) + 1, p = [x, y - S.rayWorld([x, y, z], [0, -1, 0]), z], belt = S.belts.length ? S.beltAt(p) : null;
+      const pace = belt ? S.SPEED + (belt.v[0] * (b[0] - a[0]) + belt.v[1] * (b[2] - a[2])) / (long || 1) : S.SPEED;
+      sum += S.bogs.length && S.wet(p) ? 1 / S.BOG_SPEED : Math.min(AGAINST, S.SPEED / Math.max(pace, 0.01));
+    }
+    g.slow.set(k, sum / (n + 1));
   }
   return g.slow.get(k);
 }
+const AGAINST = 30;
 
 // The shortest way from one place to another as a list of points ending at `to`; null if there is none.
 export function route(g, from, to) {
   const start = join(g, from), goal = join(g, to, true);
   const cost = new Array(g.nodes.length).fill(Infinity), came = [], open = new Set([start]);
+  const best = S.SPEED / (S.SPEED + Math.max(0, ...S.belts.map((b) => Math.hypot(...b.v)))), left = (i) => flat(g.nodes[i], g.nodes[goal]) * best; // never more than what is left really costs
   cost[start] = 0;
   while (open.size) {
-    let at = -1; for (const i of open) if (at < 0 || cost[i] + flat(g.nodes[i], g.nodes[goal]) < cost[at] + flat(g.nodes[at], g.nodes[goal])) at = i;
+    let at = -1; for (const i of open) if (at < 0 || cost[i] + left(i) < cost[at] + left(at)) at = i;
     if (at === goal) {
       const path = [to]; for (let i = goal; i !== undefined; i = came[i]) path.unshift(g.nodes[i]);
       return path;
