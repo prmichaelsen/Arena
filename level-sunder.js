@@ -140,11 +140,22 @@ export function sunder(rules) {
   stair([98, 0, -54.5], [122, 12, -54.5], 7, ARCH); deck(122, 129, -59, -51, 12, ARCH); deck(129, 137, -59, -56, 12, ARCH);
   ways.push([[95, 0, -54.5], [131, 12, -54.5], [133, 12, -46]]);
   ways.push([[133, 12, -46], [133, 12, -21], [133, 12, 8]]);
-  // N5 Stump, 14: walkway from the Aqueduct, pad from the ground
-  deck(150, 168, -30, -12, 14, ARCH);
+  // N5 the pink tower: a wide deck at 14 (walkway from the Aqueduct, pad from the ground), then four
+  // wide flights round the outside that spiral up to a top deck at 26, as high as the Spire's crown
+  deck(146, 172, -34, -8, 14, ARCH);
   box(155, 163, 0, 13, -25, -17, ARCH);
-  pad([162, 0, 10], [160, 14, -16], 4);
-  box(167.2, 168, 14, 15.2, -28, -16, ARCH); box(152, 160, 14, 15.05, -30, -29.2, ARCH);
+  box(157, 161, 14, 25, -23, -19, ARCH);
+  pad([162, 0, 10], [160, 14, -16], 8); // high enough to clear the first flight
+  stair([152, 14, -11], [166, 17, -11], 6, ARCH); deck(166, 172, -14, -8, 17, ARCH);
+  stair([169, 17, -14], [169, 20, -28], 6, ARCH); deck(166, 172, -34, -28, 20, ARCH);
+  stair([166, 20, -31], [152, 23, -31], 6, ARCH); deck(146, 152, -34, -28, 23, ARCH);
+  stair([149, 23, -28], [149, 26, -14], 6, ARCH); deck(152, 166, -29, -13, 26, ARCH);
+  ways.push([[146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 17, -11], [169, 17, -11], [169, 20, -28], [169, 20, -31],
+    [166, 20, -31], [152, 23, -31], [149, 23, -31], [149, 23, -28], [149, 26, -15.75], [156, 26, -15.75], [159, 26, -21]]);
+  // the grav lift in the middle of the map: straight to the top of the pink tower
+  pad([8, 0, -8], [155, 26, -21], 4);
+  box(171.2, 172, 14, 15.2, -28, -14, ARCH); box(152, 160, 14, 15.05, -34, -33.2, ARCH);
+  box(165.2, 166, 26, 27.2, -29, -13, ARCH); box(154, 163, 26, 27.05, -29, -28.2, ARCH); // the east one stops whoever the lift threw
 
   // ---------- high walkways: one loop (Dam, Shelf, Spire, Aqueduct, Ziggurat, Crane, Dam) and a chord ----------
   road(SHELF, [-146, 14, -80], [-120, 11, -80], [-104, 9, -80]);
@@ -155,7 +166,7 @@ export function sunder(rules) {
   road(YARD, [-72, 10, 68], [-112, 12, 68], [-112, 14, 40], [-146, 14, 40]);
   road(SPIRE, [30, 16, -84], [30, 12, -35], [0, 12, -35]);
   road(RAFT, [-10, 12, -26], [-10, 12, 8], [-48, 11, 8], [-48, 10, 50], [-66, 10, 50], [-66, 10, 62]);
-  road(ARCH, [150, 14, -21], [137, 12, -21]);
+  road(ARCH, [146, 14, -21], [137, 12, -21]);
   // across the platforms the walkways meet at
   ways.push([[-104, 9, -80], [-80, 9, -84], [-62, 9, -98]], [[18, 16, -98], [26, 16, -98], [30, 16, -84]], [[18, 16, -98], [28, 16, -103], [46, 16, -98]],
     [[0, 12, -35], [-10, 12, -26]], [[104, 12, 46], [103, 12, 58], [100, 12, 66]], [[-60, 10, 68], [-72, 10, 68]], [[-66, 10, 62], [-66, 10, 68]]);

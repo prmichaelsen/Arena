@@ -21,14 +21,28 @@ for (const pad of l.pads) {
   const e = body(pad.p); S.move(e, idle, DT); for (let t = 0; !e.ground && t < 6; t += DT) S.move(e, idle, DT);
   if (Math.hypot(e.p[0] - pad.to[0], e.p[2] - pad.to[2]) > 3 || Math.abs(e.p[1] - pad.to[1]) > 0.3) bad.push(`pad ${pad.p} ended at ${e.p.map((v) => v.toFixed(1))}, wanted ${pad.to}`);
 }
+// the grav lift: from the middle of the map, and still on top of the pink tower once they have slid to a stop
+{
+  const lift = l.pads.find((p) => p.to[1] === 26 && p.p[1] === 0), e = body(lift.p ?? [0, 0, 0]);
+  S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 6; t += DT) S.move(e, idle, DT);
+  for (let i = 0; i < 250; i++) S.move(e, idle, DT);
+  if (Math.abs(e.p[1] - 26) > 0.2) bad.push(`grav lift rider ends at ${e.p.map((v) => v.toFixed(1))}`);
+  console.log(`grav lift: ${t.toFixed(2)} s, stops at ${e.p.map((v) => v.toFixed(1))}`);
+  // and it still lands on the tower when they push a direction all the way there
+  for (const [f, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const r = body(lift.p); S.move(r, idle, DT);
+    for (let k = 0; (!r.ground && k < 6 / DT) || k < 1; k++) S.move(r, { ...idle, f, s, yaw: -Math.PI / 2 }, DT);
+    if (r.p[1] < 22 || r.p[0] < 145) bad.push(`grav lift rider holding ${f},${s} lands at ${r.p.map((v) => v.toFixed(1))}`);
+  }
+}
 for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p)]]) for (const s of list) {
   const e = body(s); if (S.blocked(e.p)) { bad.push(`${what} ${s} is inside a box`); continue; }
   for (let i = 0; i < 125; i++) S.move(e, idle, DT);
   if (Math.abs(e.p[1] - s[1]) > 0.2) bad.push(`${what} ${s} settles at ${e.p[1].toFixed(1)}`);
 }
 // every nest can be shot at from the places the design names, and they are far off
-const nest = { gatehouse: [-148, 22, -106], crown: [32, 26, -99], shrine: [122, 17, 58], cab: [-69, 18, 86], stump: [159, 14, -21] };
-const from = { gatehouse: ['crown', 'shelf'], crown: ['gatehouse', 'shrine', 'cab'], shrine: ['crown', 'stump'], cab: ['gatehouse', 'shrine'], stump: ['crown', 'shrine'] };
+const nest = { gatehouse: [-148, 22, -106], crown: [32, 26, -99], shrine: [122, 17, 58], cab: [-69, 18, 86], tower: [159, 26, -21] };
+const from = { gatehouse: ['crown', 'shelf'], crown: ['gatehouse', 'shrine', 'cab'], shrine: ['crown', 'tower'], cab: ['gatehouse', 'shrine'], tower: ['crown', 'shrine'] };
 const stand = { ...nest, shelf: [-70, 9, -90] };
 // someone standing within a few metres of a place sees someone within a few metres of another
 const about = ([x, y, z], h) => { const out = []; for (let i = -5; i <= 5; i++) for (let k = -5; k <= 5; k++) out.push([x + i, y + h, z + k]); return out.filter((p) => !S.blocked([p[0], y + 0.05, p[2]]) && S.rayWorld([p[0], y + 0.5, p[2]], [0, -1, 0]) < 0.7); };

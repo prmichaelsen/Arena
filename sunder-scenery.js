@@ -81,9 +81,19 @@ export function scenery() {
       face(ARCH, 'lit', [[x + (x > 133 ? 0.42 : -0.42), y0, z0], [x + (x > 133 ? 0.42 : -0.42), y1, z1], [x + (x > 133 ? 0.42 : -0.42), y1 + 0.18, z1], [x + (x > 133 ? 0.42 : -0.42), y0 + 0.18, z0]], [133, y0, z0]);
     }
   }
-  for (const [x, z, top, ox, oz] of [[171, -30, 33, 3, -2], [172, -21, 27, 4, 0], [171, -12, 22, 2, 2], [159, -34, 25, 0, -3]]) {
+  for (const [x, z, top, ox, oz] of [[175, -32, 38, 3, -2], [176, -21, 33, 4, 0], [175, -10, 29, 2, 2], [159, -38, 34, 0, -3]]) {
     block(ARCH, 'wall', rect(x, 6, z, 2.4, 2.4), rect(x + ox, top, z + oz, 1.2, 1.2));
     spike(ARCH, 'lit', rect(x + ox, top, z + oz, 1.2, 1.2), [x + ox * 1.5, top + 5, z + oz * 1.5]);
+  }
+
+  // the grav lift in the middle: pink rings up the first part of its throw, toward the pink tower
+  for (const [t, r] of [[0.12, 3.6], [0.24, 3.2], [0.36, 2.8], [0.48, 2.4]]) {
+    const x = 8 + 55.5 * t, y = 31 * t - 8 * t * t, z = -8 - 4.9 * t;
+    for (let i = 0; i < 20; i++) {
+      const [a, b] = [i, i + 1].map((k) => k / 20 * Math.PI * 2);
+      const end = (u) => [[r, 0], [r + 0.3, 0], [r + 0.3, 0.3], [r, 0.3]].map(([q, h]) => [x + h, y + Math.sin(u) * q, z + Math.cos(u) * q]);
+      block(ARCH, 'lit', end(a), end(b));
+    }
   }
 
   // ---------- the ground: each area tinted, with its own sign ----------
