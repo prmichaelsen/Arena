@@ -41,6 +41,13 @@ export function gunFacts(w) {
     add('Damage', `${Math.round(hot(0))} a second at first, ${Math.round(hot(1))} once it is hot`); add('Reach', `${w.range} m, then nothing`);
     add('Hits', 'everyone in the cone that you can see');
     table = { title: 'Damage a second, by how long you have held it', head: from.map((k) => secs(k * w.warm)), rows: [['Damage', ...from.map((k) => Math.round(hot(k)))]] };
+  } else if (w.charge) {
+    const at = (k) => Math.round(S.chargedDamage(w, k)), from = [S.TAP, 0.25, 0.5, 0.75, 1];
+    add('Damage', `${at(0)} for a quick tap, ${at(1)} fully charged${at(1) >= HEALTH ? ', which kills from full health' : ''}`);
+    add('Charge', `full after ${secs(w.charge)}, then it waits until you let go; twice as fast with Overdrive`);
+    add('Lost if', 'you die, change gun or open the menu; no shot is used');
+    add('Reach', 'any distance, at full damage');
+    table = { title: 'Damage, by how long you hold', head: from.map((k) => secs(k * w.charge)), rows: [['Damage', ...from.map(at)]] };
   } else {
     const all = w.damage * pellets, most = all >= HEALTH * 5 ? 'Kills with one hit' : `${all}${pellets > 1 ? ` if all ${pellets} pellets hit (${w.damage} each)` : ' a hit'}: ${kills(all)}`;
     add('Damage', most);

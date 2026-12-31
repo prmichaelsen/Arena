@@ -62,7 +62,7 @@ export function create(st, level, { send, cast }) {
       if (near > score) { score = near; best = s; }
     }
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false,
-      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, epoch: p.epoch + 1 });
+      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
   function hurt(p, amount, by, weapon, head = 0) {
@@ -79,7 +79,7 @@ export function create(st, level, { send, cast }) {
     if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
     send(p.id, { t: 'ouch', from: by.p });
     if (p.hp > 0) return;
-    p.dead = true; p.has = {}; p.thrust = false; p.deaths++; p.respawn = Date.now() + 1800;
+    p.dead = true; p.has = {}; p.thrust = false; p.charging = null; p.deaths++; p.respawn = Date.now() + 1800;
     if (by !== p) by.frags++; // dying never costs points, even by your own hand
     cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p) });
     if (by.frags >= S.FRAG_LIMIT) {
@@ -247,9 +247,24 @@ export function create(st, level, { send, cast }) {
     all[weapon] = { n: Math.min(n, w.wild), at: now };
     return w.spread + (w.spray - w.spread) * Math.min(1, n / w.wild);
   }
+  // A gun with `charge`: held from here until fire() lets it go. The server times it, so nobody can claim a charge they did
+  // not hold. Dying, pausing, leaving, changing gun or firing another one throws it away, and it costs no shot.
+  function chargeUp(p, weapon, now) {
+    const w = S.WEAPONS[weapon];
+    if (!w?.charge || !here(p) || st.overUntil || !loaded(p, weapon) || p.charging?.w === weapon) return;
+    p.hold = weapon; p.charging = { w: weapon, k: 0, at: Math.max(now, p.ready, p.cool?.[weapon] ?? 0) };
+  }
+  // brings it up to now, a step at a time, as overdrive may start or end on the way
+  function charged(p, now) {
+    const c = p.charging; if (!c) return 0;
+    const w = S.WEAPONS[c.w];
+    if (!w?.charge || !here(p) || st.overUntil || p.hold !== c.w || !loaded(p, c.w)) { p.charging = null; return 0; }
+    return (p.charging = S.chargeUp(w, c, now, hurry(p))).k;
+  }
   function fire(p, weapon, aim, seen) {
     const now = Date.now(), w = S.WEAPONS[weapon];
     if (!w || !here(p) || st.overUntil || now < p.ready - 60 || now < (p.cool?.[weapon] ?? 0) - 60 || !loaded(p, weapon)) return;
+    const held = p.charging?.w === weapon ? charged(p, now) : 0; p.charging = null;
     if (w.burst) { // a little early is allowed, as the player's own clock may run ahead of the messages
       const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150, hurry(p)).dry) return;
       bars[weapon] = S.drain(w, bars[weapon], now, hurry(p));
@@ -278,15 +293,16 @@ export function create(st, level, { send, cast }) {
         if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
         const skull = rayBall(o, d, headOf(at, yaw, low), HEAD), t = Math.min(skull, S.rayPlayer(o, d, at, S.tall({ low })));
         // bots aim at the chest, so their lucky headshots do not count
-        if (t < far) { head = +(skull < far && !p.bot); far = t; victim = e; }
+        if (t < far) { head = +(skull < far && !p.bot && w.crit !== 1); far = t; victim = e; }
         const by = w.wide && passed(o, d, wall, at, S.tall({ low }), w.wide);
         if (by && (!near || by.miss < near.miss)) near = { ...by, e };
       }
       const hit = victim ? o.map((x, i) => x + d[i] * far) : near?.q; // a body in the line comes before a near miss
       victim ??= near?.e ?? null;
-      cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon, ...(w.wide && hit ? { hit: round(hit) } : {}) });
+      cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon, ...(w.charge ? { k: Math.round(held * 100) / 100 } : {}), ...(w.wide && hit ? { hit: round(hit) } : {}) });
       if (far === wall) crates.shot(o, d, far, p.id);
-      if (victim) { push(victim, d.map((x) => x * (w.push ?? 6))); hurt(victim, w.damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
+      const damage = w.charge ? S.chargedDamage(w, held) : w.damage, shove = (w.push ?? 6) * (w.charge ? damage / w.damage : 1);
+      if (victim) { push(victim, d.map((x) => x * shove)); hurt(victim, damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
     }
   }
 
@@ -404,7 +420,7 @@ export function create(st, level, { send, cast }) {
         const d = len(sub(e.p, b.p));
         if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
       }
-      if (!a.foe) a.since = 0; else a.since ||= now;
+      if (!a.foe) { a.since = 0; b.charging = null; } else a.since ||= now;
       // a bot without a gun from the map runs for one it can see nearby, even in a fight. Whatever it holds, it runs for a
       // jetpack or speed in the same way, unless it still has most of one or is sniping from a perch
       const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (it.gun ? !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000));
@@ -466,7 +482,9 @@ export function create(st, level, { send, cast }) {
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;
       const careful = weapon === 'sniper' ? how : null;
-      if (now - a.since > skill.react + (careful ? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready) {
+      // a gun that charges: they start as they would shoot, and let go at a charge picked anew each time
+      if (w.charge && now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready && !b.charging) { chargeUp(b, weapon, now); a.charge = 0.5 + Math.random() * 0.5; }
+      if (now - a.since > skill.react + (careful ? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready && (!w.charge || charged(b, now) >= a.charge)) {
         a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])) + (careful ? SNIPE.rest[0] + Math.random() * (SNIPE.rest[1] - SNIPE.rest[0]) : 0); // an automatic gun rests when its bar is empty
         const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * (careful ? careful.miss * (0.6 + 0.4 * skill.miss) : skill.miss);
         fire(b, weapon, S.dir(face + miss(), pitch + miss()));
@@ -590,6 +608,7 @@ export function create(st, level, { send, cast }) {
     for (const p of all()) {
       if (p.away) { if (now > p.away) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); } continue; }
       if (p.paused) continue; // out of the arena until they come back
+      charged(p, now);
       if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
       if (p.dummy) tumble(p, dt, now);
       else if (p.flyer) cruise(p, dt, now);
@@ -625,7 +644,7 @@ export function create(st, level, { send, cast }) {
     if (st.tick % 2 === 0) {
       cast({ t: 's', now, cr: crates.gone() || undefined, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
-        [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now)]]) });
+        [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
   }
   const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy, flyer: p.flyer })),
@@ -652,14 +671,14 @@ export function create(st, level, { send, cast }) {
       if (resumed) send(id, { t: 'resume', p: p.p, v: p.v, yaw: p.yaw, pitch: p.pitch, e: p.epoch, dead: p.dead, low: !!p.low });
       else spawn(p);
     },
-    away(id) { const p = st.players[id]; if (p) p.away = Date.now() + GRACE; },
+    away(id) { const p = st.players[id]; if (p) { p.away = Date.now() + GRACE; p.charging = null; } },
     message(id, m) {
       const me = st.players[id];
       if (!me) return;
       // Pausing takes a player out of the arena; coming back puts them where they were.
       if (m.t === 'pause') {
         const now = Date.now();
-        if (m.on) me.paused ||= now;
+        if (m.on) { me.paused ||= now; me.charging = null; }
         else if (me.paused) {
           if (me.shoved) me.shoved.at += now - me.paused; // pausing in mid-fall does not cheat whoever did it
           for (const k in me.has) me.has[k] += now - me.paused; // the pause does not use them up
@@ -679,6 +698,8 @@ export function create(st, level, { send, cast }) {
         if ([0, 2].some((i) => m.p[i] < min[i] - 40 || m.p[i] > max[i] + 40) || m.p[1] < min[1] - 60 || m.p[1] > max[1] + 60) return;
         me.p = m.p; me.v = m.v; me.yaw = m.yaw; me.pitch = m.pitch; me.low = !!m.c; me.thrust = !!m.j && has(me, 'jetpack');
         if (Object.hasOwn(S.WEAPONS, m.w)) me.hold = m.w;
+      } else if (m.t === 'charge') { // hold: a gun to start with, or nothing to put it away unfired
+        if (Object.hasOwn(S.WEAPONS, m.w)) chargeUp(me, m.w, Date.now()); else me.charging = null;
       } else if (m.t === 'fire' && vec(m.d) && len(m.d) > 0.5 && Object.hasOwn(S.WEAPONS, m.w)) {
         const now = Date.now();
         fire(me, m.w, unit(m.d), Number.isFinite(m.seen) ? Math.max(now - 400, Math.min(now, m.seen)) : 0);

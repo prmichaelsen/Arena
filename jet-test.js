@@ -129,7 +129,7 @@ try {
   a.go([-10, 4, 0], { j: 1 });
   await until(() => seen(b, a).pw[2] === 1, 'Bob sees Ann flying');
   b.go([-10, 0, 2], { j: 1 }); await wait(150);
-  assert.deepEqual(seen(a, b).pw, [0, 0, 0, 0], 'no jetpack, no flames, and it is not there to take twice');
+  assert.deepEqual(seen(a, b).pw, [0, 0, 0, 0, 0], 'no jetpack, no flames, and it is not there to take twice');
   a.go([10, 0, 0]);
   await until(() => seen(b, a).pw[1] > 23000, 'Bob sees that Ann has overdrive');
   assert.equal(seen(b, a).pw[2], 0, 'flames stop with the thrust');

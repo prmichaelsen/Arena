@@ -107,13 +107,14 @@ export function checkLevel(l) {
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
-    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
+    for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
     need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);
     need(w.sound === undefined || typeof w.sound === 'string', `weapon ${id}: sound must be text`);
     need(w.burst === undefined || (w.burst >= 1 && w.refill > 0), `weapon ${id}: burst must be at least 1, with a refill above 0`);
     need(w.spray === undefined || (w.spray >= w.spread && w.wild >= 1), `weapon ${id}: spray must be at least its spread, with a wild of at least 1`);
+    need(w.charge === undefined || (w.kind === 'beam' && w.charge >= 100 && w.tap >= 1 && w.tap <= w.damage && !w.burst && !w.pellets), `weapon ${id}: charge is for a beam that fires one shot at a time, at least 100 ms, with a tap from 1 to its damage`);
     need(w.ammo === undefined || w.ammo >= 1, `weapon ${id}: ammo must be at least 1`);
   }
   need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
@@ -316,6 +317,12 @@ export function charge(w, c, now, k = 1) { // k: how much of each wait is left, 
   return { left, dry: c.dry && left < w.burst };
 }
 export function drain(w, c, now, k = 1) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now, k).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
+
+// A gun with `charge` is held to charge up and fires when let go. `c` is { w: the gun, k: 0 to 1, at: when k was worked
+// out }; this brings it up to `now`. It stops at 1 and stays there. The browser and the server both work it out from this.
+export const chargeUp = (w, c, now, haste = 1) => ({ ...c, k: Math.min(1, c.k + Math.max(0, now - c.at) / (w.charge * haste)), at: Math.max(now, c.at) });
+export const TAP = 0.08; // up to this much of a full charge is still a quick tap: 0.2 s of 2.5
+export const chargedDamage = (w, k) => w.tap + (w.damage - w.tap) * Math.max(0, k - TAP) / (1 - TAP);
 
 export const dir = (yaw, pitch) => [
   -Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];

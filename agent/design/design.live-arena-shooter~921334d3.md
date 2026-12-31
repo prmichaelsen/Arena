@@ -9,7 +9,8 @@ summary: >
   movement, guns, health, scoring, map, bots, big screen view, live updates,
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
-  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js.
+  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
+  Rainbow Laser (hold to charge).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -23,6 +24,7 @@ seeded_questions:
   - "What is the concept of the game project?"
   - "What can be changed while people are playing?"
   - "How do exploding crates work, and which levels have them?"
+  - "How does the Rainbow Laser charge, and what cancels it?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -122,12 +124,22 @@ Guns found on the map:
 | Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it. It does not look like a gun: it is a heavy machine carried on your back, with a trigger on a cable in your hand while the other hand holds the shoulder strap; a jetpack moves out behind it, and on the map the machine is what lies there | 55 beside you, 22 at the edge | 10 | 0.7 s |
 | Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. A curved line on the ground marks where it stops hurting: at 14 m or at a wall. The line is true in the middle; its sides bend back towards the eye so that it looks round, though the cone hurts to 14 m there too. Its crosshair (`public/reach.js`) is a ring as wide as the cone, with the metres to whoever is in it, or to the surface aimed at: closed and bright in reach, dashed and "too far" out of it. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
+| Rainbow Laser | the Sandbox only, for now | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 4 | 1 s |
 
 - Pickup is always automatic. Whether you also switch to the new gun is a Settings choice for each player, on by default.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
   Its shot plays at 0.42 of its volume, with copies of itself one and two octaves down (`clip` in `public/game.js`).
+- **The Rainbow Laser** is the originator's idea ("rainbow color, and the longer you hold to charge it up, the more
+  damage it does. Basically, kind of like the Spartan laser", 2026-12-31). He settled that a full charge holds until
+  you let go and never fires by itself (question 13). `charge` and `tap` in `level.js` do this for any beam. The
+  server times the charge, so a page cannot claim one. Up to 0.2 s counts as a quick tap.
+  - Dying, changing gun or opening the menu throws the charge away and uses no shot. Overdrive charges it twice as fast.
+  - Everyone sees a rainbow glow grow at its muzzle and hears a sound that climbs, so they know a shot is coming
+    (`public/rainbow.js`). Your own reload bar fills with the colours, and flashes at full.
+  - A shot to the head does no more than one to the body: with double damage, half a charge would kill.
+  - Bots charge it to somewhere between half and full, then fire.
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.

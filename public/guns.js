@@ -46,6 +46,14 @@ MODELS.cone = { as: 'cone-dish', long: 0.95, grip: [0.3, -0.08], strips: [...bot
   return [rim(-0.478, 0.216, 0.011), rim(-0.4, 0.12, 0.008), rim(-0.27, 0.088, 0.01), rim(-0.215, 0.082, 0.01), rim(-0.16, 0.078, 0.01),
     new THREE.CylinderGeometry(0.052, 0.052, 0.02, 24).rotateZ(Math.PI / 2).translate(-0.428, Y, 0), new THREE.ConeGeometry(0.03, 0.07, 8).rotateZ(Math.PI / 2).translate(-0.47, Y, 0), new THREE.CylinderGeometry(0.046, 0.046, 0.16, 20).rotateZ(Math.PI / 2).translate(-0.13, -0.188, -0.002)];
 } };
+// The rainbow laser: a long tube with a three-sided prism at its front, coils down it and a block for the shoulder. Built here;
+// `rainbow` makes its strips run through every colour, and while it charges they fill from the back to the front.
+MODELS.laser = { as: 'laser-prism', rainbow: true, long: 1.15, grip: [0.1, -0.05], strips: [], built: () => {
+  const Y = 0.04, tube = (x, r, l, n = 20, front = r) => new THREE.CylinderGeometry(r, front, l, n).rotateZ(Math.PI / 2).translate(x, Y, 0), coil = (x, r, n = 32, thick = 0.011) => new THREE.TorusGeometry(r, thick, 8, n).rotateY(Math.PI / 2).translate(x, Y, 0);
+  return { shape: mergeGeometries([tube(-0.1, 0.046, 0.56), tube(-0.37, 0.1, 0.13, 3, 0.085), tube(-0.29, 0.066, 0.04), box(0.2, 0.035, 0, 0.36, 0.11, 0.085), box(0.4, 0.015, 0, 0.05, 0.17, 0.075), tube(0.17, 0.017, 0.26).translate(0, 0.07, 0),
+    box(0.03, 0.115, 0, 0.1, 0.035, 0.03), box(0.13, -0.09, 0, 0.05, 0.15, 0.04), box(-0.12, -0.03, 0, 0.1, 0.05, 0.04)]),
+  strips: mergeGeometries([coil(-0.44, 0.082, 3, 0.012), tube(-0.437, 0.034, 0.012, 3), ...[-0.235, -0.17, -0.105, -0.04].map((x) => coil(x, 0.053)), ...[0.025, 0.055].flatMap((y) => both(0.2, y, 0.045, 0.3, 0.012)).map((b) => box(...b)), box(0.427, 0.015, 0, 0.006, 0.12, 0.045)]) };
+} };
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 
 // The strips are also a meter for the reload: `along` runs from 0 at the back of the rearmost strip to 1 at the
@@ -56,14 +64,14 @@ function meter(geo) {
   return geo;
 }
 function meterMaterial() {
-  const m = new THREE.MeshBasicMaterial(), charge = { value: 1 };
+  const m = new THREE.MeshBasicMaterial(), charge = { value: 1 }, rainbow = { value: 0 }, turn = { value: 0 };
   m.onBeforeCompile = (s) => {
-    s.uniforms.charge = charge;
+    Object.assign(s.uniforms, { charge, rainbow, turn });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float along; varying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = along;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float charge; varying float vAlong;').replace('#include <color_fragment>', '#include <color_fragment>\nif (vAlong > charge) diffuseColor.rgb *= 0.1;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float charge, rainbow, turn; varying float vAlong;').replace('#include <color_fragment>', '#include <color_fragment>\nif (rainbow > 0.5) diffuseColor.rgb = 0.18 + clamp(abs(fract(vAlong * 0.9 - turn + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);\nif (vAlong > charge) diffuseColor.rgb *= 0.1;');
   };
-  m.customProgramCacheKey = () => 'gun-meter';
-  return { m, charge };
+  m.customProgramCacheKey = () => 'gun-meter-2'; // renamed whenever the shader changes, as an open page keeps the old one
+  return { m, charge, rainbow, turn };
 }
 // How full the strips are `spent` ms into a reload of `whole` ms: they drain fast, then fill until the gun is ready.
 // A gun that fires faster than about three times a second stays lit, as its strips would only flicker.
@@ -96,18 +104,19 @@ export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id);
 // onMap: it lies there to be picked up, so a gun worn on the back shows as its machine and not its trigger.
 export function holder(store, scale = 1, onMap = false) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
-  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge } = meterMaterial();
+  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial();
   const body = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit);
   body.userData.shared = strips.userData.shared = true; turned.add(body, strips);
   let now = null;
   g.charge = (v) => { charge.value = v; };
   g.show = (id, colour = 0xffffff) => {
+    turn.value = performance.now() / 1600 % 1;
     if (onMap) id = MODELS[id]?.pack ?? id;
     const s = parts(store, id), key = `${id} ${colour} ${!!s.ready}`;
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
-    body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour);
+    body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
     metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(2.4); else metal.color.set(0x8a93ad); // the pictures are dark
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);

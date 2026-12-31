@@ -337,7 +337,9 @@ console.log('physics ok');
 { // the originator asked for none of the four new guns on the maps that were there before them, and later for every gun on Vantage
   const old = [level, ...level.levels.filter((l) => ['Foundry', 'Moonshot', 'Pocket'].includes(l.name))], vantage = level.levels.find((l) => l.id === 'vantage');
   assert.equal(old.length, 4);
-  for (const [k, w] of Object.entries(S.WEAPONS)) if (w.ammo) assert(vantage.items.filter((i) => i.gun === k).length >= 2, `Vantage has too few of ${k}`);
+  const here = ['laser']; // guns for the Sandbox only, so far
+  for (const l of [level, ...level.levels]) for (const i of l.items) assert(!here.includes(i.gun) || l.id === 'sandbox', `${l.name} has ${i.gun}`);
+  for (const [k, w] of Object.entries(S.WEAPONS)) if (w.ammo && !here.includes(k)) assert(vantage.items.filter((i) => i.gun === k).length >= 2, `Vantage has too few of ${k}`);
   for (const l of old) for (const i of l.items) assert(!['rifle', 'plasma', 'pulse', 'cone'].includes(i.gun), `${l.name} has ${i.gun}`);
   console.log('no new gun on an old map ok');
 }
