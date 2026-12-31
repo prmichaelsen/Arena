@@ -51,7 +51,7 @@ export function create(st, level, { send, cast }) {
   const round = (a) => a.map((x) => Math.round(x * 100) / 100);
 
   const prop = (p) => p.dummy || p.flyer || p.wander; // part of the level, not a fighter
-  const sides = twoTeams(st, { fighters: () => all().filter((p) => !prop(p)) }), modes = matchModes(st, { fighters: () => all().filter((p) => !prop(p)), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, win: (p) => finish({ id: p.id, name: p.name }) }); // teams.js, modes.js
+  const sides = twoTeams(st, { fighters: () => all().filter((p) => !prop(p)) }), modes = matchModes(st, { fighters: () => all().filter((p) => !prop(p)), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
   const mates = (a, b) => sides.mates(a, b) || (!!a && !!b && !prop(a) && !prop(b) && !!modes.ask('mates', a, b)); // cannot hurt each other
   const colourOf = (p) => (prop(p) ? p.colour : modes.ask('colour', p) ?? sides.colour(p));
   // a Titan is bigger than the rest: how high and how much wider someone is to a shot
@@ -72,11 +72,11 @@ export function create(st, level, { send, cast }) {
     if (p.wander) return place(p);
     if (p.car) cars.drop(p);
     // the spawn point furthest from any living enemy, with a little luck
-    let best = S.spawns[0], score = -1;
+    let best = S.spawns[0], score = -Infinity; const by = modes.ask('near', p);
     for (const s of S.spawns) {
       let near = 40;
       for (const o of all()) if (o !== p && !prop(o) && here(o) && !mates(o, p)) near = Math.min(near, len(sub(o.p, s)));
-      near += Math.random() * 8;
+      near += Math.random() * 8 - (by ? by.k * Math.hypot(s[0] - by.p[0], s[2] - by.p[2]) : 0);
       if (near > score) { score = near; best = s; }
     }
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null,
@@ -897,7 +897,7 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score : undefined, gm: modes.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }

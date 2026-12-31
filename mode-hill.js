@@ -1,10 +1,11 @@
 // King of the Hill: a circle on the ground scores a point a second for whoever stands in it alone, and moves every MOVE ms.
 export const MOVE = 40000;
 const HIGH = 3; // metres above the ground that still count, so a jump does not lose it
+// is someone in a circle { p, r }? For every mode that has circles
+export const inside = (p, z) => Math.hypot(p.p[0] - z.p[0], p.p[2] - z.p[2]) <= z.r && p.p[1] > z.p[1] - 1.5 && p.p[1] < z.p[1] + HIGH;
 
 export function hill(st, { S, here, fighters, spots, add }) {
   const m = st.m, zone = () => spots()[m.at % spots().length];
-  const inside = (p, z = zone()) => Math.hypot(p.p[0] - z.p[0], p.p[2] - z.p[2]) <= z.r && p.p[1] > z.p[1] - 1.5 && p.p[1] < z.p[1] + HIGH;
   // the next one: not the same, and the nearer half of the others, so that a big level is not all running
   function next(now) {
     const all = spots(), from = all[m.at]?.p, far = (z) => Math.hypot(...z.p.map((x, i) => x - from[i]));
@@ -16,7 +17,7 @@ export function hill(st, { S, here, fighters, spots, add }) {
     begin(now) { m.at = -1; next(now); m.by = 0; m.many = 0; },
     tick(dt, now) {
       if (now >= m.moves) next(now);
-      const who = fighters().filter((p) => here(p) && inside(p));
+      const who = fighters().filter((p) => here(p) && inside(p, zone()));
       m.many = who.length; m.by = who.length === 1 ? who[0].id : 0;
       if (m.by) add(who[0], dt);
     },

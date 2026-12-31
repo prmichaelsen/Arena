@@ -1,5 +1,5 @@
 // The match modes and the two teams, for the server (teams.js, modes.js, sim.js) and the page alike.
-// `teams`: magenta plays against cyan. `limit`: how many points end the match, as a multiple of the level's frag limit;
+// `teams`: magenta plays against cyan; `frags`: and every frag is a point for the team. `limit`: how many points end the match, as a multiple of the level's frag limit;
 // `to`: how many points, for a mode that does not count frags. `time`: seconds a match lasts at most.
 // How a mode plays is in its own file: mode-hill.js and so on.
 
@@ -15,7 +15,10 @@ export const MODES = {
   relic: { name: 'Relic', to: 60, time: 480, unit: 'seconds', about: 'Pick up the relic and you score a point for every second you hold it. Everyone can see where you are, and you drop it when you die. First to 60, or the most after 8 minutes.' },
   titan: { name: 'Titan', to: 15, time: 480, unit: 'points', about: 'One player is the Titan: bigger, and three times as tough. Only the Titan scores, a point for every frag. Kill the Titan for a point, and you are the next one. First to 15, or the most after 8 minutes.' },
   outbreak: { name: 'Outbreak', to: 240, time: 600, unit: 'seconds', about: 'Some start infected: fast, with claws and no guns. Whoever they kill turns too. You score a point for every second you survive. A round ends when all are infected or after 75 seconds, and others start infected in the next. First to 240, or the most after 10 minutes.' },
-  teams: { name: 'Teams', teams: true, limit: 2, about: 'Magenta against cyan. Your shots pass through teammates, and every frag scores for your team.' },
+  teams: { name: 'Teams', teams: true, frags: true, limit: 2, about: 'Magenta against cyan. Your shots pass through teammates, and every frag scores for your team.' },
+  territories: { name: 'Territories', teams: true, to: 500, time: 480, about: 'Magenta against cyan. Stand in a circle for 3 seconds without an enemy to take it. Your team scores a point a second for every circle it holds. First to 500, or the most after 8 minutes.' },
+  bomb: { name: 'Bomb', teams: true, to: 4, time: 900, about: 'Magenta against cyan. Attackers stand on site A or B for 4 seconds to plant the bomb, then keep the defenders off it for 30 seconds. Defenders stop them, or stand by the bomb for 3 seconds to defuse it. The teams swap after every round, and 4 rounds win.' },
+  advance: { name: 'Advance', teams: true, to: 9, time: 900, about: 'Magenta against cyan. Attackers take circle A, which opens B, and then C. Defenders fall back each time. Then the teams swap: whoever takes more of them wins, or the faster team if both take all three. Gulch suits it best.' },
 };
 export const isMode = (id) => typeof id === 'string' && Object.hasOwn(MODES, id);
 export const limitOf = (id, frags) => MODES[id]?.to ?? frags * (MODES[id]?.limit ?? 1);

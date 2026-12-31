@@ -20,7 +20,7 @@ export function twoTeams(st, { fighters }) { // fighters(): everyone who plays, 
     colour: (p) => TEAMS[p.team]?.colour ?? p.colour,
     // a new match: everyone is placed anew, people first
     deal() { const every = fighters(); st.score = [0, 0]; for (const p of every) delete p.team; for (const p of [...every].sort((a, b) => a.bot - b.bot)) place(p); },
-    score(p) { if (on() && st.score && p.team !== undefined) st.score[p.team]++; },
+    score(p) { if (MODES[st.mode]?.frags && st.score && p.team !== undefined) st.score[p.team]++; },
     // bots so that the teams come out even: one more when the number would be odd
     want: (total, people) => (on() && total ? Math.max(total, people) + Math.max(total, people) % 2 : total),
     // which bot goes when there is one too many: from the team that has more

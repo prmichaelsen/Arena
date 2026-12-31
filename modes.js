@@ -5,6 +5,7 @@
 //   killed(who, by)      someone died; `by` is themselves when nobody did it
 //   harm(p, amount, weapon)   how much of some damage gets through
 //   mates(a, b), side(p), colour(p)     who cannot hurt whom, and what the page is told of it
+//   near(p)              { p, k }: where someone who comes back should be near, and how much each metre counts
 //   view(now)            what the page is shown: { marks, ... }
 //   goal(b, now)         where a bot should be: { p, r: how near will do, push: also past enemies it sees }, or null
 //   bias(b, e)           how much nearer an enemy counts when a bot picks one: below 1 is sooner
@@ -15,15 +16,19 @@ import { hill } from './mode-hill.js';
 import { relic } from './mode-relic.js';
 import { titan } from './mode-titan.js';
 import { outbreak } from './mode-outbreak.js';
+import { territories } from './mode-territories.js';
+import { bomb } from './mode-bomb.js';
+import { advance } from './mode-advance.js';
 
-const PLAY = { hill, relic, titan, outbreak };
+const PLAY = { hill, relic, titan, outbreak, territories, bomb, advance };
 
-export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, stop, win(p) }
-  let play = null, of = null, where = null, whereOf = null;
-  const spots = () => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = places(st.level); } return where; };
+export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, stop, explode, win(p), winTeam(t) }; in winTeam -1 is a draw
+  let play = null, of = null, where = {}, whereOf = null;
+  const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= places(st.level, use); };
+  const gain = (team, n) => { st.score[team] += n; };
   const points = (p) => Math.floor(st.m?.pts?.[p.id] ?? 0);
   const add = (p, n) => { st.m.pts[p.id] = (st.m.pts[p.id] ?? 0) + n; };
-  const make = () => { of = st.m; play = PLAY[st.mode]?.(st, { S, ...ctx, spots, add }) ?? null; };
+  const make = () => { of = st.m; play = PLAY[st.mode]?.(st, { S, ...ctx, spots, add, gain }) ?? null; };
   const now_ = () => { if (of !== st.m) make(); return st.m ? play : null; };
   const begin = (now = Date.now()) => {
     now_()?.end?.();
@@ -38,9 +43,10 @@ export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, s
       if (!!st.m !== !!PLAY[st.mode] || (st.m && (st.m.id !== st.mode || st.m.level !== st.level))) begin(now);
       const m = now_(); if (!m || st.overUntil) return;
       m.tick?.(dt, now); if (st.overUntil) return;
+      if (MODES[st.mode].teams) { const [a, b] = st.score, d = a - b; if (Math.max(a, b) >= limitOf(st.mode) || now >= st.m.ends) ctx.winTeam(Math.abs(d) < 0.001 ? -1 : d > 0 ? 0 : 1); return; }
       const top = ctx.fighters().sort((a, b) => points(b) - points(a) || b.frags - a.frags || a.deaths - b.deaths)[0];
       if (top && (points(top) >= limitOf(st.mode) || now >= st.m.ends)) ctx.win(top);
     },
-    view(now) { const m = now_(); return m ? { left: Math.max(0, st.m.ends - now), pts: ctx.fighters().map((p) => [p.id, points(p)]), ...m.view?.(now) } : undefined; },
+    view(now) { const m = now_(); return m ? { left: Math.max(0, st.m.ends - now), ...(MODES[st.mode].teams ? {} : { pts: ctx.fighters().map((p) => [p.id, points(p)]) }), ...m.view?.(now) } : undefined; },
   };
 }
