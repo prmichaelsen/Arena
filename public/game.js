@@ -10,6 +10,7 @@ import { soldier } from './soldier.js';
 import { holder, fetchGuns } from './guns.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
+import { controller } from './pad.js';
 import { SOUNDS } from './sounds.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
@@ -363,6 +364,36 @@ export function start(keep) {
   }
   function clearFlying() { for (const r of flying.values()) land(r); flying.clear(); }
   function note(text) { const d = document.createElement('div'); d.textContent = text; d.style.color = '#7cff4f'; $('feed').append(d); setTimeout(() => d.remove(), 5000); }
+  // ---------- chat ----------
+  // Enter or T opens a line to type in, Enter sends it. You stay in the fight: the mouse still aims and fires.
+  let { lines = [], draft = null } = was, chatting = false;
+  const LINE_LIFE = 12000; // ms a line stays up; opening the chat brings the last few back
+  function drawChat() {
+    $('log').replaceChildren(...lines.filter((l) => chatting || Date.now() - l.at < LINE_LIFE).map((l) => {
+      const d = document.createElement('div'), who = document.createElement('b');
+      who.textContent = l.name; who.style.color = `#${new THREE.Color(l.c).getHexString()}`; d.append(who, ` ${l.text}`); return d;
+    }));
+  }
+  function openChat(text = '') {
+    if (chatting || !joined || watching || !locked()) return;
+    chatting = true; for (const k in keys) if (k !== 'low') keys[k] = false; // nobody runs on while typing
+    $('say').value = text; $('say').style.display = 'block'; $('say').focus({ preventScroll: true }); drawChat();
+  }
+  function closeChat() {
+    if (!chatting) return;
+    chatting = false; $('say').style.display = 'none'; $('say').blur(); drawChat();
+    if (locked() && !touching) typing.focus({ preventScroll: true });
+  }
+  $('say').onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.code === 'Tab') e.preventDefault();
+    if (e.key === 'Escape') closeChat();
+    if (e.key !== 'Enter' || e.repeat) return;
+    e.preventDefault(); const text = $('say').value.trim();
+    if (text) tell({ t: 'chat', text });
+    closeChat();
+  };
+  $('say').onblur = closeChat;
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
   const on = {
@@ -432,7 +463,7 @@ export function start(keep) {
       if (m.by !== myId) return;
       const gun = S.items[m.i]?.gun;
       if (!gun) return sfx.item();
-      const had = ammo[gun] > 0; ammo[gun] = S.WEAPONS[gun].ammo; sfx.gun();
+      const had = ammo[gun] > 0; ammo[gun] = (ammo[gun] || 0) + S.WEAPONS[gun].ammo; sfx.gun();
       if (!had) { swap(gun); big(S.WEAPONS[gun].name, 1100); lesson = { gun, at: performance.now(), fired: false }; }
     },
     kill(m) {
@@ -452,6 +483,11 @@ export function start(keep) {
     start(m) { over = false; bloodDrawn = false; streak = 0; clearFlying(); announce(m.level || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
+    chat(m) {
+      lines = [...lines, { name: m.name, c: m.c, text: m.text, at: Date.now() }].slice(-8); drawChat();
+      setTimeout(() => { if (!signal.aborted) drawChat(); }, LINE_LIFE + 50);
+    },
+    slow() { note('Not sent: wait a few seconds between messages'); },
     // someone chose another level while people are fighting
     next(m) {
       pending = m.id ? `${m.by} chose ${m.name}. A new match starts there in ${Math.ceil(m.ms / 1000)} seconds.` : `${m.by} kept ${m.name}.`;
@@ -466,9 +502,11 @@ export function start(keep) {
   const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
-  // Playing means holding the mouse, or on a touch screen having pressed Fight.
+  // Playing means holding the mouse, or on a touch screen having pressed Fight, or having started from a controller.
   let { touching = false, byTouch = matchMedia('(pointer: coarse)').matches } = was;
-  const locked = () => touching || document.pointerLockElement === renderer.domElement;
+  let { loose = false } = was; // resumed with Esc: playing, though the browser has not given the mouse back yet
+  let { onPad = false } = was;
+  const locked = () => touching || loose || onPad || document.pointerLockElement === renderer.domElement;
   let sens = 0.0022 * saved('mouse', 1);
 
   // ---------- menu ----------
@@ -524,13 +562,19 @@ export function start(keep) {
   };
   showBots();
   const store = (k, v) => localStorage.setItem(`arena-${k}`, v);
+  // Crouch by holding the key, or press once to go down and again to stand. Until chosen: hold on a keyboard, toggle on a phone.
+  let crouchBy = localStorage.getItem('arena-crouch');
+  const crouchToggles = () => (crouchBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
+  const crouching = () => !!(crouchToggles() ? keys.low : keys.ShiftLeft || keys.ShiftRight || keys.KeyC); // keys.low: toggled down
   function showSettings() {
     $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
     $('set-volume').value = volume; $('set-volume').nextElementSibling.textContent = volume;
     $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
+    $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
+  $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) window.speechSynthesis?.cancel(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
@@ -550,73 +594,102 @@ export function start(keep) {
   Object.assign(typing, { autocomplete: 'off', tabIndex: -1 }); typing.setAttribute('aria-hidden', 'true');
   typing.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none';
   document.body.append(typing);
-  const hint = document.createElement('div');
-  hint.className = 'hud'; hint.textContent = 'Paused. Click or press a movement key to play. Esc opens the menu.';
-  hint.style.cssText = 'left:0;right:0;top:45%;text-align:center;font-size:24px;display:none';
-  document.body.append(hint); signal.addEventListener('abort', () => hint.remove());
   // Without the mouse you are paused: the server takes you out of the arena until you return.
   const tellPause = () => { if (joined && !watching) tell({ t: 'pause', on: !locked() }); };
   function showMenu() {
-    if (locked() && !touching) typing.focus({ preventScroll: true }); else typing.blur(); // on a phone it would bring up the keyboard
+    if (locked() && !touching) { if (!chatting) typing.focus({ preventScroll: true }); } else typing.blur(); // on a phone it would bring up the keyboard
     $('touch').style.display = touching ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
     $('menu').style.display = locked() || watching ? 'none' : '';
     if (keep.connected()) { $('go').textContent = 'Resume'; $('paused').style.display = ''; }
-    hint.style.display = 'none';
+    document.body.style.cursor = loose || (onPad && !document.pointerLockElement) ? 'none' : '';
   }
-  // Esc in the menu closes it. Browsers do not let Esc itself capture the mouse, so unless a recent click
-  // allows it, you stay paused with a line on screen until a click or a movement key does.
+  // Esc in the menu resumes at once. Browsers do not let Esc itself capture the mouse, so until the next click
+  // or key does, the free mouse aims; it is hidden, and aiming stops where it meets the edge of the screen.
   let freed = 0; // when the mouse was last let go: the Esc that opened the menu must not close it again
-  const closed = () => hint.style.display !== 'none';
-  document.addEventListener('pointerlockchange', () => { freed = performance.now(); }, { signal });
+  function setLoose(x) { if (loose !== x) { loose = x; changed(); } }
+  document.addEventListener('pointerlockchange', () => { freed = performance.now(); loose = false; }, { signal });
+  // The big screen is its own page, so leaving it loads the normal one, which opens on the menu.
+  if (watching) document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) location.replace(location.pathname); }, { signal });
   document.addEventListener('keydown', (e) => {
-    if (locked() || watching || !joined || !keep.connected() || e.repeat) return;
-    if (e.code === 'Escape') {
-      if (e.timeStamp - freed < 250 || (!closed() && $('menu').style.display === 'none')) return;
-      e.preventDefault();
-      if (closed()) { showMenu(); return; }
-      document.activeElement?.blur(); $('menu').style.display = 'none'; hint.style.display = ''; grab();
-    } else if (closed() && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) grab();
+    if (e.code === 'Escape' && onPad && !document.pointerLockElement && !e.repeat && e.target !== $('say')) { stopPlaying(); return; }
+    if (watching || touching || (!loose && (!joined || !keep.connected())) || e.repeat || e.target === $('say')) return;
+    if (e.code !== 'Escape') { if (loose) grab(); return; }
+    if (e.timeStamp - freed < 250 || document.pointerLockElement) return;
+    e.preventDefault(); document.activeElement?.blur(); setLoose(!loose); if (loose) { startAudio(); grab(); }
   }, { signal });
-  document.addEventListener('click', () => { if (closed()) grab(); }, { signal });
+  document.addEventListener('mousedown', () => { if (loose) grab(); }, { signal });
   const pad = touchPad($('touch'), signal, {
     aim(dx, dy) { yaw -= dx * sens * 2.5; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * sens * 2.5)); },
     press(what, down) {
       if (what === 'jump') keys.Space = down && performance.now();
-      if (what === 'crouch' && down) keys.KeyC = !keys.KeyC && performance.now(); // stays down until pressed again, as that thumb also aims
+      if (what === 'crouch') { if (!crouchToggles()) keys.KeyC = down && performance.now(); else if (down) keys.low = !keys.low; }
       if (what === 'gun' && down) swap();
       if (what === 'pause' && !down) touchOff();
-      $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', !!keys.KeyC);
+      if (what === 'chat' && !down) { if (chatting) closeChat(); else openChat(); }
+      $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', crouching());
     },
   });
   const changed = () => {
     showMenu(); tellPause();
-    if (!locked()) { firing = zooming = false; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
+    if (!locked()) { closeChat(); firing = zooming = false; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   };
   function touchOn() {
     touching = true; document.activeElement?.blur(); changed();
     // Full screen and sideways where the phone allows it; an iPhone does not, and plays in the page.
     try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* same */ }
   }
+  // A controller needs no captured mouse. Start or the jump button plays from the menu, and Start pauses.
+  function padOn() {
+    startAudio(); localStorage.setItem('arena-name', $('name').value);
+    if (!keep.connected()) keep.connect($('name').value);
+    onPad = true; document.activeElement?.blur(); changed();
+    setTimeout(() => { if (!signal.aborted && ac?.state === 'suspended') note('Click the page once to turn the sound on'); }, 800);
+  }
+  function stopPlaying() { onPad = touching = loose = false; if (document.pointerLockElement) document.exitPointerLock(); else changed(); }
+  const hand = controller({
+    press(what) {
+      if (watching) return;
+      if (what === 'pause' && locked()) stopPlaying();
+      else if ((what === 'pause' || what === 'jump') && !locked()) padOn();
+      else if (what === 'gun' && locked()) swap();
+      else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
+    },
+    gone() { note('Controller disconnected'); if (onPad) stopPlaying(); },
+  });
+  $('pad-learn').onclick = () => hand.learn();
+  function drawPad() {
+    $('pad-name').textContent = hand.prompt() || (!navigator.getGamepads ? 'This browser does not offer controllers on this address' : !hand.name ? 'None seen yet. Plug it in and press a button.' : hand.known ? hand.name : `${hand.name}. If the buttons are wrong, set them up.`);
+    $('pad-learn').textContent = hand.prompt() ? 'Cancel' : 'Set up buttons'; $('pad-learn').disabled = !hand.name;
+  }
+  const TURN = 3.4, TILT = 2.2; // radians a second with the stick pushed fully, at aim speed 1
+  function readPad(dt) {
+    if (watching) return;
+    if (locked() && hand.prompt()) hand.learn(); // playing ends the button setup
+    hand.poll(); if (!locked()) return;
+    const k = dt * sens / 0.0022 / (1 + 2.5 * zoom), bend = Math.hypot(hand.x, hand.y); // gentle near the middle, for fine aim
+    yaw -= hand.x * bend * TURN * k; pitch = Math.max(-1.55, Math.min(1.55, pitch + hand.y * bend * TILT * k));
+  }
+  for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { if (ac?.state === 'suspended') ac.resume(); }, { signal }); // sound needs a click or key first
   function touchOff() { if (touching) { touching = false; changed(); } }
-  $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', !!keys.KeyC);
-  showMenu(); tellPause();
-  document.addEventListener('pointerlockchange', changed, { signal });
+  $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', crouching());
+  showMenu(); tellPause(); drawChat(); if (draft !== null) openChat(draft); // still typing when a new version arrived
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) onPad = false; changed(); }, { signal });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) touchOff(); }, { signal }); // the phone's back gesture
-  addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); resize(); } }, { signal, capture: true });
+  addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); showSettings(); resize(); } }, { signal, capture: true });
   document.addEventListener('mousemove', (e) => {
-    if (!locked()) return;
+    if (!locked() || (onPad && !document.pointerLockElement)) return;
     const fine = sens / (1 + 2.5 * zoom);
     yaw -= e.movementX * fine; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * fine));
   }, { signal });
-  document.addEventListener('mousedown', (e) => { if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) zooming = true; }, { signal });
+  document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) zooming = true; }, { signal }); // a shot does not end the typing
   document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) zooming = false; }, { signal });
   document.addEventListener('wheel', () => { if (locked()) swap(); }, { passive: true, signal });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   // switching away pauses at once, without waiting for the browser to give the mouse back
   const leave = () => { if (joined && !watching) tell({ t: 'pause', on: true }); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); touchOff(); } }, { signal });
-  addEventListener('blur', () => { leave(); touchOff(); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); if (onPad) stopPlaying(); touchOff(); setLoose(false); } }, { signal });
+  addEventListener('blur', () => { leave(); if (onPad) stopPlaying(); touchOff(); setLoose(false); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
   // guns without ammo are everyone's; the rest have to be found on the map
   const usable = (k) => !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
   const starter = () => Object.keys(S.WEAPONS).find(usable);
@@ -630,13 +703,15 @@ export function start(keep) {
     if (locked() || watching) e.preventDefault();
     if (!e.repeat || !keys[e.code]) keys[e.code] = performance.now();
     if (e.repeat) return;
+    if (locked() && crouchToggles() && ['ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) keys.low = !keys.low;
+    if (locked() && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyT') && !e.ctrlKey && !e.metaKey && !e.altKey) return openChat();
     const pick = e.code.startsWith('Digit') && Object.keys(S.WEAPONS)[e.code[5] - 1]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
   }, { signal });
   document.addEventListener('keyup', (e) => {
     keys[e.code] = false;
     // macOS never reports keys released while Cmd is down
-    if (e.key === 'Meta') for (const k in keys) keys[k] = false;
+    if (e.key === 'Meta') for (const k in keys) if (k !== 'low') keys[k] = false;
   }, { signal });
   // The most recently pressed direction wins, so a key that seems stuck cannot cancel its opposite.
   const held = (...codes) => Math.max(...codes.map((c) => +keys[c] || 0));
@@ -645,7 +720,7 @@ export function start(keep) {
   const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, w: weapon });
   function shoot() {
     const now = performance.now();
-    if (!(firing || (touching && pad.firing(now))) || !alive || over || now < ready) return;
+    if (!(firing || (touching && pad.firing(now)) || hand.fire) || !alive || over || now < ready) return;
     pad.fired();
     if (!usable(weapon)) swap(starter());
     if (now < (cool[weapon] ?? 0)) return; // a gun with `swap` cools on its own, whatever else was fired since
@@ -665,13 +740,13 @@ export function start(keep) {
     if (lesson && (!usable(lesson.gun) || (lesson.fired && performance.now() - lesson.at > 5000))) lesson = null;
     const show = lesson && alive && !over && lesson.gun === weapon, w = S.WEAPONS[weapon];
     $('how').style.display = show ? '' : 'none'; if (!show) return;
-    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', touching ? 'Tap the left side' : 'Left-click');
-    $('how').lastElementChild.textContent = touching ? `${ammo[weapon]} shots  ·  GUN changes gun` : `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
+    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', onPad ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click');
+    $('how').lastElementChild.textContent = onPad ? `${ammo[weapon]} shots  ·  the change-gun button switches` : touching ? `${ammo[weapon]} shots  ·  GUN changes gun` : `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.paused || w.id === myId).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
   function drawBoard() {
-    const show = keys.Tab || over || watching;
+    const show = keys.Tab || hand.scores || over || watching;
     $('board').style.display = show && joined ? 'block' : 'none';
     if (!show) return;
     if (watching && !over) Object.assign($('board').style, { left: '24px', top: '24px', transform: 'none', minWidth: '320px' });
@@ -691,7 +766,7 @@ export function start(keep) {
     if (lostAt && performance.now() - lostAt > 1500) big('Reconnecting…', 1000);
     drawBoard();
     if (watching) return;
-    drawLesson();
+    drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
     $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
@@ -733,9 +808,12 @@ export function start(keep) {
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    readPad(dt);
     if (alive && !over && locked()) {
-      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: !!(keys.ShiftLeft || keys.ShiftRight || keys.KeyC), yaw };
+      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
+      if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
+      input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
       // fixed steps, so jump height and strafe speed do not depend on frame rate
       acc += dt; while (acc >= STEP) { acc -= STEP; const ev = S.move(me, input, STEP); if (ev) sfx[ev](); }
       shoot();
@@ -758,7 +836,7 @@ export function start(keep) {
     const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     $('reload').firstElementChild.style.width = `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / S.WEAPONS[weapon].reload) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
-    zoom += ((zooming && alive && weapon === 'sniper' ? 1 : 0) - zoom) * (1 - Math.exp(-14 * dt));
+    zoom += (((zooming || (hand.zoom && locked())) && alive && weapon === 'sniper' ? 1 : 0) - zoom) * (1 - Math.exp(-14 * dt));
     if (!watching) {
       const wide = Math.min(THREE.MathUtils.degToRad(50), Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect)); // half the view, as resize sets it
       const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(wide) / (1 + 2.5 * zoom)));
@@ -799,8 +877,8 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud);
-      return { ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, byTouch, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready, cool,
+      off.abort(); clearInterval(hud); draft = chatting ? $('say').value : null; chatting = false;
+      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready, cool,
         tab, wish, skill, skillWish, bots, botsWish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

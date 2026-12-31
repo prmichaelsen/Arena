@@ -33,6 +33,7 @@
   nav { display: grid; gap: 10px; align-content: start } nav button { text-align: left } nav a { padding: 8px 20px }
   nav button[data-tab] { background: #0a0d1f; color: #fff } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
+  #pad-learn { flex: none; font-size: 16px; padding: 8px 14px } #pad-learn:disabled { opacity: .4 }
   section label { display: flex; align-items: center; gap: 14px; justify-content: space-between } section label input:not([type=checkbox]) { flex: 0 1 320px; min-width: 0; padding: 8px 14px } section input[type=range] { padding: 0; accent-color: #00e5ff } section input[type=checkbox] { width: 24px; height: 24px; accent-color: #00e5ff } output { width: 4ch; text-align: right }
   #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
   #levels button { background: #05060d; color: #fff; padding: 10px; text-align: left; font-size: 18px; border: 1px solid #fff4 } #levels button:hover, #levels button:focus-visible { border-color: #00e5ff } #levels button[aria-pressed=true] { border-color: #7cff4f; box-shadow: 0 0 0 1px #7cff4f }
@@ -41,6 +42,8 @@
   h1 { font-size: clamp(44px, 8vw, 96px); line-height: 1.1; margin: 0; letter-spacing: .08em; color: #fff; text-shadow: 0 0 30px #ff2bd6, 0 0 80px #ff2bd6 }
   input, button, select { font: inherit; font-size: 20px; padding: 12px 20px; border: 1px solid #00e5ff; background: #0a0d1f; color: #fff }
   button { background: #00e5ff; color: #04121a; cursor: pointer } p { margin: 0; opacity: .8 } a { color: #00e5ff }
+  /* chat: bottom left, above the health row; under the pause button on phones, clear of the keyboard */
+  #chat { left: 24px; bottom: 110px; width: min(420px, 24vw); font-size: 15px; overflow-wrap: anywhere } #say { display: none; width: 100%; margin-top: 6px; padding: 8px 12px; font-size: 16px }
   /* phones and tablets: joystick on the right half, tap and drag on the left half */
   #touch { position: fixed; inset: 0; display: none; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none }
   #touch button { position: absolute; padding: 0; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff9; background: #0a0d1f66; color: #fff; font-size: 14px; touch-action: none }
@@ -48,9 +51,11 @@
   #touch [data-do=jump] { left: calc(20px + env(safe-area-inset-left)); bottom: 20px; width: 84px; height: 84px } #touch [data-do=crouch] { left: calc(116px + env(safe-area-inset-left)); bottom: 16px }
   #touch [data-do=gun] { left: calc(20px + env(safe-area-inset-left)); bottom: 118px } #touch [data-do=pause] { left: calc(16px + env(safe-area-inset-left)); top: 12px; width: 48px; height: 48px }
   #stick { position: absolute; display: none; width: 132px; height: 132px; margin: -66px; border: 2px solid #fff6; border-radius: 50%; pointer-events: none } #stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #fff8 }
+  #touch [data-do=chat] { left: calc(76px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px; font-size: 13px }
+  .touch #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); bottom: auto; width: min(300px, 40vw); font-size: 13px } .touch #log div:nth-last-child(n+5) { display: none }
   .touch #menu { touch-action: pan-y } body:not(.touch) .fingers, .touch .mouse { display: none !important }
   .touch #hp { min-width: 0; min-height: 34px; font-size: 32px; line-height: 34px } .touch #gun { min-width: 0; font-size: 17px } .touch #speed { display: none } .touch #dash { bottom: 10px; column-gap: 14px } .touch #how { bottom: 70px; max-width: 44vw; padding: 8px 12px; font-size: 14px } .touch #how small { font-size: 12px }
-  .touch #score { font-size: 15px } .touch #feed { font-size: 12px; right: calc(12px + env(safe-area-inset-right)) } .touch #board { min-width: 0 !important; max-height: 96vh; padding: 8px 12px; font-size: 14px }
+  .touch #score { font-size: 15px } .touch #feed { font-size: 8px; right: calc(12px + env(safe-area-inset-right)) } .touch #board { min-width: 0 !important; max-height: 96vh; padding: 8px 12px; font-size: 14px }
   @media (max-width: 700px), (max-height: 500px) { h1 { font-size: 34px } #menu { gap: 8px; align-content: start; padding: 10px max(16px, env(safe-area-inset-left)) } #frame { gap: 12px; grid-template-columns: 170px minmax(0, 620px) } #frame button, #frame input { font-size: 16px } nav #go { font-size: 22px } section { min-height: 0; padding: 12px } }
   @media (max-width: 600px) { #frame { grid-template-columns: minmax(0, 1fr); width: 100% } nav { grid-template-columns: repeat(3, 1fr) } nav #go, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } #touch [data-do=crouch] { left: 20px; bottom: 200px } #touch [data-do=gun] { bottom: 114px } }
   /* clear of the notch, the status bar and rounded corners */
@@ -69,7 +74,7 @@
 <script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
 <body>
 <div id="ui">
-<div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button></div>
+<div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="chat">CHAT</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button></div>
 <div class="hud" id="pain"></div><div class="hud" id="cross"></div><div class="hud" id="mark">+</div>
 <div class="hud" id="dash">
   <div class="hud" id="hp"></div><div class="hud" id="gun"><span></span><div id="reload"><i></i></div></div>
@@ -77,6 +82,7 @@
 </div>
 <div class="hud" id="score"></div>
 <div class="hud" id="feed"></div><div class="hud" id="big"></div><div class="hud" id="how" style="display:none"><span></span><small></small></div>
+<div class="hud" id="chat"><div id="log" role="log"></div><input id="say" maxlength="120" placeholder="Enter sends" aria-label="Chat message" autocomplete="off" enterkeyhint="send"></div>
 <div class="hud" id="board"></div>
 <form id="menu">
   <h1>ARENA</h1>
@@ -100,14 +106,17 @@
       <label><span>Number of bots <small>(for everyone in the arena)</small></span> <select id="set-count"><option value="auto" selected>Automatic</option><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
       <label><span>Bot difficulty <small>(for everyone in the arena)</small></span> <select id="set-bots"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label>
       <label>Aim speed <input id="set-mouse" type="range" min="0.2" max="3" step="0.05"><output></output></label>
+      <label>Crouch <select id="set-crouch"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
+      <label><span>Controller <small id="pad-name"></small></span> <button type="button" id="pad-learn">Set up buttons</button></label>
       <label>Volume <input id="set-volume" type="range" min="0" max="100" step="5"><output></output></label>
       <label><span>Sound <small>(M)</small></span> <input id="set-sound" type="checkbox"></label>
       <label><span>Glow <small>(B)</small></span> <input id="set-glow" type="checkbox"></label>
       <p>Turn glow off if the game feels slow.</p>
     </section>
     <section data-page="controls" hidden>
-      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause</dd></dl>
-      <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or close it</dd></dl>
+      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat</dd></dl>
+      <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>Enter or T</dt><dd>Chat with everyone; Enter sends</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or resume</dd></dl>
+      <dl><dt>Controller</dt><dd>Left stick moves, right stick aims, R1 or R2 fires, Cross jumps, L2 or Circle crouches, Triangle changes gun, L1 zooms the sniper, Select shows scores, Start plays and pauses. Settings can change the buttons.</dd></dl>
       <p>Run over a glowing gun to pick it up. It holds a few shots and is lost when you die.</p>
       <p>Fire a rocket at your feet as you jump to fly.</p>
     </section>

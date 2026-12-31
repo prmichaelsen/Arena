@@ -8,7 +8,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
     npm test           # physics, multiplayer, bots and live updates (about 45 s)
 
 `HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
-`/?watch` is the big screen view.
+`/?watch` is the big screen view; Esc there goes back to the game's menu.
 
 ## Changing it live
 
@@ -22,6 +22,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
+| `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
 | `public/guns.js` | gun models: size, where the hand goes, bright strips | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
@@ -32,7 +33,8 @@ Save a file and everyone playing gets it within a second or so, where they stand
 - A file that does not parse, or a level that fails `checkLevel`, is refused. A version that crashes within seconds is rolled back.
 - If a change needs several files, save them together (within 0.2 s), for example by moving finished copies into place.
 - `sim.js` must keep everything that matters in `st`, as plain data, and `game.js` must return it from `stop()`. Anything else is lost on a swap.
-- A paused player (Esc, or switching window) vanishes from the arena and others' scoreboards until they resume, in the same place with the same health.
+- Chat goes to everyone in the arena and the big screen. It is not stored, and there is no word filter. `talk` in `sim.js` holds the limits.
+- A paused player (Esc, which also resumes, or switching window) vanishes from the arena and others' scoreboards until they resume, in the same place with the same health.
 - A dropped player vanishes at once. Their place is kept for 10 seconds in case they reconnect.
 
 A railgun or shotgun shot that meets the head does twice the damage; a gun's `crit` in `level.js` changes that. Bots' own headshots do not count, and rockets and grenades have none.

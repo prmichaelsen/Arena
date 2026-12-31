@@ -294,8 +294,10 @@ try {
   a.stand(level.items[gi].p); await until(() => a.log.some((m) => m.t === 'item' && m.i === gi && m.by === a.id), 'gun picked up');
   const full = level.weapons.shotgun.ammo; await until(() => a.row(a.id)[11].shotgun === full, 'gun is loaded');
   await until(() => a.snap.items[gi] === 0, 'gun is gone from the map');
+  // another of a gun you hold adds all its shots, even when yours is full
+  await until(() => a.row(a.id)[11].shotgun === full * 2, 'extra shots are added', 30000);
   a.stand([-9, 0, 24]); a.say({ t: 'fire', w: 'shotgun', d: [0, 0, 1] });
-  await until(() => pellets() === level.weapons.shotgun.pellets, 'shotgun fires'); await until(() => a.row(a.id)[11].shotgun === full - 1, 'a shot is used up');
+  await until(() => pellets() === level.weapons.shotgun.pellets, 'shotgun fires'); await until(() => a.row(a.id)[11].shotgun === full * 2 - 1, 'a shot is used up');
   // the gravity gun pulls: Bob, hit from the west, is thrown west
   const gg = level.items.find((i) => i.gun === 'gravity'); a.stand(gg.p); await until(() => a.row(a.id)[11].gravity > 0, 'gravity gun picked up');
   a.stand([-9, 0, 24]); b.stand([9, 0, 24]); await wait(1500);
@@ -327,6 +329,12 @@ try {
   assert.equal(await boot(), 'normal'); for (const id of ['nonsense', 'toString', null, ['hard']]) a.say({ t: 'skill', id }); a.say({ t: 'skill', id: 'hard' });
   await until(() => b.log.some((m) => m.t === 'skill' && m.id === 'hard' && m.by === 'Ann'), 'difficulty shown to others');
   assert.equal(b.log.filter((m) => m.t === 'skill').length, 1, 'nonsense difficulties ignored'); assert.equal(await boot(), 'hard');
+  // chat: reaches everyone, cleaned and cut to length, with a limit on how fast; a paused player can still talk
+  a.say({ t: 'pause', on: true }); for (const text of ['  hi\n\u202ethere  ', '   ', 7, null, 'x'.repeat(500)]) a.say({ t: 'chat', text });
+  const chat = () => b.log.filter((m) => m.t === 'chat'); await until(() => chat().length === 2, 'chat');
+  assert.deepEqual(chat().map((m) => [m.id, m.name, m.text]), [[a.id, 'Ann', 'hi there'], [a.id, 'Ann', 'x'.repeat(120)]]);
+  for (let i = 0; i < 6; i++) a.say({ t: 'chat', text: `line ${i}` });
+  await until(() => a.log.some((m) => m.t === 'slow'), 'told to slow down'); await wait(100); assert.equal(chat().length, 5, 'no more than 5 lines in 10 s'); a.say({ t: 'pause', on: false });
   a.ws.close(); await until(() => b.row(a.id)[9] === 1 && b.row(a.id)[10] === 1, 'someone who leaves is gone from the fight and the scores');
   b.ws.close();
   console.log('multiplayer ok');

@@ -290,6 +290,17 @@ export function create(st, level, { send, cast }) {
     while (n !== 'auto' && bots.length > n) dismiss(bots.pop());
     roster();
   }
+  // ---------- chat ----------
+  // Goes to everyone, big screen included. A few lines at a time each, so nobody can flood it.
+  function talk(me, text) {
+    if (typeof text !== 'string') return;
+    const clean = [...text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, 120).join(''), now = Date.now();
+    if (!clean) return;
+    me.said = (me.said || []).filter((t) => now - t < 10000);
+    if (me.said.length >= 5) return send(me.id, { t: 'slow' });
+    me.said.push(now);
+    cast({ t: 'chat', id: me.id, name: me.name, c: me.colour, text: clean });
+  }
   const dismiss = (b) => { delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all(), bots = everyone.filter((p) => p.bot);
@@ -357,8 +368,8 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (it.gun ? p.ammo[it.gun] >= S.WEAPONS[it.gun].ammo : p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
-        if (it.gun) p.ammo[it.gun] = S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
+        if (!here(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (!it.gun && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
       }
@@ -406,6 +417,7 @@ export function create(st, level, { send, cast }) {
       if (m.t === 'choose') return choose(me, m.id);
       if (m.t === 'skill') return setSkill(me, m.id);
       if (m.t === 'bots') return setBots(me, m.n);
+      if (m.t === 'chat') return talk(me, m.text);
       if (me.paused) return;
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
         const { min, max } = S.bounds;

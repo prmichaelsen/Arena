@@ -6,7 +6,7 @@
 // Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share),
 // size (metres: passing this close to anyone is a hit; it flies as a swarm of particles as wide as its `radius`).
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
-// shots and is lost on death. A gun without `ammo` is everyone's from the start and never runs out.
+// shots and is lost on death; finding another adds its shots to yours. A gun without `ammo` is everyone's from the start and never runs out.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
