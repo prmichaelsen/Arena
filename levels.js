@@ -10,6 +10,7 @@ import { forest } from './level-forest.js';
 // `shows`: models that stand there to be looked at (public/stands.js).
 // `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
 // `dummies`: where practice dummies stand. They can be hit and knocked about, but never die or score (sim.js).
+// `wanderers`: where figures walk about, one holding each gun (`guns`) and one wearing each power-up (`powers`), to be looked at (sim.js).
 // Add one to the list at the bottom and it appears in the game's menu.
 export function more({ rules, weapons = {} }) {
   const B = (x, y, z, w, h, d, c) => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], c });
@@ -267,6 +268,7 @@ export function more({ rules, weapons = {} }) {
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
+      wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the posts
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead
         ...['haste', 'jetpack', 'speed'].map((power, i) => ({ p: [i * 8 - 12, 0, 50], power, wait: 3000 }))],

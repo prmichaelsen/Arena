@@ -118,7 +118,8 @@ export function writer(dir, limits = {}, say = console.error) {
     const time = new Date(at).toISOString();
     append(path.join(LOG, `${time.slice(0, 10)}.log`), `${time} ${r.code} [${r.level.name}] ${kind.padEnd(6)} ${text}\n`);
   });
-  const fighters = (r) => [...r.who.values()].filter((p) => !p.dummy && !p.flyer);
+  const prop = (p) => p.dummy || p.flyer || p.wander; // part of the level, not a fighter
+  const fighters = (r) => [...r.who.values()].filter((p) => !prop(p));
   const people = (r) => fighters(r).some((p) => !p.bot);
   const scores = (r) => fighters(r).map((p) => [p, r.frags.get(p.id) || 0]).sort((a, b) => b[1] - a[1]).map(([p, n]) => `${tag(r, p.id)} ${n}`).join(', ');
   function who(r, at, m) {
@@ -133,7 +134,7 @@ export function writer(dir, limits = {}, say = console.error) {
   function left(r, at, m) {
     r.old.delete(m.id);
     const p = r.who.get(m.id); if (!p) return;
-    if (r.logging && !p.dummy && !p.flyer) log(r, at, 'leave', `${tag(r, p.id)}${p.bot ? ' (bot)' : ''}`);
+    if (r.logging && !prop(p)) log(r, at, 'leave', `${tag(r, p.id)}${p.bot ? ' (bot)' : ''}`);
     r.who.delete(m.id); r.frags.delete(m.id);
     if (!people(r)) { r.logging = false; save(r); } // the room may stand still from here on
   }
@@ -151,7 +152,7 @@ export function writer(dir, limits = {}, say = console.error) {
   // game that was taken back), a `scores` line says where counting goes on from.
   function agree(r, at, m) {
     if (!r.logging) return;
-    const all = m.ps.filter((row) => { const p = r.who.get(row[0]); return p && !p.dummy && !p.flyer; }), now = r.settle; r.settle = null;
+    const all = m.ps.filter((row) => { const p = r.who.get(row[0]); return p && !prop(p); }), now = r.settle; r.settle = null;
     const off = all.some((row) => (r.frags.get(row[0]) || 0) !== row[7]);
     for (const row of all) r.frags.set(row[0], row[7]);
     if (now === 'first' && all.every((row) => !row[7])) return log(r, at, 'start', `a new match on ${r.level.name}`);

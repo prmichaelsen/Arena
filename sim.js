@@ -40,7 +40,7 @@ export function create(st, level, { send, cast }) {
   const unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
   const round = (a) => a.map((x) => Math.round(x * 100) / 100);
 
-  const prop = (p) => p.dummy || p.flyer; // part of the level, not a fighter
+  const prop = (p) => p.dummy || p.flyer || p.wander; // part of the level, not a fighter
   function add(name, key) {
     const id = st.nextId++;
     const taken = new Set(all().filter((o) => !prop(o)).map((o) => o.colour));
@@ -54,6 +54,7 @@ export function create(st, level, { send, cast }) {
   function spawn(p) {
     if (p.dummy) return stand(p);
     if (p.flyer) return launch(p);
+    if (p.wander) return place(p);
     // the spawn point furthest from any living enemy, with a little luck
     let best = S.spawns[0], score = -1;
     for (const s of S.spawns) {
@@ -68,7 +69,7 @@ export function create(st, level, { send, cast }) {
   }
   function hurt(p, amount, by, weapon, head = 0) {
     if (!here(p) || amount < 1 || st.overUntil) return;
-    if (p.dummy) { // counts what it has taken, and that is all
+    if (p.dummy || p.wander) { // counts what it has taken, and that is all
       p.hp -= Math.round(amount); p.hitAt = Date.now();
       if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
       return;
@@ -135,6 +136,66 @@ export function create(st, level, { send, cast }) {
     S.move(p, { f: +(Math.hypot(x, z) > 0.7), s: 0, jump: a.burn, yaw: Math.atan2(-x, -z) }, dt);
     if (p.p[1] < S.bounds.min[1] - 12) launch(p);
   }
+  // ---------- wanderers ----------
+  // A level's `wanderers` walk about to show what others see: one holding each gun and one wearing each power-up, all of them,
+  // so a new one turns up by itself. `wanderers.guns` and `.powers` are where they walk: { min, max }, with min[1] the floor.
+  // They are kept out of the scores, the number of bots, the pickups and bots' aim as dummies are, and never shoot. A hit
+  // shows and pushes them, as on anyone, but they do not die: they walk on, and are whole again after DUMMY_REST ms.
+  const PACE = 3, WANDER_TURN = 3; // m/s, and how fast they turn, radians a second
+  const strolls = () => {
+    const w = now_.wanderers ?? {};
+    return [...(w.guns ? Object.keys(S.WEAPONS).map((k) => ({ key: `gun:${k}`, gun: k, name: S.WEAPONS[k].name, area: w.guns })) : []),
+      ...(w.powers ? Object.keys(S.POWERS).map((k) => ({ key: `power:${k}`, power: k, name: S.POWERS[k].name, area: w.powers, c: S.POWERS[k].colour })) : [])];
+  };
+  // somewhere in their area, far from where the others are and are going
+  function spot(p, area) {
+    const others = all().filter((o) => o !== p && o.wander).flatMap((o) => [o.p, o.ai.to ?? o.p]); let best, room = -1;
+    for (let i = 0; i < 6; i++) {
+      const at = [0, 1, 2].map((k) => k === 1 ? area.min[1] : area.min[k] + Math.random() * (area.max[k] - area.min[k]));
+      const near = Math.min(40, ...others.map((o) => Math.hypot(o[0] - at[0], o[2] - at[2])));
+      if (near > room) { room = near; best = at; }
+    }
+    return best;
+  }
+  function place(p) {
+    const w = strolls().find((x) => x.key === p.wander); if (!w) return dismiss(p);
+    const at = spot(p, w.area);
+    Object.assign(p, { p: [at[0], at[1] + 0.05, at[2]], v: [0, 0, 0], yaw: Math.random() * 6, pitch: 0, hp: DUMMY_HP, dead: false, low: false, ground: false, flung: false, hist: [], ai: {}, hitAt: 0 });
+  }
+  function setWanderers() { // one for everything there is to show
+    const want = strolls(), have = all().filter((p) => p.wander);
+    for (const p of have) if (!want.some((w) => w.key === p.wander)) dismiss(p);
+    want.forEach((w, i) => {
+      if (have.some((p) => p.wander === w.key)) return;
+      const p = add(w.name, null); p.wander = w.key; p.colour = w.c ?? COLOURS[i % COLOURS.length]; place(p);
+    });
+  }
+  function stroll(p, dt, now) {
+    const w = strolls().find((x) => x.key === p.wander), a = p.ai; if (!w) return;
+    if (w.gun) { p.hold = w.gun; p.ammo = S.WEAPONS[w.gun].ammo ? { [w.gun]: S.WEAPONS[w.gun].ammo } : {}; }
+    p.has = w.power ? { [w.power]: now + 30000 } : {}; p.jet = w.power === 'jetpack'; p.fuel = 1;
+    if (p.hitAt && now - p.hitAt > DUMMY_REST) { p.hp = DUMMY_HP; p.hitAt = 0; }
+    const pace = PACE * (w.power === 'speed' ? S.SPEED_BOOST : 1), off = () => Math.hypot(a.to[0] - p.p[0], a.to[2] - p.p[2]);
+    if (!a.to || off() < 2) { a.to = spot(p, w.area); a.by = now + off() / pace * 2000 + 8000; }
+    if (now > a.by || p.p[1] < S.bounds.min[1] - 12) return place(p); // knocked somewhere it cannot walk back from
+    if (a.loose) { // knocked: it slides or flies until it has its feet on the ground again
+      S.move(p, STILL, dt); if (p.ground && Math.hypot(p.v[0], p.v[2]) < pace) a.loose = false;
+      return;
+    }
+    let x = (a.to[0] - p.p[0]) / off(), z = (a.to[2] - p.p[2]) / off();
+    const inside = [0, 2].every((k) => p.p[k] >= w.area.min[k] && p.p[k] <= w.area.max[k]);
+    if (inside) for (const o of all()) { // round each other, not through; back inside comes first
+      const dx = p.p[0] - o.p[0], dz = p.p[2] - o.p[2], d = Math.hypot(dx, dz);
+      if (o !== p && o.wander && d > 0.01 && d < 2.5) { x += dx / d * (2.5 - d); z += dz / d * (2.5 - d); }
+    }
+    const face = Math.atan2(-x, -z) - p.yaw, turn = Math.atan2(Math.sin(face), Math.cos(face));
+    p.yaw += Math.max(-WANDER_TURN * dt, Math.min(WANDER_TURN * dt, turn));
+    // the flames only show in flight, so whoever wears the jetpack makes a low hop every few seconds
+    if (p.jet) { if (p.ground && now > (a.hop ??= now + 2000)) { a.up = true; a.hop = now + 5000; } if (p.p[1] > w.area.min[1] + 1.5) a.up = false; }
+    const v = p.ground ? pace / Math.max(0.2, 1 - 6 * dt) : pace; // the floor's drag comes off again in move()
+    p.v[0] = -Math.sin(p.yaw) * v; p.v[2] = -Math.cos(p.yaw) * v;
+    S.move(p, { ...STILL, jump: p.jet && !!a.up, yaw: p.yaw }, dt);
+  }
   function knock(p, v) {
     const k = 1.2 * Math.min(3, 1 + (DUMMY_HP - p.hp) / 150), up = 0.5 * Math.hypot(v[0], v[2]); // a little upwards, or the floor would stop it at once
     p.v = p.v.map((x, i) => x + (v[i] + (i === 1 ? up : 0)) * k);
@@ -150,6 +211,7 @@ export function create(st, level, { send, cast }) {
   }
   function push(p, v) {
     if (p.dummy) return knock(p, v);
+    if (p.wander) p.ai.loose = true;
     if (p.bot) { p.v = p.v.map((x, i) => x + v[i]); p.ground = p.flung = false; } else send(p.id, { t: 'push', v });
   }
   // ---------- projectile assist ----------
@@ -628,7 +690,7 @@ export function create(st, level, { send, cast }) {
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount() } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
     for (const p of all()) spawn(p);
-    setDummies(); setFlyers(); roster();
+    setDummies(); setFlyers(); setWanderers(); roster();
     cast({ t: 'start', level: now_.name });
   }
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
@@ -646,7 +708,7 @@ export function create(st, level, { send, cast }) {
   function tick(dt, now) {
     st.tick++;
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
-    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); roster(); }
+    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); roster(); }
     if (st.overUntil && now > st.overUntil) {
       st.overUntil = 0; st.rockets = []; crates.reset();
       for (const p of all()) { p.frags = 0; p.deaths = 0; spawn(p); }
@@ -661,6 +723,7 @@ export function create(st, level, { send, cast }) {
       if (p.dash) rush(p, dt, now);
       else if (p.dummy) tumble(p, dt, now);
       else if (p.flyer) cruise(p, dt, now);
+      else if (p.wander) stroll(p, dt, now);
       else if (p.bot && !st.overUntil) think(p, now, dt);
       if (p.p[1] < S.bounds.min[1] - 12) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
@@ -702,7 +765,7 @@ export function create(st, level, { send, cast }) {
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy, flyer: p.flyer })),
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
     host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist } });
 
   // ---------- connections ----------

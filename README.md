@@ -93,6 +93,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
 | `public/dummy.js` | how a practice dummy looks and tumbles. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |
+| `sim.js`, `wanderers` | the Sandbox figures that walk about, one holding each gun and one wearing each power-up. A new gun or power-up gets one by itself; where they walk is a level's `wanderers` | "Game updated" |
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rainbow.js` | the Rainbow Laser: the glow and rising sound while it charges, and its beam | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
