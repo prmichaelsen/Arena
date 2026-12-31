@@ -80,7 +80,7 @@ the times are software drawing and only their ratio says anything.
 | triangles      | 210,000  | 215,000  |
 
 The difference in time is within the noise. Without the coarser mesh the
-new guns drew 27 to 65% more triangles in the ten moments measured.
+new guns drew 30 to 62% more triangles in the eleven moments measured.
 
 ## Differences from the old look
 
