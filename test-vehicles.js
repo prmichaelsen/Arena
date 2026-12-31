@@ -96,7 +96,7 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
     assert(mine.p[2] < v.p[2] - 25 && !hard, `the ${v.kind} has no way ahead: ${mine.p}`);
   }
 }
-for (const l of S.allLevels(level)) if (!['sandbox', 'gulch'].includes(l.id)) assert(!l.vehicles, `${l.name} has vehicles`);
+for (const l of S.allLevels(level)) if (!['sandbox', 'gulch', 'sirocco'].includes(l.id)) assert(!l.vehicles, `${l.name} has vehicles`);
 assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').vehicles.map((v) => v.kind))], ['bike']); // the originator's choice: no buggies on Gulch
 { // each of them stands free, on the ground, and can ride off the way it points
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);

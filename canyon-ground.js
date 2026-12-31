@@ -19,13 +19,13 @@ const HUMPS = [[-101, -2, 2.6, 9], [-38, 46, 2.2, 8], [48, 57, 2.8, 9], [104, -1
 
 // smooth noise, the same everywhere: 0 to 1
 export const hash = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
-const noise = (x, z) => {
+export const noise = (x, z) => {
   const i = Math.floor(x), j = Math.floor(z), s = (t) => t * t * (3 - 2 * t), a = s(x - i), b = s(z - j), mix = (p, q, k) => p + (q - p) * k;
   return mix(mix(hash(i, j), hash(i + 1, j), a), mix(hash(i, j + 1), hash(i + 1, j + 1), a), b);
 };
-const smooth = (lo, hi, v) => { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+export const smooth = (lo, hi, v) => { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
 // distance from a place to a line, and how far along it the nearest point is, 0 to 1 of the whole
-function near(line, x, z) {
+export function near(line, x, z) {
   let best = Infinity;
   for (let i = 1; i < line.length; i++) {
     const [ax, az] = line[i - 1], dx = line[i][0] - ax, dz = line[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
@@ -43,7 +43,7 @@ const lines = LINES.map(([l, w]) => [l.length > 2 ? rounded(l) : l, w]);
 // A way up laid over ground of height y: an even slope from `low` at its foot a to `high` at its end b, with no bumps on
 // it. The foot is wider than the rest and runs out far into the floor, and the sides fall off gently there, so that it
 // can be walked onto from the side too, not only from straight in front.
-function lay(y, x, z, [[ax, az], [bx, bz], half, flare = 1], low, high) {
+export function lay(y, x, z, [[ax, az], [bx, bz], half, flare = 1], low, high) {
   const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / l, off = Math.abs((x - ax) * dz - (z - az) * dx) / l;
   const foot = flare * smooth(l * 0.5, 0, t), wide = half + 2 + 2 * foot, side = 3 + 4 * foot;
   const k = smooth(wide + side, wide, off) * smooth(-5 - 3 * flare, 0, t) * smooth(l + 7, l + 3, t);

@@ -2,6 +2,7 @@ import { craneBoxes } from './public/crane-plan.js';
 import { sunder } from './level-sunder.js';
 import { canyon } from './level-canyon.js';
 import { forest } from './level-forest.js';
+import { sirocco } from './level-sirocco.js';
 import { vantage2 } from './level-vantage2.js';
 import { KINDS } from './public/vehicles.js';
 import { PACE } from './sunder-belts.js';
@@ -10,6 +11,7 @@ import { musicFloor } from './public/music.js';
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
 // `low`: floors below this height are pits to bots: they do not go through one to get somewhere else, and one that falls in works out its way from there (paths.js, sim.js).
+// `sides`: which half is whose in a team mode, one for each team, magenta first: [{ name, base, spawns }] (spawn() in sim.js).
 // `areas`: what its places are called, [{ name, p }], for tools/where.js.
 // `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
@@ -282,7 +284,7 @@ export function more({ rules, weapons = {} }) {
     [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
     // shooting this box opens the menu of jetpack sounds (public/chooser.js), to try them out; take it out once the originator has chosen
     const switches = [{ p: [-17, 0, 40], menu: 'jetpack', name: 'Jetpack sounds' },
-      { p: [14, 0, 40], menu: 'music', name: 'Jukebox' }]; // every track on the music floor, in a list; both are for choosing the game's music (public/music.js)
+      { p: [14, 0, 40], menu: 'music', name: 'Jukebox' }, { p: [20, 0, 40], menu: 'sand', name: 'Sandstorm' }]; // every track on the music floor, in a list; both are for choosing the game's music (public/music.js)
     for (const { p } of switches) boxes.push(B(...p, 1.6, 1.6, 1.6, CYAN));
     const crane = [-36, 0, -62]; boxes.push(...craneBoxes(crane, GOLD)); // Sunder's crane, in the far corner on the left, its load over the range
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
@@ -308,5 +310,5 @@ export function more({ rules, weapons = {} }) {
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage(), vantage2(vantage()), sunder(rules), canyon(rules), forest(rules), sandbox()];
+  return [foundry(), moonshot(), pocket(), vantage(), vantage2(vantage()), sunder(rules), canyon(rules), sirocco(rules), forest(rules), sandbox()];
 }

@@ -11,6 +11,7 @@ import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { twoTeams } from './teams.js';
+import { gust, botSight } from './public/gust.js';
 import { matchModes } from './modes.js';
 export const checkLevel = S.checkLevel;
 
@@ -73,9 +74,11 @@ export function create(st, level, { send, cast }) {
     if (p.car) cars.drop(p);
     // the spawn point furthest from any living enemy, with a little luck
     let best = S.spawns[0], score = -Infinity; const by = modes.ask('near', p);
+    const home = !by && sides.on() && now_.sides?.[p.team]?.spawns; // on a level with a side for each team, theirs, unless an enemy is on top of it
     for (const s of S.spawns) {
       let near = 40;
       for (const o of all()) if (o !== p && !prop(o) && here(o) && !mates(o, p)) near = Math.min(near, len(sub(o.p, s)));
+      if (home && home.some((h) => h[0] === s[0] && h[2] === s[2])) near += 30;
       near += Math.random() * 8 - (by ? by.k * Math.hypot(s[0] - by.p[0], s[2] - by.p[2]) : 0);
       if (near > score) { score = near; best = s; }
     }
@@ -502,7 +505,8 @@ export function create(st, level, { send, cast }) {
     if (!paths && (must || l.ways)) { S.setCrates(0); paths = graph(l.ways ? l : { ...l, ways: [], free: true }); paths.free = !l.ways; crates.place(); }
     return must || !paths?.free ? paths : null;
   };
-  const sees = (a, b) => { const v = sub(b, a), l = len(v); return l <= S.SIGHT && S.rayWorld(a, unit(v)) > l - 0.5; }; // a level's fog hides what is further off than its `sight`
+  const sight = () => Math.min(S.SIGHT, S.fog?.gust ? botSight(S.fog.gust, gust(S.fog.gust, Date.now())) : Infinity); // less in a gust of sand
+  const sees = (a, b) => { const v = sub(b, a), l = len(v); return l <= sight() && S.rayWorld(a, unit(v)) > l - 0.5; }; // a level's fog hides what is further off than its `sight`
   const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
   // Thrown from p at v, does a body come down on something, with room to stop?
   function lands(p, v) {

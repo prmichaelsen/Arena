@@ -1,0 +1,93 @@
+// Sirocco, the desert level: its size, that both sides are the same, that every place that matters can be reached and left on
+// foot, that every vehicle can be got into and driven, that bots get about, and the gusts of sand (public/gust.js).
+import assert from 'node:assert/strict';
+import * as S from './public/shared.js';
+import * as V from './public/vehicles.js';
+import { gust, reach, botSight, checkGust } from './public/gust.js';
+import { RAMPS, HALF_X, HALF_Z, inset } from './sirocco-ground.js';
+import { graph } from './paths.js';
+import { create } from './sim.js';
+import level from './level.js';
+
+S.checkLevel(level);
+const l = S.allLevels(level).find((x) => x.id === 'sirocco'); S.setLevel(l);
+const G = S.ground, SUNDER = 74750; // m², from the design of Sunder
+const area = { inside: 0, walk: 0 };
+{ // as large as Sunder, give or take a tenth; most of it can be walked and driven on, and some of it cannot
+  for (let x = -HALF_X + 0.5; x < HALF_X; x++) for (let z = -HALF_Z + 0.5; z < HALF_Z; z++) if (inset(x, z) > 0) { area.inside++; if (!G.steep(x, z) && !S.blocked([x, G.height(x, z) + 0.05, z])) area.walk++; }
+  assert(Math.abs(area.inside / SUNDER - 1) < 0.1, `${area.inside} m² of ground`); assert(area.walk > area.inside * 0.8 && area.walk < area.inside * 0.95, `${area.walk} m² can be walked on`);
+}
+{ // both sides the same: ground, boxes, guns, health, pads, vehicles, starts
+  for (let x = -HALF_X; x <= HALF_X; x += 1.7) for (let z = -HALF_Z; z <= HALF_Z; z += 1.3) assert(Math.abs(G.height(x, z) - G.height(-x, -z)) < 1e-6, `the ground at ${x}, ${z}`);
+  const key = (p, ...more) => JSON.stringify([...p.map((v) => Math.round(v * 100) / 100 + 0), ...more]), same = (what, list, at) => { const all = new Set(list.map((q) => at(q, 1))); for (const q of list) assert(all.has(at(q, -1)), `${what}: nothing opposite ${at(q, 1)}`); };
+  const flip = (p, s) => [p[0] * s, p[1], p[2] * s];
+  same('boxes', l.boxes, (b, s) => key(flip([0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2), s), ...b.max.map((v, i) => Math.round((v - b.min[i]) * 100) / 100)));
+  same('items', l.items, (i, s) => key(flip(i.p, s), i.gun ?? i.power ?? i.hp, i.wait)); same('pads', l.pads, (p, s) => key(flip(p.p, s), ...flip(p.to, s)));
+  same('vehicles', l.vehicles, (v, s) => key(flip(v.p, s), v.kind)); same('starts', l.spawns, (p, s) => key(flip(p, s)));
+  assert.equal(l.sides.length, 2); assert.equal(l.sides[0].spawns.length, 10); assert.equal(l.spawns.length, 20);
+  for (const [i, side] of l.sides.entries()) for (const p of side.spawns) assert(p[0] * (i ? 1 : -1) > 90, `side ${side.name} starts at ${p}`);
+  for (const side of l.sides) assert.deepEqual(l.vehicles.filter((v) => Math.hypot(v.p[0] - side.base[0], v.p[2] - side.base[2]) < 14).map((v) => v.kind).sort(), ['bike', 'bike', 'buggy'], `side ${side.name}'s vehicles`);
+}
+const g = graph(l), back = g.nodes.map(() => new Set()); g.links.forEach((to, i) => to.forEach((j) => back[j].add(i)));
+{ // every start, gun, pad and landing can be reached and left on foot; every way can be walked both ways, and every ramp without a jump
+  const spread = (links) => { const from = g.nodes.findIndex((n) => Math.hypot(n[0] - l.track[0][0], n[2] - l.track[0][2]) < 3), seen = new Set([from]), next = [from]; while (next.length) for (const j of links[next.pop()]) if (!seen.has(j)) { seen.add(j); next.push(j); } return seen; };
+  const out = spread(g.links), home = spread(back), node = (p) => g.nodes.map((n, i) => [Math.hypot(n[0] - p[0], n[1] - p[1], n[2] - p[2]), i]).sort((a, b) => a[0] - b[0])[0];
+  for (const p of [...l.spawns, ...l.items.map((i) => i.p), ...l.pads.flatMap((i) => [i.p, i.to])]) {
+    assert(!S.blocked([p[0], p[1] + 0.05, p[2]]), `${p} is inside something`);
+    const [far, i] = node(p); assert(far < 2.6 && out.has(i) && home.has(i), `${p} cannot be reached and left on foot`);
+  }
+  const loose = g.nodes.filter((_, i) => !out.has(i) || !home.has(i)); assert(loose.length < g.nodes.length * 0.12, `${loose.length} loose points`);
+  const walk = (from, to) => { const e = { p: [from[0], from[1] + 0.1, from[2]], v: [0, 0, 0], ground: false }; for (let i = 0; i < 125 * 14; i++) { if (Math.hypot(to[0] - e.p[0], to[2] - e.p[2]) < 1 && Math.abs(e.p[1] - to[1]) < 1.5) return null; S.move(e, { f: 1, s: 0, jump: false, yaw: Math.atan2(e.p[0] - to[0], e.p[2] - to[2]) }, 1 / 125); } return e.p.map((v) => +v.toFixed(1)); };
+  const pads = l.pads; S.pads.length && S.setLevel({ ...l, pads: [] }); // a pad on the way would throw the walker
+  for (const w of l.ways) for (const pts of [w, [...w].reverse()]) for (let i = 1; i < pts.length; i++) { const at = walk(pts[i - 1], pts[i]); assert(!at, `from ${pts[i - 1]} to ${pts[i]}: no further than ${at}`); }
+  for (const [a, b, , , , up] of RAMPS) for (const off of [-3, 0, 3]) { const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], from = [a[0] - u[0] * 5 - u[1] * off, a[1] - u[1] * 5 + u[0] * off], at = walk([from[0], G.height(...from), from[1]], [b[0], G.height(...b), b[1]]); assert(!at && Math.abs(G.height(...b) - up) < 1, `the ramp at ${a}, ${off} m off its middle: no further than ${at}`); }
+  S.setLevel(l); assert.equal(l.pads, pads);
+}
+for (const pad of l.pads) { // each pad lands its rider where it is aimed
+  const e = { p: [pad.p[0], pad.p[1] + 0.1, pad.p[2]], v: [0, 0, 0], ground: false }; let thrown = false;
+  for (let i = 0; i < 125 * 6; i++) { if (S.move(e, { f: 0, s: 0, jump: false, yaw: 0 }, 1 / 125) === 'pad') thrown = true; if (thrown && e.ground) break; }
+  assert(thrown && Math.hypot(e.p[0] - pad.to[0], e.p[2] - pad.to[2]) < 3 && Math.abs(e.p[1] - pad.to[1]) < 2, `the pad at ${pad.p} lands at ${e.p}`);
+}
+const real = Date.now; let now = 9e11; Date.now = () => now; // a time with clear air
+try {
+  { // someone gets into each vehicle and drives it out of the base and round the loop, whatever the host's Vehicles setting
+    for (const [i, v] of l.vehicles.entries()) {
+      const sent = [], st = { level: 'sirocco', bots: 0 }, sim = create(st, level, { cast() {}, send: (id, m) => sent.push(m) }), { id } = sim.join('Ann', 'Ann-0123456789abcdef'); sim.enter(id, false);
+      const p = st.players[id], K = V.KINDS[v.kind]; assert.equal(st.cars.list.length, 6); assert(!S.blocked(v.p, K.tall, K.half), `the ${v.kind} at ${v.p} stands in something`);
+      now += 100; sim.tick(1 / 60, now); p.p = V.spot({ p: v.p, yaw: v.yaw }, [K.wide + 0.8, 0.1, 0]); sim.message(id, { t: 'ride' }); assert.deepEqual(p.car, { id: i + 1, seat: 0 }, `cannot get into the ${v.kind} at ${v.p}`);
+      const c = structuredClone(st.cars.list[i]), s = Math.sign(-v.p[0]), way = [[v.p[0] + 24 * s, 0], ...(s > 0 ? l.track.slice(5, 10) : l.track.slice(23, 28)).map((q) => [q[0], q[2]])]; let t = 0;
+      for (const [x, z] of way) { const from = t; while (Math.hypot(c.p[0] - x, c.p[2] - z) > 7) { const yaw = Math.atan2(c.p[0] - x, c.p[2] - z), off = Math.abs(Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw))); V.drive(c, { f: off > 0.7 ? 0.25 : 0.7, s: 0, jump: false, yaw }, 1 / 125); t += 1 / 125; assert(t - from < 12, `the ${v.kind} from ${v.p} is stuck at ${c.p.map(Math.round)} on the way to ${x}, ${z}`); assert(c.p[1] > G.height(c.p[0], c.p[2]) - 0.05); } }
+    }
+  }
+  { // in a team mode each side starts in its own half, magenta in the west, unless an enemy stands there; on their own, people start in both
+    for (const mode of ['teams', 'deathmatch']) {
+      const st = { level: 'sirocco', bots: 0, mode }, sim = create(st, level, { cast() {}, send() {} }), ids = ['Ann', 'Bob', 'Cat', 'Dan'].map((n) => sim.join(n, `${n}-0123456789abcdef`).id); let west = 0, n = 0;
+      for (let k = 0; k < 25; k++) for (const id of ids) { sim.enter(id, false); const p = st.players[id]; n++; if (p.p[0] < 0) west++; if (mode === 'teams') assert(p.p[0] * (p.team ? 1 : -1) > 0, `team ${p.team} starts at ${p.p}`); p.dead = true; }
+      if (mode === 'deathmatch') assert(west > n * 0.2 && west < n * 0.8, `${west} of ${n} start in the west`);
+    }
+  }
+  { // the gusts: clear, then a few metres, then clear again, for people and for bots alike
+    const q = l.fog.gust, at = (s) => gust(q, s * 1000); assert.equal(at(0), 0); assert.equal(at(q.every - q.rise - q.hold - q.fall - 1), 0); assert.equal(at(q.every - q.fall - q.hold / 2), 1); assert(at(q.every - 0.01) < 0.01);
+    assert(Math.abs(reach(q, 1, l.fog.far) - 15) < 1e-9 && Math.abs(reach(q, 0, l.fog.far) - l.fog.far) < 1e-6); assert.equal(botSight(q, 0), Infinity); assert(botSight(q, 1) < 15);
+    for (let k = 0.05; k <= 1; k += 0.05) assert(botSight(q, k) < reach(q, k, l.fog.far), 'a bot sees further than a person'); assert.equal(gust(undefined, 1), 0);
+    assert.throws(() => checkGust({ ...q, hold: 90 }), /clear air/); assert.throws(() => S.checkLevel({ ...l, fog: { ...l.fog, gust: {} } }), /gust/);
+  }
+  { // eight minutes of bots alone, in which matches are played to the end
+    let overs = 0, kills = 0, longest = 0, stuck = 0, lived = 0, where = null, drove = 0, far = 0; const st = { level: 'sirocco', bots: 10 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') kills++; if (m.t === 'over') overs++; }, send() {} }), since = {}, was = {}, halves = [0, 0];
+    for (let i = 0; i < 60 * 480; i++) {
+      now += 1000 / 60; sim.tick(1 / 60, now);
+      for (const c of st.cars.list) { if (c.back) continue; assert(c.p[1] > G.height(c.p[0], c.p[2]) - 0.05, `a vehicle is under the ground at ${c.p}`); if (c.seats[0]) { drove++; far += Math.hypot(c.p[0] - (was[c.id]?.[0] ?? c.p[0]), c.p[2] - (was[c.id]?.[2] ?? c.p[2])); } was[c.id] = [...c.p]; }
+      if (i % 30) continue;
+      for (const p of Object.values(st.players)) {
+        if (p.dead) { delete since[p.id]; continue; }
+        assert(p.p[1] > G.height(p.p[0], p.p[2]) - 0.05, `${p.name} is under the ground at ${p.p}`); halves[+(p.p[0] > 0)]++; lived += 0.5;
+        const a = since[p.id] ??= { p: [...p.p], t: now };
+        if (Math.hypot(p.p[0] - a.p[0], p.p[2] - a.p[2]) > 3 || (p.holds && p.ammo.sniper > 0)) { a.p = [...p.p]; a.t = now; }
+        if (now - a.t > 5000) stuck += 0.5; if (now - a.t > longest) { longest = now - a.t; where = p.p.map(Math.round); }
+      }
+    }
+    assert(overs > 0, 'no match was finished'); assert(kills > 60, `bots only managed ${kills} kills in eight minutes`); assert(longest < 15000, `a bot stood still for ${longest} ms at ${where}`); assert(stuck < lived * 0.02, `bots stood still for ${stuck} of ${lived} s`);
+    assert(Math.min(...halves) > 0.25 * (halves[0] + halves[1]), `bots keep to one half: ${halves}`); assert(drove > 60 * 20 && far / (drove / 60) > 9, `bots drove for ${drove / 60} s, ${far} m`);
+    console.log(`sirocco ok: ${area.inside} m² inside the cliffs (Sunder ${SUNDER}), ${area.walk} of them walkable; ${g.nodes.length} route points; eight minutes of bots: ${overs} matches finished, ${kills} kills, still for over 5 s in ${stuck} of ${Math.round(lived)} s, at most ${Math.round(longest / 1000)} s, drove ${Math.round(drove / 60)} s at ${Math.round(far / (drove / 60))} m/s`);
+  }
+} finally { Date.now = real; }

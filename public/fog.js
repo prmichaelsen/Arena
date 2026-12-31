@@ -19,7 +19,7 @@ if (!C.fog_vertex.includes('vFogAt')) {
   #endif`;
 }
 
-const ends = { value: new THREE.Vector2(1e6, 2e6) }; // where the fog begins and ends, for the shaders below
+export const ends = { value: new THREE.Vector2(1e6, 2e6) }; // where the fog begins and ends, for the shaders below
 // Shots, trails and flames have shaders of their own, which know nothing of fog. This teaches each of them, once.
 function teach(m) {
   if (m.userData.veiled) return; m.userData.veiled = true;
