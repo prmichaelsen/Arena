@@ -99,7 +99,9 @@ and red strips had no glow, while yellow, green, cyan and white had. `lift`
 on a gun in `public/guns.js` takes the strongest part of its colour past 1
 (`vivid()`). The strip looks the same, and the high-pass of the bloom in
 `public/game.js` lets it through. The ring a gun lies on uses the same
-colour. Rocket launcher 1.6, gravity gun 1.5, sniper 1.48.
+colour. [Five of the guns on dev](mocks/gun-remakes/glow.jpg),
+[the gravity gun from every side](mocks/gun-remakes/gravity-purple.jpg).
+Rocket launcher 1.6, gravity gun 1.5, sniper 1.48.
 
 The old files stay in `assets/`: the scripts compare against them, and a
 page opened before the change still asks for them.
