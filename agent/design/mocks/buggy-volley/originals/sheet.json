@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc1-e4bc-7236-b696-35da8b6ebf1b",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture is a plain block drawing of one vehicle-mounted science-fiction weapon in four exact flat orthographic views: top left its left side with the muzzles to the left, bottom left the same weapon seen from above with the muzzles to the left, top right its front, bottom right its back. It is a rectangular launcher that holds SIX separate railgun barrels bundled in one block: three barrels side by side in two rows, so the front shows exactly six square muzzles in a grid of three columns and two rows. The second picture shows the railgun that soldiers carry in the same game: near-black gunmetal, long parallel rails, crisp machined parts. Redraw the first picture as a finished high-end game asset in the materials and style of the second. Keep the layout exactly: the same four views in the same places at the same size, the same outline, the same proportions, exactly six barrels with clear gaps between them, the three light steel clamps that hold the barrels, the armoured housing at the back. Each muzzle is a deep dark square bore with a thin bright cyan glowing frame round it. Between the two rails of every barrel runs one thin bright cyan light line. Add crisp hard-surface detail: bevels, panel lines, screws, cooling vents in the housing, power couplings on the back, brushed and dark metal, fine wear on the edges, clear contrast between the light steel clamps and the dark barrels. All views show one and the same object. Exact flat orthographic views, no perspective. Plain light grey background, soft even studio light, no cast shadow, no text, no letters, no numbers, no logo, no people, no stock, no grip, no scope."
+ }
+}

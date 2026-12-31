@@ -8,6 +8,7 @@ import { graph, route, walkable } from './paths.js';
 import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
 import { botDrivers } from './bot-drive.js';
+import { beside } from './public/vehicles.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
@@ -426,11 +427,12 @@ export function create(st, level, { send, cast }) {
     if (w.kind === 'pulse') return pulse(p, w);
     if (w.kind === 'cone') return cone(p, w, weapon, aim, seen, now);
     if (w.kind === 'dash') return dash(p, w, weapon, aim, seen, now);
-    const o = eye(p), c = w.colour ?? colourOf(p), spread = sprayed(p, w, weapon, now), pad = assist(p);
+    const mid = eye(p), c = w.colour ?? colourOf(p), spread = sprayed(p, w, weapon, now), pad = assist(p);
     // how near a shot must pass to hit: rayPlayer already gives every body 0.1 m
     const reach = pad ? (w.wide ?? 0.1) + pad : w.wide;
     for (let n = 0; n < (w.pellets ?? 1); n++) {
       const d = spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * spread)) : aim;
+      const o = w.grid ? beside(w, n, d).map((x, i) => mid[i] + x) : mid; // several barrels side by side
       if (w.kind === 'rocket') {
         const r = { id: st.nextId++, by: p.id, mine: p.car?.id, w, pad, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
         st.rockets.push(r);

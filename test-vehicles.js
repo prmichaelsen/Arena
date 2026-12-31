@@ -60,25 +60,27 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   assert(ann.hp < 100 || ann.dead, 'the rider was not hurt'); if (ann.dead) assert.equal(bob.frags, 1); else assert(ann.shoved?.by === bob.id);
   g.tick(0.2); assert.equal(g.last('s').cars.length, 1, 'a wreck is still shown'); g.tick(3); g.at(ann, -50, 0); g.tick(18); assert.equal(g.last('s').cars.length, 2, 'it did not come back'); assert.equal(g.car(1).hp, 160);
 }
-{ // the buggy's railgun: an instant beam of the damage of the one on foot, six shots, then nothing until it is full again
-  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'), w = V.GUNS.buggyrail, shots = () => g.sent.filter((m) => m.t === 'rail' && m.by === ann.id).length;
-  assert.equal(w.damage, level.weapons.rail.damage); assert.equal(w.reload, level.weapons.rail.reload); assert.equal(w.colour, level.weapons.rail.colour); assert(!level.weapons.buggyrail, 'it can be picked up');
-  g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' }); g.at(bob, -0.48, -30);
-  const pull = () => g.sim.message(ann.id, { t: 'fire', w: 'buggyrail', d: [0, -0.02, -1] }), hold = (sec) => { const n = shots(); for (let i = 0; i < sec * 60; i++) { pull(); g.tick(1 / 60); } return shots() - n; };
-  pull(); assert.equal(bob.hp, 10, 'not hit at once, or not for 90'); assert(!g.last('rocket')); g.at(bob, 60, 60); g.tick(9);
-  assert.equal(hold(5.5), 6, 'six shots'); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 0'); assert.equal(hold(3), 0, 'it fires before it is full');
-  g.tick(3); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 6'); assert.equal(hold(2.5), 3); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 3');
-  g.tick(6); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 6', 'let go early, it refills too');
-  const n = hold(100); assert(n >= 55 && n <= 66, `${n} shots in 100 s, where the railgun on foot has 100`);
-  // the page fires the moment its own bar is full, and its messages take a little more or less time each: no shot of the six is lost
-  g.tick(9); let bar, sent = 0, free = now; const late = []; const was = shots();
-  for (let i = 0; i < 60 * 60; i++) {
-    if (now >= free && !S.charge(w, bar, now).dry) { bar = S.drain(w, bar, now); free = now + w.reload; sent++; late.push(now + 20 + (sent * 37) % 60); }
-    g.tick(1 / 60); while (late.length && late[0] <= now) { late.shift(); pull(); }
+{ // the buggy's gun: six railguns, three across and two down, all fired by one press; then a wait
+  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'), w = V.GUNS.buggyrail, beams = () => g.sent.filter((m) => m.t === 'rail' && m.by === ann.id);
+  assert.equal(w.colour, level.weapons.rail.colour); assert(!level.weapons.buggyrail, 'it can be picked up'); assert.deepEqual([w.pellets, ...w.grid.slice(0, 2)], [6, 3, 2]); assert(!w.burst, 'it has a magazine');
+  g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' });
+  const pull = (d = [0, -0.02, -1]) => { const n = beams().length; g.sim.message(ann.id, { t: 'fire', w: 'buggyrail', d }); return beams().slice(n); }, near = (a, b, why) => assert(Math.abs(a - b) < 0.011, `${why}: ${a}, not ${b}`);
+  // side by side all the way, 0.25 m apart across and 0.3 m up and down, whichever way it is aimed
+  for (const d of [[0, 0, -1], [0.6, 0, 0.8], [0.48, 0.6, -0.64]]) {
+    g.at(bob, 60, 60); g.tick(3); const six = pull(d); assert.equal(six.length, 6, 'one press, six beams'); assert.deepEqual(six.map((m) => m.n), [0, 1, 2, 3, 4, 5]); assert(six.every((m) => m.w === 'buggyrail' && m.c === w.colour));
+    const gap = (i, k, end) => Math.hypot(...six[i][end].map((x, n) => x - six[k][end][n])); for (const [i, k, far] of [[0, 1, 0.25], [1, 2, 0.25], [3, 4, 0.25], [4, 5, 0.25], [0, 3, 0.3], [1, 4, 0.3], [2, 5, 0.3]]) near(gap(i, k, 'a'), far, 'barrels apart');
+    assert(six[0].a[1] > six[3].a[1], 'the first three are the upper row'); const way = (m) => { const v = m.b.map((x, i) => x - m.a[i]), l = Math.hypot(...v); return v.map((x) => x / l); }; for (const m of six) way(m).forEach((x, i) => near(x, d[i], 'the beams spread'));
   }
-  g.tick(0.1); while (late.length) { late.shift(); pull(); } assert(sent > 30); assert.equal(shots() - was, sent, 'the server refused a shot the page had fired');
-  assert.equal(V.gunLine(V.GUNS.bolts, null, now), 'PLASMA BOLTS');
-  g.sim.message(ann.id, { t: 'ride' }); g.tick(0.1); const before = shots(); pull(); assert.equal(shots(), before, 'fired on foot');
+  // damage: 18 a beam, 108 with all six, so a clean volley kills and one that catches the edge does not
+  const hit = (x, hp = 1000) => { bob.hp = hp; g.at(bob, -0.48 + x, -30); g.tick(3); bob.hp = hp; g.at(bob, -0.48 + x, -30); bob.hist = []; pull([0, -0.012, -1]); return hp - bob.hp; };
+  assert.equal(w.damage * w.pellets, 108); assert.equal(hit(0), 108, 'all six on the body'); assert.equal(hit(0.2), 108); assert.equal(hit(0.4), 72, 'two of three columns'); assert.equal(hit(0.65), 36, 'one column'); assert.equal(hit(0.9), 0);
+  const kills = ann.frags; hit(0.4, 100); assert.equal(ann.frags, kills, 'a volley at the edge killed'); assert.equal(bob.hp, 28); hit(0, 100); assert.equal(ann.frags, kills + 1, 'a clean volley kills someone at full health, once');
+  // 2.5 s between volleys, and no volley the page fires is refused although its messages take a little more or less time each
+  g.at(bob, 60, 60); g.tick(6); const count = () => beams().length / 6; let n = count(); pull(); g.tick(2.3); pull(); assert.equal(count(), n + 1, 'it fires before it has reloaded'); g.tick(0.2); pull(); assert.equal(count(), n + 2);
+  g.tick(5); n = count(); for (let i = 0; i < 60 * 30; i++) { pull(); g.tick(1 / 60); } assert(count() - n >= 12 && count() - n <= 13, `${count() - n} volleys in 30 s`);
+  g.sim.message(ann.id, { t: 'ride' }); g.tick(3); n = count(); pull(); assert.equal(count(), n, 'fired on foot');
+  // against vehicles: a hover bike takes two, a buggy three
+  assert.deepEqual(Object.values(V.KINDS).map((k) => Math.ceil(k.hp / (w.damage * w.pellets))), [3, 2]);
   g.tick(5); g.at(bob, 18.5, 0); g.sim.message(bob.id, { t: 'ride' }); assert.equal(bob.car?.id, 2); g.sim.message(bob.id, { t: 'fire', w: 'bolts', d: [0, 0, -1] }); assert.equal(g.last('rocket', bob.id)?.w, 'bolts', 'the bike does not fire');
 }
 { // left somewhere, it goes back to its place; a level change empties every seat; the state survives being saved
@@ -143,6 +145,6 @@ assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').ve
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'), yard = { ...level, ...gulch, levels: undefined, vehicles: gulch.vehicles.map((v) => ({ ...v, kind: 'buggy' })) }; S.setLevel(yard);
   let fired = 0, hits = 0; const st = { bots: 8, driving: true }, sim = create(st, yard, { cast(m) { if (m.t === 'rail' && m.w === 'buggyrail') { fired++; assert([...m.a, ...m.b].every(Number.isFinite), 'a shot at nowhere'); } if (m.t === 'kill' && m.w === 'BUGGY RAIL') hits++; }, send() {} });
   for (let i = 0; i < 60 * 240; i++) { now += 1000 / 60; sim.tick(1 / 60, now); }
-  assert(fired > 20 && hits > 0, `bots fired it ${fired} times, for ${hits} kills`); console.log(`buggy railgun ok: bots fired it ${fired} times, for ${hits} kills`);
+  fired /= 6; assert(fired > 20 && hits > 0, `bots fired it ${fired} times, for ${hits} kills`); console.log(`buggy railgun ok: bots fired it ${fired} times, for ${hits} kills`);
 }
 Date.now = real;

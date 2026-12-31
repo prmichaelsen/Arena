@@ -6,9 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shared.js';
 import * as V from './vehicles.js';
 import { bikeGun } from './bike-gun.js';
+import { buggyGun } from './buggy-gun.js';
 
 const HULL = 0xa9b4c4, DARK = 0x353c4b, RUBBER = 0x17181d, IDLE = 0xffb23f; // IDLE: its lights with nobody in it; ridden, they take the driver's colour
-const TIP = -1.85; // where the barrel of the buggy's railgun ends
 const UPRIGHT = new THREE.Vector3(0, 1, 0);
 
 // ---------- shapes. Forward is -z ----------
@@ -44,6 +44,7 @@ const SHAPES = () => (shapes ??= {
         slab([[1.0, 1.1], [1.08, 2.02], [1.42, 2.02], [1.56, 1.1]], 0.3, 0, 0.04), // the gun's post, behind the cage
       ]),
       [DARK]: join([
+        new THREE.CylinderGeometry(0.2, 0.24, 0.1, 16).translate(0, 2.06, 1.22), // what the gun turns on
         box(1.72, 0.14, 1.7, 0, 0.42, 0.1), slab([[-2.16, 0.36], [-2.16, 0.56], [-2.0, 0.6], [-1.9, 0.36]], 1.5, 0, 0.03), slab([[1.95, 0.4], [2.02, 0.7], [2.16, 0.66], [2.16, 0.4]], 1.5, 0, 0.03),
         ...both((s) => [box(0.62, 0.15, 0.62, s * 0.48, 0.54, 0.22, -0.08), box(0.62, 0.72, 0.13, s * 0.48, 0.92, 0.62, 0.22), box(0.3, 0.2, 0.11, s * 0.48, 1.36, 0.73, 0.22),
           tube([s * 0.84, 0.92, -0.78], [s * 0.7, 1.94, -0.02]), tube([s * 0.7, 1.94, -0.02], [s * 0.7, 1.94, 0.8]), tube([s * 0.7, 1.94, 0.8], [s * 0.62, 1.05, 1.5]), tube([s * 0.7, 1.94, 0.8], [s * 0.86, 0.7, 0.75]),
@@ -53,8 +54,7 @@ const SHAPES = () => (shapes ??= {
       ]),
       glow: join([...both((s) => [box(0.3, 0.07, 0.03, s * 0.4, 0.66, -1.98, -0.3), box(0.015, 0.035, 1.35, s * 1.052, 0.56, 0.08), box(0.03, 0.02, 0.8, s * 0.42, 1.12, 1.45, 0.24)]), box(1.0, 0.045, 0.03, 0, 0.62, 2.17)]),
     },
-    gun: { at: [0, 2.22, 1.22], parts: { [HULL]: join([slab([[-0.4, -0.12], [-0.4, 0.1], [-0.2, 0.18], [0.35, 0.16], [0.45, -0.12]], 0.34, 0, 0.03), ...both((s) => [box(0.05, 0.13, 1.5, s * 0.1, 0, -1.1)]), ...[-0.6, -1.0, -1.4].map((z) => box(0.3, 0.2, 0.09, 0, 0, z))]), // two rails, held apart by three clamps
-      [DARK]: join([box(0.14, 0.05, 1.3, 0, -0.06, -1.0), box(0.12, 0.12, 0.4, 0.22, 0, 0.05)]), glow: join([box(0.06, 0.03, 1.4, 0, 0.01, -1.08), box(0.345, 0.03, 0.4, 0, 0.05, 0)]) } },
+    gun: [0, 2.36, 1.22], // where its gun turns; the gun itself is in buggy-gun.js
     wheels: [[-1.02, 0.56, -1.35], [1.02, 0.56, -1.35], [-1.02, 0.56, 1.3], [1.02, 0.56, 1.3]],
   },
   bike: {
@@ -94,10 +94,10 @@ function model(kind) {
   const metal = {}; const skin = (k) => (k === 'glow' ? glow : metal[k] ??= (own.push(metal[k] = paint(new THREE.MeshPhongMaterial({ color: +k, specular: 0x66707f, shininess: +k === HULL ? 60 : 20 }))), metal[k]));
   const put = (parts, to) => { for (const [k, geo] of Object.entries(parts)) { const m = new THREE.Mesh(geo, skin(k)); m.userData.shared = true; to.add(m); } };
   const frame = new THREE.Group(); frame.position.y = shape.lift ?? 0; g.add(frame); put(shape.body, frame);
-  let gun = null; if (shape.gun) { gun = new THREE.Group(); gun.rotation.order = 'YXZ'; gun.position.set(...shape.gun.at); put(shape.gun.parts, gun); frame.add(gun); }
+  let gun = null; if (shape.gun) { gun = new THREE.Group(); gun.rotation.order = 'YXZ'; gun.position.set(...shape.gun); frame.add(gun); }
   const wheels = shape.wheels.map((at) => { const hub = new THREE.Group(), w = new THREE.Group(); hub.position.set(...at); hub.add(w); put(tyre ??= wheel(), w); g.add(hub); return { hub, w }; });
-  const pods = shape.pods ? bikeGun(frame) : null;
-  return { g, frame, gun, pods, wheels, glow, dispose() { for (const m of own) m.dispose(); pods?.dispose(); } };
+  const pods = shape.pods ? bikeGun(frame) : null, block = gun && buggyGun(gun);
+  return { g, frame, gun, block, pods, wheels, glow, dispose() { for (const m of own) m.dispose(); pods?.dispose(); block?.dispose(); } };
 }
 
 // sound: () => ({ ac, master, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes
@@ -145,7 +145,7 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
         const ease = Math.min(1, (gap < 0.5 ? 12 : 4) * dt), most = (x) => Math.max(-0.8, Math.min(0.8, x)); c.tilt[0] += (most(up) - c.tilt[0]) * ease; c.tilt[1] += (most(roll) - c.tilt[1]) * ease;
         g.position.set(...c.p); g.rotation.set(c.tilt[0], c.yaw, c.tilt[1]);
         if (K.hover) { look.frame.rotation.z = c.turn * 0.16; look.frame.position.y = 0.28 + Math.sin(now / 330 + c.id) * 0.04; look.frame.rotation.x = -Math.max(-0.12, Math.min(0.12, along * 0.004)); } else look.frame.rotation.z = -c.turn * Math.min(1, speed / 15) * 0.05;
-        look.pods?.frame(dt);
+        look.pods?.frame(dt); look.block?.frame(dt);
         look.wheels.forEach(({ hub, w }, i) => { if (i < 2) hub.rotation.y = Math.max(-0.5, Math.min(0.5, c.turn * 0.35 * Math.sign(along || 1))); w.rotation.x -= along * dt / 0.56; });
         if (look.gun) { const [y, p] = (driver && (own?.id === c.id ? [own.yaw, own.pitch] : aim(driver))) || [c.yaw, 0]; look.gun.rotation.set(p - c.tilt[0] * Math.cos(y - c.yaw), y - c.yaw, 0); }
         look.glow.color.copy(driver ? c1.set(colourOf(driver)).lerp(white, 0.2) : c1.set(IDLE)).multiplyScalar(c.boosting ? 1.8 : driver ? 1.1 : 0.7 + 0.2 * Math.sin(now / 500 + c.id));
@@ -155,8 +155,8 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
         if (loud > 0.05) { c.hum ??= engine(); const pull = Math.min(1, speed / K.top); c.hum?.set(K.hover ? 120 + 150 * pull + (c.boosting ? 90 : 0) : 42 + 62 * pull, 260 + 900 * pull + (c.boosting ? 900 : 0), (K.hover ? 0.045 : 0.075) * (0.5 + 0.5 * pull) * loud); } else if (c.hum) { c.hum.stop(); c.hum = null; }
       }
     },
-    // the end of the gun on the roof of whatever this player drives, or null
-    tip(id) { const c = [...cars.values()].find((c) => c.seats?.[0] === id); if (!c?.look.gun) return null; c.look.g.updateMatrixWorld(); return c.look.gun.localToWorld(new THREE.Vector3(0, 0, TIP)); },
+    // the end of barrel n of the gun on the roof of whatever this player drives, or null; the first one of a volley sets off the flash
+    tip(id, n = 0) { const c = [...cars.values()].find((c) => c.seats?.[0] === id); if (!c?.look.block) return null; if (!n) c.look.block.fire(); return c.look.block.tip(n); },
     // a shot from the pods of the bike this player drives: the flash, and where it leaves from; null for anyone else
     fired(id) { const c = [...cars.values()].find((c) => c.seats?.[0] === id); return c?.look.pods?.fire(new THREE.Vector3()) ?? null; },
     riding(id) { for (const c of cars.values()) { const seat = c.seats?.indexOf(id) ?? -1; if (seat >= 0) return { c, seat }; } return null; },

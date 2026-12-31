@@ -340,7 +340,9 @@ export function start(keep) {
   const sfx = {
     dash: (at) => { sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
     claw: (at) => { sound({ noise: true, from: 3200, to: 500, time: 0.14, vol: 0.3 }, at); sound({ type: 'sawtooth', from: 210, to: 70, time: 0.16, vol: 0.14 }, at); },
-    shot: (w, at, k) => w === S.WEAPONS.claw ? sfx.claw(at) : w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    shot: (w, at, k) => w === S.WEAPONS.claw ? sfx.claw(at) : w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.grid ? sfx.volley : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    // the buggy's six railguns at once: the railgun's recording with more bass, and a heavy thump under it
+    volley: (at) => { const own = at ? 1 : 0.7; if (!clip('rail', 0.5 * own, at, 9)) sfx.rail(at); sound({ from: 105, to: 28, time: 0.55, vol: 0.75 * own }, at); sound({ noise: true, from: 2600, to: 120, time: 0.35, vol: 0.3 * own }, at); },
     // the energy laser: a bright fall in pitch, longer, louder and with more weight under it the longer it was charged
     laser: (k, at) => { sound({ type: 'sawtooth', from: 1500 + 1500 * k, to: 130, time: 0.18 + 0.5 * k, vol: 0.12 + 0.13 * k }, at); sound({ from: 2400, to: 420, time: 0.22 + 0.4 * k, vol: 0.12 + 0.1 * k }, at); if (k > 0.3) { sound({ from: 150, to: 32, time: 0.7 * k, vol: 0.75 * k }, at); sound({ noise: true, from: 5200, to: 200, time: 0.55 * k, vol: 0.4 * k }, at); } },
     pulse: (at) => { sound({ from: 130, to: 26, time: 0.6, vol: 0.9 }, at); sound({ noise: true, from: 900, to: 60, time: 0.5, vol: 0.7 }, at); sound({ type: 'triangle', from: 520, to: 70, time: 0.22, vol: 0.3 }, at); },
@@ -716,7 +718,7 @@ export function start(keep) {
   }
   function shootCar(now) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready) return;
-    if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); if (bars[K.gun].dry) sfx.empty(); }
+    if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); }
     ready = now + w.reload * k; reloadStart = now; report();
     const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.LOW_EYE, seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); if (w.drop) at[1] += w.drop * (far / w.speed) ** 2 / 2;
     tell({ t: 'fire', w: K.gun, d: at.map((x, i) => (x - o[i]) / far), seen: serverNow() - DELAY });
@@ -799,15 +801,15 @@ export function start(keep) {
     boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (gunFor(r?.w)?.bolt) splash(m.p, m.c, gunFor(r.w).dart); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
       let a = m.a;
-      const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
-      const roof = VH.GUNS[m.w] && cars.tip(m.by)?.toArray(); // from a vehicle's gun
+      const w = gunFor(m.w) ?? { kind: 'beam' };
+      const roof = VH.GUNS[m.w] && cars.tip(m.by, m.n)?.toArray(); // from a vehicle's gun
       const near = m.by === myId && !third() && !roof; // my own, seen from right behind the gun
       if (m.by === myId) a = muzzle().toArray(); else if (w.wide && !w.pellets && !w.charge) clip(w.sound, Math.max(0.16, Math.min(0.7, 14 / (1 + camera.position.distanceTo(V(a)))))); // heard right across the map
       else if (!m.n) sfx.shot(w, a, m.k);
       if (roof) a = roof;
       if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, near);
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
-      (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
+      (w.burst ? tracer : w.pellets > 1 && !w.grid ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { if (m.w === 'claw') { clawed(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.claw(m.p); return; } pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
     // what happens in a match mode, for everyone to hear of
@@ -1411,7 +1413,7 @@ export function start(keep) {
     if (watching) return;
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
-    if (wheel) $('gun').firstElementChild.textContent = VH.gunLine(VH.GUNS[drives().gun], bars[drives().gun], performance.now(), me.haste ? 0.5 : 1);
+    if (wheel) $('gun').firstElementChild.textContent = VH.GUNS[drives().gun].name;
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);

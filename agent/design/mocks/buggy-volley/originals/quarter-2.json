@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc8-7dfb-7446-b383-6a726b09b07b",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "Redraw the first picture with one correction; the second picture shows the same object in exact flat views and is right. In the first picture a third, middle row of tubes and small pipes sits between the upper and the lower row of barrels. Remove it completely: there are exactly TWO rows, an upper row of three square barrels and directly below it a lower row of three square barrels, six barrels in all. The two rows are close together with only a narrow empty gap between them, so the whole front is clearly wider than it is high, three to two, as the front view in the second picture. On the left side one sees exactly two barrels, one above the other, each with one cyan light line, as in the side view in the second picture. Nothing else is between the barrels: no pipes, no lattice, no extra tubes. Everything else stays: the same three-quarter view, the same clamps, housing, vents, materials, cyan frames round the six square bores, the same plain light grey background, no text."
+ }
+}

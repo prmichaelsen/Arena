@@ -16,7 +16,7 @@ summary: >
   canyon, terrain, height map, ground grid, public/terrain.js,
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive,
-  buggy railgun, BUGGY RAIL, six shots, PLASMA BOLTS (named Bike Bolts until
+  buggy railgun, BUGGY RAIL, six barrels, volley, buggy-gun.js, PLASMA BOLTS (named Bike Bolts until
   2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js,
   bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
   bots fire backwards, bot-drive.js.
@@ -27,8 +27,8 @@ rationale: >
   vehicle that was already weighed and turned down.
 applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
-  vehicle, changing the hover bike's gun or its shots, changing how bots
-  drive or shoot from a vehicle, changing move() or
+  vehicle, changing the buggy's or the hover bike's gun or its shots,
+  changing how bots drive or shoot from a vehicle, changing move() or
   rayWorld() in shared.js
 seeded_questions:
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
@@ -38,6 +38,7 @@ seeded_questions:
   - "Which vehicle ideas were turned down?"
   - "Which levels have vehicles?"
   - "gulch canyon level layout"
+  - "How much damage does the buggy's volley do, and how often does it fire?"
   - "What does the hover bike's gun look like, and where is its model made?"
   - "plasma bolts bike bolts rename"
   - "Can a bot on a hover bike shoot behind it?"
@@ -121,7 +122,7 @@ same triangles, in the browser and on the server.
 | Seats | driver and passenger | driver |
 | Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 42 with boost |
 | Health | 320 | 160 |
-| Gun, fired by the driver | railgun: an instant beam, 90 damage, six shots | Plasma Bolts: 11 damage each, about 7 a second, from a bar of 24 that refills in 4 s |
+| Gun, fired by the driver | six railguns at once: instant beams, 18 damage each, a volley every 2.5 s | Plasma Bolts: 11 damage each, about 7 a second, from a bar of 24 that refills in 4 s |
 | Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
 | On Gulch, with Vehicles on | none | 5 |
 
@@ -133,12 +134,18 @@ same triangles, in the browser and on the server.
 - **Driving.** The keys or stick say which way to go, seen from the way the
   driver looks, and the vehicle turns itself that way. It is the same input
   as walking, so it works with keys, a controller and touch.
-- **The buggy's railgun** (2026-12-31, in place of a cannon) has the damage,
-  the 1 s between shots and the colour of the railgun on foot. After six
-  shots it is empty and fires again only when it is full, 5 s after the last
-  one. That is 6 shots in 10 s, where the one on foot has 10. Let go early
-  and it starts to refill after 1.2 s. The screen counts the shots. It has
-  no zoom, because the driver looks from behind the buggy.
+- **The buggy's gun** (2026-12-31) is one block of six railguns, three across
+  and two down. One press fires all six. The beams run side by side, 0.25 m
+  apart across and 0.3 m up and down, and each does 18 damage: 108 when all
+  six hit, 72 when one column misses, 36 when two do. A clean volley kills
+  someone on foot at full health, one that catches the edge does not. A hover
+  bike takes two and a buggy three. A beam in the head counts double, as with
+  any gun. The next volley comes 2.5 s later, so in ten seconds it does 432
+  damage at most, where the railgun on foot does up to 900. There is no
+  magazine. The light lines on the barrels go out with a volley and come back
+  as it reloads. The model is from Meshy
+  ([how it was made](mocks/buggy-volley/README.md)); `public/buggy-gun.js`
+  draws it, and `grid` in `public/vehicles.js` says where the barrels are.
 - **The hover bike's gun, Plasma Bolts** (2026-12-31; it was called Bike
   Bolts), is a pair of alien pods in the style of the Energy Laser, one on
   each front fin. They fire in turn: magenta darts with three hooked blades,

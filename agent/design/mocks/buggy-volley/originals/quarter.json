@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc8-0cad-77dc-b112-15366431b324",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows one vehicle-mounted science-fiction weapon in four exact flat views: top left its left side with the muzzles to the left, bottom left the same weapon from above with the muzzles to the left, top right its front, bottom right its back. Draw exactly the same object once, as one single large three-quarter view from the front left and above, so that its whole front, its left side and its top are all clearly visible. The front points to the lower left. It is a wide rectangular block, one and a half times as wide as it is high. The front shows exactly SIX separate square barrels in a grid of three columns and two rows: three barrels in the upper row and three in the lower row, with clear gaps between them. Each barrel is one straight square tube that ends in one deep dark square bore with a thin bright cyan glowing frame round it. All six barrels are the same length and run back in parallel, held by three light steel clamps that go round the whole block, into one wide armoured housing with cooling vents. From above one sees three barrels side by side, with a thin cyan light line along each. The same materials: near-black gunmetal, light steel clamps, cyan light. Very little perspective. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no text, no logo, no people, no vehicle. Photorealistic hard-surface video game asset."
+ }
+}
