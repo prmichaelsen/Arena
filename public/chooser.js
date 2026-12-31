@@ -52,7 +52,7 @@ function speaker() {
 }
 export function switchLook(world, switches, label) {
   for (const { p, name } of switches) {
-    const size = SWITCH + 0.03, box = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshLambertMaterial({ map: speaker(), emissive: 0xffffff, emissiveMap: speaker(), emissiveIntensity: 0.6 }));
+    const size = SWITCH + 0.03, box = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshLambertMaterial({ map: speaker(), emissive: 0xffffff, emissiveMap: speaker(), emissiveIntensity: 0.45 }));
     box.position.set(p[0], p[1] + SWITCH / 2, p[2]); world.add(box);
     const sign = label(name, '#37e0ff'); sign.position.set(p[0], p[1] + SWITCH + 0.45, p[2]); world.add(sign);
   }
