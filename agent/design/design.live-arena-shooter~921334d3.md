@@ -12,7 +12,7 @@ summary: >
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
   Vantage V2 (vantage2, look swoop), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
-  place of aim assist), bots with a power-up, bots fly with the jetpack,
+  place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
@@ -36,6 +36,7 @@ seeded_questions:
   - "How does the Energy Laser bend towards a target?"
   - "How does the dash beam work, and what did the originator choose?"
   - "What does projectile assist do, and who gets it?"
+  - "Do walls stop explosions in Arena?"
   - "How much does the Range Beam slow people, and for how long?"
   - "How long does the Range Beam fire on a full bar?"
   - "How does the third-person camera aim, and what does it let a player see?"
@@ -122,6 +123,13 @@ so players and bots obey the same physics.
 Everyone starts with the rocket and the rail, with unlimited ammunition. The other
 guns lie on the map. All guns share one reload timer, so switching does not get you
 a faster shot.
+
+**Walls stop shots, not explosions.** A beam, a pellet or a rocket in flight ends at
+a wall. A blast does its damage and its push to anyone within its reach, also behind a wall:
+rockets, grenades, the gravity gun, plasma, exploding crates and the Seismic Pulse,
+for people and bots, on every map. The originator was asked on 2026-12-31 whether
+walls should stop explosions and chose to keep it so (question 1589). The one thing
+that needs a clear line is the certain death right beside a crate (see Exploding crates).
 
 | Gun | Behaviour | Damage | Reload |
 |---|---|---|---|
@@ -479,10 +487,11 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   Range Beam's cone (its crosshair agrees), for the dash beam's wings and for the
   Seismic Pulse. A blast is
   no bigger, but is measured to the bigger body, except for whoever fired it. A hit
-  that needs the bigger body needs the real one in sight, so none goes through or
-  round a wall; it is never a headshot; and whoever a beam really meets comes
-  first. Exploding crates do not get it. The rules are in `sim.js`, the test is
-  `assist-test.js`. It replaced aim assist, which turned the player's view.
+  that needs the bigger body needs the real one in sight, so the assist adds no hit
+  through or round a wall. That is about the assist only: a blast still reaches
+  through walls as far as it does with the assist off (see Guns). Such a hit is
+  never a headshot, and whoever a beam really meets comes first. Exploding crates do
+  not get it. The rules are in `sim.js`, the test is `assist-test.js`. It replaced aim assist, which turned the player's view.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
   back in the same place with the same health and score. You vanish from the

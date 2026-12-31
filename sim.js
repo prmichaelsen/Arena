@@ -237,7 +237,7 @@ export function create(st, level, { send, cast }) {
   }
   // ---------- projectile assist ----------
   // How much bigger bodies are, on every side, for what `p` fires. Whatever only the bigger body catches needs the real one
-  // in sight, so nothing hits through or round a wall, and it is never a headshot.
+  // in sight, so the assist adds no hit through or round a wall, and it is never a headshot. Blasts reach through walls without it.
   const assist = (p) => (p.bot ? 0 : st.assist * S.ASSIST);
   // is any of three parts of the body in a straight line from `at`: the nearest, its middle or its top
   function exposed(at, feet, h) {
