@@ -21,7 +21,7 @@ function shape() { // position: the side (+1 or -1), how far along, the angle ro
 }
 const light = (uniforms) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms,
   vertexShader: `
-    uniform vec3 root, tip[2], bend[2], jet; uniform float thick, wide, flame, thrust, t; attribute vec2 part; varying vec3 n, eye; varying vec4 my;
+    uniform vec3 root, tip[2], bend[2], jet; uniform float thick, wide, flame, aside_, fat, thrust, t; attribute vec2 part; varying vec3 n, eye; varying vec4 my;
     void main() {
       float side = position.x, s = position.y, over = part.y; vec3 p, out_, m = vec3(1.0, 1.0, side); vec2 round_ = vec2(cos(position.z), sin(position.z));
       if (part.x < 1.5) { // a blade or its glow: along a curve from the socket by way of 'bend' to the tip
@@ -32,7 +32,7 @@ const light = (uniforms) => new THREE.ShaderMaterial({ transparent: true, depthW
         p = mix(mix(a, b, s), mix(b, c, s), s) + out_ * r;
       } else if (part.x < 2.5) { // the flame: widest just behind the nozzle, to a point, and a little outwards, clear of whoever holds it
         float quiver = 0.86 + 0.09 * sin(t * 83.0 + side) + 0.05 * sin(t * 191.0);
-        vec3 way = normalize(vec3(1.0, -0.04, 0.2 * side)); float r = wide * thrust * (0.95 + 0.5 * s) * pow(1.0 - s, 0.75);
+        vec3 way = normalize(vec3(1.0, -0.04, aside_ * side)); float r = wide * thrust * (0.95 + fat * smoothstep(0.0, 0.4, s)) * pow(1.0 - s, 0.75);
         out_ = normalize(vec3(0.25, round_)); p = jet * m + way * s * flame * thrust * quiver + vec3(0.0, round_) * r;
       } else { out_ = vec3(1.0, 0.0, 0.0); p = jet * m + vec3(-0.12 * wide, round_ * s * wide * 0.86); }
       vec4 seen = modelViewMatrix * vec4(p, 1.0); n = normalMatrix * out_; eye = -seen.xyz; my = vec4(part.x, s, side, over);
@@ -51,13 +51,13 @@ const light = (uniforms) => new THREE.ShaderMaterial({ transparent: true, depthW
     }` });
 
 // `is`, from dash-gun.js, in the model's own measure (it points along -x; everything is mirrored to the other side):
-// root: the mouth of a socket; out: which way it points; rest: how long its blade is at rest; thick: [at rest, in a dash]; jet, wide, flame: the middle of a nozzle, how wide it is, how long its flame gets
+// root: the mouth of a socket; out: which way it points; rest: how long its blade is at rest; thick: [at rest, in a dash]; jet, wide: the middle of a nozzle and how wide it is; flame: how long its flame gets, how far outwards it goes for each metre back, and how much it swells
 export function launcher() {
-  const u = { root: { value: new THREE.Vector3() }, tip: { value: [new THREE.Vector3(), new THREE.Vector3()] }, bend: { value: [new THREE.Vector3(), new THREE.Vector3()] }, jet: { value: new THREE.Vector3() }, thick: { value: 0 }, wide: { value: 0 }, flame: { value: 0 }, thrust: { value: 0 }, t: clock };
+  const u = { root: { value: new THREE.Vector3() }, tip: { value: [new THREE.Vector3(), new THREE.Vector3()] }, bend: { value: [new THREE.Vector3(), new THREE.Vector3()] }, jet: { value: new THREE.Vector3() }, thick: { value: 0 }, wide: { value: 0 }, flame: { value: 0 }, aside_: { value: 0 }, fat: { value: 0 }, thrust: { value: 0 }, t: clock };
   const m = new THREE.Mesh(shape(), light(u)), a = new THREE.Vector3(), rest = [new THREE.Vector3(), new THREE.Vector3()]; m.frustumCulled = false; m.userData.shared = true;
   let is = null;
   const curve = () => { for (const i of [0, 1]) { const s = i ? -1 : 1, { value: root } = u.root; a.set(root.x, root.y, s * root.z); u.bend.value[i].set(is.out[0], is.out[1], s * is.out[2]).multiplyScalar(a.distanceTo(u.tip.value[i]) * 0.5).add(a); } };
-  m.fit = (it) => { is = it; u.root.value.set(...is.root); u.jet.value.set(...is.jet); u.wide.value = is.wide; u.flame.value = is.flame; m.rest(1); };
+  m.fit = (it) => { is = it; u.root.value.set(...is.root); u.jet.value.set(...is.jet); u.wide.value = is.wide; [u.flame.value, u.aside_.value, u.fat.value] = is.flame; m.rest(1); };
   // As it is held. full: 0 to 1, how far the weapon has reloaded, which the blades show by growing back.
   m.rest = (full) => {
     clock.value = performance.now() / 1000 % 600; u.thrust.value = 0; u.thick.value = is.thick[0];
