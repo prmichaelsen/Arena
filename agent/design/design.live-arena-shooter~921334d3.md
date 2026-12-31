@@ -128,6 +128,12 @@ Guns found on the map:
   great. We don't need anything new on shotgun"). Leave it as it is unless he asks.
 - A rocket in flight is a Meshy model with an engine flame and smoke
   (`public/rocket.js`, `assets/rocket.glb`). Its nose glows when it comes toward the viewer and not from behind. Grenades keep the plain glowing shape.
+- The sniper is one pickup in Vantage's higher south-east nest (back 45 s after it is
+  taken): 4 shots, any one kills from full health, at any distance. A shot that passes
+  within 0.9 m of a fighter still counts, but never through a wall. It cools for 6 s on
+  its own timer, so changing gun does not hurry it; the other guns are ready after 0.8 s.
+  Holding the right button zooms 3.5x. Bots do not pick it up. Its code is `public/sniper.js`
+  (particles), `wide`, `swap` and `bots` in `level.js`, and `passed` in `sim.js`.
 - `ammo` on a gun in `level.js` is what makes it a pickup, and `G(...)` places one.
 - Picking a gun up shows how to use it (`how` in `level.js`). The panel stays until
   the gun is fired, and for at least 5 seconds.

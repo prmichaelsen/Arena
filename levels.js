@@ -150,6 +150,8 @@ export function more({ rules }) {
 
     // up to the centre, over the hills and from the ground beside it
     pad([24, 0, 24], [11, 8, 9], 3); pad([-14, 0, 78], [-9, 8, 10], 9);
+    // the one sniper rifle, in the higher south-east nest, a few steps from that nest's big health
+    items.push({ p: [100.5, 18, 101], gun: 'sniper', wait: 45000 });
     items.push(hp(100, 3.5, 17, 0), gun('grenade', -9, 8, 0), gun('grenade', 9, 8, 0));
     item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
     item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));

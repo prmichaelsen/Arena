@@ -8,6 +8,7 @@ import path from 'node:path';
 import WebSocket from 'ws';
 import * as S from './public/shared.js';
 import level from './level.js';
+import * as sim from './sim.js';
 S.checkLevel(level); S.setLevel(level);
 
 const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 };
@@ -162,6 +163,40 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
   }
 }
 S.setLevel(level);
+{ // the sniper on Vantage: one, in one nest; one shot kills; wide, but never through walls; its own cooldown
+  const all = S.allLevels(level), has = all.flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
+  assert.deepEqual(has, [['vantage', 100.5, 18, 101]]);
+  const real = Date.now; let now = real(); Date.now = () => now;
+  const st = { level: 'vantage' }, sent = [], game = sim.create(st, level, { send() {}, cast: (m) => sent.push(m) });
+  const [a, b] = ['a', 'b'].map((n) => { const { id } = game.join(n, n); game.enter(id); return st.players[id]; });
+  const put = (p, at, low) => Object.assign(p, { p: [...at], v: [0, 0, 0], dead: false, hp: 150, low: !!low, hist: [] });
+  const shot = (from, to, w = 'sniper', crouched) => { // from a's feet towards a point
+    put(a, from); const d = [0, 1, 2].map((i) => to[i] - from[i] - (i === 1 ? S.EYE : 0));
+    sent.length = 0; game.message(a.id, { t: 'fire', w, d, seen: 0 });
+    return sent.some((m) => m.t === 'rail' || m.t === 'rocket');
+  };
+  const fresh = (at, low) => { put(b, at, low); a.ammo.sniper = 4; now += 20000; };
+  const far = [-140, 60, -140], me = [140, 60, 140], level_ = 60 + S.EYE;
+  fresh(far); shot(me, [-140, level_, -140]); assert(b.dead && b.hp < 0, 'a hit across the whole map did not kill at 150 health');
+  const side = (m) => [-140 + m / Math.SQRT2, level_, -140 - m / Math.SQRT2]; // m metres to one side of the middle of them
+  fresh(far); shot(me, side(1.2)); assert(b.dead, 'a near miss did not count');
+  fresh(far); shot(me, side(2.2)); assert(!b.dead, 'a clear miss counted');
+  fresh(far); shot(me, side(1.2), 'rail'); assert(!b.dead, 'the railgun became wide');
+  fresh([103, 18, 98.25], true); shot([103, 18, 80], [103.9, 19.2, 98.25]); assert(!b.dead, 'hit someone crouched behind a nest wall');
+  fresh([103, 18, 98.25]); shot([103, 18, 80], [103.9, 19.2, 98.25]); assert(b.dead, 'standing up over that wall should be hit');
+  fresh([0, 0, 104]); shot([0, 0, 118], [0, 1.2, 104]); assert(!b.dead, 'hit someone through the base wall');
+  // cooldown, also after using another gun
+  fresh(far); shot(me, [-140, level_, -140]); assert.equal(a.ammo.sniper, 3);
+  put(b, far); now += 500; assert(!shot(me, [-140, level_, -140], 'rail'), 'no pause at all after a sniper shot');
+  now += 400; assert(shot(me, [0, 90, 0], 'rail'), 'other guns should be ready soon after'); now += 1600;
+  assert(!shot(me, [-140, level_, -140]) && !b.dead, 'fired again before cooling, after switching guns');
+  now += 3600; assert(shot(me, [-140, level_, -140]) && b.dead, 'should be ready after 6 s');
+  // people pick it up, bots leave it
+  now += 100000; a.ammo = {}; put(a, [100.5, 18, 101]); a.bot = true; put(b, far); game.tick(1 / 60, now); assert(!a.ammo.sniper, 'a bot took the sniper');
+  a.bot = false; put(a, [100.5, 18, 101]); game.tick(1 / 60, now); assert.equal(a.ammo.sniper, 4);
+  Date.now = real; S.setLevel(level);
+  console.log('sniper ok');
+}
 console.log('physics ok');
 { // harder bots hurt more: one runner dodging four bots, on a clock of our own so it takes no real time
   const { create } = await import('./sim.js'), real = Date.now, hurt = {}; let now = real();

@@ -22,6 +22,10 @@ const weapons = {
     how: 'Left-click to throw. They drop as they fly, so aim a little high. The blast hurts you too.' },
   gravity: { name: 'GRAVITY GUN', kind: 'rocket', sound: 'gravity', reload: 1100, speed: 45, size: 2, damage: 45, radius: 9, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
+  // One shot kills. `wide`: a shot passing this many metres from someone still hits. `swap`: it cools on its own
+  // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
+  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, ammo: 4, bots: false, colour: 0xff1f3d,
+    how: 'Left-click: one shot kills, at any distance. Hold right-click to zoom.' },
 };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
 const sky = 0x02030b;

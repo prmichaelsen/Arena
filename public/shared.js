@@ -60,7 +60,7 @@ export function checkLevel(l) {
     need(w.name && ['rocket', 'beam'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket or beam`);
     need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
-    for (const k of ['colour', 'push', 'pellets', 'spread', 'drop', 'size', 'self', 'ammo', 'range']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
+    for (const k of ['colour', 'push', 'pellets', 'spread', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
     need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);

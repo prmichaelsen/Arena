@@ -49,7 +49,7 @@ export function create(st, level, { send, cast }) {
       if (near > score) { score = near; best = s; }
     }
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null,
-      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, ai: {}, ammo: {}, hold: null, epoch: p.epoch + 1 });
+      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, hold: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
   function hurt(p, amount, by, weapon, head = 0) {
@@ -102,12 +102,29 @@ export function create(st, level, { send, cast }) {
   const loaded = (p, k) => !S.WEAPONS[k].ammo || p.ammo[k] > 0; // guns from the map hold a few shots
   // the gun others see in someone's hands
   const inHand = (p) => (S.WEAPONS[p.hold] && loaded(p, p.hold) ? p.hold : Object.keys(S.WEAPONS).find((k) => loaded(p, k)));
+  // A wide beam also hits whoever it passes within `wide` metres of. Never through walls: the shooter must be
+  // able to see the part of them it passed, and so must the shot where it went by.
+  const clear = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) >= l - 0.01; };
+  function passed(o, d, far, at, h, wide) {
+    const along = (q) => Math.max(0, Math.min(far - 0.05, sub(q, o).reduce((n, x, i) => n + x * d[i], 0)));
+    let q = [at[0], at[1] + h / 2, at[2]], c;
+    for (let i = 0; i < 4; i++) { // closest points of the shot and the body, each found from the other in turn
+      const t = along(q); c = o.map((x, i) => x + d[i] * t);
+      q = [0, 1, 2].map((i) => i === 1 ? Math.min(Math.max(c[1], at[1]), at[1] + h) : Math.min(Math.max(c[i], at[i] - S.HALF), at[i] + S.HALF));
+    }
+    const miss = len(sub(q, c));
+    if (miss > wide || sub(q, o).reduce((n, x, i) => n + x * d[i], 0) < 1) return null; // wide of them, or behind the gun
+    const spot = [q[0] * 0.8 + at[0] * 0.2, Math.min(Math.max(q[1], at[1] + 0.15), at[1] + h - 0.15), q[2] * 0.8 + at[2] * 0.2];
+    return clear(o, spot) && clear(c, spot) ? { miss, q: spot } : null;
+  }
   function fire(p, weapon, aim, seen) {
     const now = Date.now(), w = S.WEAPONS[weapon];
-    if (!w || !here(p) || st.overUntil || now < p.ready - 60 || !loaded(p, weapon)) return;
+    if (!w || !here(p) || st.overUntil || now < p.ready - 60 || now < (p.cool?.[weapon] ?? 0) - 60 || !loaded(p, weapon)) return;
     if (w.ammo) p.ammo[weapon]--;
     p.hold = weapon;
-    p.ready = now + w.reload;
+    // a gun with `swap` cools on its own: the others are ready after that long, and putting it away does not hurry it
+    if (w.swap) (p.cool ??= {})[weapon] = now + w.reload;
+    p.ready = now + (w.swap ?? w.reload);
     const o = eye(p), c = w.colour ?? p.colour;
     for (let n = 0; n < (w.pellets ?? 1); n++) {
       const d = w.spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * w.spread)) : aim;
@@ -117,7 +134,8 @@ export function create(st, level, { send, cast }) {
         cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
       }
-      let far = S.rayWorld(o, d), victim = null, head = 0;
+      let far = S.rayWorld(o, d), victim = null, head = 0, near = null;
+      const wall = far;
       for (const e of all()) {
         if (e === p || !here(e)) continue;
         // rewind the target to where the shooter saw it
@@ -126,8 +144,12 @@ export function create(st, level, { send, cast }) {
         const skull = rayBall(o, d, headOf(at, yaw, low), HEAD), t = Math.min(skull, S.rayPlayer(o, d, at, S.tall({ low })));
         // bots aim at the chest, so their lucky headshots do not count
         if (t < far) { head = +(skull < far && !p.bot); far = t; victim = e; }
+        const by = w.wide && passed(o, d, wall, at, S.tall({ low }), w.wide);
+        if (by && (!near || by.miss < near.miss)) near = { ...by, e };
       }
-      cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon });
+      const hit = victim ? o.map((x, i) => x + d[i] * far) : near?.q; // a body in the line comes before a near miss
+      victim ??= near?.e ?? null;
+      cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon, ...(w.wide && hit ? { hit: round(hit) } : {}) });
       if (victim) { push(victim, d.map((x) => x * (w.push ?? 6))); hurt(victim, w.damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
     }
   }
@@ -204,7 +226,7 @@ export function create(st, level, { send, cast }) {
       }
       if (!a.foe) a.since = 0; else a.since ||= now;
       // a bot without a gun from the map runs for one it can see nearby, even in a fight
-      a.want = Object.values(b.ammo).some((n) => n > 0) ? null : S.items.filter((it, i) => it.gun && now >= (st.itemAt[i] || 0)
+      a.want = Object.values(b.ammo).some((n) => n > 0) ? null : S.items.filter((it, i) => it.gun && S.WEAPONS[it.gun].bots !== false && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
         .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
       const stuck = a.last && len(sub(a.last, b.p)) < 0.5;
@@ -335,7 +357,7 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || (it.gun ? p.ammo[it.gun] >= S.WEAPONS[it.gun].ammo : p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (!here(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (it.gun ? p.ammo[it.gun] >= S.WEAPONS[it.gun].ammo : p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
         if (it.gun) p.ammo[it.gun] = S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
