@@ -12,13 +12,13 @@ const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lig
 // Returns [{ colour, kind, geo }] with everything of one colour and kind in one piece, and the
 // glowing edge lines as [{ colour, soft, geo }].
 // `extra` are a level's own faces that are only for show (see sunder-scenery.js).
-// `reach`: how far out the level goes, when its boxes do not say.
-export function build(boxes, extra = [], reach = 0) {
+// `reach`: how far out the level goes, when its boxes do not say. `around`: with the gates and spires outside the arena.
+export function build(boxes, extra = [], reach = 0, around = true) {
   boxes = boxes.filter((b) => !b.bare); // `bare` boxes stop people and shots, and the level's scenery draws what they look like
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
 
-  monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`), reach);
+  if (around) monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`), reach);
   for (const { c, kind, pts } of extra) { const out = list(parts, `${c} ${kind}`); for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]); }
 
   // ground cut into pieces (they have a `rim`) gets one hull under the lot, as a single slab would

@@ -216,6 +216,7 @@ remembered by the browser) and Controls.
 | Moonshot | gravity 6 instead of 16, islands far apart joined by jumps and pads |
 | Pocket | one small deck and two ledges, for quick matches |
 | Vantage | the largest, 274 m square, three times Orbit's area; made for long shots |
+| Mirewood | an overgrown forest in fog so thick that nobody can be seen from more than about 30 m, with bogs that slow people; see `design.arena-mirewood-level~8dd7b2da.md` |
 
 - Everyone shares one arena, so choosing a level starts a new match there for
   everyone, with scores at zero. Anyone may choose.

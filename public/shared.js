@@ -33,10 +33,18 @@ export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], bounds;
 export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
+// Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
+// nothing can be seen, the sky included (game.js), and bots see nobody further off than `sight` (sim.js).
+export const THICK = 80;
+export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
+// Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
+export let bogs = [];
+export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? [];
   GRID = l.ground ?? null; LAND = l.land ?? null;
+  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null;
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
   ground = l.ground ? terrain(l.ground) : null;
@@ -140,6 +148,8 @@ export function checkLevel(l) {
     need(l.boxes.some((b) => rayBox([c.p[0], c.p[1] + 0.1, c.p[2]], [0, -1, 0], b.min, b.max) < 0.2), `crate ${i} (${c.p}) has no floor`);
     need(!l.spawns.some((s) => hits([s[0], s[1] + 0.05, s[2]], a)), `crate ${i} (${c.p}) is on a spawn point`);
   });
+  need(l.fog === undefined || (['colour', 'near', 'far'].every((k) => num(l.fog?.[k])) && l.fog.near >= 0 && l.fog.far > l.fog.near && (l.fog.far >= THICK || l.fog.sight > 0)), 'fog needs a colour and a near below its far, and thick fog a sight above 0');
+  need(l.bogs === undefined || (Array.isArray(l.bogs) && l.bogs.length <= 40 && l.bogs.every((b) => ['x', 'z', 'r', 'y'].every((k) => num(b?.[k])) && b.r > 0)), 'bogs must be at most 40 pools, each with x, z, r and y');
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
     need(vec(s), `spawn ${i} is malformed`);
@@ -237,6 +247,18 @@ function across(p, dx, dz) {
   return best;
 }
 
+// ---------- bogs ----------
+// Whoever has their feet in a bog's water runs at BOG_SPEED of their speed, and a jump from it is a low one that stays
+// as slow until it lands, so hopping through is no quicker than wading. A jump pad, a blast or the jetpack carries
+// someone out over it at full speed; so does a running jump from the bank. Crouching in it is no slower than wading.
+export const BOG_SPEED = 0.45, BOG_JUMP = 0.6;
+export const wet = (p) => bogs.some((b) => p[1] < b.y && p[1] > b.y - 3 && Math.hypot(p[0] - b.x, p[2] - b.z) < b.r);
+function mired(e) {
+  if (!bogs.length) return !!(e.mired = false);
+  if (wet(e.p)) e.mired = !e.flung && !e.thrust; else if (e.ground || e.flung || e.thrust) e.mired = false;
+  return e.mired;
+}
+
 function accelerate(v, dx, dz, wish, accel, dt) {
   const add = wish - (v[0] * dx + v[2] * dz);
   if (add <= 0) return;
@@ -304,10 +326,11 @@ export function move(e, input, dt) {
   const len = Math.hypot(dx, dz);
   if (len > 0) { dx /= len; dz /= len; }
   e.low = !!input.crouch || (!!e.low && blocked(e.p)); // stay down until there is room to stand
-  const wish = len > 0 ? SPEED * (e.swift && !e.flung ? SPEED_BOOST : 1) * (e.low && e.ground ? LOW_SPEED : 1) : 0; // not while flung: a jump pad still lands where it is aimed
+  const bog = mired(e);
+  const wish = len > 0 ? SPEED * (e.swift && !e.flung ? SPEED_BOOST : 1) * (bog ? BOG_SPEED : e.low && e.ground ? LOW_SPEED : 1) : 0; // not while flung: a jump pad still lands where it is aimed
 
   fly(e, input, dt);
-  if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP; e.ground = false; event = 'jump'; }
+  if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP * (bog ? BOG_JUMP : 1); e.ground = false; event = 'jump'; }
   if (e.ground) {
     // On a belt, grip and running are worked out relative to it: standing still is going along with it. e.v stays the
     // speed over the map, so walls stop it as usual and whoever jumps or steps off takes the belt's speed along.

@@ -20,8 +20,8 @@ export function create(st, level, { send, cast }) {
     const k = Math.max(1, Math.ceil(Math.max(g.w, g.d) / 48)), w = Math.ceil(g.w / k), d = Math.ceil(g.d / k);
     return { x: g.x, z: g.z, step: g.step * k, w, d, h: Array.from({ length: w * d }, (_, i) => Math.round(g.h[Math.floor(i / w) * k * g.w + (i % w) * k])) };
   };
-  const menu = levels.map(({ id, name, about, boxes, ground, land }) => ({ id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall } } : {}),
-    plan: boxes.filter((b) => !b.roof).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
+  const menu = levels.map(({ id, name, about, boxes, ground, land, wood }) => ({ id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
+    plan: boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const playing = () => ({ ...(levels.find((l) => l.id === st.level) || levels[0]), menu });
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
@@ -365,7 +365,7 @@ export function create(st, level, { send, cast }) {
   const places = () => [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
   let goals = places(), paths, pathsOf; // made when a bot first needs them, and again for another level
   const routes = () => { if (pathsOf !== S.boxes) { pathsOf = S.boxes; S.setCrates(0); paths = graph(playing()); crates.place(); } return paths; };
-  const sees = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) > l - 0.5; };
+  const sees = (a, b) => { const v = sub(b, a), l = len(v); return l <= S.SIGHT && S.rayWorld(a, unit(v)) > l - 0.5; }; // a level's fog hides what is further off than its `sight`
   const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
   // Thrown from p at v, does a body come down on something, with room to stop?
   function lands(p, v) {

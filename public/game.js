@@ -29,6 +29,8 @@ import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
+import { setFog, veil } from './fog.js';
+import { grow } from './forest.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -124,7 +126,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, padRings = [], itemMeshes = [], turnStands = () => {}, crates, wrecked = 0;
+  let world = null, forest = null, padRings = [], itemMeshes = [], turnStands = () => {}, crates, wrecked = 0;
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
@@ -149,11 +151,20 @@ export function start(keep) {
         }`,
     })));
   }
+  // The fog follows the level and, in thick fog, whether this is a player's view or the one from above.
+  let misty = null;
+  function mist() {
+    const open = watching || !joined;
+    if (misty !== open) { misty = open; const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); setFog(scene, S.fog, S.murk, open, Math.max(90, wide * 1.3), Math.max(260, wide * 4)); // a big level is clear from end to end
+      camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); }
+    if (S.murk && !open) veil(scene, space);
+    forest?.update(camera, open || !S.murk ? Infinity : S.fog.far);
+  }
   function buildWorld() {
-    if (world) { scene.remove(world); world.traverse((x) => { if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
+    if (world) { scene.remove(world); world.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
-    scene.background.set(S.SKY); scene.fog.color.set(S.SKY);
-    const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); scene.fog.near = Math.max(90, wide * 1.3); scene.fog.far = Math.max(260, wide * 4); // a big level is clear from end to end
+    scene.background.set(S.SKY); scene.fog.color.set(S.fog?.colour ?? S.SKY);
+    misty = null; space.visible = !S.murk; air.intensity = S.murk ? 2.6 : 2.2; sun.intensity = S.murk ? 0.5 : 1.6; // no sky is seen through thick fog, and nothing has a sunny side
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
@@ -162,9 +173,10 @@ export function start(keep) {
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0);
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0, !S.murk);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
+    forest = S.wood ? grow(S, S.wood, world, clockU) : null;
     padRings = S.pads.map((p) => {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
       base.position.set(...p.p); world.add(base);
@@ -245,7 +257,7 @@ export function start(keep) {
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
   const LINES = ['Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
-    'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sandbox',
+    'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Mirewood', 'Sandbox',
     ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
   let saying = null;
@@ -317,6 +329,7 @@ export function start(keep) {
     kill: () => { sound({ type: 'square', from: 700, to: 1400, time: 0.25, vol: 0.15 }); },
     speed: () => sound({ type: 'square', from: 300, to: 1300, time: 0.35, vol: 0.12 }),
     jet: (at) => sound({ type: 'sawtooth', from: 90, to: 60, time: 0.14, vol: 0.08, noise: true }, at),
+    wade: (at, hard = 1) => { sound({ noise: true, from: 900, to: 180, time: 0.26, vol: 0.2 * hard }, at); sound({ from: 210, to: 90, time: 0.16, vol: 0.09 * hard }, at); },
     jump: () => sound({ type: 'triangle', from: 170, to: 260, time: 0.12, vol: 0.18 }),
     pad: () => { const t = performance.now(), again = t - threw < 300; threw = t; if (!again && !clip('pad', 0.7)) sound({ from: 220, to: 900, time: 0.4, vol: 0.25 }); },
     ouch: () => sound({ type: 'sawtooth', from: 200, to: 90, time: 0.18, vol: 0.2 }),
@@ -1228,6 +1241,17 @@ export function start(keep) {
     if (swift) { $('swift').textContent = `SPEED · ${left(speedEnd)} s`; $('swift').classList.toggle('ending', speedEnd - now < 4000); }
     if (alive && me.thrust && !over && locked() && now - puffed > 90) { puffed = now; sfx.jet(); }
   }
+  // Wading: a splash with every stride, louder on landing in the water, and a ring that spreads on it. `now` in ms.
+  const strides = new Map(), rippleGeo = new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2);
+  function wading(id, p, now) {
+    const was = strides.get(id), inIt = S.wet(p), moved = was ? Math.hypot(p[0] - was.p[0], p[2] - was.p[2]) : 0;
+    if (!inIt) { strides.delete(id); return; }
+    if (was && (moved < 1.9 || now - was.at < 200)) return;
+    strides.set(id, { p: [...p], at: now }); sfx.wade(id === myId ? undefined : p, was ? 1 : 2);
+    if (S.murk && Math.hypot(p[0] - camera.position.x, p[2] - camera.position.z) > S.fog.far) return;
+    const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xb9ccc0, transparent: true, depthWrite: false })); ring.position.set(p[0], S.bogs[0].y + 0.03, p[2]);
+    effect(ring, 0.9, (k) => { ring.scale.setScalar(0.4 + k * (was ? 1.3 : 2.4)); ring.material.opacity = 0.4 * (1 - k); });
+  }
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt);
@@ -1250,6 +1274,7 @@ export function start(keep) {
     if (watching || !joined) {
       const a = now / 9000; const far = S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
       if (roof) camera.position.set(Math.cos(a) * (roof.max[0] - 5), roof.min[1] - 3, Math.sin(a) * (roof.max[2] - 5)); // closed in: circle inside
+      else if (S.murk) camera.position.set(Math.cos(a) * 58, 44, Math.sin(a) * 58); // above the trunks
       else camera.position.set(Math.cos(a) * far, far / 2, Math.sin(a) * far);
       camera.lookAt(0, 0, 0);
     } else {
@@ -1295,6 +1320,7 @@ export function start(keep) {
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
 
     drawPeople(dt);
+    if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = S.WEAPONS[weapon];
     if (wide?.kind === 'cone' && alive && !over && joined && !watching) {
       const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
@@ -1315,7 +1341,7 @@ export function start(keep) {
       const e = effects[i]; e.age += dt;
       if (e.age >= e.life) {
         scene.remove(e.obj); e.obj.material.dispose(); e.obj.dispose?.();
-        if (![sparkGeo, ballGeo, swarm.geo, trail.geo, missile.geo, sniper.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
+        if (![sparkGeo, ballGeo, rippleGeo, swarm.geo, trail.geo, missile.geo, sniper.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
         effects.splice(i, 1);
       } else e.step(e.age / e.life, dt);
     }
@@ -1333,7 +1359,7 @@ export function start(keep) {
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);
-    composer.render();
+    mist(); composer.render();
   }
 
   return {

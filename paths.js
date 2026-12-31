@@ -49,7 +49,7 @@ export function graph(level) {
     if (p) node(p, 5);
   }
   nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < 24 && Math.abs(a[1] - b[1]) < (S.ground ? 14 : 3) && walkable(a, b)) link(i, j); }));
-  return { nodes, links };
+  return { nodes, links, slow: new Map() };
 }
 
 // The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
@@ -57,6 +57,18 @@ function join(g, p, back) {
   const close = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, 12);
   const found = close.find(([, i]) => (back ? walkable(g.nodes[i], p) : walkable(p, g.nodes[i])));
   return (found || close[0])[1];
+}
+
+// How many times longer a link takes than on dry ground: the part of it that lies in a bog is waded.
+function wade(g, i, j) {
+  if (!S.bogs.length) return 1;
+  const k = i * g.nodes.length + j;
+  if (!g.slow.has(k)) {
+    const a = g.nodes[i], b = g.nodes[j], n = Math.max(1, Math.ceil(flat(a, b) / 1.5)); let wet = 0;
+    for (let s = 0; s <= n; s++) { const x = a[0] + (b[0] - a[0]) * s / n, z = a[2] + (b[2] - a[2]) * s / n, y = Math.max(a[1], b[1]) + 1; if (S.wet([x, y - S.rayWorld([x, y, z], [0, -1, 0]), z])) wet++; }
+    g.slow.set(k, 1 + (1 / S.BOG_SPEED - 1) * wet / (n + 1));
+  }
+  return g.slow.get(k);
 }
 
 // The shortest way from one place to another as a list of points ending at `to`; null if there is none.
@@ -72,7 +84,7 @@ export function route(g, from, to) {
     }
     open.delete(at);
     for (const j of g.links[at]) {
-      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k]));
+      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k])) * wade(g, at, j);
       if (c < cost[j]) { cost[j] = c; came[j] = at; open.add(j); }
     }
   }

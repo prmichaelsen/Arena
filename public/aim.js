@@ -13,7 +13,7 @@ function nearest({ S, me, people, myId, weapon, yaw, pitch, delay }, cone) {
     if (id === myId || q.dead || q.paused || !q.mesh?.visible || q.snaps.length < 2) continue;
     const b = q.snaps[q.snaps.length - 1], a = q.snaps[Math.max(0, q.snaps.length - 4)], m = q.mesh.position, tall = S.tall({ low: b.low });
     const at = [m.x, m.y + tall * 0.55, m.z], to = at.map((x, i) => x - o[i]), far = Math.hypot(...to);
-    if (far < 1 || !open(to)) continue; // behind a wall
+    if (far < 1 || far > S.SIGHT || !open(to)) continue; // behind a wall, or lost in a level's fog
     if (w.kind === 'rocket') { // where they will be when it gets there: a second pass settles the flight time
       const step = Math.max(0.001, (b.t - a.t) / 1000), from = [to[0], to[2]], rise = to[1] - tall * 0.4; // low: a near miss then bursts at their feet
       let t = far / w.speed;

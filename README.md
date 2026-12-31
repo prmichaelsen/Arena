@@ -10,6 +10,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 | ![Orbit: a railgun headshot](docs/orbit.jpg) Orbit | ![Sunder: a rocket in flight](docs/sunder.jpg) Sunder |
 | ![Foundry: a shotgun fight under the roof](docs/foundry.jpg) Foundry | ![Vantage: rockets along the long deck](docs/vantage.jpg) Vantage |
 | ![Moonshot: the gravity gun among floating islands](docs/moonshot.jpg) Moonshot | ![Sunder: under the ringed planet](docs/sunder-ringed-planet.jpg) The ringed planet |
+| ![Mirewood: along the fallen giant in the fog](docs/mirewood.jpg) Mirewood | |
 
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
@@ -78,6 +79,8 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `level-canyon.js` | Gulch, the canyon: its ground is worked out from the lines of the canyon, and handed out as a grid of heights | code change |
 | `public/terrain.js` | sloped ground: heights, slopes and ray tests, for a level with a `ground` grid. Slopes up to 1.15 m a metre can be walked | "Game updated" |
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
+| `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
+| `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `crates.js`, `public/crates.js` | exploding crates: damage, reach and return; how they look. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |

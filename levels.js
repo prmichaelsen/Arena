@@ -1,5 +1,6 @@
 import { sunder } from './level-sunder.js';
 import { canyon } from './level-canyon.js';
+import { forest } from './level-forest.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
@@ -269,5 +270,5 @@ export function more({ rules, weapons = {} }) {
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage(), sunder(rules), canyon(rules), sandbox()];
+  return [foundry(), moonshot(), pocket(), vantage(), sunder(rules), canyon(rules), forest(rules), sandbox()];
 }
