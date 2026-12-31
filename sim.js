@@ -9,6 +9,8 @@ import { motorPool } from './cars.js';
 import { KINDS, ahead } from './public/vehicles.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
+import { MODES, TEAMS, isMode, limitOf } from './public/modes.js';
+import { twoTeams } from './teams.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -16,6 +18,7 @@ const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is k
 
 export function create(st, level, { send, cast }) {
   st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0; st.skill ??= 'normal'; st.bots ??= 'auto';
+  if (!isMode(st.mode)) st.mode = 'deathmatch'; st.score ??= [0, 0];
   if (!(Number.isInteger(st.assist) && st.assist >= 0 && st.assist <= 10)) st.assist = 0; // projectile assist, 0 is off
   delete st.aim; // aim assist, which it replaced
   st.driving ??= false; // vehicles are off until the host turns them on (question 1578)
@@ -31,7 +34,7 @@ export function create(st, level, { send, cast }) {
   const playing = () => ({ ...(levels.find((l) => l.id === st.level) || levels[0]), menu });
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
-  const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
+  const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => sides.mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
   const all = () => Object.values(st.players);
   const here = (p) => !p.dead && !p.away && !p.paused; // in the arena and able to be hit
   // the level may have changed under people's feet
@@ -47,6 +50,7 @@ export function create(st, level, { send, cast }) {
   const round = (a) => a.map((x) => Math.round(x * 100) / 100);
 
   const prop = (p) => p.dummy || p.flyer || p.wander; // part of the level, not a fighter
+  const sides = twoTeams(st, { fighters: () => all().filter((p) => !prop(p)) }), mates = sides.mates; // teams.js
   function add(name, key) {
     const id = st.nextId++;
     const taken = new Set(all().filter((o) => !prop(o)).map((o) => o.colour));
@@ -66,7 +70,7 @@ export function create(st, level, { send, cast }) {
     let best = S.spawns[0], score = -1;
     for (const s of S.spawns) {
       let near = 40;
-      for (const o of all()) if (o !== p && !prop(o) && here(o)) near = Math.min(near, len(sub(o.p, s)));
+      for (const o of all()) if (o !== p && !prop(o) && here(o) && !mates(o, p)) near = Math.min(near, len(sub(o.p, s)));
       near += Math.random() * 8;
       if (near > score) { score = near; best = s; }
     }
@@ -75,7 +79,7 @@ export function create(st, level, { send, cast }) {
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
   function hurt(p, amount, by, weapon, head = 0) {
-    if (!here(p) || amount < 1 || st.overUntil) return;
+    if (!here(p) || amount < 1 || st.overUntil || mates(p, by)) return;
     if (p.dummy || p.wander) { // counts what it has taken, and that is all
       p.hp -= Math.round(amount); p.hitAt = Date.now();
       if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
@@ -90,13 +94,14 @@ export function create(st, level, { send, cast }) {
     if (p.hp > 0) return;
     if (p.car) cars.drop(p);
     p.dead = true; p.has = {}; p.thrust = false; p.charging = null; p.deaths++; p.respawn = Date.now() + 1800;
-    if (by !== p) by.frags++; // dying never costs points, even by your own hand
+    if (by !== p) { by.frags++; sides.score(by); } // dying never costs points, even by your own hand
     cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p) });
-    if (by.frags >= S.FRAG_LIMIT) {
+    if (sides.on() ? st.score[by.team] >= limit() : by.frags >= limit()) {
       st.overUntil = Date.now() + 9000;
-      cast({ t: 'over', id: by.id, name: by.name });
+      cast(sides.on() ? { t: 'over', team: by.team, name: TEAMS[by.team].name } : { t: 'over', id: by.id, name: by.name });
     }
   }
+  const limit = () => limitOf(st.mode, S.FRAG_LIMIT);
   // ---------- practice dummies ----------
   // A level's `dummies` stand where it says until someone hits them. They are in st.players, marked as bots, so every
   // gun works on them as on anyone; `dummy` keeps them out of the scores, the number of bots, the pickups and bots' aim.
@@ -243,7 +248,7 @@ export function create(st, level, { send, cast }) {
     cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius, s: w.sound, k: r.crate });
     crates.shake(at, w.radius, r.by);
     for (const p of all()) {
-      if (!here(p)) continue;
+      if (!here(p) || mates(p, st.players[r.by])) continue;
       const d = gap(p, at, p.id === r.by ? 0 : r.pad ?? 0); // projectile assist does not make your own blast hurt you more
       if (d >= w.radius) continue;
       const power = 1 - d / w.radius;
@@ -259,7 +264,7 @@ export function create(st, level, { send, cast }) {
     cast({ t: 'pulse', by: p.id, p: round(p.p), c: w.colour, r: w.radius });
     crates.shake(mid, w.radius, p.id);
     for (const e of all()) {
-      if (e === p || !here(e)) continue;
+      if (e === p || !here(e) || mates(e, p)) continue;
       const d = gap(e, mid, assist(p));
       if (d >= w.radius) continue;
       const power = 1 - 0.6 * d / w.radius, out = unit([e.p[0] - p.p[0], 0, e.p[2] - p.p[2]]), v = (w.push ?? 14) * power;
@@ -277,7 +282,7 @@ export function create(st, level, { send, cast }) {
     p.heat = { w: weapon, at: now, n };
     cast({ t: 'cone', by: p.id, w: weapon, d: round(aim), k: Math.round(k * 100) / 100 });
     for (const e of all()) {
-      if (e === p || !here(e)) continue;
+      if (e === p || !here(e) || mates(e, p)) continue;
       let at = e.p, low = e.low;
       if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; }
       const tall = S.tall({ low });
@@ -326,7 +331,7 @@ export function create(st, level, { send, cast }) {
     for (let i = 1; i <= n; i++) {
       const c = was.map((x, j) => x + by[j] * i / n + (j === 1 ? up : 0)), k = k0 + (k1 - k0) * i / n, reach = S.wingAt(w, k);
       for (const e of all()) {
-        if (e === p || !here(e) || hit.includes(e.id)) continue;
+        if (e === p || !here(e) || hit.includes(e.id) || mates(e, p)) continue;
         let at = e.p, low = e.low;
         if (lag) for (const h of e.hist) if (h.t <= now - lag) { at = h.p; low = h.low; }
         const tall = S.tall({ low }), met = (pad) => { const min = [at[0] - S.HALF - pad, at[1] - pad, at[2] - S.HALF - pad], max = [at[0] + S.HALF + pad, at[1] + tall + pad, at[2] + S.HALF + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
@@ -411,7 +416,7 @@ export function create(st, level, { send, cast }) {
     if (w.kind === 'pulse') return pulse(p, w);
     if (w.kind === 'cone') return cone(p, w, weapon, aim, seen, now);
     if (w.kind === 'dash') return dash(p, w, weapon, aim, seen, now);
-    const o = eye(p), c = w.colour ?? p.colour, spread = sprayed(p, w, weapon, now), pad = assist(p);
+    const o = eye(p), c = w.colour ?? sides.colour(p), spread = sprayed(p, w, weapon, now), pad = assist(p);
     // how near a shot must pass to hit: rayPlayer already gives every body 0.1 m
     const reach = pad ? (w.wide ?? 0.1) + pad : w.wide;
     for (let n = 0; n < (w.pellets ?? 1); n++) {
@@ -422,8 +427,8 @@ export function create(st, level, { send, cast }) {
         cast({ t: 'rocket', id: r.id, by: p.id, w: weapon, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
       }
-      // where each of the others was when the shooter saw them, but never anyone in the same vehicle
-      const folk = all().filter((e) => e !== p && here(e) && !(p.car && e.car?.id === p.car.id)).map((e) => {
+      // where each of the others was when the shooter saw them, but never anyone in the same vehicle, and shots go through teammates
+      const folk = all().filter((e) => e !== p && here(e) && !mates(e, p) && !(p.car && e.car?.id === p.car.id)).map((e) => {
         let at = e.p, low = e.low, yaw = e.yaw;
         if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
         return { e, p: at, low, yaw };
@@ -566,7 +571,7 @@ export function create(st, level, { send, cast }) {
       a.next = now + 250;
       let best = Infinity; a.foe = 0;
       for (const e of all()) {
-        if (e === b || prop(e) || !here(e)) continue;
+        if (e === b || prop(e) || !here(e) || mates(e, b)) continue;
         const d = len(sub(e.p, b.p));
         if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
       }
@@ -592,7 +597,7 @@ export function create(st, level, { send, cast }) {
       // someone sniping has somewhere to be: its perch, or the nearest fighter
       let prey = null;
       if (camps && !home) prey = a.perch;
-      if (rushes) { const e = st.players[a.foe] ?? all().filter((e) => e !== b && !prop(e) && here(e)).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0]; if (e && drop(...e.p) < 20) prey = [e.p[0], e.p[1] - drop(...e.p), e.p[2]]; }
+      if (rushes) { const e = st.players[a.foe] ?? all().filter((e) => e !== b && !prop(e) && here(e) && !mates(e, b)).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0]; if (e && drop(...e.p) < 20) prey = [e.p[0], e.p[1] - drop(...e.p), e.p[2]]; }
       if (home || back) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
       else if (prey && !stuck && b.ground) {
         if (!a.goal || now > (a.replan || 0) && len(sub(a.goal, prey)) > 6 || now > a.goalEnd) {
@@ -706,7 +711,7 @@ export function create(st, level, { send, cast }) {
     const a = b.ai, c = cars.of(b), track = now_.track, K = KINDS[c.kind], [, w] = cars.gunOf(b) ?? []; if (!w) return cars.leave(b);
     if (!a.next || now > a.next) {
       a.next = now + 250; a.foe = 0; let best = 90;
-      for (const e of all()) if (e !== b && !prop(e) && here(e) && !(e.car && e.car.id === b.car.id)) { const d = len(sub(e.p, b.p)); if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; } }
+      for (const e of all()) if (e !== b && !prop(e) && here(e) && !mates(e, b) && !(e.car && e.car.id === b.car.id)) { const d = len(sub(e.p, b.p)); if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; } }
       if (!a.foe) a.since = 0; else a.since ||= now;
       if (now > a.until || c.hp < K.hp * 0.25) { cars.leave(b); b.ai.noRide = now + 20000 + Math.random() * 20000; return; }
     }
@@ -735,7 +740,7 @@ export function create(st, level, { send, cast }) {
     if (now_.noBots) st.botsHere = n; else st.bots = n;
     cast({ t: 'bots', n, by: me.name });
     const bots = all().filter((p) => p.bot && !prop(p)); // extra ones go at once; new ones arrive over the next few seconds
-    while (n !== 'auto' && bots.length > n) dismiss(bots.pop());
+    while (n !== 'auto' && bots.length > n) { const b = sides.extra(bots); bots.splice(bots.indexOf(b), 1); dismiss(b); }
     roster();
   }
   // ---------- the host ----------
@@ -752,6 +757,25 @@ export function create(st, level, { send, cast }) {
     st.driving = on; cars.turned(); cast({ t: 'driving', on, by: me.name });
   }
 
+  // ---------- match mode ----------
+  // The host's too. A new mode is a new match for everyone. Alone, or between matches, it starts at once; with others in the
+  // fight they get a few seconds' notice, as for another level.
+  function setMode(me, id) {
+    if (!isMode(id) || id === (st.nextMode?.id ?? st.mode)) return;
+    const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
+    if (id === st.mode) { st.nextMode = null; cast({ t: 'mode', id, by: me.name, kept: true }); return roster(); }
+    st.nextMode = { id, at: st.nextMode?.at ?? now + wait };
+    cast({ t: 'mode', id, by: me.name, ms: Math.max(0, st.nextMode.at - now) });
+    if (!wait) startMode();
+  }
+  function startMode() { st.mode = st.nextMode.id; st.nextMode = null; again(MODES[st.mode].name); }
+  // the same level from the start
+  function again(name) {
+    st.overUntil = 0; st.rockets = []; crates.reset(); cars.reset(); sides.deal();
+    for (const p of all()) { p.frags = 0; p.deaths = 0; spawn(p); }
+    roster(); cast({ t: 'start', level: name });
+  }
+
   // ---------- chat ----------
   // Goes to everyone, big screen included. A few lines at a time each, so nobody can flood it.
   function talk(me, text) {
@@ -761,16 +785,17 @@ export function create(st, level, { send, cast }) {
     me.said = (me.said || []).filter((t) => now - t < 10000);
     if (me.said.length >= 5) return send(me.id, { t: 'slow' });
     me.said.push(now);
-    cast({ t: 'chat', id: me.id, name: me.name, c: me.colour, text: clean });
+    cast({ t: 'chat', id: me.id, name: me.name, c: sides.colour(me), text: clean });
   }
   const dismiss = (b) => { if (b.car) cars.drop(b); delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all().filter((p) => !prop(p)), bots = everyone.filter((p) => p.bot);
-    const count = botCount(), want = count !== 'auto' ? count : Math.max(0, (FILL && Math.max(FILL, now_.fill || 0)) - (everyone.length - bots.length));
+    const count = botCount(), humans = everyone.length - bots.length, want = count !== 'auto' ? count : Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans);
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
-      spawn(add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null));
-    } else if (bots.length > want) dismiss(bots.pop());
+      const b = add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null); sides.place(b); spawn(b);
+    } else if (bots.length > want) dismiss(sides.extra(bots));
+    else { const b = sides.turncoat(); if (b && !b.dead) spawn(b); } // to even up the teams
   }
 
   // ---------- choosing a level ----------
@@ -780,8 +805,9 @@ export function create(st, level, { send, cast }) {
     now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (prop(p)) dismiss(p);
-    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount() } });
+    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
+    sides.deal();
     for (const p of all()) spawn(p);
     setDummies(); setFlyers(); setWanderers(); roster();
     cast({ t: 'start', level: now_.name });
@@ -802,11 +828,8 @@ export function create(st, level, { send, cast }) {
     st.tick++;
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
     if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); roster(); }
-    if (st.overUntil && now > st.overUntil) {
-      st.overUntil = 0; st.rockets = []; crates.reset(); cars.reset();
-      for (const p of all()) { p.frags = 0; p.deaths = 0; spawn(p); }
-      cast({ t: 'start' });
-    }
+    if (st.nextMode && now >= st.nextMode.at) startMode();
+    if (st.overUntil && now > st.overUntil) again();
     cars.tick(dt, now);
     for (const p of all()) {
       if (p.dash && !here(p)) p.dash = null;
@@ -821,7 +844,7 @@ export function create(st, level, { send, cast }) {
       else if (p.bot && !st.overUntil) { think(p, now, dt); if (!p.car) cars.shove(p); }
       if (p.p[1] < S.bounds.min[1] - 12) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
-        hurt(p, 1000, by || p, 'VOID');
+        hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID'); // whoever did it may have changed sides since
       }
       p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();
@@ -835,7 +858,7 @@ export function create(st, level, { send, cast }) {
       const ahead = (p) => !(r.w.size || r.pad) || (p.p[0] - r.p[0]) * d[0] + (p.p[1] + 1 - r.p[1]) * d[1] + (p.p[2] - r.p[2]) * d[2] > 0;
       const size = Math.max(0.1, r.w.size || 0);
       for (const p of all()) {
-        if (p.id === r.by || !here(p) || !ahead(p) || (r.mine && p.car?.id === r.mine)) continue;
+        if (p.id === r.by || !here(p) || !ahead(p) || mates(p, st.players[r.by]) || (r.mine && p.car?.id === r.mine)) continue;
         hit = Math.min(hit, S.rayPlayer(r.p, d, p.p, S.tall(p), size));
         const t = r.pad ? S.rayPlayer(r.p, d, p.p, S.tall(p), size + r.pad) : Infinity;
         if (t < hit && t <= stepLen && exposed(r.p.map((x, i) => x + d[i] * t), p.p, S.tall(p))) hit = t;
@@ -855,13 +878,13 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score : undefined, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
-    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving } });
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: sides.colour(p), team: p.team, bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
+    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode } });
 
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
@@ -869,14 +892,15 @@ export function create(st, level, { send, cast }) {
   const mine = (f) => (...a) => { S.setLevel(now_); crates.place(); return f(...a); };
   const api = {
     tick, roster,
-    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, host: host()?.name ?? '' }; },
+    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, host: host()?.name ?? '' }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);
       if (old) { old.away = 0; return { id: old.id, resumed: true }; }
       if (all().filter((p) => !p.bot).length >= MAX_PLAYERS) return null;
       const clean = String(name || '').replace(/[^\p{L}\p{N} _.!?-]/gu, '').trim().slice(0, 16) || 'Player';
-      return { id: add(clean, key).id, resumed: false };
+      const p = add(clean, key); sides.place(p);
+      return { id: p.id, resumed: false };
     },
     enter(id, resumed) {
       const p = st.players[id];
@@ -900,9 +924,9 @@ export function create(st, level, { send, cast }) {
         return;
       }
       if (m.t === 'choose') return choose(me, m.id);
-      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving') { // the host's to set
+      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode') { // the host's to set
         if (me !== host()) return;
-        return m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
+        return m.t === 'mode' ? setMode(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
       if (me.paused) return;

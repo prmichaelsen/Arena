@@ -11,7 +11,7 @@ export const WRECK = { name: 'WRECK', damage: 95, radius: 6.5, push: 20, self: 1
 const MOWED = 700; // ms before the same vehicle can hurt the same person again
 const len = (a) => Math.hypot(...a);
 
-export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
+export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast, explode }) {
   const rows = () => (on() ? S.VEHICLES : []), on = () => S.VEHICLES.length > 0 && (st.driving || S.vehiclesAlways); // none unless the host turned them on, but the Sandbox always has them
   const fresh = () => {
     for (const p of all()) p.car = null;
@@ -28,7 +28,7 @@ export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
   // the nearest vehicle someone on foot could get into, and the seat they would have
   function free(p) {
     let best = null, near = V.REACH;
-    for (const c of list()) { const seat = c.seats.indexOf(0), d = V.offCar(p.p, c); if (up(c) && seat >= 0 && d < near && d < V.REACH - 1 && Math.abs(p.p[1] - c.p[1]) < 2.5) { near = d; best = { c, seat }; } }
+    for (const c of list()) { const seat = c.seats.indexOf(0), d = V.offCar(p.p, c); if (c.seats.some((id) => st.players[id] && rivals(st.players[id], p))) continue; if (up(c) && seat >= 0 && d < near && d < V.REACH - 1 && Math.abs(p.p[1] - c.p[1]) < 2.5) { near = d; best = { c, seat }; } }
     return best;
   }
   function enter(p, c, seat) {
@@ -61,11 +61,12 @@ export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
     Object.assign(c, { v: [0, 0, 0], mowed: {} });
   }
   function strike(c, amount, by) {
-    if (!up(c) || amount < 1 || st.overUntil) return;
+    if (!up(c) || amount < 1 || st.overUntil || friendly(c, by)) return;
     c.hp -= Math.round(amount); if (by) c.by = { id: by.id, at: Date.now() };
     if (by && !c.seats.includes(by.id)) send(by.id, { t: 'hit', n: Math.round(amount), h: 0 });
     if (c.hp <= 0) wreck(c, by?.id ?? (c.by && Date.now() - c.by.at < 8000 ? c.by.id : 0));
   }
+  const friendly = (c, by) => c.seats.some((id) => mates(st.players[id], by)); // a teammate is in it
   // thrown about: the driver's own browser moves it, so tell them
   function jolt(c, v) { const id = c.seats[0], p = st.players[id]; if (p && !p.bot) send(id, { t: 'jolt', v }); else c.v = c.v.map((x, i) => x + v[i]); }
 
@@ -73,7 +74,7 @@ export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
   function mow(c, was, now) {
     const K = V.KINDS[c.kind], speed = Math.hypot(c.v[0], c.v[2]), driver = st.players[c.seats[0]]; if (speed < K.ram[0]) return;
     for (const p of all()) {
-      if (p.car || !here(p) || now - (c.mowed[p.id] || 0) < MOWED || Math.abs(p.p[1] - c.p[1]) > 2) continue;
+      if (p.car || !here(p) || now - (c.mowed[p.id] || 0) < MOWED || mates(p, driver ?? st.players[c.by?.id]) || Math.abs(p.p[1] - c.p[1]) > 2) continue;
       // how near they came to the middle of its front on the way here from where it was
       const nose = V.spot(c, [0, 0, -K.long * 0.6]), back = [was[0] + nose[0] - c.p[0], 0, was[2] + nose[2] - c.p[2]], dx = nose[0] - back[0], dz = nose[2] - back[2], l2 = dx * dx + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((p.p[0] - back[0]) * dx + (p.p[2] - back[2]) * dz) / l2));
@@ -96,7 +97,7 @@ export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
     // a blast at `at`; `spare`: the vehicle that has just gone up in it
     blast(at, w, r) {
       for (const c of list()) {
-        const d = V.offCar(at, c); if (!up(c) || c.id === r.car || d >= w.radius) continue;
+        const d = V.offCar(at, c); if (!up(c) || c.id === r.car || d >= w.radius || friendly(c, st.players[r.by])) continue;
         const power = 1 - d / w.radius, away = dirTo(at, [c.p[0], Math.max(c.p[1] + 0.5, at[1] + 0.4), c.p[2]]);
         jolt(c, away.map((x) => x * power * (w.push ?? 15) * (V.KINDS[c.kind].hover ? 0.6 : 0.35)));
         strike(c, w.damage * power * (c.seats.includes(r.by) ? w.self ?? 0.4 : 1), st.players[r.by]);

@@ -40,6 +40,8 @@ import { muzzleFlashes } from './muzzle.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
+import { MODES, TEAMS } from './modes.js';
+import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -524,12 +526,13 @@ export function start(keep) {
 
   // ---------- other fighters ----------
   const people = new Map(); // id -> {name, c, bot, mesh, hp, frags, deaths, dead, snaps}
-  function label(text, colour) {
+  function label(text, colour, team) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 80;
     const g = c.getContext('2d'); g.font = '600 46px monospace'; g.textAlign = 'center';
     g.lineWidth = 8; g.strokeStyle = '#000'; g.strokeText(text, 256, 55);
     g.fillStyle = colour; if (colour === 'rainbow') { const half = g.measureText(text).width / 2, fade = g.fillStyle = g.createLinearGradient(256 - half, 0, 256 + half, 0); SPARKS.forEach((c, i) => fade.addColorStop(i / (SPARKS.length - 1), `#${c.toString(16)}`)); }
     g.fillText(text, 256, 55);
+    if (team !== undefined) drawMark(g, team, Math.max(26, 256 - g.measureText(text).width / 2 - 28), 39, 17);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); // or its clear corners would hide the planet's rings behind it
     s.scale.set(3.2, 0.5, 1); s.position.y = 2.35;
     return s;
@@ -543,7 +546,7 @@ export function start(keep) {
       return g;
     }
     if (art.soldier) {
-      const tag = label(w.name, `#${colour.getHexString()}`); g.add(tag);
+      const tag = label(w.name, `#${colour.getHexString()}`, w.team); g.add(tag);
       g.userData = { body: soldier(art.soldier, g, colour, guns), tag, low: 0 };
       g.visible = false; scene.add(g);
       return g;
@@ -561,7 +564,7 @@ export function start(keep) {
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: colour })); visor.position.z = -0.19; head.add(visor);
     const arm = new THREE.Group(); arm.position.set(0.38, 1.2, 0); g.add(arm);
     const held = holder(guns); held.position.z = -0.15; arm.add(held);
-    const tag = label(w.name, `#${colour.getHexString()}`); g.add(tag);
+    const tag = label(w.name, `#${colour.getHexString()}`, w.team); g.add(tag);
     g.userData = { torso, legs, head, arm, held, tag, walk: 0, low: 0, flash: flasher([suit, dark, visor.material]) };
     g.visible = false; scene.add(g);
     return g;
@@ -585,6 +588,10 @@ export function start(keep) {
   const serverNow = () => Date.now() + (clock ?? 0);
   const gunFor = (k) => S.WEAPONS[k] ?? VH.GUNS[k];
   const nameOf = (id) => people.get(id)?.name ?? '?';
+  // on my side, in a team mode: my shots pass through them
+  const mate = (w) => w?.team !== undefined && w.team === people.get(myId)?.team;
+  const yourTeam = (before) => { const t = TEAMS[people.get(myId)?.team]; return t ? `${before}: you are ${t.name}` : before; };
+  const named = (id) => (teamsOn(mode) && people.has(id) ? people.get(id) : nameOf(id)); // for the kill feed
 
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
   const swarm = swarms(); scene.add(swarm.warm);
@@ -700,7 +707,7 @@ export function start(keep) {
   function aimed() {
     const o = [me.p[0], me.p[1] + S.eyeUp(me), me.p[2]]; if (!third()) return { o, d: S.dir(yaw, pitch) };
     const { from, d } = stood(Math.abs(eyeAt[1] - o[1]) < 1.3 ? [o[0], eyeAt[1], o[2]] : o), others = [], w = S.WEAPONS[weapon];
-    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
+    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w) && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
     const t = sighted(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
     return { o, ...shot(o, from.map((x, i) => x + d[i] * t)), curved: !!w.drop || w.kind === 'pulse' };
   }
@@ -712,24 +719,26 @@ export function start(keep) {
     tell({ t: 'fire', w: K.gun, d: at.map((x, i) => (x - o[i]) / far), seen: serverNow() - DELAY });
     if (w.bolt) sfx.shot(w); else sfx.launch();
   }
+  let greet = false; // just joined: say which team I am on
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
   const on = {
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
-      myId = m.id; joined = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
+      myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
       if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
       if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
       if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
       if (assistWish !== null) { tell({ t: 'assist', n: assistWish }); assistWish = null; }
       if (drivingWish !== null) { tell({ t: 'driving', on: drivingWish }); drivingWish = null; }
+      if (modeWish) { tell({ t: 'mode', id: modeWish }); modeWish = null; }
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
-      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving);
+      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
       levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
@@ -748,7 +757,12 @@ export function start(keep) {
       roster(m);
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
       for (const w of m.ps) if (!w.bot) loadWin(w.name);
+      for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
+        const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team)) continue;
+        old.c = w.c; old.team = w.team; if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
+      }
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
+      if (greet && teamsOn(mode) && people.has(myId)) big(yourTeam(MODES[mode].name), 2600); if (people.has(myId)) greet = false;
     },
     left(m) { drop(m.id); },
     s(m) {
@@ -756,7 +770,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0);
+      showCrates(m.cr || 0); score = m.sc || null;
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -815,8 +829,7 @@ export function start(keep) {
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
-      const line = document.createElement('div');
-      line.textContent = m.w === 'VOID' ? (m.by === m.who ? `${nameOf(m.who)} drifted into space` : `${nameOf(m.by)} knocked ${nameOf(m.who)} into space`) : m.by === m.who ? `${nameOf(m.who)} blew themselves up` : `${nameOf(m.by)}  [${m.w}${m.h ? ' HEADSHOT' : ''}]  ${nameOf(m.who)}`;
+      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
       if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
       else if (m.by === myId) {
@@ -826,12 +839,17 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; announce(m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
+    over(m) { over = true; announce(m.team !== undefined ? `${m.name} wins` : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); },
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); if (teamsOn(mode)) big(yourTeam(m.level || 'Fight'), 2600); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
+    mode(m) {
+      if (m.kept) return note(`${m.by} kept the mode, ${MODES[m.id].name}`);
+      note(`${m.by} chose ${MODES[m.id].name}. A new match starts ${m.ms ? `in ${Math.ceil(m.ms / 1000)} seconds` : 'now'}.`);
+      if (m.ms && !over) big(`Next: ${MODES[m.id].name}`, m.ms);
+    },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
       lines = [...lines, { name: m.name, c: m.c, text: m.text, at: Date.now() }].slice(-8); drawChat();
@@ -859,7 +877,7 @@ export function start(keep) {
   let { zooming = 0, zoom = 1 } = was; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
   let { unzoomed = -1e9 } = was; // when a held zoom was last let go
   let { padScope = false } = was; // it is the controller's zoom button that holds the scope open
-  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, host: undefined }); // the bot settings come with the level but do not change the map
+  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, mode: undefined, host: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   // Playing means holding the mouse, or on a touch screen having pressed Fight, or having started from a controller.
@@ -956,13 +974,22 @@ export function start(keep) {
     drivingWish = on === driving ? null : on;
   };
   showDriving();
-  // Those four are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
+  // And the match mode: a new one starts a new match for everyone (sim.js).
+  let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null } = was; // score: of the two teams
+  function showMode(id) { if (id) mode = id; $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
+  $('set-mode').onchange = (e) => {
+    const id = e.target.value; $('modeline').textContent = MODES[id].about;
+    if (keep.connected() && joined) { tell({ t: 'mode', id }); return; }
+    modeWish = id === mode ? null : id;
+  };
+  showMode();
+  // Those five are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
   // joining they are open only if nobody is in the arena, as whoever is first in becomes the host.
   let { hostId = 0, hostName = keep.level.host || '' } = was;
   function showHost() {
     const mine = joined && hostId ? hostId === myId : !hostName;
-    for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving']) if ($(id).disabled === mine) $(id).disabled = !mine;
-    const text = joined && hostId === myId ? 'You are the host: you set these four for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these four.` : 'The first player in is the host, and sets these four for everyone.';
+    for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving', 'set-mode']) if ($(id).disabled === mine) $(id).disabled = !mine;
+    const text = joined && hostId === myId ? 'You are the host: you set these five for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these five.` : 'The first player in is the host, and sets these five for everyone.';
     if ($('hostline').textContent !== text) $('hostline').textContent = text;
   }
   function roster(m) {
@@ -971,6 +998,7 @@ export function start(keep) {
     if (m.set.bots !== bots) showBots(m.set.bots);
     if (m.set.assist !== assist) showAssist(m.set.assist);
     if (m.set.driving !== driving) showDriving(m.set.driving);
+    if (m.set.mode !== mode) showMode(m.set.mode);
     const before = hostId; hostId = m.host; hostName = m.ps.find((p) => p.id === hostId)?.name ?? '';
     if (joined && before && hostId && before !== hostId) note(hostId === myId ? 'You are now the host' : `${hostName} is now the host`);
     showHost();
@@ -1323,16 +1351,18 @@ export function start(keep) {
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
+  const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
   function drawBoard() {
     const show = keys.Tab || hand.scores || over || watching;
     $('board').style.display = show && joined ? 'block' : 'none';
     if (!show) return;
     if (watching && !over) Object.assign($('board').style, { left: '24px', top: '24px', transform: 'none', minWidth: '320px' });
     else Object.assign($('board').style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', minWidth: '420px' });
+    if (score) return $('board').replaceChildren(teamBoard(ranking().map((w) => ({ ...w, name: w.name + tagOf(w) })), score));
     const table = document.createElement('table');
     const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = document.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };
     row(['Fighter', 'Frags', 'Deaths'], 'th');
-    for (const w of ranking()) row([w.name + (w.bot ? ' (bot)' : w.paused ? ' (paused)' : ''), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
+    for (const w of ranking()) row([w.name + tagOf(w), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
     $('board').replaceChildren(table);
   }
   if (watching) {
@@ -1350,7 +1380,8 @@ export function start(keep) {
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
-    $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : '';
+    if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
+    else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
   }, 100);
@@ -1523,7 +1554,7 @@ export function start(keep) {
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
     if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
-      const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
+      const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
       // in third person the camera is further off than the gun, so what the gun covers looks smaller
       const { o: eye, d: aim, far } = aimed(); beyond = lerp(beyond, third() ? far / (far + room) : 1, 1 - Math.exp(-12 * dt));
       const px = (angle) => beyond * Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
@@ -1580,7 +1611,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, score, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },
