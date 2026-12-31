@@ -1,0 +1,116 @@
+// The level, the guns and the feel of the game. Save this file while people are
+// playing and it changes around them: nobody respawns, reconnects or reloads.
+// A level that fails its checks is refused and the current one stays.
+
+// kind 'rocket' flies and explodes; kind 'beam' hits at once.
+// Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share).
+// `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
+// shots and is lost on death. A gun without `ammo` is everyone's from the start and never runs out.
+// `range`: bots only use it within this many metres. A negative push pulls people in.
+// `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
+// Keys 1 to 9 pick guns in the order they are listed.
+const weapons = {
+  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 30, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
+  rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, colour: 0x00e5ff },
+  shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.07, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
+    how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
+  grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, drop: 16, damage: 120, radius: 5.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
+    how: 'Left-click to throw. They drop as they fly, so aim a little high. The blast hurts you too.' },
+  gravity: { name: 'GRAVITY GUN', kind: 'rocket', reload: 1100, speed: 28, damage: 45, radius: 7, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
+    how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
+};
+const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
+const sky = 0x02030b;
+
+// box: centre x, bottom y, centre z, width, height, depth, colour
+const B = (x, y, z, w, h, d, c = 0x2a3350) => ({
+  min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], c,
+});
+const CYAN = 0x00e5ff, PINK = 0xff2bd6, ORANGE = 0xff8a1f, GREEN = 0x7cff4f, VIOLET = 0x9b6bff;
+
+const boxes = [
+  B(0, -1, 0, 60, 1, 60, 0x24407a), // floor
+  // centre tower: a deck on four pillars
+  B(0, 5, 0, 12, 0.6, 12, PINK),
+  B(-5, 0, -5, 1.2, 5, 1.2, PINK), B(5, 0, -5, 1.2, 5, 1.2, PINK),
+  B(-5, 0, 5, 1.2, 5, 1.2, PINK), B(5, 0, 5, 1.2, 5, 1.2, PINK),
+  B(0, 5.6, 0, 2.4, 1.2, 2.4, PINK),
+  // side balconies
+  B(-25, 3.4, 0, 10, 0.6, 26, CYAN), B(25, 3.4, 0, 10, 0.6, 26, ORANGE),
+  // bridges to the tower
+  B(-13, 4.2, 0, 14, 0.5, 2.6, CYAN), B(13, 4.2, 0, 14, 0.5, 2.6, ORANGE),
+  // ground cover
+  B(-13, 0, -14, 6, 2.6, 2), B(13, 0, 14, 6, 2.6, 2),
+  B(-13, 0, 14, 2, 2.6, 6), B(13, 0, -14, 2, 2.6, 6),
+  B(0, 0, -20, 8, 1.2, 3), B(0, 0, 20, 8, 1.2, 3),
+  B(-22, 0, -24, 3, 5, 3), B(22, 0, 24, 3, 5, 3),
+  B(22, 0, -24, 3, 5, 3), B(-22, 0, 24, 3, 5, 3),
+];
+// stairs up to each balcony: 8 steps of 0.5 m
+for (let i = 0; i < 8; i++) {
+  const h = 0.5 * (i + 1);
+  boxes.push(B(-25, 0, 21.8 - i * 1.1, 5, h, 1.1, CYAN));
+  boxes.push(B(25, 0, -21.8 + i * 1.1, 5, h, 1.1, ORANGE));
+}
+
+// Jump pads set your velocity.
+const pads = [
+  launch([0, 0, -12], [0, 5.6, -4], 2.5), launch([0, 0, 12], [0, 5.6, 4], 2.5),
+  launch([-16, 0, -22], [-24, 4, -9], 3), launch([16, 0, 22], [24, 4, 9], 3),
+];
+const items = [
+  { p: [0, 6.8, 0], hp: 100, wait: 30000 },
+  { p: [-26, 4, -8], hp: 50, wait: 15000 }, { p: [26, 4, 8], hp: 50, wait: 15000 },
+  { p: [0, 0, 26], hp: 50, wait: 15000 }, { p: [0, 0, -26], hp: 50, wait: 15000 },
+];
+const spawns = [
+  [-26, 0, -27], [26, 0, 27], [27, 0, -27], [-27, 0, 27],
+  [-9, 0, 0], [9, 0, 0], [-25, 4, 4], [25, 4, -4], [0, 0, 24], [0, 0, -24],
+];
+
+// ---------- out in space ----------
+// One side is laid out here and turned to make all four. A running jump clears about
+// 22 m, and the gaps in the ring are 6 m or less, so they can be walked (GAP in shared.js); the outposts have jump pads.
+//   side deck -> stepping stone -> corner deck -> two stones -> next side deck
+//   side deck -> pad -> high outpost        corner deck -> pad -> low outpost
+//   corner deck and low outpost -> pad -> next high outpost, clockwise: green to orange to violet to cyan to green
+//   high outposts have no pads to each other, only one back down to their side deck
+// Velocity that throws someone from one place to another, rising `clear` metres above
+// the higher of the two. Follows from gravity, so pads stay aimed when that changes.
+function launch(from, to, clear) {
+  const g = rules.gravity, up = Math.sqrt(2 * g * (Math.max(from[1], to[1]) + clear - from[1]));
+  const t = (up + Math.sqrt(up * up - 2 * g * (to[1] - from[1]))) / g;
+  return { p: from, v: [(to[0] - from[0]) / t, up, (to[2] - from[2]) / t] };
+}
+[GREEN, ORANGE, VIOLET, CYAN].forEach((colour, side) => {
+  const at = ([x, y, z]) => { for (let i = 0; i < side; i++) [x, z] = [-z, x]; return [x + 0, y, z + 0]; };
+  const deck = (x, top, z, w, d, h = 1) => {
+    const [cx, , cz] = at([x, 0, z]);
+    boxes.push(side % 2 ? B(cx, top - h, cz, d, h, w, colour) : B(cx, top - h, cz, w, h, d, colour));
+  };
+  deck(0, 0, -43, 20, 16);                                   // side deck
+  deck(-6, 1.4, -42, 2, 5, 1.4); deck(6, 1.4, -42, 2, 5, 1.4); // its cover
+  deck(17, 0, -43, 5, 5);                                    // stepping stone
+  deck(32, 0, -43, 16, 14);                                  // corner deck
+  deck(32, 1.4, -44, 5, 2, 1.4);
+  deck(37.5, 0, -28.5, 5, 5); deck(37.5, 0, -18.5, 5, 5);    // stones to the next side
+  deck(0, 4, -72, 26, 14);                                   // high outpost
+  deck(-7, 6.5, -73, 2, 2, 2.5); deck(7, 6.5, -73, 2, 2, 2.5);
+  deck(60, -3, -64, 14, 14);                                 // low outpost
+  for (const [from, to, clear] of [
+    [[0, 0, -48.5], [0, 4, -72], 4], [[4, 4, -67], [3, 0, -44], 4],
+    [[37, 0, -47], [60, -3, -64], 5], [[56, -3, -60], [30, 0, -41], 5],
+    [[26, 0, -38], [70, 4, -2], 5], [[64, -3, -59], [72, 4, -2], 3], // from both low platforms up to the next high outpost, clockwise
+  ]) pads.push(launch(at(from), at(to), clear));
+  items.push({ p: at([0, 4, -75]), hp: 100, wait: 30000 }, { p: at([63, -3, -67]), hp: 50, wait: 15000 });
+  spawns.push(at([-3, 0, -38]), at([27, 0, -48]));
+});
+
+// Guns to pick up. Walk over one to take it; it returns after `wait` ms.
+const G = (gun, ...p) => items.push({ p, gun, wait: 20000 });
+G('shotgun', 0, 0, 0);                                 // under the tower
+G('shotgun', 43, 0, 0); G('shotgun', -43, 0, 0);       // two of the side decks
+G('gravity', 0, 0, -43); G('gravity', 0, 0, 43);       // the other two
+G('grenade', -27, 4, 9); G('grenade', 27, 4, -9);      // the balconies
+
+export default { weapons, rules, sky, boxes, pads, items, spawns };

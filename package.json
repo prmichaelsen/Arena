@@ -1,0 +1,14 @@
+{
+  "name": "arena",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "./run.sh",
+    "test": "node test.js && node hot-test.js"
+  },
+  "dependencies": {
+    "three": "0.188.0",
+    "ws": "8.23.4"
+  }
+}

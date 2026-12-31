@@ -1,0 +1,215 @@
+// Checks the physics, then plays against a real server over the network.
+import { randomUUID } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import WebSocket from 'ws';
+import * as S from './public/shared.js';
+import level from './level.js';
+S.checkLevel(level); S.setLevel(level);
+
+const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 };
+const body = (p) => ({ p: [...p], v: [0, 0, 0], ground: false });
+const run = (e, input, sec, each) => { for (let i = 0; i < sec / DT; i++) { S.move(e, input, DT); each?.(e); } return e; };
+
+for (const s of S.spawns) {
+  const p = [s[0], s[1] + 0.05, s[2]];
+  assert(!S.blocked(p), `spawn ${s} is inside a wall`);
+  const e = run(body(p), idle, 1);
+  assert(e.ground && Math.abs(e.p[1] - s[1]) < 0.1, `spawn ${s} is not on a floor: ${e.p}`);
+}
+for (const it of S.items) { // every pickup is in the open with a floor under it
+  const e = run(body([it.p[0], it.p[1] + 0.05, it.p[2]]), idle, 0.5);
+  assert(!S.blocked(e.p) && Math.abs(e.p[1] - it.p[1]) < 1.3, `pickup at ${it.p} cannot be reached: ${e.p}`);
+}
+{ // running speed and jump height
+  const e = run(body([-28, 0.01, 27.5]), { ...idle, f: 1, yaw: -Math.PI / 2 }, 2);
+  assert(Math.abs(Math.hypot(e.v[0], e.v[2]) - S.SPEED) < 0.3, `run speed ${e.v}`);
+  let top = 0; run(run(body([-9, 0.01, 24]), idle, 0.5), { ...idle, jump: true }, 1.2, (x) => { top = Math.max(top, x.p[1]); });
+  const want = S.JUMP ** 2 / 2 / S.GRAVITY; assert(Math.abs(top - want) < want * 0.15, `jump height ${top}, expected ${want}`); console.log(`jump ${top.toFixed(1)} m high`);
+}
+{ // running at the server's step length never leaves a flat floor
+  const e = run(body([-28, 0.01, 27.5]), idle, 0.2);
+  for (let i = 0; i < 120; i++) { S.move(e, { ...idle, f: 1, yaw: -Math.PI / 2 }, 1 / 60); assert(e.ground, 'lost footing on a flat floor'); }
+}
+{ // crouching: half speed, under low gaps, and no standing up into a ceiling
+  const right = { ...idle, f: 1, yaw: -Math.PI / 2 }, sneak = { ...right, crouch: true };
+  const slow = run(body([-28, 0.01, 27.5]), sneak, 1);
+  assert(Math.abs(Math.hypot(slow.v[0], slow.v[2]) - S.SPEED * S.LOW_SPEED) < 0.3, `crouch speed ${slow.v}`);
+  S.setLevel({ ...level, boxes: [...level.boxes, { min: [-20, 1.3, 26], max: [-14, 3, 29], c: 0 }] });
+  const tallOne = run(body([-28, 0.01, 27.5]), right, 2); assert(tallOne.p[0] < -20, `walked under a low gap standing: ${tallOne.p}`);
+  const e = run(body([-28, 0.01, 27.5]), sneak, 1.2); assert(e.p[0] > -19.5 && e.p[0] < -14.5, `not under the gap: ${e.p}`);
+  run(e, idle, 0.5); assert(e.low && e.ground && !S.blocked(e.p, S.LOW), 'stood up into a ceiling');
+  run(e, right, 2); assert(!e.low && e.p[0] > -13, `did not stand up again: ${e.p}`);
+  S.setLevel(level);
+}
+{ // stairs lead to the balcony
+  const e = run(body([-25, 0.01, 25]), { ...idle, f: 1 }, 2);
+  assert(e.p[1] > 3.9, `stairs: ended at ${e.p}`);
+}
+S.pads.forEach((pad, i) => { // each pad throws you onto something, and not back onto a pad
+  const e = body([pad.p[0], pad.p[1] + 0.05, pad.p[2]]); S.move(e, idle, DT);
+  let t = 0; while (!e.ground && t < 4) { S.move(e, idle, DT); t += DT; }
+  assert(e.ground && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) > 3, `pad ${i} ended at ${e.p}`);
+  for (let k = 0; k < 8; k++) { // and still does when a direction is held all the way
+    const h = body([pad.p[0], pad.p[1] + 0.05, pad.p[2]]); S.move(h, idle, DT);
+    for (t = 0; !h.ground && t < 4; t += DT) S.move(h, { ...idle, f: 1, yaw: k * Math.PI / 4 }, DT);
+    assert(h.ground && h.p[1] > e.p[1] - 0.1, `pad ${i} steered ${k * 45} degrees ended at ${h.p}`);
+  }
+});
+{ // no pad goes from one high outpost to another; the low platforms are the way up
+  const outpost = (p) => (p[1] < 3.9 || p[1] > 4.5 ? -1 : [[0, -72], [72, 0], [0, 72], [-72, 0]].findIndex(([x, z], i) => Math.abs(p[0] - x) < (i % 2 ? 7.4 : 13.4) && Math.abs(p[2] - z) < (i % 2 ? 13.4 : 7.4)));
+  for (const pad of S.pads) {
+    const from = outpost(pad.p); if (from < 0) continue;
+    const ends = [-1, 0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
+      const e = body([pad.p[0], pad.p[1] + 0.05, pad.p[2]]); S.move(e, idle, DT);
+      for (let t = 0; !e.ground && t < 4; t += DT) S.move(e, k < 0 ? idle : { ...idle, f: 1, yaw: k * Math.PI / 4 }, DT);
+      run(e, idle, 1.5); return e.ground ? outpost(e.p) : -1;
+    });
+    assert(ends.every((x) => x < 0 || x === from), `outpost ${from} pad ends on another outpost: ${ends}`);
+  }
+  for (let side = 0; side < 4; side++) for (const [x0, y, z0] of [[26, 0, -38], [64, -3, -59]]) { // both low corner platforms throw you up to the next outpost clockwise, however you steer
+    let [x, z] = [x0, z0]; for (let i = 0; i < side; i++) [x, z] = [-z, x];
+    assert(S.pads.some((p) => Math.hypot(p.p[0] - x, p.p[1] - y, p.p[2] - z) < 0.1), `no pad up from corner ${side}`);
+    for (let k = -1; k < 8; k++) {
+      const e = body([x, y + 0.05, z]); S.move(e, idle, DT);
+      for (let t = 0; !e.ground && t < 4; t += DT) S.move(e, k < 0 ? idle : { ...idle, f: 1, yaw: k * Math.PI / 4 }, DT);
+      run(e, idle, 1.5); assert(e.ground && outpost(e.p) === (side + 1) % 4, `corner ${side} pad at ${x},${z} steered ${k} ended at ${e.p}`);
+    }
+  }
+  assert(!S.pads.some((p) => Math.hypot(p.p[0], p.p[2]) > 40 && (() => { const e = run(body([p.p[0], p.p[1] + 0.05, p.p[2]]), idle, 5); return e.p[1] > 5.5 && Math.hypot(e.p[0], e.p[2]) < 9; })()), 'an outer pad still goes to the tower');
+}
+for (let side = 0; side < 4; side++) { // the walk around the outside: every gap can be jumped at a run
+  const at = (x, z) => { for (let i = 0; i < side; i++) [x, z] = [-z, x]; return [x, z]; };
+  for (const [a, b] of [[[0, -28], [0, -38]], [[8, -39], [17, -43]], [[15, -43], [27, -43]], [[37.5, -40], [37.5, -28.5]], [[37.5, -30], [37.5, -18.5]], [[37.5, -20], [37.5, -8]]].map((g) => g.map((p) => at(...p)))) {
+    const yaw = Math.atan2(a[0] - b[0], a[1] - b[1]), e = run(body([a[0], 0.01, a[1]]), idle, 0.1);
+    const d = [-Math.sin(yaw), -Math.cos(yaw)];
+    for (let t = 0; t < 2.5 && (e.p[0] - b[0]) * d[0] + (e.p[2] - b[1]) * d[1] < 0; t += DT) {
+      const ahead = S.rayWorld([e.p[0] + d[0] * 0.3, e.p[1] + 0.5, e.p[2] + d[1] * 0.3], [0, -1, 0]);
+      S.move(e, { ...idle, f: 1, yaw, jump: ahead > 5 }, DT);
+    }
+    assert(e.p[1] > -0.5, `gap ${a} to ${b} missed: ${e.p}`);
+  }
+}
+{ // close platforms are walked between without jumping, at any speed and in both directions
+  const walk = (a, b, slow) => {
+    const yaw = Math.atan2(a[0] - b[0], a[2] - b[2]), e = run(body([a[0], a[1] + 0.01, a[2]]), idle, 0.2);
+    let low = Infinity; const gone = () => Math.hypot(e.p[0] - a[0], e.p[2] - a[2]) < Math.hypot(b[0] - a[0], b[2] - a[2]);
+    for (let t = 0, k = 0; t < 12 && gone(); t += DT, k++) {
+      S.move(e, { ...idle, f: 1, yaw }, DT);
+      if (slow) { const v = Math.hypot(e.v[0], e.v[2]); if (v > slow) { e.v[0] *= slow / v; e.v[2] *= slow / v; } }
+      assert(e.ground, `left the ground between ${a} and ${b} at ${e.p}`); low = Math.min(low, e.p[1]);
+    }
+    assert(Math.abs(e.p[1] - b[1]) < 0.05 && low > Math.min(a[1], b[1]) - 0.05, `walk ${a} to ${b} ended at ${e.p}`);
+  };
+  for (let side = 0; side < 4; side++) {
+    const at = ([x, y, z]) => { for (let i = 0; i < side; i++) [x, z] = [-z, x]; return [x, y, z]; };
+    for (const g of [[[-8, 0, -28], [-8, 0, -37]], [[9, 0, -43], [17, 0, -43]], [[17, 0, -43], [26, 0, -43]], [[37.5, 0, -38], [37.5, 0, -28.5]], [[37.5, 0, -28.5], [37.5, 0, -18.5]], [[37.5, 0, -18.5], [37.5, 0, -8]], [[-8, 0, -28], [-4, 0, -37]]]) {
+      const [a, b] = g.map(at); for (const slow of [0, 3]) { walk(a, b, slow); walk(b, a, slow); }
+    }
+  }
+  for (const s of [-1, 1]) { const a = [22 * s, 4, 0], b = [10 * s, 4.7, 0], c = [4 * s, 5.6, 0]; walk(a, b); walk(b, a); walk(b, c); walk(c, b); } // balcony, bridge, tower
+  walk([-25, 4, 11], [-25, 0, 25]); // down the stairs
+  // stopping half way, or heading for open space, still means falling
+  const e = run(body([-8, 0.01, -29]), idle, 0.2); while (e.p[2] > -32.5) S.move(e, { ...idle, f: 1 }, DT);
+  e.v = [0, 0, 0]; run(e, idle, 0.5); assert(e.p[1] < -1, `stood on nothing at ${e.p}`);
+  const o = run(body([-8, 0.01, -48]), idle, 0.2); run(o, { ...idle, f: 1 }, 1.5); assert(o.p[1] < -1, `walked into space at ${o.p}`);
+  const h = run(body([-13, 0.01, -10]), idle, 0.2); run(h, { ...idle, f: 1 }, 1); assert(h.p[1] < 0.1, `climbed cover ${h.p}`);
+}
+{ // nobody passes through a floor or ends up inside a box at silly speeds
+  for (let k = 0; k < 200; k++) {
+    const e = body([0, 0.01, 24]); e.v = [Math.random() * 120 - 60, Math.random() * 20, Math.random() * 120 - 60];
+    run(e, { f: 1, s: 1, jump: true, yaw: Math.random() * 6 }, 2);
+    assert(!S.blocked(e.p), `stuck at ${e.p}`);
+  }
+}
+console.log('physics ok');
+
+// run a copy, so a game being played from this folder is left alone
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-test-'));
+for (const f of ['server.js', 'sim.js', 'level.js', 'package.json', 'public']) fs.cpSync(path.join(import.meta.dirname, f), path.join(dir, f), { recursive: true });
+fs.symlinkSync(path.join(import.meta.dirname, 'node_modules'), path.join(dir, 'node_modules'));
+process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+const PORT = 3911, start = (fill) => spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: fill }, stdio: ['ignore', 'pipe', 'inherit'] });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { const x = f(); if (x) return x; await wait(10); } throw new Error(`timed out: ${what}`); };
+async function client(name) {
+  const c = { log: [], ws: new WebSocket(`ws://127.0.0.1:${PORT}`), say: (m) => c.ws.send(JSON.stringify(m)) };
+  c.ws.on('message', (d) => { const m = JSON.parse(d); c.log.push(m); if (m.t === 's') c.snap = m; if (m.t === 'spawn') c.spawn = m; if (m.t === 'hi') c.id = m.id; });
+  await new Promise((r, j) => { c.ws.on('open', r); c.ws.on('error', j); });
+  c.say({ t: 'join', name, key: randomUUID() }); await until(() => c.spawn, 'spawn');
+  c.stand = (p, low = 0) => c.say({ t: 'm', e: c.spawn.e, p, v: [0, 0, 0], yaw: 0, pitch: 0, c: low });
+  c.row = (id) => c.snap?.ps.find((r) => r[0] === id);
+  return c;
+}
+let srv = start(0);
+try {
+  await new Promise((r) => srv.stdout.once('data', r));
+  const a = await client('Ann'), b = await client('<b>Bob</b>');
+  a.stand([-9, 0, 24]); b.stand([9, 0, 24], 1); await until(() => b.row(b.id)?.[12] === 1, 'crouch is shown'); await wait(300);
+  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await wait(1600);
+  assert.equal(b.row(b.id)[6], 100, 'a level shot passes over someone crouching');
+  b.stand([9, 0, 24]); await wait(300);
+  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] });
+  await until(() => b.row(b.id)?.[6] === 10, 'rail takes 90 health');
+  a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await wait(200);
+  assert.equal(b.row(b.id)[6], 10, 'reload time is enforced');
+  a.say({ t: 'fire', w: 'nonsense', d: [1, 0, 0] }); a.ws.send('garbage'); a.say(null); a.say({ t: 'm', e: 1, p: ['x'] });
+  await wait(1500);
+  a.say({ t: 'fire', w: 'rocket', d: [1, -0.01, 0] });
+  const kill = await until(() => b.log.find((m) => m.t === 'kill'), 'rocket kill');
+  assert(kill.by === a.id && kill.who === b.id);
+  const first = b.spawn.e; await until(() => b.spawn.e > first, 'respawn');
+  await until(() => a.row(a.id)[7] === 1, 'frag counted');
+  const mine = a.spawn.e; a.stand([0, S.bounds.min[1] - 30, 0]);
+  await until(() => a.log.find((m) => m.t === 'kill' && m.who === a.id && m.by === a.id), 'falls into space');
+  await until(() => a.spawn.e > mine && a.row(a.id)[8] === 1, 'back after the fall');
+  assert.equal(a.row(a.id)[7], 1, 'dying by your own hand costs no points');
+  const who = a.log.filter((m) => m.t === 'who').at(-1);
+  assert.equal(who.ps.find((p) => p.id === b.id).name, 'bBobb', 'names are cleaned');
+  const bad = await fetch(`http://127.0.0.1:${PORT}/..%2fserver.js`); assert.equal(bad.status, 404, 'cannot read outside public');
+  assert.equal((await fetch(`http://127.0.0.1:${PORT}/three/build/three.module.js`)).status, 200);
+  // pausing: gone from the arena, cannot be hurt, then back in the same place
+  const spot = [9, 0, 24]; a.stand([-9, 0, 24]); b.stand(spot); await until(() => b.row(b.id)[1] === 9 && a.row(a.id)[1] === -9, 'in place');
+  b.say({ t: 'pause', on: true }); await until(() => b.row(b.id)[9] === 1 && b.row(b.id)[10] === 1, 'paused');
+  const hp = b.row(b.id)[6]; await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); b.stand([0, 0, 24]); await wait(300);
+  assert.equal(b.row(b.id)[6], hp, 'cannot be hit while paused');
+  b.say({ t: 'pause', on: false }); await until(() => b.row(b.id)[9] === 0, 'back');
+  assert.deepEqual(b.row(b.id).slice(1, 4), spot, 'back in the same place');
+  await wait(1500); a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await until(() => b.row(b.id)[6] === hp - 90, 'can be hit again');
+  // guns on the map: not yours until you find one, a few shots each, gone when you die
+  const gi = level.items.findIndex((i) => i.gun === 'shotgun'), pellets = () => a.log.filter((m) => m.t === 'rail' && m.w === 'shotgun').length;
+  await wait(1500); a.say({ t: 'fire', w: 'shotgun', d: [0, 0, 1] }); await wait(200); assert.equal(pellets(), 0, 'cannot fire a gun not picked up');
+  a.stand(level.items[gi].p); await until(() => a.log.some((m) => m.t === 'item' && m.i === gi && m.by === a.id), 'gun picked up');
+  const full = level.weapons.shotgun.ammo; await until(() => a.row(a.id)[11].shotgun === full, 'gun is loaded');
+  await until(() => a.snap.items[gi] === 0, 'gun is gone from the map');
+  a.stand([-9, 0, 24]); a.say({ t: 'fire', w: 'shotgun', d: [0, 0, 1] });
+  await until(() => pellets() === level.weapons.shotgun.pellets, 'shotgun fires'); await until(() => a.row(a.id)[11].shotgun === full - 1, 'a shot is used up');
+  // the gravity gun pulls: Bob, hit from the west, is thrown west
+  const gg = level.items.find((i) => i.gun === 'gravity'); a.stand(gg.p); await until(() => a.row(a.id)[11].gravity > 0, 'gravity gun picked up');
+  a.stand([-9, 0, 24]); b.stand([9, 0, 24]); await wait(1500);
+  const pushes = b.log.filter((m) => m.t === 'push').length; a.say({ t: 'fire', w: 'gravity', d: [1, 0, 0] });
+  const pull = (await until(() => b.log.filter((m) => m.t === 'push')[pushes], 'pulled')).v; assert(pull[0] < -5, `pull ${pull}`);
+  const life = a.spawn.e; a.stand([0, -40, 60]); await until(() => a.spawn.e > life, 'back after falling'); await until(() => !a.row(a.id)[9] && !a.row(a.id)[11].shotgun, 'guns lost on death');
+  console.log('gun pickups ok');
+  a.ws.close(); await until(() => b.row(a.id)[9] === 1, 'someone who leaves is out of the fight');
+  b.ws.close();
+  console.log('multiplayer ok');
+} finally { srv.kill(); await wait(300); }
+
+fs.rmSync(path.join(dir, '.hot'), { recursive: true, force: true });
+srv = start(6);
+try { // bots fight each other
+  await new Promise((r) => srv.stdout.once('data', r));
+  const w = await client('Watcher'); await wait(25000);
+  const kills = w.log.filter((m) => m.t === 'kill'), shots = w.log.filter((m) => m.t === 'rocket' || m.t === 'rail');
+  console.log(`bots: ${w.snap.ps.length - 1} bots, ${shots.length} shots, ${kills.length} kills, ${kills.filter((k) => k.by === k.who).length} suicides in 25 s`);
+  const lost = kills.filter((k) => k.w === 'VOID'), fell = lost.filter((k) => k.by === k.who);
+  console.log(`into space: ${lost.length - fell.length} knocked, ${fell.length} fell`);
+  const tally = {}; for (const k of kills) tally[k.w] = (tally[k.w] || 0) + 1; console.log('kills by gun:', tally, 'guns picked up:', w.log.filter((m) => m.t === 'item' && level.items[m.i].gun).length);
+  assert(kills.length >= 3, 'bots are too passive'); assert(fell.length <= 3, 'bots keep falling off');
+  w.ws.close();
+} finally { srv.kill(); }
+console.log('all ok');

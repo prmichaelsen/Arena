@@ -1,0 +1,322 @@
+// The rules of the game: hits, health, scores and bots. This file is swapped while
+// people play, so it keeps nothing of its own: everything that must survive lives in
+// `st`, which is plain data (players refer to each other by id, never directly).
+import * as S from './public/shared.js';
+export const checkLevel = S.checkLevel;
+
+const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
+const MAX_PLAYERS = 24, GRACE = 30000; // how long a dropped player's place is kept, ms
+
+export function create(st, level, { send, cast }) {
+  st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0;
+  S.setLevel(level);
+  const all = () => Object.values(st.players);
+  const here = (p) => !p.dead && !p.away && !p.paused; // in the arena and able to be hit
+  // the level may have changed under people's feet
+  for (const p of all()) { if (!p.dead) p.p = S.unstick(p.p, S.tall(p)); p.ai = {}; p.ammo ??= {}; }
+
+  const COLOURS = [0x00e5ff, 0xff2bd6, 0xff8a1f, 0x7cff4f, 0xffe94f, 0x9b6bff, 0xff5a5a, 0x4f9bff];
+  const BOT_NAMES = ['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault'];
+
+  const eye = (p) => [p.p[0], p.p[1] + S.eyeUp(p), p.p[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const len = (a) => Math.hypot(...a);
+  const unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
+  const round = (a) => a.map((x) => Math.round(x * 100) / 100);
+
+  function add(name, key) {
+    const id = st.nextId++;
+    const taken = new Set(all().map((o) => o.colour));
+    const colour = COLOURS.find((c) => !taken.has(c)) ?? COLOURS[id % COLOURS.length];
+    const p = { id, name, key, bot: !key, away: 0, colour, p: [0, 0, 0], v: [0, 0, 0],
+      yaw: 0, pitch: 0, ground: false, hp: 0, frags: 0, deaths: 0, dead: true, respawn: 0, epoch: 0,
+      ready: 0, hist: [], ai: {}, ammo: {} };
+    st.players[id] = p;
+    return p;
+  }
+  function spawn(p) {
+    // the spawn point furthest from any living enemy, with a little luck
+    let best = S.spawns[0], score = -1;
+    for (const s of S.spawns) {
+      let near = 40;
+      for (const o of all()) if (o !== p && here(o)) near = Math.min(near, len(sub(o.p, s)));
+      near += Math.random() * 8;
+      if (near > score) { score = near; best = s; }
+    }
+    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null,
+      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, ai: {}, ammo: {}, epoch: p.epoch + 1 });
+    send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
+  }
+  function hurt(p, amount, by, weapon) {
+    if (!here(p) || amount < 1 || st.overUntil) return;
+    p.hp -= Math.round(amount);
+    if (!by) by = p; // the shooter has left
+    if (by !== p) p.shoved = { by: by.id, at: Date.now() };
+    if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount) });
+    send(p.id, { t: 'ouch', from: by.p });
+    if (p.hp > 0) return;
+    p.dead = true; p.deaths++; p.respawn = Date.now() + 1800;
+    if (by !== p) by.frags++; // dying never costs points, even by your own hand
+    cast({ t: 'kill', by: by.id, who: p.id, w: weapon, p: round(p.p) });
+    if (by.frags >= S.FRAG_LIMIT) {
+      st.overUntil = Date.now() + 9000;
+      cast({ t: 'over', id: by.id, name: by.name });
+    }
+  }
+  function push(p, v) {
+    if (p.bot) { p.v = p.v.map((x, i) => x + v[i]); p.ground = p.flung = false; } else send(p.id, { t: 'push', v });
+  }
+  function explode(r, at) {
+    const w = r.w;
+    cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius });
+    for (const p of all()) {
+      if (!here(p)) continue;
+      // distance to the nearest point of the body, as splash damage should be
+      const near = [0, 1, 2].map((i) => i === 1
+        ? Math.min(Math.max(at[1], p.p[1]), p.p[1] + S.tall(p))
+        : Math.min(Math.max(at[i], p.p[i] - S.HALF), p.p[i] + S.HALF));
+      const d = len(sub(near, at));
+      if (d >= w.radius) continue;
+      const power = 1 - d / w.radius;
+      const away = unit(sub([p.p[0], p.p[1] + (p.low ? 0.6 : 1.1), p.p[2]], at));
+      push(p, away.map((x) => x * power * (w.push ?? 15)));
+      hurt(p, w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1), st.players[r.by], w.name);
+    }
+  }
+  const loaded = (p, k) => !S.WEAPONS[k].ammo || p.ammo[k] > 0; // guns from the map hold a few shots
+  function fire(p, weapon, aim, seen) {
+    const now = Date.now(), w = S.WEAPONS[weapon];
+    if (!w || !here(p) || st.overUntil || now < p.ready - 60 || !loaded(p, weapon)) return;
+    if (w.ammo) p.ammo[weapon]--;
+    p.ready = now + w.reload;
+    const o = eye(p), c = w.colour ?? p.colour;
+    for (let n = 0; n < (w.pellets ?? 1); n++) {
+      const d = w.spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * w.spread)) : aim;
+      if (w.kind === 'rocket') {
+        const r = { id: st.nextId++, by: p.id, w, p: o, v: d.map((x) => x * w.speed), born: now };
+        st.rockets.push(r);
+        cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, c });
+        continue;
+      }
+      let far = S.rayWorld(o, d), victim = null;
+      for (const e of all()) {
+        if (e === p || !here(e)) continue;
+        // rewind the target to where the shooter saw it
+        let at = e.p, low = e.low;
+        if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; }
+        const t = S.rayPlayer(o, d, at, S.tall({ low }));
+        if (t < far) { far = t; victim = e; }
+      }
+      cast({ t: 'rail', by: p.id, a: round(o), b: round(o.map((x, i) => x + d[i] * far)), c, n, w: weapon });
+      if (victim) { push(victim, d.map((x) => x * (w.push ?? 6))); hurt(victim, w.damage, p, w.name); }
+    }
+  }
+
+  // ---------- bots ----------
+  const goals = [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p)];
+  const sees = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) > l - 0.5; };
+  const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
+  // Keeps a bot out of the void: it stops at edges, jumps gaps it can clear, and
+  // leaves its flight alone after a jump pad. Changes `input` to suit.
+  function mindTheGap(b, input) {
+    const a = b.ai, [x, y, z] = b.p;
+    const steer = (dx, dz) => { const s = Math.sin(input.yaw), c = Math.cos(input.yaw); input.f = -s * dx - c * dz; input.s = c * dx - s * dz; };
+    if (!b.ground) {
+      input.jump = false;
+      if (a.thrown) { input.f = input.s = 0; return; }
+      // Where will this come down? If that is open space, make for a jump's landing spot or the last safe footing.
+      const down = (h) => Math.max(0.1, (b.v[1] + Math.sqrt(Math.max(0, b.v[1] ** 2 + 2 * S.GRAVITY * (y - h)))) / S.GRAVITY);
+      const base = (a.hop || a.safe || b.p)[1], t0 = down(base);
+      const lost = [0.5, 1, 1.15].some((k) => drop(x + b.v[0] * t0 * k, Math.max(y, base), z + b.v[2] * t0 * k) > 12);
+      const to = a.hop || (lost && a.safe);
+      if (to) { // brake or push so as to arrive just as we land
+        const ex = (to[0] - x) / t0 - b.v[0], ez = (to[2] - z) / t0 - b.v[2];
+        if (Math.hypot(ex, ez) > 0.5) steer(ex, ez); else input.f = input.s = 0;
+      }
+      return;
+    }
+    a.thrown = false; a.hop = null;
+    if (!a.safe || [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => drop(x + i, y, z + j) < 8)) a.safe = [x, y, z];
+    const s = Math.sin(input.yaw), c = Math.cos(input.yaw);
+    let dx = -s * input.f + c * input.s, dz = -c * input.f - s * input.s;
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const speed = Math.hypot(b.v[0], b.v[2]), floor = (d) => drop(x + dx * d, y, z + dz * d);
+    // sliding towards an edge in a direction we no longer want
+    if (speed > 3 && drop(x + b.v[0] * 0.2, y, z + b.v[2] * 0.2) > 8 && (b.v[0] * dx + b.v[2] * dz) < speed * 0.7) { steer(-b.v[0], -b.v[2]); input.jump = false; return; }
+    const reach = S.SPEED * 2 * S.JUMP / S.GRAVITY; // how far a running jump goes
+    const k = S.SPEED / 10; // the faster they run, the earlier they must look
+    let edge = 0; for (let d = 0.3; d <= 2.4 * k; d += 0.3) if (floor(d) > 8) { edge = d; break; }
+    if (!edge) { if (input.jump && [0.35, 0.7, 1, 1.15].some((k) => floor(reach * k) > 8)) input.jump = false; return; }
+    input.jump = false;
+    let land = 0; for (let d = edge + 0.5; d <= edge + reach * 0.8; d += 0.4) if (Math.abs(floor(d)) < 0.8) { land = d; break; }
+    a.leap = !!land && speed > S.SPEED * 0.85;
+    if (land && (edge > 0.6 * k || speed > S.SPEED * 0.85)) {
+      if (edge <= 0.6 * k) { input.jump = true; const far = [1.8, 1.2, 0.7].find((k) => Math.abs(floor(land + k)) < 0.8) || 0.3; a.hop = [x + dx * (land + far), y, z + dz * (land + far)]; }
+      return;
+    }
+    // nowhere to go this way: back off and think of somewhere else
+    steer(-dx, -dz); a.goalEnd = 0; a.strafe = -(a.strafe || 1);
+  }
+  function think(b, now, dt) {
+    const a = b.ai;
+    if (!a.next || now > a.next) { // reconsider a few times a second
+      a.next = now + 250;
+      let best = Infinity; a.foe = 0;
+      for (const e of all()) {
+        if (e === b || !here(e)) continue;
+        const d = len(sub(e.p, b.p));
+        if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
+      }
+      if (!a.foe) a.since = 0; else a.since ||= now;
+      // a bot without a gun from the map runs for one it can see nearby, even in a fight
+      a.want = Object.values(b.ammo).some((n) => n > 0) ? null : S.items.filter((it, i) => it.gun && now >= (st.itemAt[i] || 0)
+        && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
+        .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
+      const stuck = a.last && len(sub(a.last, b.p)) < 0.5;
+      a.last = [...b.p];
+      a.jump = stuck || (a.foe && Math.random() < 0.15);
+      if (stuck || !a.goal || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 1.5 || now > a.goalEnd) {
+        const open = goals.filter((g) => sees(eye(b), [g[0], g[1] + 1, g[2]]) && len(sub(g, b.p)) > 3);
+        const from = open.length && !stuck ? open : goals;
+        a.goal = from[Math.floor(Math.random() * from.length)]; a.goalEnd = now + 5000;
+      }
+      if (Math.random() < 0.25) a.strafe = Math.random() < 0.5 ? -1 : 1;
+    }
+    const input = { f: 1, s: 0, jump: a.jump, yaw: 0 };
+    let face = Math.atan2(b.p[0] - a.goal[0], b.p[2] - a.goal[2]);
+    let pitch = 0;
+    const target = st.players[a.foe], foe = target && here(target) ? target : null;
+    if (foe) {
+      const dist = len(sub(foe.p, b.p));
+      // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
+      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (S.WEAPONS[k].range ?? 200));
+      const guns = found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
+      const weapon = guns[(b.id + b.deaths) % guns.length] || Object.keys(S.WEAPONS).find((k) => loaded(b, k)), w = S.WEAPONS[weapon], flies = w.kind === 'rocket';
+      // rockets lead the target and aim at its feet
+      const lead = flies ? dist / w.speed : 0;
+      const aim = [foe.p[0] + foe.v[0] * lead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2, foe.p[2] + foe.v[2] * lead];
+      const d = unit(sub(aim, eye(b)));
+      face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
+      input.f = dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
+      if (now - a.since > 450 && now > (a.shoot || 0) && now >= b.ready) {
+        a.shoot = now + w.reload + 300 + Math.random() * 900;
+        const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09);
+        fire(b, weapon, S.dir(face + miss(), pitch + miss()));
+      }
+    }
+    const turn = Math.atan2(Math.sin(face - b.yaw), Math.cos(face - b.yaw));
+    b.yaw += turn * Math.min(1, dt * 10); b.pitch = pitch;
+    input.yaw = b.yaw;
+    if (a.want) { // run there while still facing the enemy
+      const dx = a.want[0] - b.p[0], dz = a.want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
+      input.f = (-s * dx - c * dz) / l; input.s = (c * dx - s * dz) / l;
+    }
+    b.ai.leap = false;
+    mindTheGap(b, input);
+    // At speed, make sure they could still stop after this step; if not, brake now.
+    if (b.ground && !input.jump && !b.ai.leap) {
+      const e = { p: [...b.p], v: [...b.v], ground: true }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
+      S.move(e, input, dt);
+      for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
+      if (!e.ground && !e.flung && drop(...e.p) > 8) { e.v = b.v; Object.assign(input, brake()); b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
+    }
+    if (S.move(b, input, dt) === 'pad') b.ai.thrown = true;
+  }
+  function balanceBots() {
+    const everyone = all(), bots = everyone.filter((p) => p.bot);
+    const want = Math.max(0, FILL - (everyone.length - bots.length));
+    if (bots.length < want) {
+      const used = new Set(bots.map((b) => b.name));
+      spawn(add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null));
+    } else if (bots.length > want) { const b = bots.pop(); delete st.players[b.id]; cast({ t: 'left', id: b.id }); }
+  }
+
+  function tick(dt, now) {
+    st.tick++;
+    if (st.tick % 30 === 0) { balanceBots(); roster(); }
+    if (st.overUntil && now > st.overUntil) {
+      st.overUntil = 0; st.rockets = [];
+      for (const p of all()) { p.frags = 0; p.deaths = 0; spawn(p); }
+      cast({ t: 'start' });
+    }
+    for (const p of all()) {
+      if (p.away) { if (now > p.away) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); } continue; }
+      if (p.paused) continue; // out of the arena until they come back
+      if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
+      if (p.bot && !st.overUntil) think(p, now, dt);
+      if (p.p[1] < S.bounds.min[1] - 12) { // lost in space: credit whoever knocked them off
+        const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
+        hurt(p, 1000, by || p, 'VOID');
+      }
+      p.hist.push({ t: now, p: [...p.p], low: p.low });
+      if (p.hist.length > 40) p.hist.shift();
+    }
+    st.rockets = st.rockets.filter((r) => {
+      if (r.w.drop) r.v[1] -= r.w.drop * dt;
+      const stepLen = len(r.v) * dt, d = unit(r.v);
+      let hit = S.rayWorld(r.p, d);
+      for (const p of all()) if (p.id !== r.by && here(p)) hit = Math.min(hit, S.rayPlayer(r.p, d, p.p, S.tall(p)));
+      if (hit <= stepLen) { explode(r, r.p.map((x, i) => x + d[i] * Math.max(0, hit - 0.05))); return false; }
+      r.p = r.p.map((x, i) => x + d[i] * stepLen);
+      return now - r.born < 6000;
+    });
+    for (const [i, it] of S.items.entries()) {
+      if (now < (st.itemAt[i] || 0)) continue;
+      for (const p of all()) {
+        if (!here(p) || (it.gun ? p.ammo[it.gun] >= S.WEAPONS[it.gun].ammo : p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (it.gun) p.ammo[it.gun] = S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
+        st.itemAt[i] = now + it.wait;
+        cast({ t: 'item', i, by: p.id }); break;
+      }
+    }
+    if (st.tick % 2 === 0) {
+      cast({ t: 's', now, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
+        [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!p.paused, p.ammo, +!!p.low]) });
+    }
+  }
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot })) });
+
+  // ---------- connections ----------
+  const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+  return {
+    tick, roster,
+    // A known key gets its old fighter back, wherever it was standing.
+    join(name, key) {
+      const old = all().find((p) => p.key === key);
+      if (old) { old.away = 0; return { id: old.id, resumed: true }; }
+      if (all().filter((p) => !p.bot).length >= MAX_PLAYERS) return null;
+      const clean = String(name || '').replace(/[^\p{L}\p{N} _.!?-]/gu, '').trim().slice(0, 16) || 'Player';
+      return { id: add(clean, key).id, resumed: false };
+    },
+    enter(id, resumed) {
+      const p = st.players[id];
+      roster();
+      if (resumed) send(id, { t: 'resume', p: p.p, v: p.v, yaw: p.yaw, pitch: p.pitch, e: p.epoch, dead: p.dead, low: !!p.low });
+      else spawn(p);
+    },
+    away(id) { const p = st.players[id]; if (p) p.away = Date.now() + GRACE; },
+    message(id, m) {
+      const me = st.players[id];
+      if (!me) return;
+      // Pausing takes a player out of the arena; coming back puts them where they were.
+      if (m.t === 'pause') {
+        const now = Date.now();
+        if (m.on) me.paused ||= now;
+        else if (me.paused) {
+          if (me.shoved) me.shoved.at += now - me.paused; // pausing in mid-fall does not cheat whoever did it
+          me.paused = 0; me.hist = [];
+        }
+        return;
+      }
+      if (me.paused) return;
+      if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
+        const { min, max } = S.bounds;
+        if ([0, 2].some((i) => m.p[i] < min[i] - 40 || m.p[i] > max[i] + 40) || m.p[1] < min[1] - 60 || m.p[1] > max[1] + 60) return;
+        me.p = m.p; me.v = m.v; me.yaw = m.yaw; me.pitch = m.pitch; me.low = !!m.c;
+      } else if (m.t === 'fire' && vec(m.d) && len(m.d) > 0.5 && Object.hasOwn(S.WEAPONS, m.w)) {
+        const now = Date.now();
+        fire(me, m.w, unit(m.d), Number.isFinite(m.seen) ? Math.max(now - 400, Math.min(now, m.seen)) : 0);
+      }
+    },
+  };
+}

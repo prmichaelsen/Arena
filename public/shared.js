@@ -1,0 +1,187 @@
+// Movement, ray tests and level checks. The browser and the server both run this
+// file, so a player and a bot obey exactly the same physics. Units are metres.
+
+export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
+export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
+export const tall = (e) => (e.low ? LOW : HEIGHT);
+export const eyeUp = (e) => (e.low ? LOW_EYE : EYE);
+export const GAP = 6; // widest gap between platforms that can be walked across
+const ACCEL = 10, AIR_ACCEL = 1.2, FLUNG = 2, FRICTION = 6, STOP = 3;
+
+// The current level. setLevel replaces it in place, while the game runs.
+export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
+export let boxes = [], pads = [], items = [], spawns = [], bounds;
+export function setLevel(l) {
+  ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
+  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns;
+  bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
+}
+// Throws a readable reason if a level would break the game.
+export function checkLevel(l) {
+  const need = (ok, why) => { if (!ok) throw new Error(`level: ${why}`); };
+  const num = Number.isFinite, vec = (a) => Array.isArray(a) && a.length === 3 && a.every(num);
+  for (const k of ['boxes', 'pads', 'items', 'spawns']) need(Array.isArray(l[k]), `${k} must be a list`);
+  for (const k of ['speed', 'gravity', 'jump', 'fragLimit']) need(num(l.rules?.[k]) && l.rules[k] > 0, `rules.${k} must be above 0`);
+  need(num(l.sky), 'sky must be a colour');
+  need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
+  l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
+  l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
+  l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and either hp or a gun that has ammo`));
+  const guns = Object.entries(l.weapons || {});
+  need(guns.length > 0 && guns.length < 10, 'needs 1 to 9 weapons');
+  for (const [id, w] of guns) {
+    need(w.name && ['rocket', 'beam'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket or beam`);
+    need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);
+    if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
+    for (const k of ['colour', 'push', 'pellets', 'spread', 'drop', 'self', 'ammo', 'range']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
+    need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
+    need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);
+    need(w.ammo === undefined || w.ammo >= 1, `weapon ${id}: ammo must be at least 1`);
+  }
+  need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
+  need(l.spawns.length, 'needs a spawn point');
+  l.spawns.forEach((s, i) => {
+    need(vec(s), `spawn ${i} is malformed`);
+    const p = [s[0], s[1] + 0.05, s[2]];
+    need(!l.boxes.some((b) => hits(p, b)), `spawn ${i} (${s}) is inside a box`);
+    need(l.boxes.some((b) => rayBox(p, [0, -1, 0], b.min, b.max) < 5), `spawn ${i} (${s}) has no floor`);
+  });
+}
+
+const hits = (p, b, h = HEIGHT) =>
+  p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] &&
+  p[1] + h > b.min[1] && p[1] < b.max[1] &&
+  p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2];
+export const blocked = (p, h) => boxes.some((b) => hits(p, b, h));
+
+// If a changed level put a box where someone stands, move them to the nearest free spot.
+export function unstick(p, h) {
+  if (!blocked(p, h)) return p;
+  let best = null, near = Infinity;
+  for (let r = 0; r <= 8; r += 0.5) for (let a = 0; a < (r ? 12 : 1); a++) for (let y = 0; y <= 8; y += 0.5) {
+    const d = Math.hypot(r, y); if (d >= near) continue;
+    const q = [p[0] + Math.cos(a * Math.PI / 6) * r, p[1] + y + 0.02, p[2] + Math.sin(a * Math.PI / 6) * r];
+    if (!blocked(q) && rayWorld(q, [0, -1, 0]) < 20) { near = d; best = q; }
+  }
+  return best || [spawns[0][0], spawns[0][1] + 0.05, spawns[0][2]];
+}
+
+function slide(e, axis, amount) {
+  if (!amount) return false;
+  e.p[axis] += amount;
+  let hit = false;
+  for (const b of boxes) {
+    if (!hits(e.p, b, tall(e))) continue;
+    hit = true;
+    const lo = axis === 1 ? tall(e) : HALF, hi = axis === 1 ? 0 : HALF;
+    e.p[axis] = amount > 0 ? b.min[axis] - lo - 1e-4 : b.max[axis] + hi + 1e-4;
+  }
+  return hit;
+}
+
+// The top of whatever is under someone's feet, no more than one step down, or null.
+function footing(p) {
+  let top = null;
+  for (const b of boxes) {
+    const y = b.max[1];
+    if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top) &&
+      p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] && p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2]) top = y;
+  }
+  return top;
+}
+// Heading (dx, dz) off an edge: the nearest platform that way which is close enough, and
+// level enough, to walk to. Returns { far, top } or null.
+function across(p, dx, dz) {
+  let best = null;
+  for (const b of boxes) {
+    if (Math.abs(b.max[1] - p[1]) > STEP + 0.01) continue;
+    const gx = Math.max(b.min[0] - p[0], p[0] - b.max[0], HALF) - HALF, gz = Math.max(b.min[2] - p[2], p[2] - b.max[2], HALF) - HALF;
+    if (Math.hypot(gx, gz) > GAP - 2 * HALF) continue; // the body is already its own width out from the edge
+    const far = rayBox([p[0], 0, p[2]], [dx, 0, dz], [b.min[0] - HALF, -1, b.min[2] - HALF], [b.max[0] + HALF, 1, b.max[2] + HALF]);
+    if (far < GAP * 1.5 && (!best || far < best.far)) best = { far, top: b.max[1] };
+  }
+  return best;
+}
+
+function accelerate(v, dx, dz, wish, accel, dt) {
+  const add = wish - (v[0] * dx + v[2] * dz);
+  if (add <= 0) return;
+  const s = Math.min(accel * wish * dt, add);
+  v[0] += dx * s; v[2] += dz * s;
+}
+
+// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw}. f is forward, s is right.
+// Returns 'jump', 'pad' or null, so the caller can play a sound.
+export function move(e, input, dt) {
+  let event = null;
+  const sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
+  let dx = -sin * input.f + cos * input.s, dz = -cos * input.f - sin * input.s;
+  const len = Math.hypot(dx, dz);
+  if (len > 0) { dx /= len; dz /= len; }
+  e.low = !!input.crouch || (!!e.low && blocked(e.p)); // stay down until there is room to stand
+  const wish = len > 0 ? SPEED * (e.low && e.ground ? LOW_SPEED : 1) : 0;
+
+  if (e.ground && input.jump) { e.v[1] = JUMP; e.ground = false; event = 'jump'; }
+  if (e.ground) {
+    const sp = Math.hypot(e.v[0], e.v[2]);
+    if (sp > 0) {
+      const k = Math.max(0, sp - Math.max(sp, STOP) * FRICTION * dt) / sp;
+      e.v[0] *= k; e.v[2] *= k;
+    }
+    accelerate(e.v, dx, dz, wish, ACCEL, dt);
+    e.flung = false;
+  } else accelerate(e.v, dx, dz, wish, e.flung ? Math.min(AIR_ACCEL, FLUNG / SPEED) : AIR_ACCEL, dt); // a jump pad's throw can only be nudged, so it lands where it is aimed
+  e.v[1] = Math.max(-50, e.v[1] - GRAVITY * dt);
+
+  const wasGround = e.ground;
+  const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));
+  const t = dt / n;
+  for (let i = 0; i < n; i++) {
+    for (const a of [0, 2]) {
+      const before = [...e.p];
+      if (!slide(e, a, e.v[a] * t)) continue;
+      // blocked: try the same move from one step higher
+      const flat = [...e.p];
+      e.p = [before[0], before[1] + STEP, before[2]];
+      if ((wasGround || e.ground) && !blocked(e.p, tall(e)) && !slide(e, a, e.v[a] * t)) {
+        slide(e, 1, -STEP);
+      } else { e.p = flat; e.v[a] = 0; }
+    }
+    if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
+      const under = footing(e.p), to = under === null && len > 0 ? across(e.p, dx, dz) : null;
+      if (under !== null) { e.p[1] = under + 1e-4; e.v[1] = 0; continue; }
+      if (to) {
+        const part = Math.min(1, Math.hypot(e.v[0], e.v[2]) * t / Math.max(to.far, 1e-3));
+        slide(e, 1, (to.top + 1e-4 - e.p[1]) * part); e.v[1] = 0; continue;
+      }
+    }
+    const down = e.v[1] <= 0;
+    if (slide(e, 1, e.v[1] * t)) { e.ground = down; e.v[1] = 0; }
+    else if (e.v[1]) e.ground = false; // no fall speed: landed earlier in this same step
+  }
+  for (const pad of pads) {
+    if (e.p[1] < pad.p[1] + 0.4 && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
+      e.v = [...pad.v]; e.ground = false; e.flung = true; event = 'pad';
+    }
+  }
+  return event;
+}
+
+export const dir = (yaw, pitch) => [
+  -Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+
+// Distance along unit ray o+d*t to an axis-aligned box, or Infinity.
+export function rayBox(o, d, min, max) {
+  let t0 = 0, t1 = Infinity;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < min[i] || o[i] > max[i]) return Infinity; continue; }
+    let a = (min[i] - o[i]) / d[i], b = (max[i] - o[i]) / d[i];
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    if (t0 > t1) return Infinity;
+  }
+  return t0;
+}
+export const rayWorld = (o, d) => boxes.reduce((m, b) => Math.min(m, rayBox(o, d, b.min, b.max)), 200);
+export const rayPlayer = (o, d, p, h = HEIGHT, pad = 0.1) => rayBox(o, d,
+  [p[0] - HALF - pad, p[1], p[2] - HALF - pad], [p[0] + HALF + pad, p[1] + h + pad, p[2] + HALF + pad]);

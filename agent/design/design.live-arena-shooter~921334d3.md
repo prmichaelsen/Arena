@@ -1,0 +1,189 @@
+<!-- @scry.entry
+id: design.live-arena-shooter~921334d3
+kind: design
+status: active
+weight: 0.9
+summary: >
+  Concept and game mechanics of Arena, a Quake-style multiplayer shooter in
+  the browser that people change through reflect while it is being played:
+  movement, guns, health, scoring, map, bots, big screen view, live updates,
+  what is decided and what is open. Also: fps, three.js, hot reload, rocket
+  jump, railgun, live demo, level.js.
+tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
+rationale: >
+  Gives anyone changing the game the intent behind it, so live edits keep
+  what makes it work.
+applies: >
+  changing the arena game, adding a gun or level, planning the live demo
+seeded_questions:
+  - "How does the arena game work?"
+  - "What is the concept of the game project?"
+  - "What can be changed while people are playing?"
+extras:
+  lifecycle: open
+@scry.entry.end -->
+
+# Arena: a shooter that gets built while you play it
+
+"Arena" is a working title. This describes the game as of 2026-12-31. The
+numbers below are the starting values; `level.js` holds the current ones.
+
+## Concept
+
+A fast arena shooter in the spirit of Quake 3 that runs in a browser tab.
+Several people build it through reflect during the match: someone asks for a
+gun, a bridge or lower gravity, and it appears around the players mid-fight.
+Nobody loses their place.
+
+It was conceived as a live demo. Three things carry it:
+
+1. **Nothing to explain.** Open a link, type a name, shoot.
+2. **Movement is the skill.** Rocket jumps and air control matter as much as aim.
+3. **The change is the show.** Updates arrive in seconds and never stop play.
+
+Players are on computers with a mouse and keyboard. Phones are not supported.
+
+## Movement
+
+Distances are in metres. The browser and the server share one movement model,
+so players and bots obey the same physics.
+
+| Thing | Value |
+|---|---|
+| Run speed | 18 m/s |
+| Gravity | 16 m/s² |
+| Jump height | about 3 m |
+| Step climbed or descended without jumping | 1 m |
+| Gap walked across without jumping | up to 6 m, if the far side is within 1 m of the same height |
+| Player size | 0.8 m wide, 1.8 m tall, 1 m crouched |
+| Crouched speed | half of run speed |
+
+- Air control is weak but real, so a jump can be steered. Friction applies only
+  on the ground, and holding Space jumps again on landing.
+- **Walking across gaps:** keep heading for a close platform and you walk over the
+  gap. Stop, turn away or get hit half way and you fall. The limits are `STEP` and
+  `GAP` in `public/shared.js`.
+- **Crouch:** hold Shift or C. You are a smaller target, a level shot passes over
+  you, and low cover hides you. You stay down until there is room to stand. In
+  the air it does not slow you. Bots do not crouch. Not Caps Lock (Macs treat it
+  as an on/off switch) and not Ctrl (Ctrl+W closes the tab).
+- **Rocket jump:** fire at your feet as you jump. You take 40% of the damage and
+  all of the push.
+- **Jump pads** set your velocity, so a pad always throws you the same way.
+  Two small green carets lying flat on each pad show where.
+  They are aimed from the gravity setting, and in flight you can only nudge your
+  course by a few metres, so holding a direction does not make you miss.
+
+## Guns
+
+Everyone starts with the rocket and the rail, with unlimited ammunition. The other
+guns lie on the map. All guns share one reload timer, so switching does not get you
+a faster shot.
+
+| Gun | Behaviour | Damage | Reload |
+|---|---|---|---|
+| Rocket | Flies at 30 m/s and explodes, 4 m radius, strong push | up to 100, less with distance | 0.8 s |
+| Rail | Hits instantly at any range, small push | 90 | 1.5 s |
+
+Guns found on the map:
+
+| Gun | Where | Behaviour | Damage | Shots | Reload |
+|---|---|---|---|---|---|
+| Shotgun | under the tower, two side decks | 10 pellets that spread | 9 each | 10 | 0.9 s |
+| Grenades | both balconies | lobbed in an arc, explode on contact, 5.5 m radius | up to 120 | 8 | 0.9 s |
+| Gravity gun | the other two side decks | its blast pulls people in, 7 m radius | up to 45, none to yourself | 6 | 1.1 s |
+
+- Walk over one to take it. You switch to it, unless you already had one, in which
+  case it refills. It returns to the map after 20 s.
+- You lose found guns when you die. An empty one drops you back to the rocket.
+- Bots run for guns they can see nearby and use them.
+- `ammo` on a gun in `level.js` is what makes it a pickup, and `G(...)` places one.
+- Picking a gun up shows how to use it (`how` in `level.js`). The panel stays until
+  the gun is fired, and for at least 5 seconds.
+
+A new gun is an entry in `level.js`: `rocket` or `beam`, plus damage, reload,
+pellets, spread, drop, push and colour. Up to nine guns. Any other behaviour,
+such as a grappling hook, needs code.
+
+Rail shots are checked against where the shooter saw the target, up to 0.4 s
+back, so a delayed connection can still aim fairly.
+
+## Health, death and score
+
+- You start with 100 health. Pickups can raise it to 150.
+- Small pickups give 50 and return after 15 s. Large pickups, on the tower and
+  the high outposts, give 100 and return after 30 s.
+- You respawn after 1.8 s, usually at the point furthest from living enemies.
+- A kill is worth one frag. Dying never lowers your score, including blowing
+  yourself up or drifting into space unaided. It still counts as a death.
+- First to 20 frags wins. A new match starts 9 s later.
+- The announcer calls first blood, double kill (two within 3 s) and rampage
+  (five without dying).
+
+## The arena
+
+Open space: stars, a ringed planet and no walls, so anyone can be blasted off.
+A 60 m main deck holds the centre tower with the large pickup, two balconies
+reached by stairs, and cover. Around it, the same layout on all four sides:
+
+- a side deck, stepping stones and a corner deck, forming a ring you can run.
+  Gaps are 6 m or less, while a running jump clears about 22 m;
+- a high outpost with a large pickup and a low outpost with a small one, both
+  reached by jump pad;
+- a jump pad on each corner deck and each low outpost that throws you up to the
+  next high outpost clockwise: green to orange, orange to purple, purple to cyan,
+  cyan to green. High outposts have no pads to each other, only one back down to
+  their own side deck.
+
+Fall and you lose a frag. If someone hit you in the last 5 s, they get the kill
+instead. Bots stop at edges and jump the gaps. All graphics are
+original and generated in code. So are the sounds, except the shotgun, which is a
+recording made with Stable Audio on Replicate (`public/sounds.js`, original in
+`sounds/`); an ElevenLabs version is to be compared with it. No Quake maps, models or audio are used.
+
+## Players, bots and the big screen
+
+- Up to 24 people. Bots top the arena up to five fighters and leave as people
+  join.
+- Bots use rockets up close and the rail beyond 16 m. They lead moving targets,
+  react after about half a second and miss on purpose some of the time.
+- **Pausing** (Esc, or switching to another window) takes you out of the arena, so
+  you can go and ask reflect for a change. You cannot be hit, and Resume puts you
+  back in the same place with the same health and score. The scoreboard says
+  "(paused)".
+- `/?watch` is a circling camera with live scores, for a projector.
+
+## Live updates
+
+| Change | What players see |
+|---|---|
+| Map, guns, pickups, speed, gravity, sky | "Arena updated", in place |
+| Graphics, controls, rules, bots | "Game updated", no page reload |
+| The server itself | a short reconnect, same place and health |
+| A broken edit | refused, or undone if it crashes in the first seconds |
+
+Rules that every change must keep:
+
+- **Nobody loses their place.** Position, speed, health, score, held keys and
+  the captured mouse survive. A dropped player's place is kept for 30 s, during
+  which they cannot be hit.
+- **Nobody ends up inside a wall.** Anyone caught by new geometry is moved to
+  the nearest free spot.
+- **The server decides** hits, health and scores.
+
+The README lists which file to edit for each kind of change.
+
+## Known limits
+
+- Players' browsers report their own position, so a cheater could teleport.
+  Fine for a demo, not for a public launch.
+- Not yet tried with a room of real players, or for feel on a real graphics card.
+- It runs on one machine, on a plain http address anyone can open. It does not
+  start after a reboot.
+
+## Open
+
+- **Several builders at once:** how people send reflect their requests, who may,
+  and what happens when two requests clash.
+- **Name:** "Hot Reload" is the suggested front-runner. Not chosen.
+- **Access:** a proper web address, and whether to limit who can join.

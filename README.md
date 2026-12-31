@@ -1,0 +1,32 @@
+# Arena
+
+A browser arena shooter that can be changed while people are playing it.
+Three.js in the browser, a Node server, and bots to fill empty places.
+
+    npm install
+    npm start          # http://127.0.0.1:3000, this machine only
+    npm test           # physics, multiplayer, bots and live updates (about 45 s)
+
+`HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to.
+`/?watch` is the big screen view.
+
+## Changing it live
+
+Save a file and everyone playing gets it within a second or so, where they stand.
+
+| File | What it holds | What players notice |
+|---|---|---|
+| `level.js` | map, jump pads, health and gun pickups, spawns, guns, speed, gravity, sky | "Arena updated" |
+| `sim.js` | hits, health, scores, bots | "Game updated" |
+| `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
+| `server.js` | connections and the swapping itself | up to a second of others standing still |
+| `public/main.js` | the page's own swapper | nothing until they refresh |
+
+- `.hot/status.json` says whether the last save went live or was refused, and why. Check it after every edit.
+- A file that does not parse, or a level that fails `checkLevel`, is refused. A version that crashes within seconds is rolled back.
+- If a change needs several files, save them together (within 0.2 s), for example by moving finished copies into place.
+- `sim.js` must keep everything that matters in `st`, as plain data, and `game.js` must return it from `stop()`. Anything else is lost on a swap.
+- A paused player (Esc, or switching window) is out of the arena until they resume, in the same place with the same health.
+- A dropped player's place is kept for 30 seconds, during which they cannot be hit.
+
+Players' own computers report their position, so a determined cheater could teleport. Hits, health and scores are decided by the server.
