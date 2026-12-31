@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "./run.sh",
-    "test": "node test-sunder.js && node test.js && node hot-test.js && node jet-test.js && node tools/voice-test.js"
+    "test": "node test-sunder.js && node test.js && node hot-test.js && node rooms-test.js && node jet-test.js && node tools/voice-test.js"
   },
   "dependencies": {
     "three": "0.188.0",

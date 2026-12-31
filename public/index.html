@@ -50,7 +50,7 @@
   #menu { position: fixed; inset: 0; display: grid; align-content: start; justify-items: center; gap: 16px; padding: max(16px, calc(50vh - 414px)) 16px 16px; overflow: auto; scrollbar-gutter: stable both-edges; background: #05060dcc; text-align: center }
   #frame { display: grid; grid-template-columns: 210px minmax(0, 620px); gap: 24px; text-align: left; max-width: 100% }
   nav { display: grid; gap: 10px; align-content: start } nav button { text-align: left } nav a { padding: 8px 20px }
-  nav button[data-tab] { background: #0a0d1f; color: #fff } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
+  nav button[data-tab], #make-room { background: #0a0d1f; color: #fff } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
   #frame .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
   #pad-learn { flex: none; font-size: 16px; padding: 8px 14px } #pad-learn:disabled { opacity: .4 }
@@ -59,6 +59,9 @@
   #levels button { background: #05060d; color: #fff; padding: 10px; text-align: left; font-size: 18px; border: 1px solid #fff4 } #levels button:hover, #levels button:focus-visible { border-color: #00e5ff } #levels button[aria-pressed=true] { border-color: #7cff4f; box-shadow: 0 0 0 1px #7cff4f }
   #levels canvas { width: 100%; height: 96px; margin-bottom: 6px } #levels i { float: right; font-style: normal; font-size: 13px; color: #7cff4f; line-height: 24px } #levels small { display: block; font-size: 13px; font-weight: 400; opacity: .85 }
   #choice { min-height: 1.3em; color: #7cff4f; opacity: 1 } dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; margin: 0 } dt { color: #00e5ff } dd { margin: 0 }
+  #private { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; max-width: 100%; border: 1px solid #7cff4f; background: #0a0d1fe0; padding: 12px 16px; user-select: text }
+  #private[hidden] { display: none } #private b { color: #7cff4f } #room-link { width: 24em; max-width: 100%; min-width: 0 }
+  @media (max-width: 640px) { #private { justify-self: start; max-width: calc(100vw - 32px) } #room-link { width: 100% } }
   h1 { font-size: clamp(44px, 8vw, 96px); line-height: 1.1; margin: 0; letter-spacing: .08em; color: #fff; text-shadow: 0 0 30px #ff2bd6, 0 0 80px #ff2bd6 }
   input, button, select { font: inherit; font-size: 20px; padding: 12px 20px; border: 1px solid #00e5ff; background: #0a0d1f; color: #fff }
   button { background: #00e5ff; color: #04121a; cursor: pointer } p { margin: 0; opacity: .8 } a { color: #00e5ff }
@@ -120,13 +123,21 @@
   <p class="turn">Turn your phone sideways to play.</p>
   <p id="homehint" hidden>iPhone: for the whole screen, tap Share, then Add to Home Screen, and open Arena from there.</p>
   <p id="padhint" hidden>Controller: your PAUSE button plays. Your CROUCH button goes back to the top button.</p>
+  <div id="private" hidden>
+    <span>Private room <b id="room-code"></b></span>
+    <input id="room-link" readonly aria-label="Link to this room">
+    <button type="button" id="copy-link">Copy link</button>
+    <a href="/">Public game</a>
+  </div>
   <div id="frame">
     <nav>
       <button id="go">Fight</button>
       <button type="button" data-tab="levels">Levels</button>
       <button type="button" data-tab="settings">Settings</button>
       <button type="button" data-tab="controls">Controls</button>
+      <button type="button" id="make-room">Make a private room</button>
       <a href="?watch">Big screen view</a>
+
     </nav>
     <section data-page="levels">
       <label>Your name <input id="name" maxlength="16" placeholder="Player" autocomplete="off"></label>

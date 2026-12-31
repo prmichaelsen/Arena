@@ -452,7 +452,9 @@ export function create(st, level, { send, cast }) {
 
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
-  return {
+  // rooms share shared.js, so each puts its own level in place before it does anything
+  const mine = (f) => (...a) => { S.setLevel(now_); return f(...a); };
+  const api = {
     tick, roster,
     get level() { return { ...now_, skill: st.skill, bots: botCount() }; },
     // A known key gets its old fighter back, wherever it was standing.
@@ -500,4 +502,6 @@ export function create(st, level, { send, cast }) {
       }
     },
   };
+  for (const k of ['tick', 'join', 'enter', 'away', 'message']) api[k] = mine(api[k]);
+  return api;
 }
