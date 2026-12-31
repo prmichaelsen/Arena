@@ -66,6 +66,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rainbow.js` | the Rainbow Laser: the glow and rising sound while it charges, and its beam | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
+| `public/dash.js` | how the dash beam's two beams look. How a dash moves is in `shared.js`, and whom it hits is in `sim.js` | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
 | `tools/tts.sh`, `tools/tts.py` | records an announcer line into `assets/voice/`, through reflect's key and spend guard. A new level or bot needs its line recorded and listed in `LINES` in `game.js` | the next line recorded |
 | `tools/balance.js` | the weapon balance run. It plays the real rules on its own clock and never touches the running game; reports go to `.balance/`. New guns are included by themselves | nothing |

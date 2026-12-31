@@ -10,7 +10,8 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
-  Rainbow Laser (hold to charge).
+  Rainbow Laser (hold to charge),
+  dash beam, dash weapon, wing beams, dash.js.
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -25,6 +26,7 @@ seeded_questions:
   - "What can be changed while people are playing?"
   - "How do exploding crates work, and which levels have them?"
   - "How does the Rainbow Laser charge, and what cancels it?"
+  - "How does the dash beam work, and what did the originator choose?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -123,6 +125,7 @@ Guns found on the map:
 | Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a bright core with particles spiralling in from exactly that reach, 18 m across; when it goes off they rush to the middle, then scatter (`public/swarm.js`); and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
 | Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it. It does not look like a gun: it is a heavy machine carried on your back, with a trigger on a cable in your hand while the other hand holds the shoulder strap; a jetpack moves out behind it, and on the map the machine is what lies there | 55 beside you, 22 at the edge | 10 | 0.7 s |
 | Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. A curved line on the ground marks where it stops hurting: at 14 m or at a wall. The line is true in the middle; its sides bend back towards the eye so that it looks round, though the cone hurts to 14 m there too. Its crosshair (`public/reach.js`) is a ring as wide as the cone, with the metres to whoever is in it, or to the surface aimed at: closed and bright in reach, dashed and "too far" out of it. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
+| Dash Beam | Sandbox only, for the originator to try | throws you 14 m in a third of a second in a straight line wherever you aim, up and down too; walls stop you. Two black beams with white glowing edges slide out to your left and right, from 0.5 m at the start to 3.5 m at the end, and hit everyone they meet once | 20 at the start, climbing to 100 from 13 m on | 10 | 0.9 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
 | Rainbow Laser | the Sandbox only, for now | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 4 | 1 s |
 
@@ -144,6 +147,12 @@ Guns found on the map:
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.
 - Bots run for guns they can see nearby and use them.
+- The Dash Beam (question 17, option v, with ten dashes): the originator chose the straight dash, the beams to both
+  sides, the damage that climbs, black with white edges, and ten dashes. Chosen by the builder and easy to change in
+  `level.js`: the name, the lengths and times, the last metre at full damage, the reload (Overdrive halves the wait, not
+  the dash), and that bots leave it. Standing on the ground, aiming down goes along the floor. A push while dashing is
+  felt when it ends. The dash is part of `move()` in `public/shared.js`; the server makes the same dash itself (`rush` in `sim.js`) and
+  decides the hits from that; the look is `public/dash.js`. Pictures, slowed down: `agent/design/mocks/dash-beam/`.
 - Each gun has its own model, made with Meshy, with bright strips in the gun's colour
   (`colour` in `level.js`), so you can tell what anyone is holding. The fighter's own
   colour stays on the armour. `public/guns.js` places the strips and the hand; a gun

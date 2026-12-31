@@ -55,7 +55,7 @@ MODELS.laser = { as: 'laser-prism', rainbow: true, long: 1.15, grip: [0.1, -0.05
   strips: mergeGeometries([coil(-0.44, 0.082, 3, 0.012), tube(-0.437, 0.034, 0.012, 3), ...[-0.235, -0.17, -0.105, -0.04].map((x) => coil(x, 0.053)), ...[0.025, 0.055].flatMap((y) => both(0.2, y, 0.045, 0.3, 0.012)).map((b) => box(...b)), box(0.427, 0.015, 0, 0.006, 0.12, 0.045)]) };
 } };
 // The Dash Beam: black, with its two beams folded back along its sides and white light along every edge. Built here too.
-MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x1b1e28, strips: [], built: () => {
+MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, strips: [], built: () => {
   const cone = (x, y, z, r, l) => new THREE.CylinderGeometry(0.004, r, l, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).translate(x, y, z); // a spike, its point at -x
   const sides = (f) => [f(1), f(-1)].flat();
   return { shape: mergeGeometries([box(0.1, 0.02, 0, 0.44, 0.11, 0.08), cone(-0.29, 0.02, 0, 0.07, 0.36), box(0.25, -0.1, 0, 0.065, 0.17, 0.045), box(0.12, -0.06, 0, 0.1, 0.05, 0.03),

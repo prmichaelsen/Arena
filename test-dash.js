@@ -24,7 +24,12 @@ S.setLevel({ ...flat, boxes: [floor, box([-20, 0, -8], [20, 10, -7]), box([30, 0
 { const { e } = go([75, 1e-4, 0], [0, 1, 0]); near(e.p[1], 8 - S.HEIGHT, 0.01, 'a ceiling stops it'); }
 { const { e } = go([100, 1e-4, 0], [0, 0, -1]); assert(!e.dash && e.v[1] === 15 && e.flung, 'a jump pad throws you out of it'); }
 { const e = go([0, 50, 0], [1, 0, 0]).e; near(Math.hypot(...e.v), 10, 0.01, 'some speed is left at the end'); S.move(e, idle, 1 / 60); assert(e.v[1] < 0, 'and you fall again'); }
-console.log('dashing: distance, aim, walls, steps ok');
+{ // sloped ground: along the flat and up the slope without going under it, and it still ends
+  const h = []; for (let j = 0; j < 41; j++) for (let i = 0; i < 81; i++) h.push(Math.max(0, (i * 2 - 80) / 2));
+  S.setLevel({ ...flat, boxes: [box([-60, 0, -5], [-50, 3, 5])], ground: { x: -80, z: -40, step: 2, w: 81, d: 41, h } });
+  for (const pitch of [0, -0.6, 0.2]) { const e = { p: [-3, 1e-3, 0], v: [0, 0, 0], ground: true }; S.dash(e, w, S.dir(-Math.PI / 2, pitch)); for (let i = 0; i < 60; i++) { S.move(e, idle, 1 / 125); assert(e.p[1] >= S.ground.height(e.p[0], e.p[2]) - 0.01, `under the ground at ${e.p}`); } assert(!e.dash && e.p[0] > 9 && e.p[1] > 4, `up the slope: ${e.p}`); }
+}
+console.log('dashing: distance, aim, walls, steps, slopes ok');
 
 const real = Date.now; let now = real(); Date.now = () => now;
 try {
