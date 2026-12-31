@@ -39,5 +39,9 @@ The Sandbox is `sandbox()` in `levels.js`:
 - **Anything else** you place by hand, clear of where people start
   (z = 56), the row of guns (z = 44) and the dummies.
 
+A new **level** gets at least three places for the match modes, in
+`mode-places.js`. `test-modes.js` checks that there is room and that bots can
+get there.
+
 Add a check to the tests that the Sandbox has it. `test.js` does this for
 guns and `test-vehicles.js` for vehicles.

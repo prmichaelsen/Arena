@@ -369,6 +369,42 @@ teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
   stands out by being brighter. A diamond marks magenta names and a triangle cyan
   ones, for people who cannot tell the two colours apart.
 
+## King of the Hill, Relic, Titan and Outbreak
+
+Asked for on 2026-12-31: four more match modes, everyone for themselves, in the
+same list as Teams. What each is played for scores points, and frags are only
+counted. The first to the limit wins, or whoever has most when the time is up.
+A line under the score says how things stand, and a mark on the screen shows
+where to go, through walls and with the distance. `modes.js` runs them, each has
+a file (`mode-hill.js` and so on), the places are in `mode-places.js`, what the
+page draws is in `public/objective.js`, and the test is `test-modes.js`.
+
+| Mode | A point for | Ends at | Time |
+|---|---|---|---|
+| King of the Hill | each second alone in the circle | 60 | 8 min |
+| Relic | each second with the relic | 60 | 8 min |
+| Titan | each frag as the Titan, and killing the Titan | 15 | 8 min |
+| Outbreak | each second as a survivor | 240 | 10 min |
+
+- **King of the Hill.** The circle is 4 to 5 m wide to each side and moves every
+  40 s to one of the nearer places. With two people in it nobody scores.
+- **Relic.** It floats over whoever holds it, for everyone to see. The holder can
+  still shoot. It drops where they die; left for 20 s, or lost in space, it comes
+  back at another place.
+- **Titan.** Chosen by lot 4 s into the match. A third bigger, and takes a third
+  of the damage, at most 33 health from one hit, so no gun kills a Titan in one
+  shot. Whoever kills the Titan is the next. If the Titan dies by their own hand
+  or leaves, someone is chosen by lot.
+- **Outbreak.** A match has rounds of up to 75 s. One in four starts infected,
+  those who have least often been. The infected have claws (3.5 m, one hit kills
+  at full health) and no guns, run 1.3 times as fast and take 40% of the damage.
+  Whoever they kill turns. Survivors cannot hurt each other. Whoever joins in the
+  middle of a round is infected.
+- **Bots** go for the circle, the relic, the Titan or the survivors. On levels
+  that list no ways for bots they find routes for this all the same.
+- **A new level** needs at least three places in `mode-places.js`. Without them
+  the modes use places where people start.
+
 ## Players, bots and the big screen
 
 - Up to 24 people. Bots top the arena up to five fighters and leave as people
