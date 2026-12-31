@@ -18,6 +18,8 @@ const MODELS = {
   sniper: { long: 1.7, grip: [0.27, -0.045], strips: [...both(-0.06, 0.015, 0.033, 0.18, 0.012), ...both(0.17, 0.006, 0.038, 0.13, 0.011), ...both(0.01, 0.068, 0.033, 0.11, 0.012), [-0.27, 0.028, 0, 0.22, 0.008, 0.01]] },
 };
 for (const id in MODELS) MODELS[id].as = MODELS[id].file = `${id}-2`; // these seven were remade with more detail, in the same place and size (agent/design/design.arena-gun-remakes)
+MODELS.gravity.as = MODELS.gravity.file = 'gravity-3'; // its brass turned purple
+MODELS.rocket.lift = 1.6; MODELS.gravity.lift = 1.5; MODELS.sniper.lift = 1.4; // orange, violet and red are dark colours to the bloom: see vivid()
 // The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
 // To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
 MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };
@@ -137,6 +139,13 @@ function parts(store, id) {
   }
   return s;
 }
+// The colour of a gun's strips and of the ring it lies on. The bloom (game.js) goes by how bright a colour is, which leaves orange, violet and
+// red without a glow. `lift` takes the strongest part of such a colour past 1: it looks the same on the screen, and the bloom picks it up.
+export function vivid(id, colour) {
+  const c = new THREE.Color(colour), g = MODELS[id]?.lift; if (!g) return c;
+  const top = Math.max(c.r, c.g, c.b); for (const k of ['r', 'g', 'b']) if (c[k] === top) c[k] *= g;
+  return c;
+}
 const FAR = 7;
 export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id); };
 
@@ -158,7 +167,7 @@ export function holder(store, scale = 1, onMap = false) {
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
-    near.geometry = s.shape; far.geometry = s.far ?? s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
+    near.geometry = s.shape; far.geometry = s.far ?? s.shape; strips.geometry = s.sweep; lit.color.copy(vivid(id, colour)); rainbow.value = +!!MODELS[id]?.rainbow;
     metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(MODELS[id].day ?? 2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark, but for one with a `day` of its own
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.vertexColors = !!s.shape.attributes.color; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);

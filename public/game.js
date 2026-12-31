@@ -18,7 +18,7 @@ import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.
 import { crateLook, wreck } from './crates.js';
 import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
-import { holder, fetchGuns, chargeAt, haul, inView } from './guns.js';
+import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
@@ -89,6 +89,8 @@ export function start(keep) {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.4);
   bloom.highPassUniforms.smoothWidth.value = 0.36; // glow fades in with brightness: none at 0.4, a fifth at 0.5, half at 0.58, full at 0.76
+  // and a colour past 1 in any part glows too, however dark it is to the eye: the strips of the red, violet and orange guns (vivid in guns.js)
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = max( luminance( texel.xyz ), ( max( texel.r, max( texel.g, texel.b ) ) - 1.0 ) * 1.4 );');
   bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom); composer.addPass(new OutputPass());
   function resize() {
     // the space the page really has, which on a phone changes with turning it and with the browser's bar
@@ -244,7 +246,7 @@ export function start(keep) {
       if (it.gun) { // a gun to pick up: its shape and name, in its own colour
         const w = S.WEAPONS[it.gun], c = new THREE.Color(w.colour ?? 0xffffff);
         const shape = holder(guns, 1.7, true); shape.show(it.gun, w.colour); shape.position.z = 0.25; g.add(shape); g.userData.gun = shape;
-        const hoop = w.rainbow ? rainbowRing(0.85, 0.035) : new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: c })); hoop.position.y = -0.55; hoop.rotation.x = Math.PI / 2; g.add(hoop);
+        const hoop = w.rainbow ? rainbowRing(0.85, 0.035) : new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: vivid(it.gun, w.colour ?? 0xffffff) })); hoop.position.y = -0.55; hoop.rotation.x = Math.PI / 2; g.add(hoop);
         const name = label(w.name, w.rainbow ? 'rainbow' : `#${c.getHexString()}`); name.position.y = 0.85; g.add(name);
         g.position.set(...it.p); world.add(g);
         return g;

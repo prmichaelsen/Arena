@@ -12,7 +12,8 @@ summary: >
   built into a model, then fitted to the old one's place, size and
   brightness, with a coarser mesh for guns seen from 7 m or more. Also:
   gun-gravity-2.glb, meshy.py, pack.py, far.mjs, match.py, LOD, level of
-  detail, frame time, before and after pictures, retexture, remodel.
+  detail, frame time, before and after pictures, retexture, remodel, glow,
+  bloom, vivid, lift, strips do not glow, purple gravity gun.
 rationale: >
   The next model that needs more detail can follow the same steps, and a
   change to a gun has to know that its strips and grip were kept.
@@ -25,6 +26,7 @@ seeded_questions:
   - "How do I give a gun a new model without moving its muzzle?"
   - "Why does a gun file hold two meshes?"
   - "gun remakes meshy pipeline"
+  - "Why does a gun's strip not glow?"
 @scry.entry.end -->
 
 # The seven older guns, remade
@@ -51,7 +53,7 @@ gave back is in `mocks/<gun>-gun/originals/`.
    top and front views. 30 credits.
 4. `pack.py <gun>` scales the model to the old one's size, brings the
    picture to the old brightness and tint, and writes
-   `assets/gun-<gun>-2.glb`. It also prints how far the surface is from
+   `assets/gun-<gun>-2.glb` (`-3` for the gravity gun). It also prints how far the surface is from
    each light strip.
 5. `far.mjs <file>` adds a second mesh of 3,500 triangles over the same
    points. `holder()` in `public/guns.js` draws it from `FAR` metres (7).
@@ -86,8 +88,18 @@ new guns drew 30 to 62% more triangles in the eleven moments measured.
 
 - The grips of the shotgun, the grenade launcher and the rocket launcher
   are dark, where they had the colour of the body.
-- The gravity gun's back cap is black. Meshy made it a second violet lens;
-  `pack.py` takes that colour out.
+- The gravity gun's brass ring and orange cables are purple, and its back
+  cap is a violet lens (the originator, 2026-12-31: "more purpley, not have
+  that weird, like, tan bit"). Its file is `gun-gravity-3.glb`.
+
+## Glow
+
+The bloom goes by how bright a colour is to the eye, so the orange, violet
+and red strips had no glow, while yellow, green, cyan and white had. `lift`
+on a gun in `public/guns.js` takes the strongest part of its colour past 1
+(`vivid()`). The strip looks the same, and the high-pass of the bloom in
+`public/game.js` lets it through. The ring a gun lies on uses the same
+colour. Rocket launcher 1.6, gravity gun 1.5, sniper 1.4.
 
 The old files stay in `assets/`: the scripts compare against them, and a
 page opened before the change still asks for them.

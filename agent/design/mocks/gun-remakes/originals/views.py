@@ -8,7 +8,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self): # /old/guns.js: the same guns with the models from before the remake
         if self.path != '/old/guns.js': return super().do_GET()
-        d = ''.join(l for l in open(ROOT + '/public/guns.js') if '`${id}-2`' not in l).encode(); self.send_response(200); self.send_header('content-type', 'text/javascript'); self.end_headers(); self.wfile.write(d)
+        d = ''.join(l for l in open(ROOT + '/public/guns.js') if '`${id}-2`' not in l and 'gravity-3' not in l).encode(); self.send_response(200); self.send_header('content-type', 'text/javascript'); self.end_headers(); self.wfile.write(d)
 def run(jobs):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     with sync_playwright() as pw:

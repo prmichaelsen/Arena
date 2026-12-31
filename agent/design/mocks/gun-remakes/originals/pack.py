@@ -1,11 +1,11 @@
 # Makes the game's file from Meshy's raw model: turned and sized exactly like the gun it replaces, its picture shrunk and
 # brought to the old one's brightness and tint, its numbers packed small (positions and picture places in 16 bits, normals in 8).
-#   python3 pack.py <gun> [picture size, 1536]     writes assets/gun-<gun>-2.glb and prints how far the surface moved under each light strip
+#   python3 pack.py <gun> [picture size, 1536]     writes assets/gun-<gun>-2.glb (-3 for the gravity gun) and prints how far the surface moved under each light strip
 import io, json, os, re, struct, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE + '/../../../../..')
-gun = sys.argv[1]; SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 1536; OUT = sys.argv[3] if len(sys.argv) > 3 else f'{ROOT}/assets/gun-{gun}-2.glb'
+gun = sys.argv[1]; SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 1536; OUT = sys.argv[3] if len(sys.argv) > 3 else f'{ROOT}/assets/gun-{gun}-{3 if gun == "gravity" else 2}.glb'
 # How strongly the picture takes the old one's tint: 1 is wholly. The grenade launcher came back olive and was blue-green.
 TINT = {'grenade': 1.0}
 class Glb:
@@ -50,12 +50,9 @@ def middle(g):
 (_, x), (_, y) = middle(old), middle(new); grey = x.mean() / y.mean(); tint = (x / x.mean()) / (y / y.mean()); gain = grey * tint ** TINT.get(gun, 0.5); print('metal, old', x.round(3), 'new', y.round(3), 'gain', gain.round(2))
 im = np.asarray(new.im.resize((SIZE, SIZE), Image.LANCZOS)).astype(float) / 255; raw = im; vivid = np.clip((im.max(-1) - im.min(-1) - 0.25) / 0.2, 0, 1)[..., None]
 if gun == 'grenade': green = np.clip((im[..., 1:2] - im[..., 2:]) / (im.max(-1, keepdims=True) + 0.02) * 6, 0, 1); green = 0.4 + 0.6 * green; gain = gain * green + grey * (1 - green) # bare steel stays nearly grey
-if gun == 'gravity': # Meshy put a second violet lens on the back end, where the old gun has a dark cap: its picture loses its colour there
-    cap = Image.new('L', (SIZE, SIZE)); pen = ImageDraw.Draw(cap)
-    for t, uv in zip(P[new.I], new.T[new.I]):
-        if t[:, 0].min() > 0.44: pen.polygon([tuple(q * SIZE) for q in uv % 1.0000001], fill=255, outline=255)
-    c = (np.asarray(cap) > 0)[..., None] * np.clip((im[..., 2:] - im[..., 1:2]) / (im[..., 2:] + 0.02) * 6 - 0.6, 0, 1); im = im * (1 - c) + np.minimum(im.mean(-1, keepdims=True), 0.75) ** 1.4 * 0.55 * y / y.mean() * c; vivid = vivid * (1 - c)
-    brass = np.clip((im[..., :1] - im[..., 2:]) / (im[..., :1] + 0.02) * 3 - 0.5, 0, 1) * (im[..., :1] > 0.3); vivid = vivid * (1 - brass); im = im * (1 - brass * np.array([0.3, 0.4, 0.55])) # the brass and the cables glared
+if gun == 'gravity': # the brass ring at its back and the orange cables turn purple (the originator, 2026-12-31: "more purpley, not have that weird, like, tan bit")
+    brass = np.clip((im[..., :1] - im[..., 2:]) / (im[..., :1] + 0.02) * 5 - 0.4, 0, 1) * np.clip(im[..., :1] * 8 - 1.2, 0, 1); bright = im.max(-1, keepdims=True)
+    im = im * (1 - brass) + bright ** 1.15 * np.array([0.47, 0.2, 0.72]) * brass; vivid = vivid * (1 - brass)
 im = im * gain
 c, w = old.colours(); l = c.max(1); o = np.argsort(l); w = np.cumsum(w[o]); knee, top = (float(l[o][np.searchsorted(w, w[-1] * q)]) for q in (0.7, 0.98)); top = max(top * 1.12, knee * 1.35) if gun == 'rifle' else max(top * 1.5, knee * 1.8)
 l = im.max(-1, keepdims=True); soft = np.where(l > knee, knee + (top - knee) * (1 - np.exp(-(l - knee) / (top - knee))), l); print('bright metal bends at', round(knee, 2), 'and stays under', round(top, 2)) # the game lights these pictures strongly, and bright steel would burn out to white

@@ -21,7 +21,7 @@ window.view = async ({ url, side, far = false, w = 1600, h = 900, span = 1.06, b
 // As the game draws it, light strips and all.
 const store = {}, was = {};
 window.held = async ({ old = false, id, colour, side, w = 1600, h = 900, span = 1.8, bg = 0x2a3040, spin = Math.PI / 2 }) => {
-  const o = old, g = old ? before(was) : holder(store); for (let i = 0; i < 400; i++) { g.show(id, colour); if ((o ? was[id] : store[`${id}-2`])?.map) { g.show(id, colour); break; } await new Promise((r) => setTimeout(r, 25)); }
+  const o = old, g = old ? before(was) : holder(store); for (let i = 0; i < 400; i++) { g.show(id, colour); if ((o ? was[id] : store[id === 'gravity' ? 'gravity-3' : `${id}-2`])?.map) { g.show(id, colour); break; } await new Promise((r) => setTimeout(r, 25)); }
   const s = new THREE.Scene(); light(s); const turn = new THREE.Group(); turn.rotation.y = spin; turn.add(g); s.add(turn); return draw(s, side, w, h, span, bg);
 };
 window.stats = async (url) => { const { geometry: g } = await load(url); g.computeBoundingBox(); return { tris: g.index ? g.index.count / 3 : g.attributes.position.count / 3, min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray() }; };
