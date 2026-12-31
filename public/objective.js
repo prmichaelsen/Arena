@@ -40,7 +40,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
     const fade = document.createElement('canvas'); fade.width = 1; fade.height = 64; const c = fade.getContext('2d'), k = c.createLinearGradient(0, 0, 0, 64); k.addColorStop(0, '#000'); k.addColorStop(1, '#fff'); c.fillStyle = k; c.fillRect(0, 0, 1, 64);
     const map = new THREE.CanvasTexture(fade), wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), mat(0.5, { map })), beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), mat(0.16, { map }));
     const line = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 96).rotateX(Math.PI / 2), mat(1));
-    g.add(wall, beam, line); g.userData = { mats: [wall.material, beam.material, line.material], size(r) { wall.scale.set(r, 3.4, r); wall.position.y = 0.5; beam.scale.set(r * 0.12, 60, r * 0.12); beam.position.y = 30; line.scale.set(r, 3, r); line.position.y = 0.06; } };
+    g.add(wall, beam, line); g.userData = { mats: [wall.material, beam.material, line.material], wall, beam, size(r) { wall.scale.set(r, 3.4, r); wall.position.y = 0.5; beam.scale.set(r * 0.12, 60, r * 0.12); beam.position.y = 30; line.scale.set(r, 3, r); line.position.y = 0.06; } };
     return g;
   }
   function gem() {
@@ -72,9 +72,10 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
         if (o.group) {
           o.group.visible = !!p && !own;
           if (p && m.k === 'zone') { o.group.position.set(...p); o.group.userData.size(m.r); for (const x of o.group.userData.mats) x.color.set(hue); }
+          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? 0.14 : 0.5; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
         }
-        const t = o.tag.style; if (!p || own) { t.display = 'none'; return; }
+        const t = o.tag.style; if (!p || own || o.inside) { t.display = 'none'; return; }
         // over it on the screen, or at the edge on the side it is on
         v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.by ? 3.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge

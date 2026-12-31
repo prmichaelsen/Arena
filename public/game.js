@@ -1405,7 +1405,7 @@ export function start(keep) {
     if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
     else if (mine && gm) put($('score'), [pointsLine(mode, gm, myId, nameOf)]);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
-    { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; if ($('goalline').textContent !== text) $('goalline').textContent = text; }
+    { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; if ($('goalline').textContent !== text) { $('goalline').textContent = text; document.body.classList.toggle('goalled', !!text); } }
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
   }, 100);
