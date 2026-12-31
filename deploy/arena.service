@@ -1,0 +1,21 @@
+[Unit]
+Description=Arena game server
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+User=arena
+WorkingDirectory=/opt/arena/current
+Environment=HOST=127.0.0.1 PORT=3000 NODE_ENV=production
+ExecStart=/usr/local/bin/node server.js
+Restart=always
+RestartSec=1
+MemoryMax=350M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/arena/releases
+
+[Install]
+WantedBy=multi-user.target

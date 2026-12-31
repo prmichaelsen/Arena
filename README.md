@@ -10,6 +10,18 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 `HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
 `/?watch` is the big screen view; Esc there goes back to the game's menu.
 
+## The public copy
+
+https://arena.us.org runs on its own small DigitalOcean server behind Cloudflare. It is a copy of `main` and does not change until you redeploy:
+
+    ./deploy/redeploy.sh   # puts origin/main on the public server
+
+It needs SSH access to the server, as an `arena-public` entry in `~/.ssh/config` (or set `ARENA_SSH=root@address`). The match and everyone's places carry over. A release that does not answer `/health` is rolled back.
+
+- The game runs as the `arena` systemd service, which restarts after a crash or a reboot. Logs: `journalctl -u arena`.
+- Caddy serves HTTPS and shows `deploy/offline.html` while the game is down. `deploy/offline-worker.js` is a Cloudflare Worker that does the same when the whole server is unreachable.
+- To cap the bill, the game stops for the rest of the month after 900 GB of outgoing traffic (`deploy/guard.sh`).
+
 ## Changing it live
 
 Save a file and everyone playing gets it within a second or so, where they stand.
