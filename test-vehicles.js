@@ -66,7 +66,7 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' }); g.at(bob, -0.48, -30);
   const pull = () => g.sim.message(ann.id, { t: 'fire', w: 'buggyrail', d: [0, -0.02, -1] }), hold = (sec) => { const n = shots(); for (let i = 0; i < sec * 60; i++) { pull(); g.tick(1 / 60); } return shots() - n; };
   pull(); assert.equal(bob.hp, 10, 'not hit at once, or not for 90'); assert(!g.last('rocket')); g.at(bob, 60, 60); g.tick(9);
-  assert.equal(hold(5.5), 6, 'six shots'); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 0  ·  refilling'); assert.equal(hold(3), 0, 'it fires before it is full');
+  assert.equal(hold(5.5), 6, 'six shots'); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 0'); assert.equal(hold(3), 0, 'it fires before it is full');
   g.tick(3); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 6'); assert.equal(hold(2.5), 3); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 3');
   g.tick(6); assert.equal(V.gunLine(w, ann.bars.buggyrail, now), 'BUGGY RAIL 6', 'let go early, it refills too');
   const n = hold(100); assert(n >= 55 && n <= 66, `${n} shots in 100 s, where the railgun on foot has 100`);
