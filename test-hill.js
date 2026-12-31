@@ -51,6 +51,11 @@ const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5 };
       for (const [x, y, z] of outline(p, r)) assert(Math.abs(Math.hypot(x - p[0], z - p[2]) - r) < 1e-6 && y > lo - 1.5 && y < hi + 3);
     });
   }
+  for (const id of ['vantage', 'vantage2']) { // its six higher platforms have a hill too, and nobody in a nest above one or on the ground below one counts as in it
+    S.setLevel(S.allLevels(level).find((l) => l.id === id)); const high = hills(id).filter((h) => Math.abs(h.p[0]) === 94.5);
+    assert.deepEqual(high.map((h) => h.p[1]).sort((a, b) => a - b), [8, 8, 10, 10, 12, 12], id);
+    for (const h of high) { assert(!inside({ p: [h.p[0], 0, h.p[2]] }, h), 'below'); if (h.p[2]) assert(!inside({ p: [Math.sign(h.p[0]) * 98, h.p[1] + 6, Math.sign(h.p[2]) * 98] }, h), 'in the nest'); }
+  }
   S.setLevel(S.allLevels(level).find((l) => l.id === 'sunder')); for (const use of [undefined, 'zones', 'sites', 'line']) assert(places('sunder', use).every((z) => z.r === HILL_R), 'the circles of the other modes are as they were');
   console.log('its circles are 12.5 m wide to each side, clear of every belt and edge, and can be reached');
 }

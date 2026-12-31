@@ -5,12 +5,13 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:king-of-the-hill", "king-of-the-hill"]
 // summary: >
-//   Where King of the Hill's wide circle can be on each ArenaCraft level, how wide it is there, and where bots can stand in it. Also: hill spots, HILLS, HILL_WIDE, 12.5 m, no belt, floorAt, ringPoints, Moonshot routes, Pocket 10 m.
+//   Where King of the Hill's wide circle can be on each ArenaCraft level, how wide it is there, and where bots can stand in it. Also: hill spots, HILLS, HILL_WIDE, 12.5 m, no belt, floorAt, ringPoints, Moonshot routes, Pocket 10 m, Vantage's higher platforms.
 // applies: >
 //   adding a level, moving a hill, changing how wide the hill is
 // seeded_questions:
 //   - "Where can the hill be on Sunder?"
 //   - "Why is the hill smaller on Pocket and Moonshot?"
+//   - "Which of Vantage's high platforms can have the hill?"
 //   - "king of the hill places level"
 // @scry.entry.end
 // Where the circle of King of the Hill is on each level. It is much wider than the circles of the other modes, whose places are
@@ -26,7 +27,9 @@ const HILLS = {
   foundry: { at: [[-20.5, 0, 6], [20.5, 0, -6], [3, 0, 12], [-3, 0, -12]] },
   moonshot: { r: 8.5, at: [[0, 0, 0, 12.5], [0, 0, -42], [36, 6, -21], [36, 0, 21], [0, 6, 42], [-36, 0, 21], [-36, 6, -21]] },
   pocket: { r: 10, at: [[8.5, 0, 8.5], [-8.5, 0, -8.5], [8.5, 0, -8.5], [-8.5, 0, 8.5]] },
-  vantage: { at: [[-4.5, 8, 4.5], [-1.5, 0, 66], [1.5, 0, -66], [64.5, 0, 88.5], [-64.5, 0, -88.5], [0, 8, -94.5], [0, 8, 94.5], [-82.5, 0, 13.5], [82.5, 0, -13.5]] },
+  vantage: { at: [[-4.5, 8, 4.5], [-1.5, 0, 66], [1.5, 0, -66], [64.5, 0, 88.5], [-64.5, 0, -88.5], [0, 8, -94.5], [0, 8, 94.5], [-82.5, 0, 13.5], [82.5, 0, -13.5],
+    // the higher platforms (asked for on 2026-12-31): both sides, then the four corners. The nests (18 and 14 m up), the tower (17 m) and the squares half way along the walkways have room for 6 or 7 m only
+    [94.5, 10, 0], [-94.5, 10, 0], [94.5, 12, 94.5], [-94.5, 12, -94.5], [-94.5, 8, 94.5], [94.5, 8, -94.5]] },
   sunder: { at: [[21, 0, 6], [15, 0, 70.5], [-57, 0, 18], [48, 0, -54], [0, 0, -54], [-42, 0, 70.5], [78, 0, -16.5], [-93, 0, -9]] },
   gulch: { at: [[21, 0, -16.5], [-7.5, 0, 31.5], [57, -1, 49.5], [-58.5, 0, -60], [55.5, 0, -66], [-69, 9, 4.5], [22.5, 0, -52.5], [93, 0, 16.5]] },
   sirocco: { at: [[0, -2, 0], [-8, 11, 31], [8, 11, -31], [-92.5, -1, -1], [92.5, -1, 1], [-52, 0, -4], [52, 0, 4], [-74, 7, 72], [74, 7, -72]] },
