@@ -95,21 +95,21 @@ export function more({ rules }) {
     // centre: a wide deck, and a tower on it that sees everything and is seen by everyone
     mid(0, 7, 0, 34, 1, 34, PALE); mid(0, 8, 0, 4, 8, 4, PALE); mid(0, 16, 0, 12, 1, 12, PALE);
     leg(13, 13, 8); leg(-13, 13, 8); mid(0, 0, 0, 6, 7, 6, GREY);
-    climb(-15, 8, 7.8, 0, 17, 7.8, 3.6, GOLD, true);
-    box(3.5, 17, 5.2, 5, 1.3, 1.4, PALE); box(-14.5, 8, 14, 2.6, 1.3, 4, GOLD); box(9, 8, 15.4, 6, 1.3, 1.4, GOLD); box(13.6, 8, 12.4, 2.6, 2.4, 2.6, GOLD);
+    climb(-15, 8, 8.5, 0, 17, 8.5, 5, GOLD, true); box(3, 16, 9, 6, 1, 6, GOLD); // stairs, and the landing at their top
+    box(3, 17, 11.2, 5, 1.3, 1.4, PALE); box(-14.5, 8, 14, 2.6, 1.3, 4, GOLD); box(9, 8, 15.4, 6, 1.3, 1.4, GOLD); box(13.6, 8, 12.4, 2.6, 2.4, 2.6, GOLD);
 
     // bases
     box(0, 7, 95, 40, 1, 24, ORANGE);
     for (const x of [-18, 18]) for (const z of [85, 105]) leg(x, z, 8);
     box(0, 0, 106, 33, 7, 1.6, ORANGE); box(-11, 0, 85, 9, 7, 1.6, ORANGE); box(11, 0, 85, 9, 7, 1.6, ORANGE);
-    climb(41, 0, 86.5, 20, 8, 86.5, 5, ORANGE, true); climb(-41, 0, 86.5, -20, 8, 86.5, 5, ORANGE, true);
+    for (const s of [1, -1]) { climb(48 * s, 0, 85.25, 27 * s, 8, 85.25, 7, ORANGE, true); box(23.5 * s, 7, 84.75, 7, 1, 8.5, ORANGE); leg(23.5 * s, 84.75, 8); } // stairs, each with a landing
     box(-10, 8, 84.5, 9, 1.3, 1.4, ORANGE); box(10, 8, 84.5, 9, 1.3, 1.4, ORANGE); box(-8, 8, 101, 4, 2.4, 4, GOLD); box(8, 8, 102, 3, 1.4, 3, GOLD); box(0, 0, 97, 5, 2.4, 3, GOLD);
 
     // side platforms
     box(95, 9, 0, 26, 1, 34, PINK);
     for (const x of [85, 105]) for (const z of [-14, 14]) leg(x, z, 10);
-    climb(61, 0, 13.5, 82, 10, 13.5, 5, PINK, true); climb(61, 0, -13.5, 82, 10, -13.5, 5, PINK, true);
-    box(83, 10, 6.5, 1.4, 1.3, 6, PINK); box(83, 10, -6.5, 1.4, 1.3, 6, PINK); box(101, 10, 8, 4, 2.4, 4, GOLD); box(102, 10, -9, 3, 3.4, 3, GOLD); box(95, 0, 0, 8, 3, 8, GOLD);
+    for (const z of [14, -14]) { climb(54, 0, z, 75, 10, z, 7, PINK, true); box(78.5, 9, z, 7, 1, 9, PINK); leg(78.5, z, 10); }
+    box(83, 10, 7.8, 1.4, 1.3, 3.2, PINK); box(83, 10, -7.8, 1.4, 1.3, 3.2, PINK); box(101, 10, 8, 4, 2.4, 4, GOLD); box(102, 10, -9, 3, 3.4, 3, GOLD); box(95, 0, 0, 8, 3, 8, GOLD);
 
     // corners, each with a nest above it; the south-east one and its opposite stand higher
     for (const [s, top] of [[1, 12], [-1, 8]]) {
@@ -118,20 +118,22 @@ export function more({ rules }) {
       for (const x of [86, 104]) for (const z of [86, 104]) leg(x * s, z, top);
       box(103 * s, up - 1, 103, 12, 1, 12, c);
       for (const [x, z] of [[98.2, 98.2], [107.6, 98.2], [98.2, 108]]) box(x * s, top, z, 1.4, 5, 1.4, GREY);
-      climb(84 * s, top, 106.6, 97 * s, up, 106.6, 4, c, true);
-      box(103 * s, up, 97.4, 11, 1.05, 0.8, c); box(97.4 * s, up, 101.1, 0.8, 1.05, 5.6, c); box(107 * s, up, 107, 2.4, 2.4, 2.4, GREY); // walls to crouch behind
+      climb(88 * s, top, 101.5, 97 * s, up, 101.5, 5.5, c, true); // from the middle of the platform straight into the nest, facing the walkway
+      box(103 * s, up, 97.4, 11, 1.05, 0.8, c); box(97.4 * s, up, 106.6, 0.8, 1.05, 4.6, c); box(107 * s, up, 107, 2.4, 2.4, 2.4, GREY); // walls to crouch behind
       box(87 * s, top, 88, 3, 1.3, 3, GOLD); box(103 * s, top, 90, 2.4, 2.4, 2.4, GOLD);
       pad([74 * s, 0, 74], [91 * s, top, 91], 3);
-      item(hp(100, 104 * s, up, 102)); item(gun(s > 0 ? 'gravity' : 'grenade', 93 * s, top, 95));
-      spawn(125 * s, 0, 122); spawn(90 * s, top, 100);
+      item(hp(100, 104 * s, up, 102)); item({ p: [100.5 * s, up, 101], gun: 'sniper', wait: 45000 }); // a sniper rifle in every nest
+      item(gun(s > 0 ? 'gravity' : 'grenade', 93 * s, top, 95));
+      spawn(125 * s, 0, 122); spawn(86 * s, top, 104);
     }
 
     // walkways, with somewhere to hide every so often
-    climb(20, 8, 95, 48, 10, 95, 6, ORANGE); box(54, 9, 95, 12, 1, 12, GOLD); climb(60, 10, 95, 83, 12, 95, 6, PINK);
-    climb(-20, 8, 95, -48, 10, 95, 6, ORANGE); box(-54, 9, 95, 12, 1, 12, GOLD); climb(-60, 10, 95, -83, 8, 95, 6, ORANGE);
-    climb(95, 10, 17, 95, 12, 83, 6, PINK); climb(95, 10, -17, 95, 8, -83, 6, PINK);
-    climb(0, 8, 83, 0, 6, 61, 6, ORANGE); box(0, 5, 54, 14, 1, 14, GOLD); climb(0, 6, 47, 0, 8, 17, 6, ORANGE);
-    climb(82, 10, 0, 61, 12, 0, 6, PINK); box(54, 11, 0, 14, 1, 14, GOLD); climb(47, 12, 0, 17, 8, 0, 6, PINK);
+    const WALK = 12; // how wide they are
+    climb(20, 8, 95, 48, 10, 95, WALK, ORANGE); box(54, 9, 95, 12, 1, 12, GOLD); climb(60, 10, 95, 83, 12, 95, WALK, PINK);
+    climb(-20, 8, 95, -48, 10, 95, WALK, ORANGE); box(-54, 9, 95, 12, 1, 12, GOLD); climb(-60, 10, 95, -83, 8, 95, WALK, ORANGE);
+    climb(95, 10, 17, 95, 12, 83, WALK, PINK); climb(95, 10, -17, 95, 8, -83, WALK, PINK);
+    climb(0, 8, 83, 0, 6, 61, WALK, ORANGE); box(0, 5, 54, 14, 1, 14, GOLD); climb(0, 6, 47, 0, 8, 17, WALK, ORANGE);
+    climb(82, 10, 0, 61, 12, 0, WALK, PINK); box(54, 11, 0, 14, 1, 14, GOLD); climb(47, 12, 0, 17, 8, 0, WALK, PINK);
     for (const [x, z, top] of [[54, 95, 10], [-54, 95, 10], [0, 54, 6], [54, 0, 12], [95, 50, 11], [95, -50, 9]]) leg(x, z, top);
     box(51, 10, 91.5, 4, 1.3, 1.4, GOLD); box(-51, 10, 91.5, 4, 1.3, 1.4, GOLD); box(4.8, 6, 50, 3, 2.4, 3, GOLD); box(-5.2, 6, 57, 1.4, 1.3, 5, GOLD); box(50, 12, 5, 3, 1.3, 3, GOLD); box(58, 12, -5, 3, 2.4, 3, GOLD);
     for (const [x, y, z] of [[72, 11, 97.1], [-72, 9, 92.9], [92.9, 11, 40], [97.1, 11, 64], [92.9, 9, -36], [97.1, 8.5, -62]]) box(x, y - 0.6, z, 1.6, 1.9, 1.6, GOLD);
@@ -150,9 +152,7 @@ export function more({ rules }) {
     ]) { box(x, 0, z, w, h, d, GOLD); if (more) box(x - 0.3, h, z + 0.2, w * 0.6, more, d * 0.6, GOLD); }
 
     // up to the centre, over the hills and from the ground beside it
-    pad([24, 0, 24], [11, 8, 9], 3); pad([-14, 0, 78], [-9, 8, 10], 9);
-    // the one sniper rifle, in the higher south-east nest, a few steps from that nest's big health
-    items.push({ p: [100.5, 18, 101], gun: 'sniper', wait: 45000 });
+    pad([24, 0, 24], [11, 8, 9], 3); pad([-14, 0, 78], [-9, 8, 13.5], 9);
     items.push(hp(100, 3.5, 17, 0), gun('grenade', -9, 8, 0), gun('grenade', 9, 8, 0));
     item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
     item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));

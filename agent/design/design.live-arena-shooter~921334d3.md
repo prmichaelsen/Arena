@@ -128,8 +128,9 @@ Guns found on the map:
   great. We don't need anything new on shotgun"). Leave it as it is unless he asks.
 - A rocket in flight is a Meshy model with an engine flame and smoke
   (`public/rocket.js`, `assets/rocket.glb`). Its nose glows when it comes toward the viewer and not from behind. Grenades keep the plain glowing shape.
-- The sniper is one pickup in Vantage's higher south-east nest (back 45 s after it is
-  taken): 4 shots, any one kills from full health, at any distance. A shot that passes
+- The sniper is a pickup in each of Vantage's four corner nests (each back 45 s after it is
+  taken; the originator asked for all four on 2026-12-31). Its sound is the first sniper shot and
+  the air cannon from the jump pad page at 1.2x speed, together (`sounds/sniper-air-cannon.wav`): 4 shots, any one kills from full health, at any distance. A shot that passes
   within 0.9 m of a fighter still counts, but never through a wall. It cools for 6 s on
   its own timer, so changing gun does not hurry it; the other guns are ready after 0.8 s.
   Holding the right button zooms 3.5x. Bots do not pick it up. Its code is `public/sniper.js`
@@ -190,6 +191,10 @@ from those in to a centre deck.
 
 - A sniper's nest stands above each corner, at 14 or 18 m, reached by stairs, with low
   walls to crouch behind. Two opposite corners are higher than the other two.
+- Walkways are 12 m wide (`WALK` in `levels.js`), twice what they were. Stairs from the ground are 7 m
+  wide, the others 5 to 5.5 m. Those to the bases, side platforms and tower each end on a landing wider than the stairs.
+  The nest stairs start in the middle of the corner platform, facing the walkway, and go straight into the nest.
+  The originator asked for this on 2026-12-31.
 - The centre tower is at 17 m. It has the large pickup, and everyone can see it.
 - Everything can be walked to without jumping. Jump pads from the ground are quicker.
 - Crates and walls from 1.3 to 5 m, and two stepped hills, give cover on the ground.

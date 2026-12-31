@@ -499,7 +499,7 @@ export function start(keep) {
   // ---------- input ----------
   const keys = was.keys || {}; let { firing = false, weapon = Object.keys(S.WEAPONS)[0], ready = 0, reloadStart = 0, kick = 0 } = was;
   const cool = was.cool || {}; // when each gun that cools on its own is ready again
-  let zooming = false, zoom = 0; // right button held with the sniper
+  let zooming = false, zoom = 1; // right button held; how many times closer things look now
   const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
@@ -716,7 +716,7 @@ export function start(keep) {
     if (watching) return;
     if (locked() && hand.prompt()) hand.learn(); // playing ends the button setup
     hand.poll(); menuPad(performance.now()); if (!locked()) return;
-    const k = dt * sens / 0.0022 / (1 + 2.5 * zoom), bend = Math.hypot(hand.x, hand.y); // gentle near the middle, for fine aim
+    const k = dt * sens / 0.0022 / zoom, bend = Math.hypot(hand.x, hand.y); // gentle near the middle, for fine aim
     yaw -= hand.x * bend * TURN * k; pitch = Math.max(-1.55, Math.min(1.55, pitch + hand.y * bend * TILT * k));
   }
   // Sound needs a click or key first. A phone counts a finger lifting, not one going down, and an iPhone calls sound it has stopped 'interrupted'.
@@ -730,7 +730,7 @@ export function start(keep) {
   addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); showSettings(); resize(); } }, { signal, capture: true });
   document.addEventListener('mousemove', (e) => {
     if (!locked() || (onPad && !document.pointerLockElement)) return;
-    const fine = sens / (1 + 2.5 * zoom);
+    const fine = sens / zoom;
     yaw -= e.movementX * fine; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * fine));
   }, { signal });
   document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) zooming = true; }, { signal }); // a shot does not end the typing
@@ -889,12 +889,13 @@ export function start(keep) {
     const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     $('reload').firstElementChild.style.width = `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / S.WEAPONS[weapon].reload) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
-    zoom += (((zooming || (hand.zoom && locked())) && alive && weapon === 'sniper' ? 1 : 0) - zoom) * (1 - Math.exp(-14 * dt));
+    zoom += (((zooming || (hand.zoom && locked())) && alive && S.WEAPONS[weapon].zoom || 1) - zoom) * (1 - Math.exp(-14 * dt));
     if (!watching) {
       const wide = Math.min(THREE.MathUtils.degToRad(50), Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect)); // half the view, as resize sets it
-      const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(wide) / (1 + 2.5 * zoom)));
+      const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(wide) / zoom));
       if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-      if (zoom > 0.5) gun.visible = false; // the gun is out of the way of the view through the scope
+      if (zoom > 2.2) gun.visible = false; // the sniper is out of the way of the view through its scope
+      gun.position.x /= zoom; gun.position.y /= zoom; gun.scale.set(1 / zoom, 1 / zoom, 1); // the gun itself does not look closer
     }
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
