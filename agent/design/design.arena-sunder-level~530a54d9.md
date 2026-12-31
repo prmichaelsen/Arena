@@ -132,7 +132,7 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
 | 2 | block out ground, areas, walkways, nests in the copy; check reach | done |
 | 3 | cover, crates, bot waypoints; review pads, pickups, spawns | done |
 | 4 | landmarks and colour per area; pictures at player height and from above | done |
-| 5 | long bot matches, fixes, `npm test`, go live, commit, final report with pictures | next |
+| 5 | long bot matches, fixes, `npm test`, go live, commit, final report with pictures | done |
 
 ## Notes for wake 3
 
@@ -213,3 +213,24 @@ Top view of the built level: `sunder/blockout.png` (brighter is higher).
 - Other work may have changed the live guns by then: check that no new gun is
   forced onto Sunder against the originator's wishes, and rerun the tests.
 - Screenshots: `agent/design/sunder/shot.mjs` (run from `/tmp/pw`), `PORT '[[name,x,y,z,lx,ly,lz]]'`.
+
+## As built (after wake 5: live)
+
+Live in the Levels menu since 2026-12-31 03:58Z. Pictures with the live code:
+
+![from the Gatehouse](sunder/live-nest.png)
+![from above](sunder/live-over.png)
+
+Balance, two 300 s bot matches before going live:
+
+- 295 kills, 2 falls into the void. Rail 129, rocket 105, shotgun 32,
+  grenades 19, gravity gun 8.
+- No hotspot: the busiest 16 m cell had 2.4% of kills and 2.4% of deaths.
+  5.1% of deaths came within 4 s of spawning.
+- Bots were above 5 m 15% of the time and made 6% of kills from there.
+  Kill range: median 14 m, 95th percentile 54 m, so bots mostly fight close.
+  Sending them high more often changed little and was not kept.
+- Nests see 47 to 71% of the walkable ground (6 m grid), most of it beyond
+  60 m; the Shrine sees the most. No layout change was made.
+- The bot route graph takes 0.2 to 0.4 s, once per level load.
+- Live server with Sunder and nine bots: 62 ticks a second, 8% of one core.

@@ -2,6 +2,7 @@
 // people play, so it keeps nothing of its own: everything that must survive lives in
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
+import { graph, route } from './paths.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -169,8 +170,10 @@ export function create(st, level, { send, cast }) {
     if (typeof id !== 'string' || !Object.hasOwn(SKILLS, id) || id === st.skill) return;
     st.skill = id; cast({ t: 'skill', id, by: me.name });
   }
-  const places = () => [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p)];
-  let goals = places();
+  // where bots go when they have nothing better to do; on a level with routes, its high places too
+  const places = () => [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
+  let goals = places(), paths, pathsOf; // made when a bot first needs them, and again for another level
+  const routes = () => { if (pathsOf !== S.boxes) { pathsOf = S.boxes; paths = graph(playing()); } return paths; };
   const sees = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) > l - 0.5; };
   const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
   // Keeps a bot out of the void: it stops at edges, jumps gaps it can clear, and
@@ -203,6 +206,8 @@ export function create(st, level, { send, cast }) {
     const reach = S.SPEED * 2 * S.JUMP / S.GRAVITY; // how far a running jump goes
     const k = S.SPEED / 10; // the faster they run, the earlier they must look
     let edge = 0; for (let d = 0.3; d <= 2.4 * k; d += 0.3) if (floor(d) > 8) { edge = d; break; }
+    // on a route, an edge beyond the next point does not matter: they turn there
+    if (edge && a.to && edge > a.to) { input.jump = false; return; }
     if (!edge) { if (input.jump && [0.35, 0.7, 1, 1.15].some((k) => floor(reach * k) > 8)) input.jump = false; return; }
     input.jump = false;
     let land = 0; for (let d = edge + 0.5; d <= edge + reach * 0.8; d += 0.4) if (Math.abs(floor(d)) < 0.8) { land = d; break; }
@@ -229,18 +234,24 @@ export function create(st, level, { send, cast }) {
       a.want = Object.values(b.ammo).some((n) => n > 0) ? null : S.items.filter((it, i) => it.gun && S.WEAPONS[it.gun].bots !== false && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
         .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
-      const stuck = a.last && len(sub(a.last, b.p)) < 0.5;
+      const stuck = a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p];
       a.jump = stuck || (a.foe && Math.random() < 0.15);
-      if (stuck || !a.goal || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 1.5 || now > a.goalEnd) {
-        const open = goals.filter((g) => sees(eye(b), [g[0], g[1] + 1, g[2]]) && len(sub(g, b.p)) > 3);
+      if (stuck || !a.goal || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 1.5 && (!a.path || Math.abs(a.goal[1] - b.p[1]) < 2) || now > a.goalEnd) {
+        const map = routes(); // with routes, anywhere will do
+        const open = map ? goals : goals.filter((g) => sees(eye(b), [g[0], g[1] + 1, g[2]]) && len(sub(g, b.p)) > 3);
         const from = open.length && !stuck ? open : goals;
         a.goal = from[Math.floor(Math.random() * from.length)]; a.goalEnd = now + 5000;
+        a.path = map && b.ground ? route(map, b.p, a.goal) : null;
+        if (a.path) a.goalEnd = now + 4000 + a.path.reduce((s, p, i) => s + (i ? len(sub(p, a.path[i - 1])) : 0), 0) / S.SPEED * 1600;
       }
       if (Math.random() < 0.25) a.strafe = Math.random() < 0.5 ? -1 : 1;
     }
+    // the next point on the way; a pad's far end counts once they have landed there
+    while (a.path?.length > 1 && b.ground && Math.hypot(a.path[0][0] - b.p[0], a.path[0][2] - b.p[2]) < 1.3 && Math.abs(a.path[0][1] - b.p[1]) < 1.2) a.path.shift();
+    const step = a.path?.[0] ?? a.goal;
     const input = { f: 1, s: 0, jump: a.jump, yaw: 0 };
-    let face = Math.atan2(b.p[0] - a.goal[0], b.p[2] - a.goal[2]);
+    let face = Math.atan2(b.p[0] - step[0], b.p[2] - step[2]);
     let pitch = 0;
     const target = st.players[a.foe], foe = target && here(target) ? target : null;
     if (foe) {
@@ -265,8 +276,11 @@ export function create(st, level, { send, cast }) {
     const turn = Math.atan2(Math.sin(face - b.yaw), Math.cos(face - b.yaw));
     b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
-    if (a.want) { // run there while still facing the enemy
-      const dx = a.want[0] - b.p[0], dz = a.want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
+    // a far enemy on a level with routes does not stop them going where they were going
+    const on = a.path && (!foe || len(sub(foe.p, b.p)) > 30), want = a.want || (on ? step : null);
+    a.to = !a.want && on ? Math.max(0.3, Math.hypot(step[0] - b.p[0], step[2] - b.p[2])) : 0;
+    if (want) { // run there while still facing the enemy
+      const dx = want[0] - b.p[0], dz = want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
       input.f = (-s * dx - c * dz) / l; input.s = (c * dx - s * dz) / l;
     }
     b.ai.leap = false;
@@ -276,7 +290,7 @@ export function create(st, level, { send, cast }) {
       const e = { p: [...b.p], v: [...b.v], ground: true }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
-      if (!e.ground && !e.flung && drop(...e.p) > 8) { e.v = b.v; Object.assign(input, brake()); b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
+      if (!e.ground && !e.flung && drop(...e.p) > 8) { e.v = b.v; Object.assign(input, brake()); if (!b.ai.to) b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
     }
     if (S.move(b, input, dt) === 'pad') b.ai.thrown = true;
   }

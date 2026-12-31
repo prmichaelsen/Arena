@@ -1,3 +1,4 @@
+import { sunder } from './level-sunder.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
@@ -159,5 +160,5 @@ export function more({ rules }) {
     return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage()];
+  return [foundry(), moonshot(), pocket(), vantage(), sunder(rules)];
 }

@@ -1,0 +1,52 @@
+// Walks every route of Sunder both ways, throws every pad, and checks spawns and pickups.
+import assert from 'node:assert/strict';
+import * as S from './public/shared.js';
+import level from './level.js';
+import { graph, route } from './paths.js';
+S.checkLevel(level);
+const l = S.allLevels(level).find((x) => x.id === 'sunder'); S.setLevel(l);
+const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 }, bad = [];
+const body = (p) => ({ p: [p[0], p[1] + 0.05, p[2]], v: [0, 0, 0], ground: false });
+for (const way of l.ways) for (const route of [way, [...way].reverse()]) {
+  const e = body(route[0]); for (let i = 0; i < 60; i++) S.move(e, idle, DT);
+  if (Math.abs(e.p[1] - route[0][1]) > 1) { bad.push(`start ${route[0]} is at ${e.p.map((v) => v.toFixed(1))}`); continue; }
+  for (const to of route.slice(1)) {
+    e.v = [0, 0, 0]; let t = 0, d;
+    while ((d = Math.hypot(to[0] - e.p[0], to[2] - e.p[2])) > 0.7 && t < 20) { S.move(e, { ...idle, f: d > 3 ? 1 : 0.5, crouch: false, yaw: Math.atan2(e.p[0] - to[0], e.p[2] - to[2]) }, DT); t += DT; if (e.p[1] < -3) break; }
+    e.v = [0, e.v[1], 0]; for (let i = 0; i < 100; i++) S.move(e, idle, DT);
+    if (d > 0.7 || Math.abs(e.p[1] - to[1]) > 1.1) { bad.push(`route ${route[0]} -> stuck at ${e.p.map((v) => v.toFixed(1))} heading for ${to}`); break; }
+  }
+}
+for (const pad of l.pads) {
+  const e = body(pad.p); S.move(e, idle, DT); for (let t = 0; !e.ground && t < 6; t += DT) S.move(e, idle, DT);
+  if (Math.hypot(e.p[0] - pad.to[0], e.p[2] - pad.to[2]) > 3 || Math.abs(e.p[1] - pad.to[1]) > 0.3) bad.push(`pad ${pad.p} ended at ${e.p.map((v) => v.toFixed(1))}, wanted ${pad.to}`);
+}
+for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p)]]) for (const s of list) {
+  const e = body(s); if (S.blocked(e.p)) { bad.push(`${what} ${s} is inside a box`); continue; }
+  for (let i = 0; i < 125; i++) S.move(e, idle, DT);
+  if (Math.abs(e.p[1] - s[1]) > 0.2) bad.push(`${what} ${s} settles at ${e.p[1].toFixed(1)}`);
+}
+// every nest can be shot at from the places the design names, and they are far off
+const nest = { gatehouse: [-148, 22, -106], crown: [32, 26, -99], shrine: [122, 17, 58], cab: [-69, 18, 86], stump: [159, 14, -21] };
+const from = { gatehouse: ['crown', 'shelf'], crown: ['gatehouse', 'shrine', 'cab'], shrine: ['crown', 'stump'], cab: ['gatehouse', 'shrine'], stump: ['crown', 'shrine'] };
+const stand = { ...nest, shelf: [-70, 9, -90] };
+// someone standing within a few metres of a place sees someone within a few metres of another
+const about = ([x, y, z], h) => { const out = []; for (let i = -5; i <= 5; i++) for (let k = -5; k <= 5; k++) out.push([x + i, y + h, z + k]); return out.filter((p) => !S.blocked([p[0], y + 0.05, p[2]]) && S.rayWorld([p[0], y + 0.5, p[2]], [0, -1, 0]) < 0.7); };
+for (const [to, list] of Object.entries(from)) for (const f of list) {
+  const targets = about(nest[to], 1), eyes = about(stand[f], S.EYE);
+  let far = 0;
+  for (const a of eyes) for (const b of targets) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = Math.hypot(...d);
+    if (S.rayWorld(a, d.map((v) => v / n)) >= n) far = Math.max(far, n);
+  }
+  if (!far) bad.push(`${f} cannot see ${to}`); else console.log(`${f} -> ${to}: ${far.toFixed(0)} m`);
+}
+// bots' routes: from every spawn there is a way to each nest, and back down
+let t0 = performance.now(); const g = graph(l); const made = performance.now() - t0;
+for (const s of l.spawns) for (const [name, at] of Object.entries(nest)) {
+  if (!route(g, s, at)) bad.push(`no route ${s} -> ${name}`);
+  if (!route(g, at, s)) bad.push(`no route ${name} -> ${s}`);
+}
+console.log(`${g.nodes.length} route points, ${g.links.reduce((n, x) => n + x.size, 0)} links, made in ${made.toFixed(0)} ms`);
+console.log(`${l.boxes.length} boxes, ${l.ways.length} routes, ${l.pads.length} pads`);
+console.log(bad.join('\n') || 'sunder ok'); process.exitCode = bad.length ? 1 : 0;

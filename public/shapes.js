@@ -11,11 +11,13 @@ const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lig
 
 // Returns [{ colour, kind, geo }] with everything of one colour and kind in one piece, and the
 // glowing edge lines as [{ colour, soft, geo }].
-export function build(boxes) {
+// `extra` are a level's own faces that are only for show (see sunder-scenery.js).
+export function build(boxes, extra = []) {
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
 
   monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`));
+  for (const { c, kind, pts } of extra) { const out = list(parts, `${c} ${kind}`); for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]); }
 
   for (const b of boxes) {
     const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max, w = x1 - x0, h = y1 - y0, d = z1 - z0, thin = Math.min(w, d);

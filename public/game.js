@@ -115,6 +115,7 @@ export function start(keep) {
   const SOFT = { far: 0.51, under: 0.47, post: 0.57 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.4 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
   const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
+    : kind === 'paint' ? new THREE.MeshLambertMaterial({ map: floorArt, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.3) }) // a tinted stretch of ground
     : kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
     : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x5a6684), 0.88).multiplyScalar(0.4) })
       : live(colour, kind === 'floor' ? floorArt : wallArt, { floor: 1, huge: 0.2, hull: 0.25 }[kind] ?? 0.7);
@@ -124,7 +125,7 @@ export function start(keep) {
     scene.background.set(S.SKY); scene.fog.color.set(S.SKY);
     const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); scene.fog.near = Math.max(90, wide * 1.3); scene.fog.far = Math.max(260, wide * 4); // a big level is clear from end to end
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes);
+    const { parts, lines } = build(S.boxes, S.scenery);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     padRings = S.pads.map((p) => {

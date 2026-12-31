@@ -220,7 +220,7 @@ console.log('physics ok');
 
 // run a copy, so a game being played from this folder is left alone
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-test-'));
-for (const f of ['server.js', 'sim.js', 'level.js', 'levels.js', 'package.json', 'public']) fs.cpSync(path.join(import.meta.dirname, f), path.join(dir, f), { recursive: true });
+for (const f of ['server.js', 'sim.js', 'paths.js', 'level.js', 'levels.js', 'level-sunder.js', 'sunder-scenery.js', 'package.json', 'public']) fs.cpSync(path.join(import.meta.dirname, f), path.join(dir, f), { recursive: true });
 fs.symlinkSync(path.join(import.meta.dirname, 'node_modules'), path.join(dir, 'node_modules'));
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 const PORT = 3911, start = (fill) => spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: fill }, stdio: ['ignore', 'pipe', 'inherit'] });

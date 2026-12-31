@@ -1,0 +1,75 @@
+// Routes for bots on a level that lists walkable `ways`: without them a bot walks straight at
+// what it wants, and on a big level with walls and high walkways it sticks or stays on the ground.
+import * as S from './public/shared.js';
+
+const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+// Can someone walk straight from a to b: no wall, no step up over 0.8 m, no drop over 3 m, and ending at b's height.
+export function walkable(a, b) {
+  const n = Math.max(1, Math.ceil(flat(a, b) / 0.6));
+  let y = a[1];
+  for (let i = 1; i <= n; i++) {
+    const x = a[0] + (b[0] - a[0]) * i / n, z = a[2] + (b[2] - a[2]) * i / n;
+    const down = S.rayWorld([x, y + 0.9, z], [0, -1, 0]), floor = y + 0.9 - down;
+    if (down > 3.9 || floor - y > 0.81 || S.blocked([x, floor + 0.05, z])) return false;
+    y = floor;
+  }
+  return Math.abs(y - b[1]) < 1;
+}
+
+// Points and one-way links: along every way both ways, across every jump pad, and between near neighbours.
+export function graph(level) {
+  if (!level.ways) return null;
+  const nodes = [], links = [];
+  const node = (p, merge = 2.5) => {
+    let i = nodes.findIndex((q) => flat(p, q) < merge && Math.abs(p[1] - q[1]) < 0.8);
+    if (i < 0) { i = nodes.push(p) - 1; links.push(new Set()); }
+    return i;
+  };
+  const link = (i, j) => { if (i !== j) links[i].add(j); };
+  for (const way of level.ways) for (let k = 1; k < way.length; k++) {
+    // a long leg gets points along it, so that it can be joined or left in the middle
+    const a = way[k - 1], b = way[k], n = Math.ceil(flat(a, b) / 14) || 1;
+    let last = node(a);
+    for (let s = 1; s <= n; s++) {
+      let p = a.map((v, c) => v + (b[c] - v) * s / n);
+      if (s < n) p = [p[0], p[1] + 2 - S.rayWorld([p[0], p[1] + 2, p[2]], [0, -1, 0]), p[2]]; // onto the floor there
+      const next = node(p); link(last, next); link(next, last); last = next;
+    }
+  }
+  for (const pad of level.pads) link(node(pad.p, 1), node(pad.to));
+  for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
+  const { min, max } = S.bounds;
+  for (let x = min[0] + 6; x < max[0]; x += 15) for (let z = min[2] + 6; z < max[2]; z += 15) {
+    const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);
+    if (p) node(p, 5);
+  }
+  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < 24 && Math.abs(a[1] - b[1]) < 3 && walkable(a, b)) link(i, j); }));
+  return { nodes, links };
+}
+
+// The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
+function join(g, p, back) {
+  const close = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, 12);
+  const found = close.find(([, i]) => (back ? walkable(g.nodes[i], p) : walkable(p, g.nodes[i])));
+  return (found || close[0])[1];
+}
+
+// The shortest way from one place to another as a list of points ending at `to`; null if there is none.
+export function route(g, from, to) {
+  const start = join(g, from), goal = join(g, to, true);
+  const cost = new Array(g.nodes.length).fill(Infinity), came = [], open = new Set([start]);
+  cost[start] = 0;
+  while (open.size) {
+    let at = -1; for (const i of open) if (at < 0 || cost[i] + flat(g.nodes[i], g.nodes[goal]) < cost[at] + flat(g.nodes[at], g.nodes[goal])) at = i;
+    if (at === goal) {
+      const path = [to]; for (let i = goal; i !== undefined; i = came[i]) path.unshift(g.nodes[i]);
+      return path;
+    }
+    open.delete(at);
+    for (const j of g.links[at]) {
+      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k]));
+      if (c < cost[j]) { cost[j] = c; came[j] = at; open.add(j); }
+    }
+  }
+  return null;
+}
