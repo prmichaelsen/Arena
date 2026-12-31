@@ -28,7 +28,7 @@
   #speed { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .8 }
   #board { left: 50%; top: 50%; transform: translate(-50%,-50%); background: #0a0d1fe8; border: 1px solid #00e5ff; padding: 20px 28px; display: none; min-width: 420px }
   #board table { width: 100%; border-collapse: collapse } #board td, #board th { padding: 5px 12px; text-align: right } #board td:first-child, #board th:first-child { text-align: left }
-  #menu { position: fixed; inset: 0; display: grid; align-content: safe center; justify-items: center; gap: 16px; padding: 16px; overflow: auto; background: #05060dcc; text-align: center }
+  #menu { position: fixed; inset: 0; display: grid; align-content: start; justify-items: center; gap: 16px; padding: max(16px, calc(50vh - 414px)) 16px 16px; overflow: auto; scrollbar-gutter: stable both-edges; background: #05060dcc; text-align: center }
   #frame { display: grid; grid-template-columns: 210px minmax(0, 620px); gap: 24px; text-align: left; max-width: 100% }
   nav { display: grid; gap: 10px; align-content: start } nav button { text-align: left } nav a { padding: 8px 20px }
   nav button[data-tab] { background: #0a0d1f; color: #fff } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
@@ -70,6 +70,8 @@
   @media (max-width: 600px) { .touch #dash { left: auto; right: calc(16px + env(safe-area-inset-right)); transform: none } .touch #feed { top: calc(40px + env(safe-area-inset-top)) } }
   /* upright, the score goes to the right, clear of the pause button */
   @media (max-width: 600px) { .touch #score { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none } }
+  /* upright, chat is wide enough to stay short, and the big message sits below it */
+  @media (max-width: 600px) { .touch #chat { width: min(220px, 56vw) } .touch #big { top: 38% } }
   .turn { display: none } @media (orientation: portrait) { .touch .turn { display: block; color: #7cff4f; opacity: 1 } }
 </style>
 <script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
