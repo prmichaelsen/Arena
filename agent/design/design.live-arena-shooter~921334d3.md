@@ -10,8 +10,9 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
-  Rainbow Laser (hold to charge),
-  dash beam, dash weapon, wing beams, dash.js.
+  Rainbow Laser (hold to charge), dash beam, dash weapon, wing beams, dash.js,
+  projectile assist (bigger hitbox for people's shots, set by the host, in
+  place of aim assist).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -27,6 +28,7 @@ seeded_questions:
   - "How do exploding crates work, and which levels have them?"
   - "How does the Rainbow Laser charge, and what cancels it?"
   - "How does the dash beam work, and what did the originator choose?"
+  - "What does projectile assist do, and who gets it?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -206,7 +208,7 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (bot difficulty and aim assist, shared by everyone and set by the host; mouse speed, volume, sound, glow,
+Settings (bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow,
 remembered by the browser) and Controls.
 
 | Level | What it is |
@@ -314,18 +316,23 @@ with them. No Quake maps, models or audio are used.
   it is Normal again.
 - **The host** is the human who has been in the game longest (`host` in `sim.js`;
   ids only count up). Only the host changes what is set for everyone: bot
-  difficulty, number of bots and aim assist. The server refuses anyone else, and
+  difficulty, number of bots and projectile assist. The server refuses anyone else, and
   their controls are disabled, with a line saying who the host is. A dropped
   connection or a reload keeps the role for 10 s; then it passes to the next
   longest. Bots and `/?watch` screens are never host. A choice made before
   joining counts only if that player is the host. Levels stay open to everyone.
-- **Aim assist** (Settings, 0 to 10, starts at 0) is one level for the arena and
-  helps humans only; bots aim as before. It draws the view towards the enemy
-  nearest the crosshair and bends a shot that would just miss (`public/aim.js`),
-  never through walls, and not for the Seismic Pulse. It is kept in the server's
-  state, so it survives live updates; a value in a browser's storage is ignored.
-  It runs in the page, so like the rest of aiming it is not proof against a
-  modified client.
+- **Projectile assist** (Settings, 0 to 10, starts at 0) is one level for the
+  arena, set by the host. It makes everyone's body bigger, for hits only and on
+  every side, for shots that people fire: 0.05 m a step (`ASSIST` in
+  `public/shared.js`), so 0.5 m at 10. Shots bots fire never get it. It counts
+  for beams, for rockets and everything else that flies, for blasts, for the
+  Range Beam's cone (its crosshair agrees), for the dash beam's wings and for the
+  Seismic Pulse. A blast is
+  no bigger, but is measured to the bigger body, except for whoever fired it. A hit
+  that needs the bigger body needs the real one in sight, so none goes through or
+  round a wall; it is never a headshot; and whoever a beam really meets comes
+  first. Exploding crates do not get it. The rules are in `sim.js`, the test is
+  `assist-test.js`. It replaced aim assist, which turned the player's view.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
   back in the same place with the same health and score. You vanish from the

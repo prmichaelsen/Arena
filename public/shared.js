@@ -6,6 +6,9 @@ export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climb
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
 export const tall = (e) => (e.low ? LOW : HEIGHT);
 export const eyeUp = (e) => (e.low ? LOW_EYE : EYE);
+// Projectile assist, 0 to 10, set by the host: a shot a person fires meets bodies this many metres bigger on every side for
+// each step of it. 0.05 makes 0.5 m at 10. Bots' shots never get it.
+export const ASSIST = 0.05;
 export const GAP = 6; // widest gap between platforms that can be walked across
 const ACCEL = 10, AIR_ACCEL = 1.2, FLUNG = 2, FRICTION = 6, STOP = 3;
 

@@ -218,7 +218,7 @@ console.log('physics ok');
   c.fire(1, level.weapons.cone, [0, 0, -1], undefined, () => ({ set: (heat, show) => heard.push(heat, show), stop() {} }));
   c.frame(0.05, 1, () => ({ at: new THREE.Vector3() })); assert(heard.length && heard.every(Number.isFinite), `cone numbers: ${heard}`); c.clear();
   // its crosshair says "in reach" exactly as far as sim.js hurts, and says nothing of anyone behind a wall
-  { const { reachOf } = await import('./public/reach.js'), g = level.weapons.cone, look = (z, x = 0, wall = 500) => reachOf([0, 1.6, 0], [0, 0, -1], g, [{ p: [x, 0, -z] }], () => wall);
+  { const { reachOf } = await import('./public/reach.js'), g = level.weapons.cone, look = (z, x = 0, wall = 500) => reachOf([0, 1.6, 0], [0, 0, -1], g, [{ p: [x, 0, -z] }], 0, () => wall);
     assert(look(g.range).ok && look(g.range).who); assert(look(g.range + 1).who && !look(g.range + 1).ok, 'too far');
     assert.equal(look(8, 6), null, 'outside the ring'); assert(!look(10, 0, 5).who && look(10, 0, 5).ok, 'behind a wall: the wall is what it reads'); }
   // its line on the ground is where it stops hurting, or at a wall, bends back at the sides, and is not drawn far below it
