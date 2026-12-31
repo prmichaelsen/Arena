@@ -25,6 +25,8 @@ import { controller } from './pad.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { chooser, switchLook, struck } from './chooser.js';
+import { MODELS, TRACKS, STOP, track, under, musicPlayer } from './music.js';
+import { circleLook } from './musicfloor.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
@@ -131,7 +133,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, forest = null, padRings = [], itemMeshes = [], turnStands = () => {}, crates, wrecked = 0;
+  let world = null, forest = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0;
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
@@ -226,7 +228,7 @@ export function start(keep) {
       }
     }
     belts(world, S.belts, clockU);
-    turnStands = stands(world, S.shows, label); switchLook(world, S.switches, label);
+    turnStands = stands(world, S.shows, label); switchLook(world, S.switches, label); lightCircle = circleLook(world, S.circles, label);
     crates = crateLook(world); wrecked = 0;
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
@@ -435,9 +437,23 @@ export function start(keep) {
   let jets = null;
   const offered = (menu) => S.switches.some((s) => s.menu === menu);
   const jetPick = () => { const own = offered('jetpack') && localStorage.getItem('arena-jet-sound'); return JETS.some((j) => j.id === own) ? own : JET; };
-  const jetAudio = () => jets ??= jetSounds(ac, master, (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)));
+  const jetAudio = () => jets ??= jetSounds(ac, master, loadSound);
   function roar(who, at) { // called every frame while they thrust; true once the recording plays
     return !ac || jetAudio().burn(who, jetPick(), muted ? 0 : jetLoud(at ? camera.position.distanceTo(V(at)) : 0));
+  }
+  // Music (music.js), only where the level has circles on its floor, and only for you. It starts when you step onto one, or pick one from the jukebox.
+  let music = null, onCircle = null, { tune = null } = was; // tune: what an earlier version of this page was playing
+  const loadSound = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b));
+  function playMusic(id) {
+    if (id === STOP || !track(id)) music?.stop();
+    else if (ac) { music ??= musicPlayer(ac, master, loadSound); music.mute(muted); music.play(id).catch((e) => { console.error(`music ${id} not loaded`, e); showTune(); }); }
+    showTune();
+  }
+  function showTune() { const t = track(music?.playing); $('tune').hidden = !t; if (t) $('tune').lastElementChild.textContent = `${t.model} · ${t.n} ${t.name}`; lightCircle?.(t?.id); }
+  function stepMusic() { // every frame, while you walk about
+    music?.mute(muted); if (tune) { playMusic(tune); tune = null; }
+    const on = under(S.circles, me.p)?.play; if (on === onCircle) return;
+    onCircle = on; if (on) playMusic(on);
   }
   // the rainbow laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
   const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, master) : null);
@@ -690,7 +706,7 @@ export function start(keep) {
       showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
-      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
+      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
       if (alive) me.p = S.unstick(me.p, S.tall(me));
       swap(usable(weapon) ? weapon : starter());
       if (!quiet && !other) note('Arena updated');
@@ -1052,6 +1068,8 @@ export function start(keep) {
   const menus = {
     jetpack: () => ({ title: 'Jetpack sound', about: 'Pick one to hear it. Your pick stays until you change it, in the Sandbox only.', options: JETS, current: jetPick(),
       pick(id) { localStorage.setItem('arena-jet-sound', id); if (ac && !muted) jetAudio().hear(id); }, left() { jets?.hush(); } }),
+    music: () => ({ title: 'Jukebox', about: 'Pick a track. It plays for you alone, over and over, until you pick another or stop it. The circles behind the start play the same tracks.', word: 'Playing', stop: STOP, current: music?.playing ?? STOP,
+      groups: [{ options: [{ id: STOP, name: 'No music' }] }, ...MODELS.map((m) => ({ name: m.name, by: m.by, options: TRACKS.filter((t) => t.model === m.name) }))], pick: playMusic }),
   };
   const choice = chooser($('chooser'), signal, () => {
     picking = false; spot = null; outline(false);
@@ -1457,6 +1475,7 @@ export function start(keep) {
     { const w = people.get(myId); if (w) { if (wheel && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!wheel && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves
     drawPeople(dt);
     jets?.frame();
+    if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
     if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
@@ -1506,8 +1525,8 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
+      off.abort(); clearInterval(hud); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
