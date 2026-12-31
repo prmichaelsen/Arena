@@ -44,7 +44,7 @@ export function controller({ press, gone }) {
   // ---------- learning a layout ----------
   function learn() { lesson = lesson || index < 0 ? null : { i: 0, layout: {}, rest: null, release: false }; }
   function study(now) {
-    const l = lesson; l.rest ||= now;
+    const l = lesson; if (!l.rest) { if (now.b.some((v) => v > 0.5)) return; l.rest = now; } // not while the press that began this is held
     const moved = now.a.map((v, i) => (Math.abs(l.rest.a[i]) > 1 ? 0 : v - l.rest.a[i])); // resting beyond 1 is a D-pad, not a stick
     const pressed = now.b.findIndex((v, i) => v > 0.5 && l.rest.b[i] < 0.5), most = moved.reduce((m, v, i) => (Math.abs(v) > Math.abs(moved[m]) ? i : m), 0);
     const far = Math.abs(moved[most] || 0);

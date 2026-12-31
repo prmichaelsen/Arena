@@ -39,7 +39,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
-| `public/guns.js` | gun models: size, where the hand goes, bright strips | "Game updated" |
+| `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
 | `public/main.js` | the page's own swapper | nothing until they refresh |

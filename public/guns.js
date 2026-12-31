@@ -18,12 +18,37 @@ const MODELS = {
 };
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 
+// The strips are also a meter for the reload: `along` runs from 0 at the back of the rearmost strip to 1 at the
+// front of the foremost, so one sweep goes up the whole gun, bright up to `charge` and dark beyond it.
+function meter(geo) {
+  geo.computeBoundingBox(); const p = geo.attributes.position, { min, max } = geo.boundingBox; // the muzzle is at -x
+  geo.setAttribute('along', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => (max.x - p.getX(i)) / (max.x - min.x)), 1));
+  return geo;
+}
+function meterMaterial() {
+  const m = new THREE.MeshBasicMaterial(), charge = { value: 1 };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.charge = charge;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float along; varying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = along;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float charge; varying float vAlong;').replace('#include <color_fragment>', '#include <color_fragment>\nif (vAlong > charge) diffuseColor.rgb *= 0.1;');
+  };
+  m.customProgramCacheKey = () => 'gun-meter';
+  return { m, charge };
+}
+// How full the strips are `spent` ms into a reload of `whole` ms: they drain fast, then fill until the gun is ready.
+// A gun that fires faster than about three times a second stays lit, as its strips would only flicker.
+export function chargeAt(spent, whole) {
+  if (whole < 300 || spent >= whole) return 1;
+  const drain = Math.min(120, whole * 0.2);
+  return spent < drain ? 1 - Math.max(0, spent) / drain : (spent - drain) / (whole - drain);
+}
+
 const box = (x, y, z, l, h, w) => new THREE.BoxGeometry(l, h, w).translate(x, y, z);
 function parts(store, id) {
   const m = MODELS[id], k = m ? id : 'plain', s = store[k] ??= {};
-  if (!s.strips) {
+  if (!s.sweep) { // renamed whenever its contents change, as an open page keeps the old ones
     const { strips, hoop } = m || PLAIN;
-    s.strips = mergeGeometries([...strips.map((b) => box(...b)), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]);
+    s.sweep = meter(mergeGeometries([...strips.map((b) => box(...b)), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]));
     s.shape = mergeGeometries([new THREE.CylinderGeometry(0.045, 0.055, 0.55, 12).rotateZ(Math.PI / 2).translate(-0.2, 0.03, 0), box(0.2, 0.01, 0, 0.4, 0.15, 0.11), box(0.14, -0.13, 0, 0.07, 0.16, 0.05)].map((g) => g.toNonIndexed()));
   }
   if (m && !s.asked) {
@@ -36,19 +61,20 @@ function parts(store, id) {
 export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id); };
 
 // Something that holds a gun. show(id, colour) may be called every frame: it only changes
-// anything when the gun does, or when its model arrives. The hand is at 0,0,0 and it points along -z.
+// anything when the gun does, or when its model arrives. charge(0 to 1) sets how full its strips are. The hand is at 0,0,0 and it points along -z.
 export function holder(store, scale = 1) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
-  const metal = new THREE.MeshLambertMaterial(), lit = new THREE.MeshBasicMaterial();
+  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge } = meterMaterial();
   const body = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit);
   body.userData.shared = strips.userData.shared = true; turned.add(body, strips);
   let now = null;
+  g.charge = (v) => { charge.value = v; };
   g.show = (id, colour = 0xffffff) => {
     const s = parts(store, id), key = `${id} ${colour} ${!!s.ready}`;
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
-    body.geometry = s.shape; strips.geometry = s.strips; lit.color.set(colour);
+    body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour);
     metal.map = metal.emissiveMap = s.map || null; if (s.map) metal.color.setScalar(2.4); else metal.color.set(0x8a93ad); // the pictures are dark
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = 1.1; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);
