@@ -278,3 +278,23 @@ way, roughly 250 by 200 metres" (question 5). The ground went from 335 by
 - Fewer cover crates, to match the smaller ground.
 - `test-sunder.js` checks the 250 by 200 m size and the nest sight lines
   (78 to 174 m).
+
+## Upper level (2026-12-31)
+
+The originator asked for "another level of platforms that's even higher than
+that one". It is a second network of 10 m walkways at 23 m, above the lower
+ones at 9 to 16 m, which stay. Its points are the `P` table in
+`level-sunder.js` (the "upper level" block); edit a point there.
+
+- It joins the Gatehouse (22), the Spire crown (26), the pink tower (26, from
+  the east), the Shrine (17) and the crane cab (18), so every nest is a way up.
+  Two pads from the ground lead to the middle: (20, 2) and (-44, -20).
+- One loop round the north and west, a crossing at z = 20, and a southern run
+  to the cab.
+- Keep clear: the grav lift's flight (no crossing near z = -6 between x = 30
+  and x = 60), the air between the middle and the Dam ledge, and the sight
+  lines from the tower to the Shrine. A walkway down x = 98 blocked those
+  completely, which is why the east leg is at x = 74 and the tower is joined
+  from outside the ground's east edge.
+- The Gatehouse pad now starts at (-92, -66) so that it clears the walkway.
+- Pictures: `sunder/upper/`.

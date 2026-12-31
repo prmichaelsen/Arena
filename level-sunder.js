@@ -73,8 +73,8 @@ export function sunder(rules) {
   deck(-160, -142, -112, -98, 22, DAM);
   stair([-151, 14, -83], [-151, 22, -98], 6, DAM);
   way([-148, 14, -80], [-152, 14, -82], [-152, 22, -97], [-152, 22, -104]);
-  pad([-132, 0, -108], [-147, 22, -106], 4);
-  box(-142.8, -142, 22, 23.1, -110, -102, DAM); box(-160, -152, 22, 23.2, -112, -111.2, DAM);
+  pad([-132, 0, -88], [-147, 22, -104], 4); // from the south-east, clear of the walkway above
+  box(-160, -152, 22, 23.2, -112, -111.2, DAM);
   for (const [x, z] of [[-157, -109], [-145, -109]]) leg(x, z, 22, 3);
 
   // ---------- Shelf: a hillside in three terraces ----------
@@ -119,8 +119,8 @@ export function sunder(rules) {
   const edge = (x0, x1, z0, z1, y) => box(x0, x1, y, y + RAIL, z0, z1, SPIRE);
   edge(44, 49, -122, -122 + T, 8); edge(49 - T, 49, -122 + T, -112 - T, 8); edge(44, 49, -112 - T, -112, 8);
   edge(19, 26, -119, -119 + T, 16); edge(19, 19 + T, -119 + T, -112, 16);
-  edge(38, 45, -107, -107 + T, 26); edge(45 - T, 45, -107 + T, -100, 26); edge(38, 38 + T, -107 + T, -104, 26);
-  box(26, 27, 26, 27.2, -100, -92, SPIRE); box(30, 38, 26, 27.05, -92.8, -92, SPIRE);
+  edge(38, 45, -107, -107 + T, 26); edge(38, 38 + T, -107 + T, -104, 26);
+  box(30, 38, 26, 27.05, -92.8, -92, SPIRE);
 
   // ---------- Ridge: broken stepped rock across the middle ----------
   for (const [k, list] of [['ridgeW', [
@@ -199,7 +199,7 @@ export function sunder(rules) {
   at('open'); pad([4, 0, -2], [113, 26, -11], 4); Object.assign(pads.at(-1), { colour: ARCH, path: 0x9a1fff }); // pink, with its flight drawn in purple light
   at('arch');
   box(171.2, 172, 14, 15.2, -28, -14, ARCH); box(152, 160, 14, 15.05, -34, -33.2, ARCH);
-  box(165.2, 166, 26, 27.2, -29, -13, ARCH); box(154, 163, 26, 27.05, -29, -28.2, ARCH); // the east one stops whoever the lift threw
+  box(165.2, 166, 26, 27.2, -29, -26, ARCH); box(165.2, 166, 26, 27.2, -16, -13, ARCH); box(154, 163, 26, 27.05, -29, -28.2, ARCH); // the east one stops whoever the lift threw
 
   // ---------- high walkways: one loop (Dam, Shelf, Spire, Aqueduct, Ziggurat, Crane, Dam) and a chord ----------
   at('open');
@@ -215,6 +215,40 @@ export function sunder(rules) {
   // across the platforms the walkways meet at
   way([-70, 9, -56], [-46, 9, -60], [-28, 9, -74]); way([10, 16, -74], [18, 16, -74], [22, 16, -60]); way([10, 16, -74], [20, 16, -79], [38, 16, -74]);
   way([0, 12, -29], [-10, 12, -20]); way([68, 12, 40], [67, 12, 52], [64, 12, 60]); way([-30, 10, 44], [-42, 10, 44]); way([-36, 10, 38], [-36, 10, 44]);
+
+  // ---------- the upper level: a second network at 23, joining the high nests ----------
+  at('open');
+  {
+    // junctions, then the places where it meets a nest (at the nest's own height, at its edge)
+    const P = {
+      n1: [-56, 23, -84], n2: [-18, 23, -84], n3: [-18, 23, -74], n4: [74, 23, -79], n5: [74, 23, -48], n6: [140, 23, -48], n7: [74, 23, 20],
+      n8: [140, 23, -11], n9: [86, 23, 20], n10: [40, 23, 20], n11: [40, 23, 66], n12: [-6, 23, 66], n13: [-56, 23, 20],
+      gate: [-102, 22, -84], crownW: [18, 26, -74], crownE: [37, 26, -79], tower: [124, 26, -11], shrine: [86, 17, 39], cab: [-27, 18, 66],
+    };
+    const colour = { n1: DAM, n2: SHELF, n3: SPIRE, n4: SPIRE, n5: SPIRE, n6: ARCH, n7: ARCH, n8: ARCH, n9: ZIG, n10: ZIG, n11: ZIG, n12: YARD, n13: RAFT };
+    for (const [a, b] of [['gate', 'n1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'crownW'], ['crownE', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n8'],
+      ['n8', 'tower'], ['n5', 'n7'], ['n9', 'n7'], ['n9', 'shrine'], ['n7', 'n10'], ['n10', 'n11'], ['n11', 'n12'], ['n12', 'cab'], ['n10', 'n13'], ['n13', 'n1']]) {
+      const p = [...P[a]], q = [...P[b]], k = p[0] !== q[0] ? 0 : 2, s = Math.sign(q[k] - p[k]);
+      if (a in colour) p[k] += s * W / 2;
+      if (b in colour) q[k] -= s * W / 2;
+      if ((q[k] - p[k]) * s > 0) run(p, q, W, colour[a] ?? colour[b], 0.5);
+    }
+    for (const [n, c] of Object.entries(colour)) { const [x, y, z] = P[n]; deck(x - W / 2, x + W / 2, z - W / 2, z + W / 2, y, c); }
+    // a pillar under a junction, only where it would stand in nothing's way
+    for (const n in colour) {
+      const [x, y, z] = P[n], m = 2.5;
+      const hit = boxes.some((b) => b.max[1] > 0 && b.min[1] < y - 1 && x + m > b.min[0] && x - m < b.max[0] && z + m > b.min[2] && z - m < b.max[2]);
+      if (!hit && ['n1', 'n4', 'n6', 'n10', 'n12'].includes(n)) leg(x, z, y);
+    }
+    const route = (...names) => ways.push(names.map((n) => (typeof n === 'string' ? P[n] : n)));
+    route([-112, 22, -82], 'gate', 'n1', 'n2', 'n3', 'crownW', [24, 26, -70], [27, 26, -77]);
+    route([32, 26, -78], 'crownE', 'n4', 'n5', 'n6', 'n8', 'tower', [117, 26, -11]);
+    route('n5', 'n7', 'n9', 'shrine', [87, 17, 43], [87, 17, 49]);
+    route('n9', 'n7', 'n10', 'n11', 'n12', 'cab', [-31, 18, 66]);
+    route('n10', 'n13', 'n1');
+  }
+  // two pads from the ground up to the crossing
+  pad([20, 0, 2], [20, 23, 18], 4); pad([-44, 0, -20], [-54, 23, -20], 4);
 
   // ---------- pickups and spawns ----------
   at('spire'); hp(100, 22, 16, -90);
@@ -279,6 +313,13 @@ export function sunder(rules) {
     [0, 11, 81.8], [-15.8, 10, 60], [-60, 10, 40.2], [-74.2, 12, 34], [25.8, 14, -45], [-39.8, 10, 18]]) {
     const top = Math.max(...boxes.filter((b) => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] <= y + 2).map((b) => b.max[1]));
     if (top > 8) box(x - 0.7, x + 0.7, top, top + 1.15, z - 0.7, z + 0.7, GREY);
+  }
+
+  // low cover up top, to one side, with open sky between
+  for (const [x, y, z] of [[-80, 22.6, -87], [-36, 23, -87], [56, 23, -82], [77, 23, -62], [105, 23, -51], [130, 23, -45], [77, 23, -6], [12, 23, 17],
+    [-30, 23, 23], [-59, 23, -30], [-59, 23, -60], [37, 23, 44], [16, 23, 69]]) {
+    const top = Math.max(...boxes.filter((b) => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2] && b.max[1] <= y + 1).map((b) => b.max[1]));
+    if (top > 20) box(x - 1.2, x + 1.2, top, top + 1.15, z - 0.7, z + 0.7, GREY);
   }
 
   return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: scenery() };

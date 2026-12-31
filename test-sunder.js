@@ -60,6 +60,11 @@ for (const [to, list] of Object.entries(from)) for (const f of list) {
   const g = l.boxes.filter((b) => b.max[1] === 0), span = (i) => Math.max(...g.map((b) => b.max[i])) - Math.min(...g.map((b) => b.min[i]));
   if (span(0) !== 250 || span(2) !== 200) bad.push(`ground is ${span(0)} by ${span(2)} m`);
 }
+// the upper level: walkways at 23, and from its middle a way to every nest
+for (const p of [[-56, 23, -84], [74, 23, -10], [-56, 23, 20], [40, 23, 66]]) {
+  if (S.rayWorld([p[0], p[1] + 0.5, p[2]], [0, -1, 0]) > 0.6) bad.push(`no upper walkway at ${p}`);
+  const g2 = graph(l); for (const [name, at] of Object.entries(nest)) if (!route(g2, p, at) || !route(g2, at, p)) bad.push(`no route between upper ${p} and ${name}`);
+}
 // bots' routes: from every spawn there is a way to each nest, and back down
 let t0 = performance.now(); const g = graph(l); const made = performance.now() - t0;
 for (const s of l.spawns) for (const [name, at] of Object.entries(nest)) {
