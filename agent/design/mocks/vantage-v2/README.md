@@ -101,7 +101,7 @@ Nothing had to be built twice.
 
 ## What it costs to draw
 
-Mean of 18 views at 1440x900, on a box with no graphics card, so only the
+Mean of 20 views at 1440x900, on a box with no graphics card, so only the
 ratio of the times says anything.
 
 | a frame   | Vantage | V2      |
