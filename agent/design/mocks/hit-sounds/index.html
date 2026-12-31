@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- @scry.entry
+id: design.arena-hit-sounds~66188ea5
+kind: design
+status: draft
+weight: 0.7
+extras:
+  lifecycle: open
+tags: ["topic:arena", "arena", "arenacraft", "topic:hit-sounds", "hit-sounds", "topic:sound", "sound", "topic:mocks", "mocks", "topic:replicate", "replicate"]
+summary: >
+  The page to pick Arena's hit sounds from: what you hear when your shot lands
+  on another player, one sound for each of five families of guns (ballistic,
+  energy, beam, explosive, impact), with the present boop beside them and a
+  button that plays each one inside a moment of a fight. Names the guns of
+  each family. Also: hit marker sound, hit confirm, boop, sfx.hit, Stable
+  Audio 2.5, synthesised, synth.py, generate.py, list.js, play.js, mock page.
+rationale: >
+  The game plays one 70 ms square tone for every hit of every gun, and the
+  originator asked for a better sound that differs by type of weapon.
+applies: >
+  picking or changing Arena's hit sounds, adding a gun and choosing the family
+  of its hit sound, making short sounds for the game
+seeded_questions:
+  - "Where can I listen to the hit sound candidates for ArenaCraft?"
+  - "Which family of hit sounds does a gun belong to?"
+  - "arena hit sounds by weapon family pick page"
+@scry.entry.end -->
+<html lang="en" data-style="phosphor" data-palette="phosphor-blue" data-mode="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ArenaCraft hit sounds: pick one for each family</title>
+<style>
+:root{--bg:#000;--ink:#00aaff;--muted:#0091d8;--line:#007aa3;--ok:#00ff41}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1160px;padding:24px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.5 ui-monospace,Menlo,Consolas,monospace}
+h1{font-size:24px;line-height:1.25;margin:0 0 8px;text-shadow:0 0 12px #006eff}h2{font-size:20px;margin:36px 0 4px;text-shadow:0 0 10px #006eff}h3{font-size:17px;margin:0}
+p{margin:0 0 8px;max-width:74ch}.dim{color:var(--muted);font-size:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+article{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;padding:14px}article p{flex:1;margin:6px 0 12px}article.now{border-style:dashed}
+.keys{display:flex;gap:8px}button{flex:1 1 auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:4px;background:#001522;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}button.on{border-color:var(--ok);color:var(--ok)}svg{width:16px;height:16px;flex:none}
+</style>
+<h1>ArenaCraft hit sounds</h1>
+<p>What you hear when your shot lands on another player. Pick one for each family of guns.</p>
+<p><b>Play</b> is the sound by itself. <b>In a fight</b> plays it with the family's own gun at the game's volume, which is how you will hear it. A headshot and being hit yourself keep the sounds they have.</p>
+<p class="dim" id="note"></p><p class="dim" id="err" role="alert"></p><main></main>
+<script type="module">
+import { FAMILIES, made } from './list.js';
+import { hit, fight } from './play.js';
+// Lucide: play, swords
+const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PLAY = icon('<polygon points="6 3 20 12 6 21 6 3"/>'), SWORDS = icon('<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 9.5 17.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>');
+let ac, out, lit, timer; const files = {};
+const load = (f) => files[f] ??= fetch(`${f}.wav`).then((r) => { if (!r.ok) throw new Error(`${f}.wav: ${r.status}`); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { delete files[f]; throw e; });
+const turn = { n: 0 };
+async function play(button, family, file, inFight) {
+  const mine = ++turn.n; ac ??= new AudioContext(); ac.resume();
+  try {
+    const [sound, rifle, plasma] = await Promise.all([file === 'boop' ? file : load(file), load('gun-rifle'), load('gun-plasma')]);
+    if (mine !== turn.n) return; // another button was pressed meanwhile
+    out?.disconnect(); out = ac.createGain(); out.connect(ac.destination); lit?.classList.remove('on'); clearTimeout(timer); document.getElementById('err').textContent = '';
+    const t = ac.currentTime + 0.03; let long = 0.35; if (inFight) long = fight(ac, out, t, family, sound, { rifle, plasma }); else hit(ac, out, t, sound);
+    lit = button; button.classList.add('on'); button.dataset.played = (+(button.dataset.played ?? 0)) + 1; timer = setTimeout(() => button.classList.remove('on'), long * 1000);
+  } catch (e) { document.getElementById('err').textContent = `That sound did not load (${e.message}). Reload the page to try again.`; }
+}
+const main = document.querySelector('main');
+for (const f of FAMILIES) {
+  const s = document.createElement('section'); s.innerHTML = `<h2>${f.name}</h2><p>${f.guns}. ${f.feel}</p><p class="dim">In a fight: ${f.scene}.</p><div class="row"></div>`;
+  for (const [file, name, text] of [...f.sounds, ['boop', 'The boop of today', 'The one tone every gun has now.']]) {
+    const a = document.createElement('article'); if (file === 'boop') a.className = 'now';
+    a.innerHTML = `<h3>${name}</h3><p>${text}<br><span class="dim">${file === 'boop' ? 'For comparison' : made(file)}</span></p><div class="keys"><button aria-label="Play ${name}">${PLAY}Play</button><button class="fight" aria-label="${name} in a fight">${SWORDS}In a fight</button></div>`;
+    a.querySelectorAll('button').forEach((b, i) => { b.onclick = () => play(b, f.id, file, i === 1); }); s.querySelector('.row').append(a);
+  }
+  main.append(s);
+}
+const recorded = FAMILIES.some((f) => f.sounds.some(([file]) => /-r\d$/.test(file)));
+document.getElementById('note').textContent = recorded ? '' : 'All fifteen here are synthesised. Recorded ones, made with Stable Audio 2.5, can still be added.';
+</script></html>
