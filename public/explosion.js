@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const LIFE = 2.3; // s, the smoke included
 const N = 6, SPREAD = 0.75, FLOOR = 0.725; // the film: frames in a row, how it is spread over the frames, where its floor is (flipbook.py)
 const FILM = 1.55, SPARKS = 80, POOL = 8; // the card's side for each metre the blast reaches; sparks in each; how many at once
-const LIGHT = 420, GLOW = 0.75; // its light on what is near, and for how many seconds
+const LIGHT = 300, GLOW = 0.75; // its light on what is near, and for how many seconds
 
 const cardShader = {
   vertexShader: `
@@ -27,9 +27,10 @@ const cardShader = {
       vec3 c = mix(texture2D(film, cell(a)).rgb, texture2D(film, cell(b)).rgb, m);
       float hides = mix(texture2D(cover, cell(a)).r, texture2D(cover, cell(b)).r, m);
       float fire = smoothstep(0.08, 0.6, c.r - 0.6 * c.b), fade = (1.0 - smoothstep(0.55, 1.0, k)) * near;
-      c *= mix(0.62, 1.12, fire); // the fire shines, the smoke is a little darker than in the film
-      vec2 from = at - vec2(0.5, ${(1 - FLOOR + 0.08).toFixed(3)}); float flash = exp(-dot(from, from) * 26.0) * (1.0 - smoothstep(0.0, 0.055, k)) * (1.0 - smoothstep(0.12, 0.25, dot(from, from)));
-      gl_FragColor = vec4(c * fade + vec3(1.0, 0.86, 0.62) * flash * 2.6 * near, hides * fade);
+      float white = smoothstep(0.45, 0.95, c.b); // the hottest parts are white in the film, and with the game's glow on top nothing would be seen in them
+      c *= mix(vec3(0.62), mix(vec3(0.95), vec3(0.62, 0.42, 0.16), white), max(fire, white * smoothstep(0.5, 0.2, k))); // the smoke is a little darker than in the film
+      vec2 from = at - vec2(0.5, ${(1 - FLOOR + 0.08).toFixed(3)}); float flash = exp(-dot(from, from) * 26.0) * (1.0 - smoothstep(0.0, 0.035, k)) * (1.0 - smoothstep(0.12, 0.25, dot(from, from)));
+      gl_FragColor = vec4(c * fade + vec3(1.0, 0.86, 0.62) * flash * 2.0 * near, hides * fade);
     }`,
 };
 const sparkShader = {
