@@ -1079,7 +1079,7 @@ export function start(keep) {
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
-  // The view, from Settings, V or the camera button. The camera starts at the eye and draws back from there.
+  // The view, from Settings, V, the camera button or a controller's SWITCH VIEW. The camera starts at the eye and draws back from there.
   function setCamera(to) { camBy = to; room = 0; store('camera', camBy); showSettings(); }
   function otherCamera() {
     if (watching) return;
@@ -1211,6 +1211,7 @@ export function start(keep) {
       else if (what === 'back') spot = null; // back to the top button
       else if (what === 'gun' && locked()) swap();
       else if (what === 'ride' && locked()) askRide();
+      else if (what === 'view' && locked()) otherCamera();
       else if (what === 'zoom' && locked()) { scopeKey(true); padScope = !scopeToggles(); }
       else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
     },
@@ -1223,7 +1224,7 @@ export function start(keep) {
   const reading = () => tab === 'guide' && !locked() && !watching;
   document.addEventListener('keydown', (e) => { if (reading() && !chatting && !/^(INPUT|SELECT)$/.test(e.target.tagName) && /^Arrow(Left|Right)$/.test(e.code)) { e.preventDefault(); manual.turn(e.code === 'ArrowLeft' ? -1 : 1); } }, { signal });
   function drawPad() {
-    $('padhint').hidden = !hand.name;
+    $('padhint').hidden = $('padview').hidden = !hand.name;
     $('pad-name').textContent = hand.prompt() || (!navigator.getGamepads ? 'This browser does not offer controllers on this address' : !hand.name ? 'None seen yet. Plug it in and press a button.' : hand.known ? hand.name : `${hand.name}. If the buttons are wrong, set them up.`);
     $('pad-learn').textContent = hand.prompt() ? 'Cancel' : 'Set up buttons'; $('pad-learn').disabled = !hand.name;
   }
