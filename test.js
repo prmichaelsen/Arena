@@ -290,6 +290,12 @@ console.log('physics ok');
   } finally { Date.now = real; S.setLevel(level); }
   console.log('assault rifle ok');
 }
+{ // the originator asked for none of the four new guns on the maps that were there before them
+  const old = [level, ...level.levels.filter((l) => ['Foundry', 'Moonshot', 'Pocket', 'Vantage'].includes(l.name))];
+  assert.equal(old.length, 5);
+  for (const l of old) for (const i of l.items) assert(!['rifle', 'plasma', 'pulse', 'cone'].includes(i.gun), `${l.name} has ${i.gun}`);
+  console.log('no new gun on an old map ok');
+}
 { // harder bots hurt more: one runner dodging four bots, on a clock of our own so it takes no real time
   const { create } = await import('./sim.js'), real = Date.now, hurt = {}; let now = real();
   Date.now = () => now;
