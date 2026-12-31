@@ -12,7 +12,8 @@ summary: >
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
   Rainbow Laser (hold to charge), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
-  place of aim assist).
+  place of aim assist), bots with a power-up, bots fly with the jetpack,
+  bot-jet.js, npm run powers.
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -25,6 +26,7 @@ seeded_questions:
   - "How does the arena game work?"
   - "What is the concept of the game project?"
   - "What can be changed while people are playing?"
+  - "How do bots use the jetpack and speed?"
   - "How do exploding crates work, and which levels have them?"
   - "How does the Rainbow Laser charge, and what cancels it?"
   - "How does the dash beam work, and what did the originator choose?"
