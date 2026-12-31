@@ -103,10 +103,14 @@ them when the goal is out of sight. Levels without waypoints behave as now.
 
 - Added by the originator during wake 2: other requests are putting a sniper
   weapon in one of Vantage's nests and adding touch controls. Do not revert
-  them, do not put a sniper weapon on Sunder, and take fresh live `levels.js`,
+  them, take fresh live `levels.js`,
   `level.js`, `sim.js` and `public/game.js` just before going live.
   `/root/workplace/arena-sunder-base` is the live folder as copied in wake 2,
   for telling this build's changes from others'.
+- 2026-12-31, superseding the earlier ban on a sniper here: the originator
+  asked for snipers in two places only, the top of the Gatehouse (22) and the
+  top of the Spire crown (26). Both are in `level-sunder.js`, `wait: 45000` as
+  on Vantage. Bots leave the gun alone.
 
 ## As built (after wake 2)
 

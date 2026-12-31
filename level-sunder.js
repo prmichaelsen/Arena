@@ -168,6 +168,8 @@ export function sunder(rules) {
   gun('gravity', -8, 12, -30); gun('gravity', -83, 9, -88);
   gun('grenade', 110, 12, 70); gun('grenade', -40, 0, 100);
   gun('shotgun', -90, 0, 40); gun('shotgun', 32, 0, -108); gun('shotgun', -140, 0, -50);
+  // the two snipers: the top of the Gatehouse and the top of the Spire (the crown)
+  for (const p of [[-150, 22, -106], [32, 26, -98]]) items.push({ p, gun: 'sniper', wait: 45000 });
   for (const p of [[-138, 0, 30], [-138, 0, -40], [-100, 0, -45], [-83, 9, -92], [0, 0, -105], [55, 0, -125], [-35, 0, -60], [20, 0, -5], [-95, 0, 20], [-25, 0, 100],
     [-90, 0, 115], [60, 0, 100], [70, 0, 45], [160, 0, 60], [120, 0, 95], [100, 0, -30], [160, 0, -45], [60, 0, -60]]) spawn(...p);
 
