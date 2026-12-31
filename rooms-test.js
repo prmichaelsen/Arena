@@ -57,6 +57,20 @@ try {
   assert(c.who.ps.filter((p) => p.bot).length === 3 && b.who.ps.every((p) => !p.bot), 'bot settings are per room');
   assert.equal(c.s.ps.length, 5); assert.equal(b.s.ps.length, 2);
   console.log('room isolation ok');
+  // a hit and a frag stay in their room: Bob stands where Ann is, and Ann fires at her own feet
+  c.say({ t: 'bots', n: 0 }); await until(() => c.s.ps.length === 2, 'no bots next door'); await wait(300);
+  const score = (x) => JSON.stringify(x.s.ps.map((p) => [p[0], p[6], p[7], p[8]])); // id, health, frags, deaths
+  const before = score(c); c.log = []; d.log = []; b.log = [];
+  const bobDied = () => b.log.some((m) => m.t === 'kill' && m.who === b.hi.id);
+  for (let i = 0; i < 12 && !bobDied(); i++) {
+    b.say({ t: 'm', p: a.spawn.p, v: [0, 0, 0], yaw: 0, pitch: 0, e: b.spawn.e }); await wait(150);
+    a.say({ t: 'fire', w: 'rocket', d: [0, -1, 0] }); await wait(850);
+  }
+  assert(bobDied() && a.log.some((m) => m.t === 'hit'), 'the hit and the frag happened in the room');
+  await until(() => b.s.ps.some((p) => p[0] === a.hi.id && p[7] > 0), 'Ann scored'); await wait(200);
+  assert(!c.log.concat(d.log).some((m) => ['hit', 'ouch', 'kill', 'over'].includes(m.t)), 'no hit or frag crossed');
+  assert.equal(score(c), before, 'health and score next door are unchanged');
+  console.log('hit and score isolation ok');
 
   // the big screen: the busiest public room unless a room is named
   const w = await client({ watch: true }), wp = await client({ watch: true, room: 'friends1' });
