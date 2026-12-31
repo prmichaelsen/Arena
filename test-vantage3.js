@@ -21,6 +21,11 @@ assert(!v2.boxes.some((b) => b.rail) && v2.build === 'v2' && l.build === 'v3', '
 const lands = () => l.pads.map((pad) => { const e = body(pad.p); S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 9; t += DT) S.move(e, idle, DT); return e.p; }), here = lands(); S.setLevel(v2); const there = lands(); S.setLevel(l);
 here.forEach((p, i) => { if (Math.hypot(...p.map((v, k) => v - there[i][k])) > 0.5) bad.push(`pad ${l.pads[i].p} lands at ${show(p)}, on V2 at ${show(there[i])}`); });
 
+{ // the menu shows a picture of both, and a plan of the other levels
+  const menu = sim.create({ level: 'vantage3', bots: 0 }, level, { cast() {}, send() {} }).level.menu;
+  assert(menu.length === levels.length, 'no menu'); for (const m of menu) assert(m.card ? fs.existsSync(`assets/${m.card}`) && ['vantage2', 'vantage3'].includes(m.id) : m.plan.length, `${m.id} has nothing on its card`); assert.equal(menu.filter((m) => m.card).length, 2); S.setLevel(l);
+}
+
 // ---------- room at both ends of the ramps ----------
 for (const r of ups) {
   const s = Math.sign(r.b[0] - r.a[0]), ahead = (f, x, z) => { let n = 0; while (n < 30 && f.sd(x + n * s, z) < 0) n += 0.1; return n; };
