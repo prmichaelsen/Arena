@@ -63,16 +63,23 @@ MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, s
 } };
 // In your own hand it is a blade: held straight ahead in one fist, its two beams folded into a guard in front of the knuckles.
 MODELS.dash.view = 'dash-blade';
-MODELS['dash-blade'] = { as: 'dash-blade', long: 1, grip: [0, 0], tint: 0x2c303c, strips: [], built: () => {
+MODELS['dash-blade'] = { as: 'dash-blade-2', long: 1, grip: [0, 0], tint: 0x2c303c, strips: [], built: () => {
   const W = 0.062, T = 0.016, tip = -0.86, root = -0.1, hip = -0.6; // half as wide, half as thick; where it ends, starts, and begins to narrow
   const ring = (x, w, t) => [[x, 0, -w], [x, t, 0], [x, 0, w], [x, -t, 0]], quads = (a, b) => a.flatMap((p, i) => { const j = (i + 1) % 4; return [p, a[j], b[i], a[j], b[j], b[i]].flat(); });
   const blade = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...quads(ring(hip, W, T), ring(root, W * 0.8, T)), ...quads(ring(tip, 0.001, 0.001), ring(hip, W, T))], 3)); blade.computeVertexNormals();
   const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; }, line = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.01), 24, r, 6);
-  const arm = (s, r) => hose(r, [-0.1, 0, s * 0.03], [-0.095, 0, s * 0.1], [-0.06, 0, s * 0.17], [0, 0, s * 0.22]); // one half of the guard, curved back like the beams
+  const arm = (s, r) => { // one half of the guard, curved back like the beams and running out to a point
+    const path = new THREE.CatmullRomCurve3([[-0.1, 0, s * 0.03], [-0.095, 0, s * 0.1], [-0.06, 0, s * 0.17], [0, 0, s * 0.22]].map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(path, 20, r, 8), at = g.attributes.position, v = new THREE.Vector3(), mid = new THREE.Vector3();
+    for (let i = 0; i < at.count; i++) { const k = Math.floor(i / 9) / 20; path.getPointAt(k, mid); v.fromBufferAttribute(at, i).lerp(mid, k ** 2 * 0.97); at.setXYZ(i, v.x, v.y, v.z); }
+    return g;
+  };
+  const shade = (k, g) => { const x = plain(g), n = x.attributes.position.count; x.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(k), 3)); return x; }; // the glove is lighter than the blade, so that it reads as a hand
   const fingers = [-0.054, -0.018, 0.018, 0.054].map((z) => new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateZ(0.25).translate(-0.012, -0.005, z));
-  return { shape: mergeGeometries([blade, arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), ...fingers, new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateX(1.2).translate(0.02, 0.04, -0.03),
-    box(0.055, 0, 0, 0.09, 0.075, 0.125), new THREE.CylinderGeometry(0.05, 0.075, 0.6, 14).rotateZ(-Math.PI / 2 - 0.42).translate(0.36, -0.13, 0)].map(plain)),
-  strips: mergeGeometries([...[1, -1].map((s) => line(0.0045, [root, 0, s * W * 0.8], [hip, 0, s * W], [tip, 0, 0])), line(0.003, [root, T, 0], [hip, T, 0], [tip + 0.05, 0.002, 0]), ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
+  const glove = [...fingers, new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateX(1.2).translate(0.02, 0.04, -0.03),
+    box(0.055, 0, 0, 0.09, 0.075, 0.125)];
+  const sleeve = new THREE.CylinderGeometry(0.042, 0.058, 0.6, 14).rotateZ(-Math.PI / 2 - 0.42).translate(0.36, -0.13, 0), cuff = new THREE.TorusGeometry(0.047, 0.005, 6, 24).rotateY(Math.PI / 2).rotateZ(-0.42).translate(0.13, -0.028, 0);
+  return { shape: mergeGeometries([...[blade, arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), sleeve].map((g) => shade(1, g)), ...glove.map((g) => shade(3.2, g))]),
+  strips: mergeGeometries([cuff, ...[1, -1].map((s) => line(0.0045, [root, 0, s * W * 0.8], [hip, 0, s * W], [tip, 0, 0])), line(0.003, [root, T, 0], [hip, T, 0], [tip + 0.05, 0.002, 0]), ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
 } };
 export const inView = (id) => MODELS[id]?.view ?? id; // what your own view shows for it
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
@@ -139,7 +146,7 @@ export function holder(store, scale = 1, onMap = false) {
     const { long, grip } = MODELS[id] || PLAIN;
     body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
     metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark
-    metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.needsUpdate = true;
+    metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.vertexColors = !!s.shape.attributes.color; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);
     // the model's x runs along z once turned
     turned.position.set(0, -grip[1] * long * scale, -grip[0] * long * scale);
