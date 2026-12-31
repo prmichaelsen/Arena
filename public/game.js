@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
 import { build } from './shapes.js';
-import { soldier } from './soldier.js';
+import { flasher, soldier } from './soldier.js';
 import { holder, fetchGuns, chargeAt } from './guns.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
@@ -316,7 +316,7 @@ export function start(keep) {
     const arm = new THREE.Group(); arm.position.set(0.38, 1.2, 0); g.add(arm);
     const held = holder(guns); held.position.z = -0.15; arm.add(held);
     const tag = label(w.name, `#${colour.getHexString()}`); g.add(tag);
-    g.userData = { torso, legs, head, arm, held, tag, walk: 0, low: 0 };
+    g.userData = { torso, legs, head, arm, held, tag, walk: 0, low: 0, flash: flasher([suit, dark, visor.material]) };
     g.visible = false; scene.add(g);
     return g;
   }
@@ -435,6 +435,7 @@ export function start(keep) {
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds] of m.ps) {
         const w = people.get(id); if (!w) continue;
+        if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
         Object.assign(w, { hp: h, frags: fr, deaths: de, paused, holds });
         if (w.dead && !dead) w.snaps = [];
         w.dead = !!dead;
@@ -481,7 +482,8 @@ export function start(keep) {
       if (m.by !== m.who) bloodDrawn = true;
     },
     over(m) { over = true; announce(m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
-    start(m) { over = false; bloodDrawn = false; streak = 0; clearFlying(); announce(m.level || 'Fight'); },
+    start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); announce(m.level || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
@@ -864,6 +866,8 @@ export function start(keep) {
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
       w.mesh.position.set(...p); w.mesh.rotation.y = turn(a.yaw, b.yaw, k);
+      // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
+      (u.body || u).flash(0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)));
       (u.body || u.held).show(w.holds, S.WEAPONS[w.holds]?.colour);
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));

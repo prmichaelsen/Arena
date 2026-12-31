@@ -44,17 +44,31 @@ function reach(upper, lower, end, to, pole) {
   turnBone(lower, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize()));
 }
 
+// A hit turns the whole figure red for a moment. The material's own colours are never changed: the
+// finished pixel is mixed towards red, so the player's colour comes back exactly, and it shows the
+// same on a dark level, through fog and on a red player. Returns a setter: 0 none, 1 solid red.
+export function flasher(materials) {
+  const flash = { value: 0 };
+  for (const m of materials) m.onBeforeCompile = (shader) => {
+    shader.uniforms.flash = flash;
+    shader.fragmentShader = `uniform float flash;\n${shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.02, 0.0), flash);')}`;
+  };
+  return (k) => { flash.value = k; };
+}
+
 export function soldier(gltf, parent, colour, guns) {
   const all = clips(gltf), hips = new THREE.Group(), model = clone(gltf.scene), bone = {};
   model.rotation.y = Math.PI; // the model faces +z, the game -z
   hips.add(model); parent.add(hips);
-  const tint = colour.clone().lerp(new THREE.Color(0xffffff), 0.25);
+  const tint = colour.clone().lerp(new THREE.Color(0xffffff), 0.25), skins = [];
   model.traverse((x) => {
     if (x.isBone) bone[x.name] = x;
     if (!x.isMesh) return;
     x.userData.shared = true; x.frustumCulled = false;
     x.material = new THREE.MeshLambertMaterial({ map: x.material.map, color: tint, emissive: colour, emissiveMap: x.material.map, emissiveIntensity: 0.45 });
+    skins.push(x.material);
   });
+  const flash = flasher(skins);
   const rest = Object.values(bone).filter((x) => ARMS.test(x.name)).map((x) => [x, x.quaternion.clone()]);
 
   const posed = Object.values(bone).map((x) => [x, x.quaternion.clone(), x.position.clone()]);
@@ -71,6 +85,7 @@ export function soldier(gltf, parent, colour, guns) {
 
   return {
     show: held.show,
+    flash,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot
     update(dt, at, yaw, pitch, low, off) {
       const step = Math.max(dt, 0.001), soft = 1 - Math.exp(-14 * dt);

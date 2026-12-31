@@ -297,3 +297,5 @@ The README lists which file to edit for each kind of change.
   and what happens when two requests clash.
 - **Name:** "Hot Reload" is the suggested front-runner. Not chosen.
 - **Access:** a proper web address, and whether to limit who can join.
+
+- A player who loses health flashes solid red for about a quarter second (`flasher` in `public/soldier.js`, set from `w.hurtAt` in `public/game.js`); every viewer sees it.
