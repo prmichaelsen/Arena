@@ -10,15 +10,18 @@
   .hud { position: fixed; pointer-events: none; text-shadow: 0 2px 6px #000 }
   #cross { left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; background: linear-gradient(#fff,#fff) 50%/2px 22px no-repeat, linear-gradient(#fff,#fff) 50%/22px 2px no-repeat; mix-blend-mode: difference }
   #mark { left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(45deg); font-size: 44px; color: #ff4040; opacity: 0 }
-  #hp { left: 32px; bottom: 24px; font-size: 56px }
-  #gun { left: 50%; bottom: 24px; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 24px }
-  #reload { height: 6px; width: 180px; margin: 8px auto 0; background: #fff3 } #reload i { display: block; height: 100%; background: #00e5ff }
+  /* health, gun and speed sit together, bottom centre, with no backdrop; hidden until you are in a match */
+  #dash { left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 28px; row-gap: 4px; white-space: nowrap }
+  body:has(#score:empty) #dash { display: none } #dash > .hud { position: static }
+  #hp { min-width: 150px; min-height: 62px; text-align: right; font-size: 60px; line-height: 62px }
+  #gun { min-width: 290px; font-size: 32px }
+  #reload { height: 6px; margin-top: 4px; background: #fff3 } #reload i { display: block; height: 100%; background: #00e5ff }
   #score { left: 50%; top: 16px; transform: translateX(-50%); font-size: 22px; white-space: nowrap }
   #feed { right: 24px; top: 16px; text-align: right; font-size: 15px }
   #big { left: 0; right: 0; top: 24%; text-align: center; font-size: clamp(26px, 5vw, 60px); transition: opacity .3s; opacity: 0 }
-  #how { left: 50%; bottom: 120px; transform: translateX(-50%); width: max-content; max-width: min(90vw, 620px); padding: 12px 20px; background: #0a0d1fd9; border: 1px solid #7cff4f; text-align: center; font-size: 19px } #how small { display: block; margin-top: 6px; font-size: 14px; opacity: .8 }
+  #how { left: 50%; bottom: 160px; transform: translateX(-50%); width: max-content; max-width: min(90vw, 620px); padding: 12px 20px; background: #0a0d1fd9; border: 1px solid #7cff4f; text-align: center; font-size: 19px } #how small { display: block; margin-top: 6px; font-size: 14px; opacity: .8 }
   #pain { inset: 0; opacity: 0; box-shadow: inset 0 0 160px 40px #f00 }
-  #speed { right: 32px; bottom: 28px; font-size: 15px; opacity: .7 }
+  #speed { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .8 }
   #board { left: 50%; top: 50%; transform: translate(-50%,-50%); background: #0a0d1fe8; border: 1px solid #00e5ff; padding: 20px 28px; display: none; min-width: 420px }
   #board table { width: 100%; border-collapse: collapse } #board td, #board th { padding: 5px 12px; text-align: right } #board td:first-child, #board th:first-child { text-align: left }
   #menu { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: #05060dcc; text-align: center }
@@ -30,9 +33,13 @@
 <body>
 <div id="ui">
 <div class="hud" id="pain"></div><div class="hud" id="cross"></div><div class="hud" id="mark">+</div>
-<div class="hud" id="hp"></div><div class="hud" id="gun"><span></span><div id="reload"><i></i></div></div>
-<div class="hud" id="score"></div><div class="hud" id="feed"></div><div class="hud" id="big"></div><div class="hud" id="how" style="display:none"><span></span><small></small></div>
-<div class="hud" id="speed"></div><div class="hud" id="board"></div>
+<div class="hud" id="dash">
+  <div class="hud" id="hp"></div><div class="hud" id="gun"><span></span><div id="reload"><i></i></div></div>
+  <div class="hud" id="speed"></div>
+</div>
+<div class="hud" id="score"></div>
+<div class="hud" id="feed"></div><div class="hud" id="big"></div><div class="hud" id="how" style="display:none"><span></span><small></small></div>
+<div class="hud" id="board"></div>
 <form id="menu">
   <h1>ARENA</h1>
   <p id="paused" style="display:none">Paused. You're out of the arena, so nobody can hurt you. Resume puts you back where you were.</p>

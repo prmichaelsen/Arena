@@ -3,7 +3,8 @@
 // A level that fails its checks is refused and the current one stays.
 
 // kind 'rocket' flies and explodes; kind 'beam' hits at once.
-// Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share).
+// Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share),
+// size (metres: passing this close to anyone is a hit; it flies as a hollow ring as wide as its `radius`).
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
 // shots and is lost on death. A gun without `ammo` is everyone's from the start and never runs out.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
@@ -16,7 +17,7 @@ const weapons = {
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
   grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, drop: 16, damage: 120, radius: 5.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
     how: 'Left-click to throw. They drop as they fly, so aim a little high. The blast hurts you too.' },
-  gravity: { name: 'GRAVITY GUN', kind: 'rocket', reload: 1100, speed: 28, damage: 45, radius: 7, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
+  gravity: { name: 'GRAVITY GUN', kind: 'rocket', reload: 1100, speed: 45, size: 2, damage: 45, radius: 9, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
 };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };

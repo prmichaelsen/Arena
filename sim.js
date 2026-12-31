@@ -95,7 +95,7 @@ export function create(st, level, { send, cast }) {
       if (w.kind === 'rocket') {
         const r = { id: st.nextId++, by: p.id, w, p: o, v: d.map((x) => x * w.speed), born: now };
         st.rockets.push(r);
-        cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, c });
+        cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c });
         continue;
       }
       let far = S.rayWorld(o, d), victim = null;
@@ -255,7 +255,9 @@ export function create(st, level, { send, cast }) {
       if (r.w.drop) r.v[1] -= r.w.drop * dt;
       const stepLen = len(r.v) * dt, d = unit(r.v);
       let hit = S.rayWorld(r.p, d);
-      for (const p of all()) if (p.id !== r.by && here(p)) hit = Math.min(hit, S.rayPlayer(r.p, d, p.p, S.tall(p)));
+      // a wide shot fired with someone just behind you must not go off on them
+      const ahead = (p) => !r.w.size || (p.p[0] - r.p[0]) * d[0] + (p.p[1] + 1 - r.p[1]) * d[1] + (p.p[2] - r.p[2]) * d[2] > 0;
+      for (const p of all()) if (p.id !== r.by && here(p) && ahead(p)) hit = Math.min(hit, S.rayPlayer(r.p, d, p.p, S.tall(p), Math.max(0.1, r.w.size || 0)));
       if (hit <= stepLen) { explode(r, r.p.map((x, i) => x + d[i] * Math.max(0, hit - 0.05))); return false; }
       r.p = r.p.map((x, i) => x + d[i] * stepLen);
       return now - r.born < 6000;

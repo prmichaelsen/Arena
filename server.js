@@ -125,7 +125,7 @@ try {
 } catch { /* first run */ }
 
 // ---------- web page ----------
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 const server = http.createServer(async (req, res) => {
   try {
     let url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -136,12 +136,13 @@ const server = http.createServer(async (req, res) => {
     if (url === '/') url = '/index.html';
     const frozen = url.match(/^\/v\/(\d+)(\/.*)$/);
     const [root, rest] = url.startsWith('/three/') ? [path.join(here, 'node_modules/three/'), url.slice(7)]
+      : url.startsWith('/assets/') ? [path.join(here, 'assets/'), url.slice(8)]
       : frozen ? [path.join(HOT, frozen[1], 'public/'), frozen[2].slice(1)]
         : [path.join(HOT, String(cur.codeV), 'public/'), url.slice(1)];
     const file = path.resolve(root, rest);
     if (!file.startsWith(root)) throw new Error('outside root');
     const body = await fs.promises.readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': frozen ? 'max-age=31536000, immutable' : 'no-cache' });
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': url.startsWith('/assets/') ? 'max-age=86400' : frozen ? 'max-age=31536000, immutable' : 'no-cache' });
     res.end(body);
   } catch { res.writeHead(404); res.end('not found'); }
 });

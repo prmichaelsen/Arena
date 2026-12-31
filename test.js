@@ -192,6 +192,10 @@ try {
   a.stand([-9, 0, 24]); b.stand([9, 0, 24]); await wait(1500);
   const pushes = b.log.filter((m) => m.t === 'push').length; a.say({ t: 'fire', w: 'gravity', d: [1, 0, 0] });
   const pull = (await until(() => b.log.filter((m) => m.t === 'push')[pushes], 'pulled')).v; assert(pull[0] < -5, `pull ${pull}`);
+  // its ring is wide: a shot whose centre passes well clear of Bob still goes off beside him
+  await wait(1500); await until(() => !b.row(b.id)[9], 'Bob is up'); b.stand([9, 0, 24]); await wait(300);
+  const booms = a.log.filter((m) => m.t === 'boom').length; a.say({ t: 'fire', w: 'gravity', d: [1, 0, 1.7 / 18] });
+  const near = (await until(() => a.log.filter((m) => m.t === 'boom')[booms], 'near miss')).p; assert(Math.abs(near[0] - (9 - S.HALF - level.weapons.gravity.size)) < 1, `went off at ${near}`);
   const life = a.spawn.e; a.stand([0, -40, 60]); await until(() => a.spawn.e > life, 'back after falling'); await until(() => !a.row(a.id)[9] && !a.row(a.id)[11].shotgun, 'guns lost on death');
   console.log('gun pickups ok');
   a.ws.close(); await until(() => b.row(a.id)[9] === 1, 'someone who leaves is out of the fight');

@@ -3,7 +3,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
+import { build } from './shapes.js';
+import { soldier } from './soldier.js';
+import { planet } from './planet.js';
 import { SOUNDS } from './sounds.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -33,7 +37,7 @@ export function start(keep) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(14, 30, 8); scene.add(sun);
 
-  // Stars and a planet. They follow the camera, so they always look infinitely far away.
+  // Stars, and further down a nebula and a planet. They follow the camera, so they always look infinitely far away.
   const space = new THREE.Group(); scene.add(space);
   {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // the same sky for everyone
@@ -49,10 +53,6 @@ export function start(keep) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       space.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: size * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false })));
     }
-    const planet = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 32), new THREE.MeshLambertMaterial({ color: 0x3f6fd8, fog: false }));
-    planet.position.set(330, 120, -400); space.add(planet);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(120, 175, 96), new THREE.MeshBasicMaterial({ color: 0x8a7bd8, transparent: true, opacity: 0.45, side: THREE.DoubleSide, fog: false }));
-    ring.position.copy(planet.position); ring.rotation.set(1.25, 0.35, 0); space.add(ring);
   }
 
   const composer = new EffectComposer(renderer);
@@ -68,38 +68,49 @@ export function start(keep) {
   }
   addEventListener('resize', resize, { signal }); resize();
 
-  // panel texture, drawn here so there are no image files
-  const tex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#b4b4b4'; g.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * 128, Math.random() * 128, 3, 2); }
-    g.strokeStyle = '#4a4a4a'; g.lineWidth = 4; g.strokeRect(0, 0, 128, 128);
-    g.fillStyle = '#666'; for (const x of [12, 112]) for (const y of [12, 112]) g.fillRect(x, y, 5, 5);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  // Pictures and the fighter model are fetched once and kept across swaps. Until they arrive,
+  // the plain surfaces and box fighters are used. To change a file in assets/, give it a new name.
+  const art = keep.art ??= {};
+  const picture = (name) => { // mirrored, so any picture repeats without a seam
+    if (art[name]) return art[name];
+    const t = art[name] = new THREE.TextureLoader().load(`/assets/${name}.jpg`, () => { t.ready = true; art.changed?.(name); });
+    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
-  })();
+  };
+  const clockU = { value: 0 }; // seconds, shared by every moving surface
+  const floorArt = picture('deck'), wallArt = picture('panel'), glowArt = picture('glow'), skyArt = picture('nebula');
+  space.add(planet(skyArt, clockU, renderer.getPixelRatio()).place(330, 120, -400));
+  // Circuit lines set into a surface, with pulses of light running along them.
+  function live(colour, map, strength) {
+    const m = new THREE.MeshLambertMaterial({ map, color: colour.clone().lerp(new THREE.Color(0xa8b4d0), 0.5), emissive: colour.clone().lerp(new THREE.Color(0xffffff), 0.15), emissiveMap: glowArt, emissiveIntensity: strength });
+    m.onBeforeCompile = (s) => {
+      s.uniforms.clockU = clockU;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float clockU; varying vec3 vAt;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float ring = fract(length(vAt.xz) / 26.0 + vAt.y / 14.0 - clockU * 0.22);
+        float spark = fract((vAt.x + vAt.z) / 9.0 - clockU * 0.55);
+        totalEmissiveRadiance *= 0.16 + 1.5 * smoothstep(0.72, 1.0, ring) + 0.8 * smoothstep(0.86, 1.0, spark);`);
+    };
+    m.customProgramCacheKey = () => 'live';
+    return m;
+  }
+  {
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 20), new THREE.MeshBasicMaterial({ map: skyArt.clone(), color: 0x3a3a48, side: THREE.BackSide, fog: false, depthWrite: false }));
+    cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
+    if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
+  }
   let world = null, padRings = [], itemMeshes = [];
+  const skin = (colour, kind) => kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
+    : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x4a5470), 0.75).multiplyScalar(0.45) })
+      : live(colour, kind === 'floor' ? floorArt : wallArt, kind === 'floor' ? 1 : 0.7);
   function buildWorld() {
-    if (world) { scene.remove(world); world.traverse((x) => { if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); x.material?.dispose(); }); }
+    if (world) { scene.remove(world); world.traverse((x) => { if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
     scene.background.set(S.SKY); scene.fog.color.set(S.SKY);
-    for (const b of S.boxes) {
-      const size = b.max.map((x, i) => x - b.min[i]);
-      const geo = new THREE.BoxGeometry(...size);
-      // scale texture coordinates so panels are 2 m everywhere
-      const uv = geo.attributes.uv, dims = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]];
-      for (let i = 0; i < 24; i++) {
-        const [u, v] = dims[i >> 2];
-        uv.setXY(i, uv.getX(i) * size[u] / 2, uv.getY(i) * size[v] / 2);
-      }
-      const colour = new THREE.Color(b.c);
-      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, color: colour.clone().lerp(new THREE.Color(0x8090b8), 0.45) }));
-      mesh.position.set(...b.min.map((x, i) => (x + b.max[i]) / 2));
-      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: colour.clone().multiplyScalar(1.3) })));
-      world.add(mesh);
-    }
+    // the boxes, drawn as armoured pieces (shapes.js)
+    const { parts, lines } = build(S.boxes);
+    for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
+    for (const { colour, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(1.3) })));
     padRings = S.pads.map((p) => {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: 0x1c6b2c }));
       base.position.set(...p.p); world.add(base);
@@ -199,7 +210,7 @@ export function start(keep) {
     blast: (at) => { if (clip('shotgun', 0.7, at)) return; sound({ noise: true, from: 5000, to: 300, time: 0.25, vol: 0.55 }, at); sound({ from: 160, to: 50, time: 0.15, vol: 0.4 }, at); },
     rocket: (at) => sound({ noise: true, from: 1800, to: 200, time: 0.35, vol: 0.4 }, at),
     boom: (at) => { sound({ noise: true, from: 1400, to: 50, time: 0.7, vol: 0.9 }, at); sound({ from: 110, to: 30, time: 0.5, vol: 0.7 }, at); },
-    rail: (at) => sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 }, at),
+    rail: (at) => { if (!clip('rail', 0.7, at)) sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 }, at); },
     hit: () => sound({ type: 'square', from: 1200, time: 0.07, vol: 0.12 }),
     kill: () => { sound({ type: 'square', from: 700, to: 1400, time: 0.25, vol: 0.15 }); },
     jump: () => sound({ type: 'triangle', from: 170, to: 260, time: 0.12, vol: 0.18 }),
@@ -260,6 +271,12 @@ export function start(keep) {
   }
   function fighter(w) {
     const g = new THREE.Group(), colour = new THREE.Color(w.c);
+    if (art.soldier) {
+      const tag = label(w.name, `#${colour.getHexString()}`); g.add(tag);
+      g.userData = { body: soldier(art.soldier, g, colour), tag, low: 0 };
+      g.visible = false; scene.add(g);
+      return g;
+    }
     const suit = new THREE.MeshLambertMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.4 });
     const dark = new THREE.MeshLambertMaterial({ color: 0x39415f });
     const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
@@ -278,22 +295,39 @@ export function start(keep) {
     g.visible = false; scene.add(g);
     return g;
   }
-  function dispose(o) { scene.remove(o); o.traverse((x) => { x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); }
+  function dispose(o) { scene.remove(o); o.traverse((x) => { if (!x.userData.shared) x.geometry?.dispose(); x.skeleton?.dispose(); for (const m of [x.material].flat()) if (m) { if (!Object.values(art).includes(m.map) && !x.userData.shared) m.map?.dispose(); m.dispose(); } }); }
   function drop(id) { const w = people.get(id); if (w?.mesh) dispose(w.mesh); people.delete(id); }
 
   // ---------- network ----------
   let { myId = 0, epoch = 0, alive = false, joined = false, clock = null, over = false, yaw = 0, pitch = 0, hp = 0, lostAt = 0, ammo = {}, lesson = null } = was; // ammo: shots left in guns from the map; lesson: the gun being explained
   const me = was.me || { p: [0, 0, 0], v: [0, 0, 0], ground: false };
   for (const w of was.people || []) people.set(w.id, { ...w, mesh: w.id === myId ? null : fighter(w) });
+  if (!art.soldier) new GLTFLoader().load('/assets/soldier.glb', (gltf) => {
+    art.soldier = gltf;
+    if (signal.aborted) return; // a newer version is running, and will use it from its next fighter on
+    for (const w of people.values()) if (w.mesh) { dispose(w.mesh); w.mesh = fighter(w); }
+  }, undefined, (e) => console.warn('no fighter model, using boxes', e));
   const flying = new Map(); // rocket id -> {mesh, v, drop}
   const DELAY = 80; // others are drawn this many ms in the past so they move smoothly
   const tell = keep.tell;
   const serverNow = () => Date.now() + (clock ?? 0);
   const nameOf = (id) => people.get(id)?.name ?? '?';
 
+  // A shot with a size is a hollow ring as wide as its blast reaches. It always faces you and shows through floors and walls, as the blast does.
+  const ringGeo = new THREE.TorusGeometry(0.985, 0.015, 8, 96);
+  function ring(colour, size) {
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.3), transparent: true, depthWrite: false, depthTest: false }));
+    m.userData.shared = true; m.scale.setScalar(size); m.quaternion.copy(camera.quaternion);
+    return m;
+  }
   function launch(m) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
+    const mesh = m.size ? ring(m.c, m.r || m.size) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
     mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v: V(m.v), age: m.age || 0, smoke: 0 });
+  }
+  // where it goes off, the ring stays a moment around everything the blast reaches
+  function reach(at, colour, size) {
+    const m = ring(colour, size); m.position.set(...at);
+    effect(m, 0.6, (k) => { m.quaternion.copy(camera.quaternion); m.material.opacity = Math.min(1, 2 * (1 - k)); });
   }
   for (const r of was.flying || []) launch(r);
   function clearFlying() { for (const r of flying.values()) dispose(r.mesh); flying.clear(); }
@@ -344,7 +378,7 @@ export function start(keep) {
     spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p); },
-    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } boom(m.p, m.c, m.r); },
+    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } boom(m.p, m.c, m.r); if (r?.size) reach(m.p, m.c, m.r); },
     rail(m) {
       let a = m.a;
       if (m.by === myId) a = gun.getWorldPosition(new THREE.Vector3()).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);
@@ -510,6 +544,11 @@ export function start(keep) {
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
       w.mesh.position.set(...p); w.mesh.rotation.y = turn(a.yaw, b.yaw, k);
+      if (u.body) {
+        const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
+        u.body.update(dt, p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9);
+        u.tag.position.y = lerp(2.35, 1.55, c); continue;
+      }
       u.head.rotation.x = u.arm.rotation.x = lerp(a.pitch, b.pitch, k);
       u.walk += Math.min(sp, 14) * dt * 1.6; const swing = Math.sin(u.walk) * Math.min(1, sp / 5) * 0.8;
       // crouched: hips down, one leg forward and one back, everything within the lower hit box
@@ -549,7 +588,7 @@ export function start(keep) {
     drawPeople(dt);
     for (const [id, r] of flying) {
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
-      r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
+      if (r.size) r.mesh.quaternion.copy(camera.quaternion); else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
       if ((r.smoke += dt) > 0.035) {
         r.smoke = 0; const puff = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: r.c, transparent: true }));
         puff.position.copy(r.mesh.position); effect(puff, 0.4, (k) => { puff.scale.setScalar(1.6 + k * 2); puff.material.opacity = 0.6 * (1 - k); });
@@ -560,14 +599,14 @@ export function start(keep) {
       const e = effects[i]; e.age += dt;
       if (e.age >= e.life) {
         scene.remove(e.obj); e.obj.material.dispose(); e.obj.dispose?.();
-        if (e.obj.geometry !== sparkGeo && e.obj.geometry !== ballGeo) e.obj.geometry.dispose();
+        if (![sparkGeo, ballGeo, ringGeo].includes(e.obj.geometry)) e.obj.geometry.dispose();
         effects.splice(i, 1);
       } else e.step(e.age / e.life, dt);
     }
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     itemMeshes.forEach((m, i) => { m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
-    space.position.copy(camera.position);
+    clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     composer.render();
   }
 
