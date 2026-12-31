@@ -3,7 +3,8 @@
 // agent/design/design.arena-sirocco-level~2a86799e.md. x runs east, z runs south, metres.
 // Everything is laid out once, for side A in the west, and put down twice: at (x, z) and, turned half round, at (-x, -z).
 import { hash, near } from './canyon-ground.js';
-import { HALF_X, HALF_Z, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
+import { HALF_X, HALF_Z, EDGE_X, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
+import { bunker, ROOMS, UPPER, FLOOR, NEST } from './sirocco-bunker.js';
 
 export function sirocco(rules) {
   const X = -HALF_X, Z = -HALF_Z, step = STEP, w = HALF_X * 2 / step + 1, d = HALF_Z * 2 / step + 1, h = [];
@@ -39,15 +40,12 @@ export function sirocco(rules) {
   const top = across[3][1];
   way(...bridge(B, [-115, 84], [-78, 84], 5, 1.8, 0.3)); way(...bridge(B, [-117, 59], [-117, 86], 5, 1.8, 0.3)); // between the gullies' blocks
 
-  // ---------- the bases: a landing pad on a terrace, a bunker behind it and a shelter over each vehicle ----------
+  // ---------- the bases: a landing pad on a terrace with a shelter over each vehicle, and behind it the bunker in the rock (sirocco-bunker.js) ----------
   const { x: bx, y: by } = BASE;
   B(bx, by - 1, 0, 20, 1.25, 30, SIDE);                                                 // the pad; 0.25 m up from the sand
-  B(bx - 13, by - 1, 0, 6, 3.8, 14, STEEL); B(bx - 13, by + 2.8, 0, 4, 0.5, 11, SIDE);  // the bunker; its roof can be jumped onto
-  B(bx - 9, by - 1, 9.5, 3, 2, 3, STEEL); B(bx - 9, by - 1, -9.5, 3, 2, 3, STEEL);      // a step up at each end of it
-  for (const z of [-19.5, 19.5]) B(bx - 4, by - 1, z, 13, 3.4, 1.4, STEEL);              // a wall on either side of the pad
   for (const z of [-5, 5]) B(bx + 21, by - 1.5, z, 1.4, 3, 4.4, STEEL);                  // and two in front of it, clear of the way straight ahead of each vehicle
   for (const z of [-10, 0, 10]) { B(bx + 1, by + 3.9, z, 7, 0.4, 6.4, SIDE); for (const s of [-1, 1]) B(bx - 2, by, z + s * 2.8, 0.5, 3.9, 0.5, STEEL); } // a roof on two posts, open in front
-  B(bx - 13, by + 3.3, 0, 1, 12, 1, SIDE);                                              // a mast that can be seen from the middle
+  bunker({ B, way, on, SIDE });
   const E = -Math.PI / 2, park = (kind, x, z) => vehicles.push({ kind, p: [x, by + 0.3, z], yaw: E }, { kind, p: [-x, by + 0.3, -z], yaw: -E });
   park('buggy', bx + 2.5, 0); park('bike', bx + 2.5, -10); park('bike', bx + 2.5, 10);
 
@@ -60,13 +58,14 @@ export function sirocco(rules) {
   const gun = (k, p, wait = 20000) => item(p, { gun: k, wait }), hp = (n, p) => item(p, { hp: n, wait: n > 50 ? 30000 : 15000 });
   items.push({ p: [0, top, 0], gun: 'laser', wait: 90000 }, { p: on(0, 0), hp: 100, wait: 30000 }); // on the bridge, in everyone's sight, and under it
   gun('sniper', on(-14, 36), 90000);                                                    // on each mesa, above the Cut
+  gun('sniper', [-166, NEST, 10], 90000); hp(50, [-166.5, FLOOR, 9.7]);                    // up in the crow's nest, and in a room of the bunker
   gun('rifle', [bx + 2, by + 0.25, -14]); gun('shotgun', [bx + 2, by + 0.25, 14]); hp(50, [bx - 6, by + 0.25, 0]);
   gun('plasma', on(-90, -66)); gun('gravity', on(-44, -92)); gun('rifle', on(-52, 6)); gun('grenade', on(-74, 74)); gun('cone', on(-104, 75)); gun('pulse', on(-108, 91)); gun('shotgun', on(-66, 104)); gun('grenade', on(-2, 33));
   hp(100, on(-116, 53)); hp(100, on(-130, -72)); // no power-ups: they lie only where the originator has asked for them (jet-test.js)
   for (const [x, z] of [[-104, -50], [-64, -70], [-20, -70], [-100, 26], [-38, 58], [-20, 24], [-70, 84]]) hp(50, on(x, z));
 
-  // ---------- where people start: ten places a side, six of them at the base ----------
-  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), ...[[-128, -30], [-126, 26], [-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
+  // ---------- where people start: ten places a side, four of them on the pad and two inside the bunker ----------
+  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-161.3, UPPER + 0.02, 9.7], [-161.3, FLOOR + 0.02, -9.7], ...[[-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
   const spawns = [...mine, ...mine.map(turned)];
 
   // ---------- for bots: up every ramp, through the Cut, along the dry river, and round the loop, which is also where they drive ----------
@@ -75,8 +74,8 @@ export function sirocco(rules) {
   lane([bx + 13, 0], [-104, 0], [-88, 4], [-66, -4], [-44, -6], [-20, -5], [0, 0]);
   lane([-33, 28], [-14, 36], [6, 34], [0, 24]); lane([-66, 72], [-73, 74], [-73, 84]); lane([-118, 93], [-119, 89], [-120, 84]); lane([-117, 50], [-117, 54]);
   ways.push(WADI.filter((_, i) => i % 3 === 0 && Math.abs(WADI[i][1]) < HALF_Z - 20).map((p) => on(...p)));
-  way([bx - 7, by + 0.25, 0], [bx + 9, by + 0.25, 0], on(bx + 13, 0)); way([bx + 7, by + 0.25, -14], on(bx + 7, -24), on(-128, -30)); way([bx + 7, by + 0.25, 14], on(bx + 7, 24), on(-126, 30));
-  const half = [[-141, 32], [-122, 24], [-112, 20], [-99, 12], [-97, -8], [-99, -32], [-94, -62], [-60, -86], [-32, -96], [0, -98], [30, -102], [52, -107], [80, -97], [93, -86], [106, -75], [132, -67], [144, -46]], track = [...half, ...half.map(([x, z]) => [-x, -z])].map(([x, z]) => on(x, z));
+  way([bx - 7, by + 0.25, 0], [bx + 9, by + 0.25, 0], on(bx + 13, 0)); for (const s of [1, -1]) way([bx + 8.5, by + 0.25, 13.5 * s], on(-117, 14 * s), on(-116.5, 24 * s), on(-124, 31 * s));
+  const half = [[-141, 37], [-120, 32], [-109, 23], [-99, 12], [-97, -8], [-99, -32], [-94, -62], [-60, -86], [-32, -96], [0, -98], [30, -102], [52, -107], [80, -97], [93, -86], [106, -75], [132, -67], [144, -46]], track = [...half, ...half.map(([x, z]) => [-x, -z])].map(([x, z]) => on(x, z));
   ways.push([...track, track[0]]);
 
   // ---------- boulders, strewn by a fixed throw of the dice wherever nobody walks, drives, starts or lands ----------
@@ -95,6 +94,6 @@ export function sirocco(rules) {
 
   return { id: 'sirocco', name: 'Sirocco', about: 'Open desert with a base at each end, a buggy and two hover bikes at both.', sky: 0x274a63, fill: 10,
     fog: { colour: 0xb4966c, near: 110, far: 620 },
-    land: { floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, track, vehicles, vehiclesAlways: true };
+    land: { rooms: ROOMS, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
+    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
 }

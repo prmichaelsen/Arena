@@ -46,7 +46,7 @@ function stone(land) {
   return m;
 }
 
-// { group, sky, sun }: the ground, boulders and stream; the dome, to be put with what follows the camera
+// { group, sky, sun, rock }: the ground, boulders and stream; the dome, to be put with what follows the camera; the way to the sun; what rock is made of
 export function landscape(ground, grid, land, boxes, clockU) {
   const group = new THREE.Group(), { x: X, z: Z, step, w, d, h } = grid, sun = new THREE.Vector3(...(land.sun ?? [0.3, 0.85, 0.2])).normalize();
   const lit = new THREE.Color(land.light ?? 0xffffff), dark = new THREE.Color(land.shade ?? 0x8088a0);
@@ -118,5 +118,5 @@ export function landscape(ground, grid, land, boxes, clockU) {
         gl_FragColor = vec4(c, mix(1.0, 0.45, smoothstep(0.3, 0.9, up)) ); }` }));
     sky.renderOrder = -0.5;
   }
-  return { group, sky, sun };
+  return { group, sky, sun, rock };
 }

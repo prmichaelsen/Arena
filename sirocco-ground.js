@@ -5,12 +5,14 @@
 // when turned but not when mirrored, so only this way are both halves the same to the centimetre.
 // Side A is the west half, side B the east. Only side A and the middle are listed here; `both` adds the other side.
 import { noise, smooth, near, lay, rounded } from './canyon-ground.js';
+import { dig } from './sirocco-bunker.js';
 
 export const turn = ([x, z]) => [-x, -z];
 const both = (list, f) => [...list, ...list.map(f)];
 const ends = ([a, b, ...more]) => [turn(a), turn(b), ...more];
 
-export const HALF_X = 174, HALF_Z = 126, STEP = 3; // the ground's grid: half its size, and metres between points
+export const HALF_X = 216, HALF_Z = 126, STEP = 3; // the ground's grid: half its size, and metres between points
+export const EDGE_X = 174;                                 // the cliffs east and west stand within this; behind them is only rock, and the bunkers in it
 export const BASE = { x: -134, z: 0, r: 23, y: 3 };                    // side A's terrace
 export const MESA = 11, PLATEAU = 7;                                   // how high the mesas in the middle and the gullies' blocks are
 // the dry river, from the north edge through the Cut between the two mesas to the south edge
@@ -28,7 +30,7 @@ export const RAMPS = both([
   [[-44, 66], [-66, 72], 4, 0.6, 0.3, PLATEAU], [[-141, 101], [-118, 93], 4, 0.6, 0.3, PLATEAU], [[-130, 32], [-117, 50], 4, 0.6, 0.6, PLATEAU], // one up each block of the gullies
 ], ends);
 // rock towers nobody gets up: x, z, radius, height
-export const TOWERS = both([[-86, -20, 6, 17], [-76, 6, 4, 11], [-112, -26, 6, 9], [-105, 34, 5, 8], [-66, -42, 5, 14], [-122, -88, 7, 21], [-72, -108, 6, 24], [-20, -104, 5, 15], [-60, 40, 4.5, 12], [-28, 74, 6, 18]], ([x, z, r, h]) => [-x, -z, r, h]);
+export const TOWERS = both([[-86, -20, 6, 17], [-76, 6, 4, 11], [-107.5, -28, 5, 9], [-105, 34, 5, 8], [-66, -42, 5, 14], [-122, -88, 7, 21], [-72, -108, 6, 24], [-20, -104, 5, 15], [-60, 40, 4.5, 12], [-28, 74, 6, 18]], ([x, z, r, h]) => [-x, -z, r, h]);
 
 // low hills in the open, for cover on foot and to fly off in a vehicle: x, z, height, radius
 const KNOLLS = both([[-90, 16, 3, 12], [-60, -22, 2.8, 11], [-152, -52, 4, 15], [-152, 36, 3.5, 12], [-40, 88, 3.4, 13], [-8, -66, 2.6, 10], [-2, 104, 3, 12], [-98, 2, 2, 9]], ([x, z, up, r]) => [-x, -z, up, r]);
@@ -41,7 +43,7 @@ function dune(x, z) {
 }
 // metres in from the edge of the map to the foot of the cliffs that close it in, all the way round
 export const inset = (x, z) => {
-  const ex = HALF_X - Math.abs(x), ez = HALF_Z - Math.abs(z), c = 34, corner = ex < c && ez < c ? c - Math.hypot(c - ex, c - ez) : Math.min(ex, ez);
+  const ex = EDGE_X - Math.abs(x), ez = HALF_Z - Math.abs(z), c = 34, corner = ex < c && ez < c ? c - Math.hypot(c - ex, c - ez) : Math.min(ex, ez);
   return corner - 5 - 4 * noise(x / 13 + 8, z / 13 + 2) - 10 * noise(x / 41 + 30, z / 41 + 12) ** 1.5;
 };
 
@@ -60,7 +62,7 @@ function raw(x, z) {
   for (const [a, b, half, flare, low, high] of RAMPS) y = lay(y, x, z, [a, b, half, flare], low, high);
   for (const [cx, cz, r, up] of TOWERS) y = Math.max(y, y + (up - y) * smooth(r + 0.5, r - 3.5, Math.hypot(x - cx, z - cz) + rough * 0.3));
   y += (17 + noise(x / 13, z / 13 + 5) * 11) * smooth(1, -7, inset(x, z));
-  return y;
+  return dig(y, x, z);                                                          // the bunker behind the base, and the rock round it (sirocco-bunker.js)
 }
 // both halves the same: each side has its own, and across the middle 40 m the two run into each other
 export function height(x, z) { const k = smooth(-20, 20, x); return (k < 1 ? raw(x, z) * (1 - k) : 0) + (k > 0 ? raw(-x, -z) * k : 0); }

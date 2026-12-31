@@ -19,6 +19,7 @@ import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.
 import { crateLook, wreck } from './crates.js';
 import { cranes } from './crane.js';
 import { worksSkins } from './works.js';
+import { bunkers } from './bunker.js';
 import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
 import { drawnBack } from './head.js';
@@ -193,7 +194,7 @@ export function start(keep) {
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
-      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU); world.add(l.group);
+      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU); world.add(l.group); bunkers(world, S, l, picture);
       if (l.sky) { dusk = l.sky; space.add(dusk); }
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }

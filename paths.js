@@ -53,7 +53,8 @@ export function graph(level) {
   for (const pad of level.pads) { const to = pad.to ?? landing(pad); if (to) link(node(pad.p, 1), node(to)); }
   for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
   const { min, max } = S.bounds;
-  if (S.ground) for (let x = min[0] + 6; x < max[0]; x += 12) for (let z = min[2] + 6; z < max[2]; z += 12) { // on sloped ground, wherever someone can stand
+  const wide = level.rim ?? Infinity; // further east or west than a level's `rim` is only rock, but for what its ways list
+  if (S.ground) for (let x = min[0] + 6; x < max[0]; x += 12) for (let z = Math.abs(x) < wide ? min[2] + 6 : Infinity; z < max[2]; z += 12) { // on sloped ground, wherever someone can stand
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, S.ground.height(x + i, z + j) + 0.02, z + j]).find((p) => S.ground.over(p[0], p[2]) && !S.ground.steep(p[0], p[2]) && !S.blocked(p));
     if (p) node(p, 5);
   } else for (let x = min[0] + 6; x < max[0]; x += level.free ? 7 : 15) for (let z = min[2] + 6; z < max[2]; z += level.free ? 7 : 15) {

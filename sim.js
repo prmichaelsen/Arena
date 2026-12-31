@@ -599,7 +599,7 @@ export function create(st, level, { send, cast }) {
       const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (a.duty?.hold && errand(b, a.duty, a.there, it, armed, a.foe)) ?? (!(a.duty?.push && a.there) && !a.duty?.carry && (it.gun ? !b.sick && !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000)));
       if (cars.on && !camps && !duty && hails(b, now)) return;
       a.want = S.items.filter((it, i) => lure(it) && now >= (st.itemAt[i] || 0)
-        && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
+        && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]) && (!S.ground || walkable(b.p, it.p)))
         .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
       if (a.hail) a.want = a.hail; // the vehicle it is running for
       if (camps) {

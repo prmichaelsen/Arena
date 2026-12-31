@@ -6,25 +6,32 @@ weight: 0.8
 summary: >
   Sirocco, ArenaCraft's desert level: as large as Sunder, natural sloped
   ground, two sides that match exactly, one buggy and two hover bikes at
-  each base, and clear air at all times. Has the layout, why the map is
-  turned and not mirrored, what stands on each side and how the sides serve
-  the team modes. Also: Mirror Match, dunes, wadi, the Cut, mesas, gullies,
+  each base, a large human bunker set into the rock behind each, and clear
+  air at all times. Has the layout, the bunker's floors and ways in and out,
+  why the map is turned and not mirrored, what stands on each side and how
+  the sides serve the team modes. Also: bunker, trench, corridors, firing
+  slits, gun deck, hatch, crow's nest, sniper, radar dish, crags, rock path,
+  baked light, sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
   side A, side B, sides, magenta base, cyan base, vehicles always on, no
   weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js.
-tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sirocco", "desert", "topic:vehicles", "vehicles", "topic:fog", "fog", "topic:teams", "teams"]
+tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sirocco", "desert", "topic:vehicles", "vehicles", "topic:fog", "fog", "topic:teams", "teams", "topic:bunker", "bunker"]
 rationale: >
   The ground is worked out from lists of shapes, and both halves come from
   one list. Without this a change to one side breaks the match between the
   two, or somebody adds weather that the originator does not want.
 applies: >
   changing the Sirocco level, making a level with a side for each team,
-  placing vehicles on a level, adding weather to a level
+  placing vehicles on a level, adding weather to a level, changing the
+  bunkers at Sirocco's bases, building a room inside sloped ground
 seeded_questions:
   - "How large is Sirocco, and what is where on it?"
   - "Why is Sirocco turned half round and not mirrored?"
   - "Does Sirocco have any weather?"
   - "Which level has a side for each team?"
   - "sirocco desert level layout vehicles"
+  - "What is in the bunkers at Sirocco's bases, and how do you get in and out?"
+  - "How is a room built inside rock when the ground is a sheet of heights?"
+  - "sirocco bunker base trench crow's nest"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -47,9 +54,10 @@ the view away.
 ## Size
 
 74,631 m² of ground inside the cliffs, where Sunder has about 74,750. Of it
-63,900 m² can be walked on. The rest is steep rock: the sides of the mesas and
+60,600 m² can be walked on. The rest is steep rock: the sides of the mesas and
 gullies, and 20 rock towers. The cliffs all round stop everyone, so nobody
-falls off this level.
+falls off this level. The bunkers lie behind that line, in the rock. The grid
+of heights goes on for 42 m past the cliffs in the east and west for them.
 
 ## Two sides that match
 
@@ -63,9 +71,9 @@ Whoever leaves either base sees the same things on the same hand.
 
 Seen from side A, with x east and z south:
 
-- **The base** is a terrace 3 m up at the west cliffs: a landing pad, a bunker
-  behind it whose roof can be jumped onto, walls, and a roof over each vehicle.
-  The way straight ahead of each vehicle is clear.
+- **The base** is a terrace 3 m up at the west cliffs: a landing pad with a
+  roof over each vehicle, and behind it a bunker set into the rock, described
+  below. The way straight ahead of each vehicle is clear.
 - **The dunes** lie to the north: long ridges of sand, gentle on one side and
   steeper on the other. Everything there can be driven over.
 - **The gullies** lie to the south: a plateau 7 m up, cut into three blocks.
@@ -89,21 +97,96 @@ left somewhere after 30 s. Those times are the same on every level (`cars.js`).
 
 Bots drive a loop through the dunes, the far gullies and past both bases.
 
+## The bunkers
+
+The originator, on a voice call on 2026-12-31: "right now they're just like
+little pitiful depots. Like, there's this whole rock edifice, right? Let's
+expand that backwards a little bit, and put like a big old human bunker base
+type thing, with like corridors and like a metal trench to get in and then a
+thing where you can escape on the top and a sniper-crows nest." The layout and
+the numbers are ours.
+
 ![side A's base](sirocco/baseA.jpg)
+
+The rock behind each base goes 40 m further back than it did. Seen from the
+side, with the front on the right:
+
+```
+                          mast
+                        +-------+
+                        | nest  |  21 m
+   rock   stairs up ... +-------+
+  ______________________|       |
+  top of the rock  14 m |  hatch stairs come up here
+                        |_______________
+                        | gun deck      |  8.5 m
+        +---------------+---------------+
+        | upper floor  3.75 m   slits   |=   pad 3.25 m
+        +-------------------------------+  _____________
+        | lower floor -0.75 m    door   \_|  trench, -0.75 m
+```
+
+| part | what it is |
+|---|---|
+| Trench | Steel walls and a tread plate floor, 4 m wide and 4 m deep. It comes up in front on either side of the pad, and runs along the foot of the bunker. Stairs lead down into it from the back of the pad |
+| Lower floor | The door, a corridor straight in, a wider one across the back, a room on either side with crates; stairs up at both ends of the back corridor |
+| Upper floor | A gallery 42 m long behind six firing slits, a hall, and a command room with consoles on either side |
+| Way out on top | Stairs from the hall through 6 m of rock to a hatch that is always open. From there: the crow's nest, stairs down to the gun deck, or a path cut through the rock behind that comes out in the dunes 70 m to the north |
+| Gun deck | The roof over the gallery, with a parapet and three blocks for cover |
+| Crow's nest | A roofed platform 21 m up, on the front edge of the rock. Its walls hide someone who crouches. A sniper rifle lies in it |
+
+![the trench's mouth, the corridor, the command room, the view from the nest](sirocco/bunker.jpg)
+
+- **The trench is the only way in from the front.** Nothing leads straight
+  from the pad to the upper floor, so both the trench and the path at the back
+  get used.
+- **No vehicle gets into the trench.** Walls 1.1 m high stand along it, and two
+  posts in each mouth let people through and nothing wider. One that fell in
+  would be stuck.
+- **The slits** are 0.9 m high, too low to climb through.
+- **The crags** on both sides, and the rock behind, are too steep to stand on.
+  `test-sirocco-bunker.js` jumps at them from the top and the nest, in 32
+  directions each, and nobody may end up on the rim of the map.
+- **What moved.** Two of the ten starts a side, which lay where the trench is
+  now, are inside the bunker, one on each floor. The old bunker, its two steps
+  and the two side walls are gone, and the mast stands on the crow's nest. The
+  vehicles, the jump pads, the guns and the health of the base are where they
+  were. One rock tower north of the pad stands 5 m further on and is a little
+  thinner, and the loop that bots drive passes a few metres further out.
+
+### How it is built
+
+The ground is a sheet of heights, so nothing can be hollow in it. `dig` in
+`sirocco-bunker.js` lowers it by a hole for the building, `bunker` puts the
+building into the hole as boxes, and boxes marked `crag`, which are drawn as
+rock, close it again on top.
+
+`public/bunker.js` draws every box that has `mil`, which says what it is made
+of. The game's lights cast no shadows, so a room would be as bright as the
+desert. This file therefore works out the light on every corner itself: how
+much sky it sees, whether the sun reaches it, and the lamps near it. That
+takes about half a second and is done in short pieces between the frames.
+
+The rooms that nobody sees from outside (`ROOMS`) are drawn only when the
+camera is within 45 m, and the consoles within 30 m.
+
+The radar dish and the consoles were made on Meshy
+(`agent/design/mocks/sirocco-bunker/`). The rest are boxes with Sunder's two
+pictures of steel and concrete.
 
 ## Guns and health
 
 | what | how many | where, for side A |
 |---|---|---|
 | Energy Laser | 1 | middle of the bridge over the Cut; back after 90 s |
-| Sniper | 2 | on each mesa; back after 90 s |
+| Sniper | 4 | on each mesa and in each crow's nest; back after 90 s |
 | Assault rifle | 4 | base, and west of the Cut |
 | Shotgun | 4 | base, and south of the gullies |
 | Grenades | 4 | a gully block, and the mesa by the bridge |
 | Gravity gun, Plasma gun | 2 each | the dunes |
 | Range Beam, Seismic Pulse | 2 each | in the gullies, and up on a block |
 | Health +100 | 5 | under the bridge, up on a gully block, and the far dunes |
-| Health +50 | 16 | base, and spread out |
+| Health +50 | 18 | base, a room of the bunker, and spread out |
 
 There are no power-ups here, because those lie only where the originator has asked
 for them. A jetpack would also carry people onto the towers and the cliffs.
@@ -123,6 +206,9 @@ rules, and those still go first. On their own, people start on both sides.
 - The shape of the ground is in `sirocco-ground.js`, as lists for side A;
   `both` adds side B. What stands on it is in `level-sirocco.js`, where `B`,
   `item`, `gun`, `hp`, `park` and `way` put everything down twice.
+- The bunkers are in `sirocco-bunker.js`, also for side A only.
+  `node tools/bunker-bots.js` plays bots alone and lists how long they were in
+  each part of them and how long they stood still there.
 - `test-sirocco.js` checks the size, that both sides match, that every place
   can be reached and left on foot, that each of the six vehicles can be got
   into and driven off, the sides, the clear air, and eight minutes of bots.
