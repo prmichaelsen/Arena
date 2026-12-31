@@ -1,0 +1,20 @@
+{
+	auto_https off
+}
+
+http://arena.us.org {
+	redir https://arena.us.org{uri}
+}
+
+https://arena.us.org {
+	tls /etc/caddy/origin.pem /etc/caddy/origin.key
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+
+	handle_errors {
+		root * /var/www/offline
+		rewrite * /index.html
+		header Cache-Control no-store
+		file_server
+	}
+}

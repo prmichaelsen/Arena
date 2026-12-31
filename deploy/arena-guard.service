@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop Arena if this month's traffic would pass the hosting spend cap
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/arena-guard
