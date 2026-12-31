@@ -233,7 +233,7 @@ export function sunder(rules) {
   pad([162, 0, 10], [160, 14, -16], 8); // high enough to clear the first flight
   stair([152, 14, -11], [166, 18, -11], 6, ARCH); deck(166, 172, -14, -8, 18, ARCH);
   stair([169, 18, -14], [169, 21, -28], 6, ARCH); deck(166, 172, -34, -28, 21, ARCH); // no higher: the upper walkway passes over it
-  stair([166, 21, -31], [156, 26, -31], 6, ARCH); deck(148, 156, -34, -28, 26, ARCH); deck(148, 166, -28, -13, 26, ARCH); // its front reaches out far enough to catch a lift rider who pulls back
+  stair([166, 21, -31], [156, 26, -31], 6, ARCH); deck(142, 156, -34, -28, 26, ARCH); deck(142, 166, -28, -13, 26, ARCH); // its front reaches out far enough to catch a lift rider who pulls back, and to bring him in over the wall there
   // a wall along the outer edge of every flight and landing, 1.5 m above whatever step it stands on;
   // the inner side is open to the decks
   const wall = (x0, x1, z0, z1, floor) => box(x0, x1, floor, floor + 1.5, z0, z1, ARCH);
@@ -242,7 +242,7 @@ export function sunder(rules) {
   for (let i = 0; i < 7; i++) wall(166 - 10 * (i + 1) / 7, 166 - 10 * i / 7, -34, -33.5, 21 + 5 * (i + 1) / 7);
   wall(166, 172, -8.5, -8, 18); wall(171.5, 172, -14, -8.5, 18);
   wall(171.5, 172, -34, -28, 21); wall(166, 171.5, -34, -33.5, 21);
-  wall(148, 156, -34, -33.5, 26); wall(148, 148.5, -33.5, -28, 26); // round the landing at the top
+  wall(142, 156, -34, -33.5, 26); // round the landing at the top
   way([146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 18, -11], [169, 18, -11], [169, 21, -28], [169, 21, -31],
     [166, 21, -31], [156, 26, -31], [154, 26, -31], [154, 26, -26], [159, 26, -21]);
   // the grav lift in the middle of the map: straight to the top of the pink tower
@@ -257,6 +257,10 @@ export function sunder(rules) {
   at('arch');
   box(171.2, 172, 14, 15.2, -28, -14, ARCH); box(152, 160, 14, 15.05, -34, -33.2, ARCH);
   box(165.2, 166, 26, 27.2, -28, -26, ARCH); box(165.2, 166, 26, 27.2, -16, -13, ARCH); box(157, 165.2, 26, 27.05, -28, -27.2, ARCH); // the east one stops whoever the lift threw
+  // a low wall along the front, for the sniper: 1.3 m hides someone crouched (their head reaches 1.19) and is shot over
+  // standing (from 1.6). It stands 6 m further out than the deck used to end: any closer and a lift rider who pulls back meets it
+  const low = (x0, x1, z0, z1) => box(x0, x1, 26, 27.3, z0, z1, ARCH);
+  low(142, 142.5, -33.5, -13); low(142.5, 148, -13.5, -13); // and round the south corner
 
   // ---------- high walkways: one loop (Dam, Shelf, Spire, Aqueduct, Ziggurat, Crane, Dam) and a chord ----------
   at('open');

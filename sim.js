@@ -524,7 +524,8 @@ export function create(st, level, { send, cast }) {
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; }
       // rockets lead the target and aim at its feet
       const lead = flies ? dist / w.speed : 0, ahead = lead * skill.lead;
-      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
+      const body = foe.low ? 0.6 : 1.1, shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
+      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : shown ? body : S.eyeUp(foe) - 0.05) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;

@@ -35,6 +35,35 @@ for (const pad of l.pads) {
     if (r.p[1] < 22 || r.p[0] < 103) bad.push(`grav lift rider holding ${f},${s} lands at ${r.p.map((v) => v.toFixed(1))}`);
   }
 }
+// the low wall along the front of the pink tower's top, for whoever snipes there
+{
+  const lift = l.pads.find((p) => p.to[1] === 26 && p.p[1] === 0), east = -Math.PI / 2, west = Math.PI / 2, wall = l.boxes.find((b) => b.min[0] === 100 && b.min[1] === 26 && b.max[0] < 101);
+  // whoever is thrown up there still lands behind it, whatever they push, for how long, and wherever on the pad they stood; hard to a side, some always missed the tower
+  for (const [ox, oz] of [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]]) for (let k = 0; k < 24; k++) for (const [a, b] of [[0, 9], [0, 1], [1, 2], [1, 9], [1.7, 9]]) {
+    if (b - a === 9 && Math.abs(Math.sin(k * Math.PI / 12)) > 0.8) continue;
+    const e = body([lift.p[0] + ox, 0, lift.p[2] + oz]); S.move(e, { ...idle, yaw: east }, DT);
+    for (let t = 0; !e.ground && t < 6; t += DT) S.move(e, t >= a && t < b ? { ...idle, f: Math.cos(k * Math.PI / 12), s: Math.sin(k * Math.PI / 12), yaw: east } : { ...idle, yaw: east }, DT);
+    const land = [...e.p]; for (let i = 0; i < 250; i++) S.move(e, idle, DT);
+    if (Math.abs(e.p[1] - 26) > 0.1 || land[0] < wall.max[0]) bad.push(`grav lift rider pushing ${k * 15} degrees from ${a} to ${b} s lands at ${land.map((v) => v.toFixed(1))} and ends at ${e.p.map((v) => v.toFixed(1))}`);
+  }
+  // nobody walks off the front, forwards, backwards or sideways, standing, crouched or with speed
+  for (let z = -23; z <= -4; z += 0.5) for (const side of [-0.7, 0, 0.7]) for (const [f, s, yaw] of [[1, 0, west], [-1, 0, east], [0, 1, 0], [0, -1, Math.PI]]) for (const extra of [{}, { crouch: true }, { swift: true }]) {
+    const e = Object.assign(body([104, 26, z]), extra.swift ? { swift: true } : {}); for (let i = 0; i < 20; i++) S.move(e, idle, DT);
+    for (let i = 0; i < 250; i++) S.move(e, { ...idle, f, s, yaw: yaw + side * (z < -13 ? 1 : 0.3), crouch: !!extra.crouch }, DT);
+    if (e.p[0] < wall.max[0] || (e.p[1] < 25.9 && e.p[0] < 106)) bad.push(`walks off the front of the pink tower at z ${z}, to ${e.p.map((v) => v.toFixed(1))}`);
+  }
+  // crouched behind it nobody can be hit from the ground, a walkway or a nest; standing they can, and can shoot back
+  const x = wall.max[0] + S.HALF + 0.01, sees = (a, b) => { const d = b.map((v, i) => v - a[i]), n = Math.hypot(...d); return S.rayWorld(a, d.map((v) => v / n)) >= n - 0.01; };
+  const spots = [...l.ways.flatMap((w) => w.slice(1).flatMap((b, i) => [0, 0.25, 0.5, 0.75, 1].map((t) => w[i].map((v, c) => v + (b[c] - v) * t)))), ...l.spawns, ...l.items.map((i) => i.p), ...Object.values({ a: [-108, 22, -84], b: [24, 26, -75], c: [36, 26, -76] })].filter((p) => p[0] < 100);
+  let over = 0;
+  for (const p of spots) for (let z = -23; z <= -4; z++) {
+    const eye = [p[0], p[1] + S.EYE, p[2]], to = Math.atan2(p[2] - z, p[0] - x), head = [x + Math.cos(to) * 0.58, 26, z + Math.sin(to) * 0.58];
+    if (sees(eye, [x, 26 + S.EYE, z])) over++;
+    for (const t of [[x - 0.5, 27.1, z - 0.5], [x - 0.5, 27.1, z + 0.5], [x + 0.5, 27.1, z - 0.5], [x + 0.5, 27.1, z + 0.5], [x, 26.6, z], [head[0], 27.19, head[2]]]) if (sees(eye, t)) { bad.push(`${p} can hit someone crouched behind the pink tower's wall at z ${z}`); break; }
+  }
+  if (over < spots.length * 2) bad.push(`someone standing at the pink tower's wall sees almost nothing: ${over}`);
+  console.log(`pink tower wall: ${over} lines of fire over it from ${spots.length} places, standing; none, crouched`);
+}
 // the orange lift: the same throw, to the top of the orange corner by its sniper; no push on the way takes a rider off the map
 {
   const lift = l.pads.find((p) => p.to[1] === 22 && p.path), sniper = l.items.find((i) => i.gun === 'sniper' && i.p[0] < -100).p;
@@ -58,13 +87,13 @@ for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p
 }
 // every nest can be shot at from the places the design names, and they are far off
 const nest = { gatehouse: [-108, 22, -84], gateEdge: [-113, 22, -80], crown: [24, 26, -75], shrine: [86, 17, 52], cab: [-39, 18, 62], tower: [117, 26, -11] };
-// (the Shelf sees the Gatehouse's south edge; the crow's nest and its funnel hide the rest)
+// (on the pink tower only a head shows over the wall along its front; the Shelf sees the Gatehouse's south edge; the crow's nest and its funnel hide the rest)
 const from = { gatehouse: ['crown'], gateEdge: ['shelf'], crown: ['gatehouse', 'shrine', 'cab'], shrine: ['crown', 'tower'], cab: ['gatehouse', 'shrine'], tower: ['crown', 'shrine'] };
 const stand = { ...nest, shelf: [-36, 9, -66] };
 // someone standing within a few metres of a place sees someone within a few metres of another
 const about = ([x, y, z], h) => { const out = []; for (let i = -5; i <= 5; i++) for (let k = -5; k <= 5; k++) out.push([x + i, y + h, z + k]); return out.filter((p) => !S.blocked([p[0], y + 0.05, p[2]]) && S.rayWorld([p[0], y + 0.5, p[2]], [0, -1, 0]) < 0.7); };
 for (const [to, list] of Object.entries(from)) for (const f of list) {
-  const targets = about(nest[to], 1), eyes = about(stand[f], S.EYE);
+  const targets = about(nest[to], to === 'tower' ? 1.5 : 1), eyes = about(stand[f], S.EYE);
   let far = 0;
   for (const a of eyes) for (const b of targets) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = Math.hypot(...d);

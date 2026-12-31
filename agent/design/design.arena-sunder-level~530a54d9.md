@@ -316,8 +316,27 @@ map: the north side. This replaces the four flights above.
   landing level with the top deck. The front (west) flight is gone.
 - The east flight must stay at 21 or lower: the upper walkway passes over it
   with 2.9 m of headroom.
-- The top deck is 18 by 15 m. Its front edge reaches 4 m further out, to local
-  x 148, to catch a grav lift rider who pulls back in flight.
+- The top deck was 18 by 15 m, its front edge 4 m further out than before, at
+  local x 148, to catch a grav lift rider who pulls back in flight. (The next
+  section moves it out again, to x 142.)
+
+## Pink tower: a low wall along the front of the top (2026-12-31)
+
+The originator asked for a low wall on the front, the side that faces the rest
+of the level, so that someone sniping does not fall off, and "if you crouch,
+you would be hidden".
+
+- It is 1.3 m high and runs along the whole front, then 6 m round the south
+  corner. A crouched player's head reaches 1.19 m and a standing player shoots
+  from 1.6 m. Anything of 1 m or less would simply be walked over (`STEP`).
+- The front moved 6 m further out, to local x 142. With the wall on the old
+  edge (x 148), a lift rider who pulls back in flight hit it and fell. From
+  x 142 on they all pass over it. The lift itself is unchanged.
+- The south side of the deck beyond that corner is still open.
+- From the rifle itself, 16 m behind the wall, the ground is out of sight. Step
+  up to the wall to shoot down.
+- Bots aim at the head when a low wall hides the chest (`think` in `sim.js`).
+- `test-sunder.js` checks the wall, the lift rides and the cover.
 
 ## Purple tower: a rail along the back of the top (2026-12-31)
 
