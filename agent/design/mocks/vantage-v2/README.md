@@ -3,28 +3,32 @@ id: design.arena-vantage-v2~65bdbc3c
 kind: design
 status: active
 weight: 0.7
-tags: ["topic:arena", "arena", "arenacraft", "topic:vantage-v2", "vantage-v2", "topic:level", "level", "topic:meshy", "meshy", "topic:half-steps", "half-steps"]
+tags: ["topic:arena", "arena", "arenacraft", "topic:vantage-v2", "vantage-v2", "topic:level", "level", "topic:meshy", "meshy", "topic:half-steps", "half-steps", "topic:vantage-v3", "vantage-v3"]
 summary: >
   Vantage V2, a second version of ArenaCraft's Vantage level: the same
   layout with its platforms and walkways joined into flowing pearl-white
   structures made on Meshy, half steps in the floor (sunken lounges, wide
   rises, a stepped rim) and an edge that tapers away under the platform.
   How it is built from Vantage, where each shape is set, how a model is
-  made and what it cost. Also: vantage2, level-vantage2.js,
+  made and what it cost. Also Vantage V3, the same build in violet, with
+  thin rails and more room at the top of the centre tower and pits people
+  can run out of; and the pictures on both levels' cards. Also: vantage2, level-vantage2.js,
   vantage2-plan.js, swoop.js, look swoop, canopy, pier, bridge span, claws,
   conversation pit, 70s living room, space platform taper, swap for
   Vantage, 374 credits, block.py, pack.py, collision from a model, notes
   after the first playtest, pits too dark, floor like the bridges, lag,
   triangles, floating pillar, kerb, ribs, bake.py, baked picture, far
-  version, first-view jerk, initTexture.
+  version, first-view jerk, initTexture, vantage3, purple, Covenant look,
+  rail, shots go through, slopes, walk out of a pit, PAINTS, BUILDS, card,
+  level thumbnail, picture in the Levels menu.
 rationale: >
   Vantage V2 may replace Vantage later. Whoever does that, or moves a shape,
   has to know that V2 takes its pickups, cover and routes from vantage() and
   that boxes and picture come from one plan.
 applies: >
-  changing Vantage V2, changing Vantage, replacing Vantage with V2, adding a
-  half step or lounge to a floor, building large structures on Meshy,
-  cutting collision boxes from a model
+  changing Vantage V2 or V3, taking a new picture for a level's card,
+  changing Vantage, replacing Vantage with V2, adding a half step or
+  lounge to a floor, building large structures on Meshy, cutting collision boxes from a model
 seeded_questions:
   - "How is Vantage V2 different from Vantage?"
   - "How do I move a walkway or a lounge on Vantage V2?"
@@ -33,9 +37,12 @@ seeded_questions:
   - "How is the tapered edge of the platform made?"
   - "Why did Vantage V2 lag, and what was done about it?"
   - "What did the originator change on Vantage V2 after playing it?"
+  - "How is Vantage V3 different from Vantage V2?"
+  - "How do I replace the picture of a level in the Levels menu?"
+  - "vantage v3 rails slopes violet"
 @scry.entry.end -->
 
-# Vantage V2
+# Vantage V2 and V3
 
 ![The whole map: Vantage left, V2 right](overview.jpg)
 
@@ -97,6 +104,45 @@ slick", but:
   deep a pier goes. On Vantage itself eight posts of the corner nests stood beside
   their platform; they were moved onto it. `test-vantage2.js` checks on both
   levels that whatever stands somewhere has something under it.
+
+## Vantage V3
+
+![The tower on V2 and on V3](v3-tower.jpg)
+
+The originator asked for V3 on 2026-12-31: "basically the entire map should be
+re-trimmed with purples. Make that Vantage V3 though." V2 stays grey. V3 is
+built by the same code, as `build: 'v3'`, so a change to V2 or to Vantage
+appears on V3 too. It differs in these things only:
+
+- **Paint.** `PAINTS.v3` in `public/swoop.js`: dark aubergine to walk on, violet
+  shells that shine blue where they turn away, black undersides. The violets
+  lean to blue, and the lights along the edges are violet all over, so that
+  magenta and cyan belong to the players only. [Both teams on it](v3-teams.jpg)
+- **The top of the centre tower.** There are 10 m of floor where a ramp arrives (V2: 6), and
+  6 m of deck in front of its foot (V2: 1.5). `BUILDS.v3` in
+  `public/vantage2-plan.js`. The cover up there moved out to the new edge.
+- **Thin rails** along both ramps and round the top. They stop people who
+  walk, and a jump clears them. Shots, looks and rockets go through: a box
+  marked `rail` is skipped by `rayWorld` in `public/shared.js`. Anything
+  lower than 1 m would not stop anybody, as people walk up onto it.
+- **Pits you can run out of.** The walls of the courts and pits are slopes of
+  63 degrees (`slopes` in the plan), which people run up without a jump.
+  [Before and now](v3-pits.jpg). Four walls stay upright, the ones behind the
+  bases with only 5 m of floor above them: whoever ran up there would be out
+  in space.
+- **Two places for match modes** moved, as the sloping sides leave less flat
+  floor in the trenches: the wide circles stand behind the trench, and the
+  flags 6.5 m along it.
+
+`test-vantage3.js` runs into every rail and up every wall, and has bots go up
+the ramps.
+
+The cards of V2 and V3 in the Levels menu are pictures out of the game,
+`assets/card-vantage2-1.jpg` and `assets/card-vantage3-1.jpg`. They do not
+follow the level by themselves: when it looks different, take a new picture
+from (-46, 24, 40) towards (4, 12, -2), field of view 52, and give the file a
+new number, since browsers keep it for a day. Levels without a `card` have a
+plan drawn from their boxes.
 
 ## Where to change what
 

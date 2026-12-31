@@ -56,14 +56,14 @@ export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 export let bogs = [];
 export let circles = []; // places on the floor that play music (music.js)
 export let switches = []; // boxes that open a menu when shot (chooser.js)
-export let look; // how a level is drawn, when it has a way of its own: 'swoop' (swoop.js)
+export let look, build; // how a level is drawn, when it has a way of its own: 'swoop' (swoop.js), and which of its builds: 'v2' or 'v3'
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   if (l.weapons && !Object.hasOwn(l.weapons, 'claw')) Object.defineProperty(l.weapons, 'claw', { value: CLAW }); // for the infected of Outbreak; in no list of guns, as it cannot be counted
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
   GRID = l.ground ?? null; LAND = l.land ?? null;
-  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; look = l.look;
+  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; look = l.look; build = l.build;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   switches = l.switches ?? []; circles = l.circles ?? [];
   const seen = maps.get(boxes);
@@ -124,7 +124,7 @@ export function checkLevel(l) {
     every.forEach((x, i) => need(/^[\w-]{1,32}$/.test(x.id) && x.name && typeof x.name === 'string' && every.findIndex((y) => y.id === x.id) === i, `level ${i} needs a name and an id of its own`));
     for (const x of every.slice(1)) try { checkLevel(x); } catch (e) { throw new Error(`${x.name}: ${e.message}`); }
   }
-  need(l.boxes.length && l.boxes.length <= 2500, 'needs 1 to 2500 boxes');
+  need(l.boxes.length && l.boxes.length <= 3200, 'needs 1 to 3200 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
   if (l.vehicles !== undefined) checkVehicles(l.vehicles);
@@ -462,14 +462,15 @@ export function rayBox(o, d, min, max) {
   }
   return t0;
 }
-// How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit.
+// How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit. A box marked `rail`
+// is a thin rail: it stops people, but shots, looks and whatever flies go through.
 export function rayWorld(o, d) {
   let far = ground ? Math.min(500, ground.ray(o, d)) : 500, x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
-  if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
+  if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) if (!b.rail) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
   const sx = d[0] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1, flat = (v) => Math.abs(v) < 1e-9;
   let tx = flat(d[0]) ? Infinity : ((x + gx + (sx > 0 ? 1 : 0)) * CELL - o[0]) / d[0], tz = flat(d[2]) ? Infinity : ((z + gz + (sz > 0 ? 1 : 0)) * CELL - o[2]) / d[2];
   while (x >= 0 && z >= 0 && x < gw && z < gd) {
-    for (const b of grid[z * gw + x]) { const t = rayBox(o, d, b.min, b.max); if (t < far) far = t; }
+    for (const b of grid[z * gw + x]) { if (b.rail) continue; const t = rayBox(o, d, b.min, b.max); if (t < far) far = t; }
     const out = Math.min(tx, tz); if (far <= out) break;
     if (tx < tz) { x += sx; tx += CELL / Math.abs(d[0]); } else { z += sz; tz += CELL / Math.abs(d[2]); }
   }

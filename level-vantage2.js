@@ -3,7 +3,7 @@
 // It is made from the level Vantage returns: cover, pickups, spawns, pads, routes and sunken courts are read from there, so
 // whatever changes there changes here. The new shapes are in public/vantage2-plan.js and the picture in public/swoop.js.
 // Every box is `bare` (swoop.js draws it) and `part` says what it belongs to.
-import { deck, uppers, ramps, rampWide, rampHigh, floorAt, PIECES, LOUNGES, CLAWS, HALF_SIZE } from './public/vantage2-plan.js';
+import { BUILDS, RAIL, slopes, ramps, rampWide, rampHigh, floorAt, PIECES, LOUNGES, CLAWS, HALF_SIZE } from './public/vantage2-plan.js';
 import { SOLID } from './vantage2-solid.js';
 
 const GREY = 0x55617c, PEARL = 0x9aa8c4, SHADE = (h) => (h > 0 ? 0x3d5478 : h < 0 ? 0x263853 : 0x2f4468); // colours for the menu's plan
@@ -44,12 +44,18 @@ function floors([x0, x1, z0, z1], at, bottom, more, runs) {
 }
 const fifth = (v) => Math.round(v * 5) / 5;
 
-export function vantage2(vantage) {
+export function vantage2(vantage, build = 'v2') {
+  const { deck, uppers, rails, sloped } = BUILDS[build];
   const size = (b) => b.max.map((v, i) => v - b.min[i]), courts = vantage.boxes.filter((b) => b.rim && b.max[1] < 0), boxes = [];
   const court = (x, z) => courts.find((b) => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
   // the floor with its half steps, round the courts, which are Vantage's
   boxes.push(...floors([-HALF_SIZE, HALF_SIZE, -HALF_SIZE, HALF_SIZE], (x, z) => (court(x, z) ? null : floorAt(x, z)), () => -7, (h) => ({ c: SHADE(h), part: 'floor' }), true));
   boxes.push(...courts.map(({ min, max, c, rim }) => ({ min, max, c, rim, bare: true, part: 'court' })));
+  if (sloped) for (const { a, b, n, hi, lo, run, ends } of slopes(courts)) if (run) { // steps of 0.75 m, close enough together to be run up like a slope
+    const many = Math.round((hi - lo) / 0.75);
+    for (let i = 1; i <= many; i++) { const far = run * i / many, wide = ends.map((e) => (e === 'wide' ? far : 0)), x = [a[0] - (n[1] ? wide[0] : 0), b[0] + (n[1] ? wide[1] : 0)], z = [a[1] - (n[0] ? wide[0] : 0), b[1] + (n[0] ? wide[1] : 0)]; if (n[0]) x[n[0] > 0 ? 1 : 0] += n[0] * far; else z[n[1] > 0 ? 1 : 0] += n[1] * far;
+      boxes.push({ min: [x[0], lo - 0.5, z[0]], max: [x[1], hi - (hi - lo) * (i - 0.5) / many, z[1]], c: SHADE(lo), bare: true, edge: true, part: 'slope' }); }
+  }
   const ground = (x, z) => court(x, z)?.max[1] ?? floorAt(x, z);
 
   // the platforms and walkways, what stands on them, and the ways up
@@ -73,14 +79,18 @@ export function vantage2(vantage) {
   }
 
   // cover: Vantage's, each stack made one piece
-  const cover = [];
+  const cover = [], moved = (b) => (build === 'v3' && b.min[1] === 17 ? Math.sign(b.min[2]) * 1.6 : 0); // on V3 the cover on top of the tower stands at the new edge, out of the way of whoever comes up
   for (const b of vantage.boxes) {
     const [w, h, d] = size(b); if (b.rim || h < 1.04 || h > 4.6 || (b.c === GREY && (w !== h || d !== h))) continue;
     const under = cover.find((o) => Math.abs(o.max[1] - b.min[1]) < 0.01 && b.min[0] >= o.min[0] && b.max[0] <= o.max[0] && b.min[2] >= o.min[2] && b.max[2] <= o.max[2]);
-    if (under) under.max[1] = b.max[1]; else cover.push({ min: [...b.min], max: [...b.max], c: b.c, bare: true, part: 'cover' });
+    if (under) under.max[1] = b.max[1]; else cover.push({ min: [b.min[0], b.min[1], b.min[2] + moved(b)], max: [b.max[0], b.max[1], b.max[2] + moved(b)], c: b.c, bare: true, part: 'cover' });
   }
   const bridges = vantage.boxes.filter((b) => !b.rim && size(b)[1] === 0.6).map(({ min, max }) => ({ min, max, c: PEARL, bare: true, part: 'bridge' })); // over the trenches
   boxes.push(...cover, ...bridges);
+  for (const l of rails) for (let i = 1; i < l.length; i++) { // short boxes, so that they follow a slope or a curve closely
+    const [a, b] = [l[i - 1], l[i]], flat = a[1] === b[1], long = Math.hypot(b[0] - a[0], b[2] - a[2]), n = flat && Math.min(Math.abs(b[0] - a[0]), Math.abs(b[2] - a[2])) < 0.02 ? 1 : Math.ceil(long / (flat ? 0.5 : 1));
+    for (let k = 0; k < n; k++) { const p = (t) => a.map((v, j) => v + (b[j] - v) * t), [q, r] = [p(k / n), p((k + 1) / n)], x = [q[0], r[0]].sort((m, o) => m - o), z = [q[2], r[2]].sort((m, o) => m - o); boxes.push({ min: [x[0] - 0.05, Math.min(q[1], r[1]), z[0] - 0.05], max: [x[1] + 0.05, Math.max(q[1], r[1]) + RAIL.stops + (flat ? 0 : 0.2), z[1] + 0.05], c: PEARL, bare: true, edge: true, rail: true, part: 'rail' }); }
+  }
 
   // routes for bots: Vantage's, and one across every lounge, rise and hill
   const ways = [...vantage.ways];
@@ -89,5 +99,8 @@ export function vantage2(vantage) {
     ways.push(pts.map(([x, z]) => [x * k, y(x, z), z * k]));
   }
   for (const k of [1, -1]) for (const path of [[[-16.2, 8, 2], [-16.2, 8, 8.5], [3, 17, 8.5], [3, 17, 3]], [[-19, -3, 50.5], [-28, -3, 50.5], [-27.5, -3, 44], [-18.5, -6, 44], [-18.5, -6, 41.5]]]) ways.push(path.map(([x, y, z]) => [x * k, y, z * k])); // onto the tower's stair, and to the health in the west pit
-  return { ...vantage, id: 'vantage2', name: 'Vantage V2', about: 'Vantage as one flowing build: sweeping bridges, sunken lounges and an edge that tapers into space.', look: 'swoop', boxes, ways };
+  return { ...vantage, id: 'vantage2', name: 'Vantage V2', build, about: 'Vantage as one flowing build: sweeping bridges, sunken lounges and an edge that tapers into space.', look: 'swoop', card: 'card-vantage2-1.jpg', boxes, ways };
 }
+
+// Vantage V3 (asked for on 2026-12-31): V2 in violet, with more room and thin rails at the top of the centre tower. The rest is V2's, so what changes there changes here.
+export const vantage3 = (vantage) => ({ ...vantage2(vantage, 'v3'), id: 'vantage3', name: 'Vantage V3', card: 'card-vantage3-1.jpg', about: 'Vantage V2 in violet, with railed ramps to the top of the centre tower and more room up there.' });

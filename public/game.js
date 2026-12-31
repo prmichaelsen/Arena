@@ -205,7 +205,7 @@ export function start(keep) {
     const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
-    if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
+    if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
     forest = S.wood ? grow(S, S.wood, world, clockU) : null;
     padRings = S.pads.map((p) => {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
@@ -939,27 +939,30 @@ export function start(keep) {
   openTab(tab);
   // Before joining nothing tells this page that the level has changed, so ask.
   function freshen() { if (!keep.connected()) fetch(`/boot?room=${keep.room || ''}`).then((r) => r.json()).then((b) => { if (!signal.aborted && !keep.connected()) { keep.level = b.level; on.level(b, true); } }).catch(() => {}); }
-  // One card for each level, with a plan of it from above. Higher floors are brighter.
+  function drawPlan(m, canvas) {
+    canvas.width = 520; canvas.height = 192; const g = canvas.getContext('2d');
+    const e = m.relief, lo = e ? [e.x, e.z] : [0, 1].map((i) => Math.min(...m.plan.map((q) => q[i]))), hi = e ? [e.x + (e.w - 1) * e.step, e.z + (e.d - 1) * e.step] : [2, 3].map((i) => Math.max(...m.plan.map((q) => q[i]))), k = Math.min(500 / (hi[0] - lo[0]), 180 / (hi[1] - lo[1]));
+    g.translate(260, 96); g.scale(k, k); g.translate(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2);
+    if (m.relief) { // sloped ground: brighter the higher, with the sides that face the light brighter still
+      const { x, z, step, w, d, h, c } = m.relief, base = new THREE.Color(c ?? 0x9a8a78);
+      for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
+        const y = h[j * w + i], side = (h[j * w + Math.max(0, i - 1)] - y + h[Math.max(0, j - 1) * w + i] - y) * -0.03;
+        g.fillStyle = `#${base.clone().multiplyScalar(Math.max(0.12, Math.min(1.5, 0.3 + y * 0.045 + side))).getHexString()}`; g.fillRect(x + (i - 0.5) * step, z + (j - 0.5) * step, step + 0.3, step + 0.3);
+      }
+    }
+    for (const [x0, z0, x1, z1, top, colour] of m.plan) {
+      g.fillStyle = `#${new THREE.Color(colour).multiplyScalar(Math.min(1, 0.3 + top * (top < 0 ? 0.035 : 0.08))).getHexString()}`; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+    }
+  }
+  // One card for each level: a picture of it, or without one a plan of it from above. Higher floors are brighter.
   function drawLevels(l) {
     const chosen = wish || l.id;
     $('levels').replaceChildren(...(l.menu || []).map((m) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), about = document.createElement('small'), tag = document.createElement('i');
       b.type = 'button'; b.dataset.level = m.id; b.setAttribute('aria-pressed', m.id === chosen);
-      c.width = 520; c.height = 192; const g = c.getContext('2d');
-      const e = m.relief, lo = e ? [e.x, e.z] : [0, 1].map((i) => Math.min(...m.plan.map((q) => q[i]))), hi = e ? [e.x + (e.w - 1) * e.step, e.z + (e.d - 1) * e.step] : [2, 3].map((i) => Math.max(...m.plan.map((q) => q[i]))), k = Math.min(500 / (hi[0] - lo[0]), 180 / (hi[1] - lo[1]));
-      g.translate(260, 96); g.scale(k, k); g.translate(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2);
-      if (m.relief) { // sloped ground: brighter the higher, with the sides that face the light brighter still
-        const { x, z, step, w, d, h, c } = m.relief, base = new THREE.Color(c ?? 0x9a8a78);
-        for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
-          const y = h[j * w + i], side = (h[j * w + Math.max(0, i - 1)] - y + h[Math.max(0, j - 1) * w + i] - y) * -0.03;
-          g.fillStyle = `#${base.clone().multiplyScalar(Math.max(0.12, Math.min(1.5, 0.3 + y * 0.045 + side))).getHexString()}`; g.fillRect(x + (i - 0.5) * step, z + (j - 0.5) * step, step + 0.3, step + 0.3);
-        }
-      }
-      for (const [x0, z0, x1, z1, top, colour] of m.plan) {
-        g.fillStyle = `#${new THREE.Color(colour).multiplyScalar(Math.min(1, 0.3 + top * (top < 0 ? 0.035 : 0.08))).getHexString()}`; g.fillRect(x0, z0, x1 - x0, z1 - z0);
-      }
+      let top = c; if (m.card) { top = new Image(); top.alt = ''; top.src = `/assets/${m.card}`; } else drawPlan(m, c);
       about.textContent = m.about; tag.textContent = m.id === l.id ? 'Playing now' : m.id === wish ? 'Chosen' : '';
-      b.append(c, tag, m.name, about);
+      b.append(top, tag, m.name, about);
       b.onclick = () => {
         if (keep.connected() && joined) { tell({ t: 'choose', id: m.id }); return; }
         wish = m.id === l.id ? null : m.id; pending = wish ? `Fight starts a new match on ${m.name}.` : ''; drawLevels(l);

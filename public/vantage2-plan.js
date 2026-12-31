@@ -1,4 +1,4 @@
-// The shape of Vantage V2, worked out from curves. The level (level-vantage2.js) cuts its boxes from this and the picture
+// The shape of Vantage V2 and V3, worked out from curves. The level (level-vantage2.js) cuts its boxes from this and the picture
 // (swoop.js) is drawn from it, so what you see is what you stand on. x is east, z is south, metres. Everything is there
 // twice, turned half round: (x, z) and (-x, -z).
 export const HALF_SIZE = 137, CORNER = 26, STEP_UP = 0.45; // the platform's half width, how round its corners are, and one half step
@@ -35,7 +35,8 @@ function layer(joined, added, k) { // { sd(x, z): metres outside its edge, y(x, 
 export const deck = layer(DECK, LANDINGS, 7);
 // Smaller floors above it: the top of the centre tower with the landings of its two stairs, and the four nests.
 export const NESTS = [[1, 12], [-1, 8]].flatMap(([s, top]) => [[103 * s, 103, s, 1, top], [-103 * s, -103, -s, -1, top]]); // middle, which way it faces along x and z, and the height of the platform under it
-export const uppers = [layer([[-6, 6, -6, 6, 2.5, 17], [0, 6, 3, 12, 1.5, 17], [-6, 0, -12, -3, 1.5, 17]], [], 3), ...NESTS.map(([x, z, , , top]) => layer([[x - 6, x + 6, z - 6, z + 6, 2.5, top + 6]], [], 1))];
+const nests = NESTS.map(([x, z, , , top]) => layer([[x - 6, x + 6, z - 6, z + 6, 2.5, top + 6]], [], 1));
+export const uppers = [layer([[-6, 6, -6, 6, 2.5, 17], [0, 6, 3, 12, 1.5, 17], [-6, 0, -12, -3, 1.5, 17]], [], 3), ...nests];
 
 // The sloping ways up, each a ribbon from a to b that is `foot` metres wider where it leaves the floor below.
 const both = (r) => [r, { ...r, a: [-r.a[0], r.a[1], -r.a[2]], b: [-r.b[0], r.b[1], -r.b[2]] }];
@@ -47,13 +48,59 @@ export const rampWide = (r, t) => r.wide + r.foot * (1 - clamp(t * 1.8)) ** 2;
 export const rampHigh = (r, t) => r.a[1] + (r.b[1] - r.a[1]) * ease(t);
 
 // The joints across the walkways, every 7 m or so: middle, which way the walkway runs, half the length of the joint, how steep it is there and how high.
-export function ribs() {
+export function ribs(floor = deck) {
   const out = [];
   for (const [x0, x1, z0, z1, , h] of DECK) {
     if (!Array.isArray(h)) continue; const [along, a, , b] = h, n = Math.round((b - a) / 7.2), mid = along === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, half = Math.min(x1 - x0, z1 - z0) / 2 - 1.75;
-    for (let i = 0; i < n; i++) { const s = a + (b - a) * (i + 0.5) / n, at = (s) => (along === 'x' ? [s, mid] : [mid, s]), [x, z] = at(s); out.push({ x, z, along, half, slope: (deck.y(...at(s + 0.5)) - deck.y(...at(s - 0.5))), y: deck.y(x, z) }); }
+    for (let i = 0; i < n; i++) { const s = a + (b - a) * (i + 0.5) / n, at = (s) => (along === 'x' ? [s, mid] : [mid, s]), [x, z] = at(s); out.push({ x, z, along, half, slope: (floor.y(...at(s + 0.5)) - floor.y(...at(s - 0.5))), y: floor.y(x, z) }); }
   }
   return out;
+}
+
+// ---------- the two builds ----------
+// V3 is V2 with these changes (asked for on 2026-12-31): slopes in place of the walls of the courts and pits (`slopes` below); 10 m of floor where a ramp arrives, not 6, and
+// 6 m of deck in front of its foot, not 1.5; and thin rails along both ramps and round the top.
+export const RAIL = { high: 1.05, stops: 1.15, in: 0.3 }; // how high it is drawn, how high it stops people (over 1 m, or they would walk up onto it) and how far inside the edge it stands
+const roomy = layer([[-6, 6, -6, 6, 2.5, 17], ...twice([[0, 10, 3, 14, 2.5, 17]])], [], 3);
+export const BUILDS = {
+  v2: { deck, uppers, rails: [] },
+  v3: { sloped: true, deck: layer(DECK, [...LANDINGS, ...twice([[-21.5, -14, 3.5, 13.5, 2, 8]])], 7), uppers: [roomy, ...nests], rails: railing(roomy, ramps.filter((r) => r.b[1] === 17)) },
+};
+// The walls of the sunken courts and pits that are too high to step up, as slopes to run up: `courts` are the boxes of their floors, on whole metres.
+// Each { a, b, n, hi, lo, run, ends }: along its top from a to b ([x, z]), n points to the lower side, it goes down from hi to lo within `run` metres (0: it stays upright, as a step or a wall). `ends`, at a and at b:
+// 'wide' where it goes round a corner and is `run` longer at its foot, 'shut' where its side can be seen, or null where it meets another wall.
+export const SLOPE = 0.5; // metres out for each metre down
+export function slopes(courts) {
+  const cell = new Map(), out = []; for (const b of courts) for (let x = b.min[0]; x < b.max[0]; x++) for (let z = b.min[2]; z < b.max[2]; z++) cell.set(`${x} ${z}`, b.max[1]);
+  const at = (x, z) => cell.get(`${x} ${z}`) ?? 0, seen = new Set();
+  for (const k of cell.keys()) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // the low square of a wall; the high one is on the side n comes from
+    const [x, z] = k.split(' ').map(Number), [ux, uz] = [Math.abs(nz), Math.abs(nx)], lo = at(x, z), hi = at(x - nx, z - nz), same = (i) => at(x + ux * i, z + uz * i) === lo && at(x + ux * i - nx, z + uz * i - nz) === hi;
+    if (hi <= lo || seen.has(`${k} ${nx} ${nz}`)) continue; let from = 0, to = 0; while (same(from - 1)) from--; while (same(to + 1)) to++;
+    for (let i = from; i <= to; i++) seen.add(`${x + ux * i} ${z + uz * i} ${nx} ${nz}`);
+    const brink = Math.max(Math.abs(x - nx * 7), Math.abs(z - nz * 7)) > HALF_SIZE; // 5 m from the edge of the map: it stays a wall, or whoever ran up it would be out in space
+    const line = (i) => [x + (nx < 0 ? 1 : 0) + ux * i, z + (nz < 0 ? 1 : 0) + uz * i], end = (i) => { const low = at(x + ux * i, z + uz * i), high = at(x + ux * i - nx, z + uz * i - nz); return low <= lo && high <= lo ? 'wide' : low < hi ? 'shut' : null; };
+    out.push({ a: line(from), b: line(to + 1), n: [nx, nz], hi, lo, run: hi - lo > 1 && !brink ? (hi - lo) * SLOPE : 0, ends: [end(from - 1), end(to + 1)] });
+  }
+  return out;
+}
+// The rails, as lines [[x, y, z], ...] along the floor under them: both sides of every ramp, and the edge of the floor they lead to, open where a ramp comes in.
+function railing(top, ups) {
+  const lines = [], h = top.y(0, 0), edge = [], on = (x, z) => { let nx, nz; for (let i = 0; i < 4; i++) { const e = 0.05, gx = top.sd(x + e, z) - top.sd(x - e, z), gz = top.sd(x, z + e) - top.sd(x, z - e), n = Math.hypot(gx, gz) || 1, d = top.sd(x, z) + RAIL.in; nx = gx / n; nz = gz / n; x -= nx * d; z -= nz * d; } return { x, z, nx, nz }; };
+  for (let p = on(6, 0); edge.length < 4000; p = on(p.x - p.nz * 0.1, p.z + p.nx * 0.1)) { if (edge.length > 20 && Math.hypot(p.x - edge[0].x, p.z - edge[0].z) < 0.08) break; edge.push(p); }
+  const open = ({ x, z }) => ups.some((r) => Math.abs(x - r.b[0]) < 1.2 && Math.abs(z - r.b[2]) < r.wide / 2 + (Math.abs(z) < Math.abs(r.b[2]) ? 0.1 : -RAIL.in)), from = edge.findIndex((p, i) => !open(p) && open(edge.at(i - 1)));
+  let line = null; for (let i = 0; i < edge.length; i++) { const p = edge[(from + i) % edge.length]; if (open(p)) line = null; else { if (!line) lines.push(line = []); line.push([p.x, h, p.z]); } }
+  for (const r of ups) for (const s of [1, -1]) { // straight, though the ramp is wider at its foot: whoever leans on it slides along and never catches
+    const n = 16, side = [], z = r.b[2] + s * (r.wide / 2 - RAIL.in);
+    for (let i = 0; i <= n; i++) { const t = 0.015 + 0.985 * i / n, y = rampHigh(r, t); side.push([r.a[0] + (r.b[0] - r.a[0]) * t, y, z]); }
+    lines.push(side);
+  }
+  return lines.map(straight);
+}
+// A line without the points that lie within 1.5 cm of the straight between their neighbours.
+function straight(l) {
+  if (l.length < 3) return l; const a = l[0], b = l.at(-1), v = b.map((x, i) => x - a[i]), n = v.reduce((m, x) => m + x * x, 0); let far = 0, at = 0;
+  l.forEach((p, i) => { const w = p.map((x, k) => x - a[k]), t = n ? w.reduce((m, x, k) => m + x * v[k], 0) / n : 0, d = Math.hypot(...w.map((x, k) => x - v[k] * t)); if (d > far) { far = d; at = i; } });
+  return far < 0.015 ? [a, b] : [...straight(l.slice(0, at + 1)).slice(0, -1), ...straight(l.slice(at))];
 }
 
 // ---------- the floor: half steps, one inside the other ----------
@@ -103,11 +150,13 @@ export const CLAWS = (() => {
   return list;
 })();
 
-// ---------- colours of the light along the edges, by place: those of Vantage ----------
+// ---------- colours of the light along the edges, by place: those of Vantage, and Vantage V3's violets ----------
 const LIGHTS = [[0, 0, 0x9fb4e8], [0, 95, 0xff8a1f], [95, 0, 0xff2bd6], [95, 95, 0xff2bd6], [-95, 95, 0xff8a1f], [0, 54, 0xffc23f], [54, 95, 0xffc23f], [-54, 95, 0xffc23f], [54, 0, 0xffc23f],
   [0, -95, 0x00e5ff], [-95, 0, 0x9b6bff], [-95, -95, 0x9b6bff], [95, -95, 0x00e5ff], [0, -54, 0x7cff4f], [-54, -95, 0x7cff4f], [54, -95, 0x7cff4f], [-54, 0, 0x7cff4f]];
-export function lightAt(x, z) { // red, green and blue, 0 to 1, going over into one another
+// blue-violet in the north, lilac in the south, violet in the east, indigo in the west, so that it still tells people where they are
+export const VIOLETS = [[0, 0, 0xa878ff], [0, 95, 0xc08cff], [95, 95, 0xa860ff], [95, 0, 0x9a50ff], [95, -95, 0x8060ff], [0, -95, 0x7078ff], [-95, -95, 0x6268ff], [-95, 0, 0x7050ff], [-95, 95, 0x9c78ff]];
+export function lightAt(x, z, lights = LIGHTS) { // red, green and blue, 0 to 1, going over into one another
   const c = [0, 0, 0]; let n = 0;
-  for (const [a, b, hex] of LIGHTS) { const w = 1 / (60 + (x - a) ** 2 + (z - b) ** 2) ** 2; n += w; [16, 8, 0].forEach((s, i) => { c[i] += w * (hex >> s & 255) / 255; }); }
+  for (const [a, b, hex] of lights) { const w = 1 / (60 + (x - a) ** 2 + (z - b) ** 2) ** 2; n += w; [16, 8, 0].forEach((s, i) => { c[i] += w * (hex >> s & 255) / 255; }); }
   return c.map((v) => v / n);
 }

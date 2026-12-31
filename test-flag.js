@@ -53,7 +53,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   for (const l of S.allLevels(level)) {
     S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }), [a, b] = flags(l.id).map((f) => f.p), far = Math.hypot(a[0] - b[0], a[2] - b[2]);
     for (const p of [a, b]) {
-      let ok = 0; for (const r of [1.2, ['gulch', 'sirocco'].includes(l.id) ? 1.8 : 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && !S.blocked([x, f + 0.05, z]) && !S.beltAt([x, f, z])) ok++; }
+      let ok = 0; for (const r of [1.2, ['gulch', 'sirocco'].includes(l.id) ? 1.8 : 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && (!S.blocked([x, f + 0.05, z]) || !S.blocked([x, f + S.STEP, z])) && !S.beltAt([x, f, z])) ok++; }
       assert(ok >= 22 && !S.blocked([p[0], p[1] + 0.05, p[2]]), `${l.id}: no room for a flag at ${p} (${ok} of 24)`); assert(!S.pads.some((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < 4), `${l.id}: a jump pad at the flag`);
     }
     assert(far > 35, `${l.id}: the flags are ${far} m apart`); assert(route(g, [a[0], a[1] + 0.05, a[2]], b) && route(g, [b[0], b[1] + 0.05, b[2]], a), `${l.id}: no way between the flags`); lines.push(`${l.id} ${Math.round(far)}`);

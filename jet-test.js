@@ -15,7 +15,7 @@ import * as sim from './sim.js';
 // shotgun, the jetpack on top of the orange pyramid and Overdrive on the crane cab;
 // on Vantage, jetpacks and speed on the side walkways and Overdrive on the centre tower.
 const WITH_POWERS = { sandbox: ['haste', 'jetpack', 'speed'], sunder: ['speed', 'jetpack', 'haste'], vantage: ['jetpack', 'jetpack', 'speed', 'speed', 'haste'] };
-WITH_POWERS.vantage2 = WITH_POWERS.vantage;
+WITH_POWERS.vantage2 = WITH_POWERS.vantage3 = WITH_POWERS.vantage;
 for (const l of S.allLevels(level)) assert.deepEqual(l.items.filter((it) => it.power).map((it) => it.power), WITH_POWERS[l.id] || [], `power-ups on ${l.name}`);
 {
   const s = S.allLevels(level).find((l) => l.id === 'sunder'), at = s.items.find((it) => it.power === 'speed').p;

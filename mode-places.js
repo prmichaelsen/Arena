@@ -23,6 +23,7 @@ const PLACES = {
   sandbox: { at: [[-10, 0, -18], [11, 0, -18], [0, 0, 27]], zones: [0, 1, 2], sites: [0, 1], line: [2, 0, 1] },
 };
 PLACES.vantage2 = PLACES.vantage; // the same layout
+PLACES.vantage3 = { ...PLACES.vantage, at: PLACES.vantage.at.map((p) => (p[1] === -3 ? [p[2] > 0 ? -1.5 : 1.5, 0, Math.sign(p[2]) * 66] : p)) }; // its trenches have sloping sides, which leaves too little flat floor for the wide circle: behind them, where the hill is too
 // for the level in play (S.setLevel): [{ p, r }]. `use`: only the ones for a team mode, 'zones', 'sites' or 'line'.
 // A level without a list uses places where people start, those far from each other first.
 export function places(id, use) {

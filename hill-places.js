@@ -36,7 +36,7 @@ const HILLS = {
   mirewood: { at: [[-12, 1, 18], [18, 1, -18], [34.5, 0, 36], [-49.5, 0, -21], [55.5, 1, 6], [-42, 1, 27], [-13.5, 1, -42]] },
   sandbox: { at: [[-13, 0, -18], [13, 0, -18], [0, 0, 27]] },
 };
-HILLS.vantage2 = HILLS.vantage; // the same layout
+HILLS.vantage2 = HILLS.vantage3 = HILLS.vantage; // the same layout
 
 // The floor at x, z near the height y, as far as `up` over it, or null where there is none within `down` under it.
 // On sloped ground it looks from just over the slope there, or it would find the tops of trees.
