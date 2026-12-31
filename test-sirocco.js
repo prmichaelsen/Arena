@@ -55,6 +55,7 @@ try {
       const sent = [], st = { level: 'sirocco', bots: 0 }, sim = create(st, level, { cast() {}, send: (id, m) => sent.push(m) }), { id } = sim.join('Ann', 'Ann-0123456789abcdef'); sim.enter(id, false);
       const p = st.players[id], K = V.KINDS[v.kind]; assert.equal(st.cars.list.length, 6); assert(!S.blocked(v.p, K.tall, K.half), `the ${v.kind} at ${v.p} stands in something`);
       now += 100; sim.tick(1 / 60, now); p.p = V.spot({ p: v.p, yaw: v.yaw }, [K.wide + 0.8, 0.1, 0]); sim.message(id, { t: 'ride' }); assert.deepEqual(p.car, { id: i + 1, seat: 0 }, `cannot get into the ${v.kind} at ${v.p}`);
+      { const c = structuredClone(st.cars.list[i]); for (let k = 0; k < 125 * 2; k++) V.drive(c, { f: 1, s: 0, jump: false, yaw: v.yaw }, 1 / 125); assert(Math.abs(c.p[0] - v.p[0]) > 34, `the ${v.kind} at ${v.p} has no way straight ahead: ${c.p}, at ${c.v}`); }
       const c = structuredClone(st.cars.list[i]), s = Math.sign(-v.p[0]), way = [[v.p[0] + 24 * s, 0], ...(s > 0 ? l.track.slice(5, 10) : l.track.slice(23, 28)).map((q) => [q[0], q[2]])]; let t = 0;
       for (const [x, z] of way) { const from = t; while (Math.hypot(c.p[0] - x, c.p[2] - z) > 7) { const yaw = Math.atan2(c.p[0] - x, c.p[2] - z), off = Math.abs(Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw))); V.drive(c, { f: off > 0.7 ? 0.25 : 0.7, s: 0, jump: false, yaw }, 1 / 125); t += 1 / 125; assert(t - from < 12, `the ${v.kind} from ${v.p} is stuck at ${c.p.map(Math.round)} on the way to ${x}, ${z}`); assert(c.p[1] > G.height(c.p[0], c.p[2]) - 0.05); } }
     }

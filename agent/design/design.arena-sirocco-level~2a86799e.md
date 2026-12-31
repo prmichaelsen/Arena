@@ -62,6 +62,7 @@ Seen from side A, with x east and z south:
 
 - **The base** is a terrace 3 m up at the west cliffs: a landing pad, a bunker
   behind it whose roof can be jumped onto, walls, and a roof over each vehicle.
+  The way straight ahead of each vehicle is clear.
 - **The dunes** lie to the north: long ridges of sand, gentle on one side and
   steeper on the other. Everything there can be driven over.
 - **The gullies** lie to the south: a plateau 7 m up, cut into three blocks.
@@ -98,11 +99,11 @@ Bots drive a loop through the dunes, the far gullies and past both bases.
 | Grenades | 4 | a gully block, and the mesa by the bridge |
 | Gravity gun, Plasma gun | 2 each | the dunes |
 | Range Beam, Seismic Pulse | 2 each | in the gullies, and up on a block |
-| Speed | 2 | far corner of the dunes; back after 60 s |
-| Health +100 | 3 | under the bridge, and up on a gully block |
+| Health +100 | 5 | under the bridge, up on a gully block, and the far dunes |
 | Health +50 | 16 | base, and spread out |
 
-There is no jetpack here: it would carry people onto the towers and the cliffs.
+There are no power-ups here, because those lie only where the originator has asked
+for them. A jetpack would also carry people onto the towers and the cliffs.
 Four jump pads a side lead out of the base, up onto both mesas and up onto a
 gully block.
 

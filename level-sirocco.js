@@ -45,7 +45,7 @@ export function sirocco(rules) {
   B(bx - 13, by - 1, 0, 6, 3.8, 14, STEEL); B(bx - 13, by + 2.8, 0, 4, 0.5, 11, SIDE);  // the bunker; its roof can be jumped onto
   B(bx - 9, by - 1, 9.5, 3, 2, 3, STEEL); B(bx - 9, by - 1, -9.5, 3, 2, 3, STEEL);      // a step up at each end of it
   for (const z of [-19.5, 19.5]) B(bx - 4, by - 1, z, 13, 3.4, 1.4, STEEL);              // a wall on either side of the pad
-  B(bx + 21, by - 1.5, -10, 1.4, 3, 7, STEEL); B(bx + 21, by - 1.5, 10, 1.4, 3, 7, STEEL); // and two in front of it, with the way out between and beside them
+  for (const z of [-5, 5]) B(bx + 21, by - 1.5, z, 1.4, 3, 4.4, STEEL);                  // and two in front of it, clear of the way straight ahead of each vehicle
   for (const z of [-10, 0, 10]) { B(bx + 1, by + 3.9, z, 7, 0.4, 6.4, SIDE); for (const s of [-1, 1]) B(bx - 2, by, z + s * 2.8, 0.5, 3.9, 0.5, STEEL); } // a roof on two posts, open in front
   B(bx - 13, by + 3.3, 0, 1, 12, 1, SIDE);                                              // a mast that can be seen from the middle
   const E = -Math.PI / 2, park = (kind, x, z) => vehicles.push({ kind, p: [x, by + 0.3, z], yaw: E }, { kind, p: [-x, by + 0.3, -z], yaw: -E });
@@ -62,8 +62,8 @@ export function sirocco(rules) {
   gun('sniper', on(-14, 36), 90000);                                                    // on each mesa, above the Cut
   gun('rifle', [bx + 2, by + 0.25, -14]); gun('shotgun', [bx + 2, by + 0.25, 14]); hp(50, [bx - 6, by + 0.25, 0]);
   gun('plasma', on(-90, -66)); gun('gravity', on(-44, -92)); gun('rifle', on(-52, 6)); gun('grenade', on(-74, 74)); gun('cone', on(-104, 75)); gun('pulse', on(-108, 91)); gun('shotgun', on(-66, 104)); gun('grenade', on(-2, 33));
-  item(on(-130, -72), { power: 'speed', wait: 60000 });
-  hp(100, on(-116, 53)); for (const [x, z] of [[-104, -50], [-64, -70], [-20, -70], [-100, 26], [-38, 58], [-20, 24], [-70, 84]]) hp(50, on(x, z));
+  hp(100, on(-116, 53)); hp(100, on(-130, -72)); // no power-ups: they lie only where the originator has asked for them (jet-test.js)
+  for (const [x, z] of [[-104, -50], [-64, -70], [-20, -70], [-100, 26], [-38, 58], [-20, 24], [-70, 84]]) hp(50, on(x, z));
 
   // ---------- where people start: ten places a side, six of them at the base ----------
   const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), ...[[-128, -30], [-126, 26], [-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
