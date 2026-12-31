@@ -1597,7 +1597,7 @@ export function start(keep) {
     });
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
-    turnStands(now); crates.update(dt);
+    turnStands(now); crates.update(dt, camera);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);

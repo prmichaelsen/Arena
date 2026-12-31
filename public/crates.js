@@ -1,8 +1,10 @@
-// How exploding crates look (rules in ../crates.js): an orange box with a flame on every side in a dark frame, so that
-// nobody takes one for the plain crates used as cover, and the plates that fly off when it goes.
+// How exploding crates look (rules in ../crates.js): orange with a flame on every side, so that nobody takes one for the
+// plain crates used as cover, and the plates that fly off when it goes. The model is in crate-model.js. Until it has
+// loaded, or if it does not, a crate is a plain orange box in a dark frame.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shared.js';
+import { crateModel } from './crate-model.js';
 
 let paint = null; // the picture on each side, drawn once
 function side() {
@@ -30,12 +32,12 @@ const frame = () => {
   return mergeGeometries(bars);
 };
 
-// The crates of the level in play. show(gone) says which are missing, as S.setCrates does; update(dt) grows the ones that return.
+// The crates of the level in play. show(gone) says which are missing, as S.setCrates does; update(dt, camera) grows the ones that return.
 export function crateLook(world) {
   if (!S.crates.length) return { show() {}, update() {} };
   const inner = S.CRATE - 0.08, meshes = [new THREE.InstancedMesh(new THREE.BoxGeometry(inner, inner, inner), skin(), S.crates.length),
     new THREE.InstancedMesh(frame(), new THREE.MeshLambertMaterial({ color: 0x2b303c }), S.crates.length)];
-  const size = S.crates.map(() => 1), m = new THREE.Matrix4(); let missing = 0;
+  const size = S.crates.map(() => 1), m = new THREE.Matrix4(); let missing = 0, model = null;
   const put = (i) => {
     const b = S.crates[i], k = Math.max(size[i], 1e-3); // grows from the floor up
     m.makeScale(k, k, k).setPosition((b.min[0] + b.max[0]) / 2, b.min[1] + S.CRATE / 2 * k, (b.min[2] + b.max[2]) / 2);
@@ -43,9 +45,14 @@ export function crateLook(world) {
   };
   for (const x of meshes) { x.frustumCulled = false; world.add(x); }
   size.forEach((_, i) => put(i));
+  crateModel(world, S.crates.map((b) => new THREE.Vector3((b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2)))
+    .then((made) => { model = made; for (const x of meshes) x.visible = false; }).catch((e) => console.warn('no model for the crates', e));
   return {
     show(gone) { missing = gone; size.forEach((_, i) => { if (gone >> i & 1) { size[i] = 0; put(i); } }); },
-    update(dt) { size.forEach((k, i) => { if (k < 1 && !(missing >> i & 1)) { size[i] = Math.min(1, k + dt * 4); put(i); } }); },
+    update(dt, camera) {
+      size.forEach((k, i) => { if (k < 1 && !(missing >> i & 1)) { size[i] = Math.min(1, k + dt * 4); put(i); } });
+      model?.frame(camera, size);
+    },
   };
 }
 

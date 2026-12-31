@@ -9,7 +9,7 @@ summary: >
   movement, guns, health, scoring, map, bots, big screen view, live updates,
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
-  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
+  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js,
   Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
@@ -492,8 +492,10 @@ the Yard. The older maps stay without.
 - Bots walk round them and set them off by accident. They do not aim at them.
 
 A level lists them as `crates: [{ p }]`, at most 30, and `checkLevel` refuses one that is inside
-something or has no floor. The figures and rules are in `crates.js`, the look is in `public/crates.js`,
-and `crates-test.js` checks both the rules and which levels have them. Standing crates are kept in the
+something or has no floor. The figures and rules are in `crates.js`. The look is in `public/crates.js` and
+`public/crate-model.js`: the sci-fi model Chevron, made on Replicate and Meshy, with two other looks beside it in
+the Sandbox ([how it is made and drawn](mocks/exploding-crate/README.md)). `test-crate-model.js` checks it, and
+`crates-test.js` checks both the rules and which levels have them. Standing crates are kept in the
 same squares as the level's boxes (`setCrates` in `public/shared.js`), so people, bots and shots meet them
 as they meet a box. The server says which are gone in every update (`cr`, one bit each), which is how
 someone who joins late knows.
