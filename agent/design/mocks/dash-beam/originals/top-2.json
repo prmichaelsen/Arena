@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc2-0ebe-7109-83ce-1fb24d035c8f",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture is a rough paste-up of a black video game weapon with white light lines, seen straight from above. Draw it again cleanly as one finished object, with every part in the same place and of the same size. The two ribbed round collars at the outer ends of the arms are joined firmly to the arms by a solid armoured neck; they stay pointing out to the side, the upper one to the top of the picture and the lower one to the bottom, each with a round open mouth, like the hilt of a lightsaber that has no blade. The ends of the arms are clean plates. The two big rocket nozzles beside the body point to the right, are joined to the arms, and are as large as in the picture. The body, its light lines and the grip stay exactly the same. Perfectly symmetrical. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no hands, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONE } from './cone-gun.js';
-import { DASH_GUN, winged } from './dash-gun.js';
+import { DASH_GUN } from './dash-gun.js';
+import { launcher } from './launcher.js';
 import { TRIGGER } from './pulse-gun.js';
 
 // How each gun looks: a Meshy model (assets/gun-<id>.glb) with bright strips in the gun's own
@@ -117,23 +118,33 @@ export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id);
 // onMap: it lies there to be picked up, so a gun worn on the back shows as its machine and not its trigger.
 export function holder(store, scale = 1, onMap = false) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
-  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial(), wings = winged(metal, lit);
+  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial();
   // A model may hold a second mesh with fewer triangles (`far`), drawn once the gun is FAR metres off.
   const near = new THREE.Mesh(undefined, metal), far = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit), body = new THREE.LOD().addLevel(near).addLevel(far, FAR);
   near.userData.shared = far.userData.shared = strips.userData.shared = true; turned.add(body, strips);
-  let now = null;
+  let now = null, beams = null; // the light blades and jets of the Dash Beam (launcher.js)
   g.charge = (v) => { charge.value = v; };
-  g.open = (metres) => { const m = MODELS[now?.split(' ')[0]]; wings(m?.opens ? metres / (m.long * scale) : 0); }; // how far the tips of the Dash Beam's wings are out
+  // Whoever holds the Dash Beam is dashing (dash.js), to be called after show(). ends: where its two blades reach, in the world; or, for your
+  // own view, how many metres out to the sides and how many back. open: 0 to 1, how far they are on the way there; thrust: 0 to 1, the jets.
+  // Returns points(k, left, right), which sets two points of the world, k of the way from the weapon to the tips.
+  g.dash = (ends, open, thrust) => {
+    if (!beams?.visible) return null;
+    const { long, launch: { root: [x, y, z] } } = MODELS[now.split(' ')[0]], out = long * scale; beams.updateWorldMatrix(true, false);
+    beams.dash(ends.out ? [1, -1].map((s) => new THREE.Vector3(x + ends.back / out, y, s * Math.max(z, ends.out / out))) : ends.map((p) => beams.worldToLocal(p.clone())), open, thrust);
+    return (k, ...to) => to.forEach((p, i) => beams.localToWorld(beams.along(i, k, p)));
+  };
   g.show = (id, colour = 0xffffff) => {
     turn.value = performance.now() / 1600 % 1;
     if (onMap) id = MODELS[id]?.pack ?? id;
     const s = parts(store, id), key = `${id} ${colour} ${!!s.ready}`;
+    if (beams?.visible) beams.rest(charge.value);
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
     near.geometry = s.shape; far.geometry = s.far ?? s.shape; strips.geometry = s.sweep; lit.color.copy(vivid(id, colour)); rainbow.value = +!!MODELS[id]?.rainbow;
     metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(MODELS[id].day ?? 2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark, but for one with a `day` of its own
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.vertexColors = !!s.shape.attributes.color; metal.needsUpdate = true;
+    const launch = s.ready && MODELS[id]?.launch; if (launch && !beams) turned.add(beams = launcher()); if (beams) { beams.visible = !!launch; if (launch) beams.fit(launch); }
     turned.scale.setScalar(long * scale);
     // the model's x runs along z once turned
     turned.position.set(0, -grip[1] * long * scale, -grip[0] * long * scale);

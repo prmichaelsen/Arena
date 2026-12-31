@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc3-4206-7312-a0f8-dff7fc39ec9b",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture is a rough paste-up, seen straight from above, of a black armoured gauntlet whose fist holds a big science-fiction crossbow head in front of its knuckles. Draw it again cleanly as one finished object, with every part in the same place and of the same size: the head with its closed blunt nose at the top, two short thick arms with overlapping plates, a ribbed round collar with an open mouth at the outer end of each arm, pointing out to the left and to the right, and two big round rocket nozzles that point straight down in the picture, one on each side of the fist. The fist is closed round a short thick bar at the back of the head and joined firmly to it; there is no gap between them. The gauntlet, its fingers, the ring of white light round the wrist and the forearm are exactly as in the second picture; ignore the wings of the second picture. The nozzles are dark and empty: no flame, and no blade of light. A thin white light line runs along the front edge of the head and arms. Perfectly symmetrical. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

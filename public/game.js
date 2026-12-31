@@ -472,7 +472,7 @@ export function start(keep) {
     for (const c of SPARKS) burst(b, c, 3 + Math.round(6 * k), 5 + 6 * k);
     for (const at of own ? [b] : [a, b]) { const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(0xffc8ff); l.intensity = 40 + 140 * k; }
   }
-  const dashes = wings(scene); // the dash beam's two beams (dash.js)
+  const dashes = wings(scene); // the dash beam at work (dash.js)
   // My own gun's muzzle: the one in front of me, or in third person the one in my soldier's hands.
   function muzzle() {
     const u = third() && people.get(myId)?.mesh?.userData, held = (u && (u.body?.held ?? u.held)) || gun;
@@ -1565,7 +1565,7 @@ export function start(keep) {
     const fist = S.WEAPONS[weapon].kind === 'dash'; gun.rotation.x = fist ? 0.1 : 0; if (fist) gun.position.set(gun.position.x - 0.28, gun.position.y + 0.02, -0.5); // the dash beam: in the middle, pointing where you look
     const inHand = wheel ? VH.GUNS[drives().gun] : S.WEAPONS[weapon], auto = inHand.burst && S.charge(inHand, bars[wheel ? drives().gun : weapon], now, me.haste ? 0.5 : 1);
     if (auto) gun.charge(auto.left / inHand.burst);
-    if (me.dash) gun.charge(1); // the wings are lit all through a dash
+    if (me.dash) gun.charge(1); // lit all through a dash
     if (charging) { const shake = 0.0035 * charging.k; gun.position.x += (Math.random() - 0.5) * shake; gun.position.y += (Math.random() - 0.5) * shake; }
     const filled = charging ? charging.k : auto ? auto.left / inHand.burst : !wheel && cool[weapon] > now ? 1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload) : ready > now ? (now - reloadStart) / (ready - reloadStart) : 1;
     paintReload($('reload'), inHand, filled, { charge: charging ? charging.k : null, dry: !!auto?.dry && !inHand.open, boost: alive && me.haste && boostEnd > now });
@@ -1632,9 +1632,9 @@ export function start(keep) {
     for (const [id, w] of people) if (id !== myId && w.pw?.[4] > 0) glows.show(id, w.pw[4], climb);
     glows.frame(dt, now / 1000, beamFrom, camera.position, third() ? 0 : myId);
     dashes.frame(dt, (id) => {
-      if (id === myId && third()) return alive ? { at: new THREE.Vector3(...me.p), up: lerp(1.08, 0.6, duck), k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
-      if (id === myId) return alive ? { open: gun.open, k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
-      const w = people.get(id); return !w?.mesh || w.dead || w.paused ? null : { at: w.mesh.position, up: lerp(1.08, 0.6, w.mesh.userData.low || 0) };
+      const w = people.get(id), u = w?.mesh?.userData, held = u && (u.body?.held ?? u.held), k = me.dash ? 1 - me.dash.left / me.dash.all : null;
+      if (id === myId) return !alive ? null : !third() ? { held: gun, k } : held ? { held, k, at: new THREE.Vector3(...me.p), up: lerp(1.08, 0.6, duck) } : null;
+      return !held || w.dead || w.paused ? null : { held, at: w.mesh.position, up: lerp(1.08, 0.6, u.low || 0) };
     });
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     blasts.frame(dt);

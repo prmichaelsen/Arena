@@ -17,13 +17,13 @@ def run(P, I, axis, sign, corners, step=0.02):
     for (u0, v0), (u1, v1) in zip(corners, corners[1:]):
         n = max(1, round(np.hypot(u1 - u0, v1 - v0) / step)); out += [hit(P, I, axis, sign, u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n) for k in range(n)]
     out.append(hit(P, I, axis, sign, *corners[-1])); return [None if q is None else [round(float(x), 4) for x in q] for q in out]
-G, F = load(f'{ROOT}/assets/dash-gun-1.glb'), load(f'{ROOT}/assets/dash-fist-1.glb')
+G, F = load(f'{ROOT}/assets/dash-gun-2.glb'), load(f'{ROOT}/assets/dash-fist-2.glb')
 for s in (1, -1):
-    print('side', s, 'A', run(*G, 2, s, [(-.211, .084), (-.116, .084), (-.061, .128)])); print('side', s, 'B', run(*G, 2, s, [(.002, .029), (.066, .06), (.121, .06), (.145, .108)]))
-    print('nose top', s, run(*G, 1, 1, [(-.46, s * .031), (-.33, s * .031)])); print('nose front', s, run(*G, 0, -1, [(.12, s * .031), (-.03, s * .031)]))
-    print('fist top', s, run(*F, 1, 1, [(-.107, s * .0134), (-.063, s * .0134)], .01)); print('fist front', s, run(*F, 0, -1, [(.03, s * .0134), (-.03, s * .0134)], .01))
-for x in (.095, .1, .104, .108, .112): m = np.abs(F[0][:, 0] - x) < .002; q = F[0][m]; q = q[np.abs(q[:, 2]) < .06]; print('ring', x, len(q), q.min(0).round(4) if len(q) else '', q.max(0).round(4) if len(q) else '')
-for name, (P, I), lo, hi in (('gun', G, .071, .326), ('fist', F, .05, .2185)): # the wings' lights: on top of the front edge, where whoever holds it sees them
+    print('side', s, 'A', run(*G, 2, s, [(-.133, .089), (-.127, .091), (-.08, .132)])); print('side', s, 'B', run(*G, 2, s, [(-.038, .012), (.018, .06), (.09, .063), (.128, .108)]))
+    print('nose top', s, run(*G, 1, 1, [(-.465, s * .035), (-.375, s * .035)])); print('nose front', s, run(*G, 0, -1, [(.125, s * .035), (-.03, s * .035)]))
+    print('fist top', s, run(*F, 1, 1, [(-.156, s * .0145), (-.062, s * .0145)], .01)); print('fist front', s, run(*F, 0, -1, [(.044, s * .0145), (-.03, s * .0145)], .01))
+for x in (.08, .085, .09, .094): m = np.abs(F[0][:, 0] - x) < .002; q = F[0][m]; q = q[np.abs(q[:, 2]) < .06]; print('ring', x, len(q), q.min(0).round(4) if len(q) else '', q.max(0).round(4) if len(q) else '')
+for name, (P, I), lo, hi in (('gun', G, .072, .318), ('fist', F, .05, .196)): # the wings' lights: on top of the front edge, where whoever holds it sees them
     out = []
     for z in np.linspace(lo, hi, 10):
         q = [hit(P, I, 1, 1, x, s * z) for s in (1, -1) for x in np.arange(-.47, .1, .001)]; k = len(q) // 2; row = []

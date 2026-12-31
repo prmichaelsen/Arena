@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc3-8299-778b-b34f-e7291d2c29b9",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture shows a black armoured gauntlet holding a crossbow head with two short curved arms and two rocket nozzles in front of its knuckles, seen straight from above. The second picture shows the older version from its left side. Draw exactly the object of the first picture seen straight from its left side: the big blunt housing on the left end, the near short arm seen from its socket end, the near round rocket nozzle behind it beside the fist, opening to the right, then the wrist with its ring of white light, then the long straight forearm guard to the right, ending in its flat cuff. Everything lies on one straight level line. The same length and proportions as in the picture from above. No flame and no blade of light. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

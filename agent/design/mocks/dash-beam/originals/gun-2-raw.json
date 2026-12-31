@@ -1,0 +1,16 @@
+{
+ "id": "01a2cdc4-7879-72db-a24d-1672ef77001a",
+ "type": "multi-image-to-3d",
+ "credits": 30,
+ "asked": {
+  "ai_model": "meshy-7.5",
+  "enable_pbr": true,
+  "image_enhancement": false,
+  "should_remesh": true,
+  "should_texture": true,
+  "target_polycount": 14000,
+  "texture_model": "meshy-7",
+  "texture_resolution": "2k",
+  "topology": "triangle"
+ }
+}

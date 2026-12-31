@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc1-1024-701a-bf4f-c8f7d9382335",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This is one design for a black video game weapon with white light lines. Draw exactly the same weapon again: the same armour plates, the same layered feather plates on the wings, the same light lines, the same materials. Change only its front part. In place of the long thin wings it now has a much bigger and heavier crossbow head, about twice as wide and half again as tall as before. From each side of its closed blunt nose one short, thick, armoured arm goes out and curves backwards, covered in the same overlapping feather plates; each arm is only about as long as the head is wide, and ends in a round open metal socket like the mouth of a lightsaber hilt: a ribbed collar with a dark hole. No blade and no light comes out of the sockets. Tucked close behind the root of each arm, one on the left side and one on the right side of the body, sits a big round rocket engine nozzle that points straight BACKWARDS, with a ribbed black bell, a bright metal rim and a dark empty inside, no flame. The nozzles are clearly visible and as thick as the body. The body, its light lines and the grip behind it stay exactly as they are in the first picture. A thin white light line runs along the front edge of the head and arms. Perfectly symmetrical. Exact flat orthographic view, no perspective. Seen straight from above: the nose points to the left, the back of the weapon to the right, one arm goes up in the picture and the other goes down. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no hands, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "id": "01a2cdc1-6e91-76b2-bb71-7dbce6734789",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This is one design for a black video game weapon with white light lines. Draw exactly the same weapon again: the same armour plates, the same layered feather plates on the wings, the same light lines, the same materials. Change only the two arms and the two rocket nozzles. Each arm is cut to half its length: it ends where the second feather plate ends, and there it carries the same ribbed round open socket, which now points out to the SIDE and only a little backwards (up and slightly right in the picture for the upper arm, down and slightly right for the lower one). So the head is short and stocky, not a long bow: from socket to socket it is only a little more than half as wide as the weapon is long. The arms are thicker from front to back. The two rocket nozzles are one and a half times as big as in the picture, still pointing straight backwards, close to the body. The body, its light lines and the grip stay exactly the same. Perfectly symmetrical. Exact flat orthographic view, no perspective. Seen straight from above: the nose points to the left, the back of the weapon to the right. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no hands, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

@@ -64,7 +64,7 @@ weapons.laser = { name: 'ENERGY LASER', kind: 'beam', reload: 1400, charge: 2500
 // Aimed down in the air it is a strike: from `from` degrees below level it goes further, up to `more` of the range more at `full` degrees, and
 // that much faster. With the speed power-up every dash goes `swift` times as far. All of them last as long. In the Sandbox only, for the originator to try.
 weapons.dash = { name: 'DASH BEAM', kind: 'dash', reload: 900, range: 18, lasts: 420, least: 20, damage: 100, full: 17, wing: 5, bow: 2, strike: { from: 15, full: 60, more: 0.6 }, swift: 2, push: 8, ammo: 10, bots: false, colour: 0xd4d9ea,
-  how: 'Left-click to dash 18 metres wherever you aim, up or down too. Dive from the air to go faster and further. Curved beams slide out to both sides as you go. The further you have come when they hit, the more they hurt.' };
+  how: 'Left-click to dash 18 metres wherever you aim, up or down too. Dive from the air to go faster and further. Curved blades of light shoot out of it to both sides as you go. The further you have come when they hit, the more they hurt.' };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
 const sky = 0x02030b;
 
