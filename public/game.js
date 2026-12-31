@@ -82,7 +82,7 @@ export function start(keep) {
   space.add(planet(skyArt, clockU, renderer.getPixelRatio()).place(330, 120, -400));
   // Circuit lines set into a surface, with pulses of light running along them.
   function live(colour, map, strength) {
-    const m = new THREE.MeshLambertMaterial({ map, color: colour.clone().lerp(new THREE.Color(0xa8b4d0), 0.5), emissive: colour.clone().lerp(new THREE.Color(0xffffff), 0.15), emissiveMap: glowArt, emissiveIntensity: strength });
+    const m = new THREE.MeshPhongMaterial({ map, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.7), specular: 0x5a6a80, shininess: 38, emissive: colour.clone().lerp(new THREE.Color(0xffffff), 0.15), emissiveMap: glowArt, emissiveIntensity: strength });
     m.onBeforeCompile = (s) => {
       s.uniforms.clockU = clockU;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -101,7 +101,7 @@ export function start(keep) {
   }
   let world = null, padRings = [], itemMeshes = [];
   const skin = (colour, kind) => kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
-    : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x4a5470), 0.75).multiplyScalar(0.45) })
+    : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x5a6684), 0.88).multiplyScalar(0.4) })
       : live(colour, kind === 'floor' ? floorArt : wallArt, kind === 'floor' ? 1 : 0.7);
   function buildWorld() {
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
@@ -206,11 +206,11 @@ export function start(keep) {
     g.connect(ac.destination); src.start(t); src.stop(t + time);
   }
   const sfx = {
-    shot: (w, at) => (w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    shot: (w, at) => (w.sound && clip(w.sound, 0.7, at)) || (w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     blast: (at) => { if (clip('shotgun', 0.7, at)) return; sound({ noise: true, from: 5000, to: 300, time: 0.25, vol: 0.55 }, at); sound({ from: 160, to: 50, time: 0.15, vol: 0.4 }, at); },
-    rocket: (at) => sound({ noise: true, from: 1800, to: 200, time: 0.35, vol: 0.4 }, at),
-    boom: (at) => { sound({ noise: true, from: 1400, to: 50, time: 0.7, vol: 0.9 }, at); sound({ from: 110, to: 30, time: 0.5, vol: 0.7 }, at); },
-    rail: (at) => { if (!clip('rail', 0.7, at)) sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 }, at); },
+    rocket: (at, own) => (own && clip(own, 0.7, at)) || sound({ noise: true, from: 1800, to: 200, time: 0.35, vol: 0.4 }, at),
+    boom: (at, own) => { if (own && clip(`${own}-hit`, 1, at)) return; sound({ noise: true, from: 1400, to: 50, time: 0.7, vol: 0.9 }, at); sound({ from: 110, to: 30, time: 0.5, vol: 0.7 }, at); },
+    rail: (at) => { if (!clip('rail', 0.35, at)) sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 }, at); },
     hit: () => sound({ type: 'square', from: 1200, time: 0.07, vol: 0.12 }),
     kill: () => { sound({ type: 'square', from: 700, to: 1400, time: 0.25, vol: 0.15 }); },
     jump: () => sound({ type: 'triangle', from: 170, to: 260, time: 0.12, vol: 0.18 }),
@@ -242,8 +242,8 @@ export function start(keep) {
   // a fixed pool of lights: adding lights at run time would recompile every shader
   const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xff8a1f, 0, 16); scene.add(l); return l; });
   let lightAt = 0;
-  function boom(at, colour = 0xffa030, radius = 4) {
-    sfx.boom(at); burst(at, colour, 26, 11);
+  function boom(at, colour = 0xffa030, radius = 4, own) {
+    sfx.boom(at, own); burst(at, colour, 26, 11);
     const ball = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2), transparent: true, depthWrite: false }));
     ball.position.set(...at);
     effect(ball, 0.35, (k) => { ball.scale.setScalar(0.3 + 0.47 * radius * Math.sqrt(k)); ball.material.opacity = 0.4 * (1 - k) ** 2; });
@@ -313,10 +313,10 @@ export function start(keep) {
   const serverNow = () => Date.now() + (clock ?? 0);
   const nameOf = (id) => people.get(id)?.name ?? '?';
 
-  // A shot with a size is a hollow ring as wide as its blast reaches. It always faces you and shows through floors and walls, as the blast does.
+  // A shot with a size is a hollow ring as wide as its blast reaches. It always faces you. Floors, walls and players in front of it hide it.
   const ringGeo = new THREE.TorusGeometry(0.985, 0.015, 8, 96);
   function ring(colour, size) {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.3), transparent: true, depthWrite: false, depthTest: false }));
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.3), transparent: true, depthWrite: false }));
     m.userData.shared = true; m.scale.setScalar(size); m.quaternion.copy(camera.quaternion);
     return m;
   }
@@ -377,8 +377,8 @@ export function start(keep) {
     },
     spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
-    rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p); },
-    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } boom(m.p, m.c, m.r); if (r?.size) reach(m.p, m.c, m.r); },
+    rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p, m.s); },
+    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } boom(m.p, m.c, m.r, m.s); if (r?.size) reach(m.p, m.c, m.r); },
     rail(m) {
       let a = m.a;
       if (m.by === myId) a = gun.getWorldPosition(new THREE.Vector3()).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);

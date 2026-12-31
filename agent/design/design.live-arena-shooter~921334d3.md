@@ -91,7 +91,7 @@ Guns found on the map:
 |---|---|---|---|---|---|
 | Shotgun | under the tower, two side decks | 10 pellets that spread | 9 each | 10 | 0.9 s |
 | Grenades | both balconies | lobbed in an arc, explode on contact, 5.5 m radius | up to 120 | 8 | 0.9 s |
-| Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a hollow ring showing exactly that reach, 18 m across, and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
+| Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a hollow ring showing exactly that reach, 18 m across (hidden by any floor, wall or player in front of it), and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
 
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
@@ -140,17 +140,19 @@ reached by stairs, and cover. Around it, the same layout on all four sides:
   cyan to green. High outposts have no pads to each other, only one back down to
   their own side deck.
 
-The solid pieces are plain boxes to the physics but drawn as angular, armoured
-architecture (`public/shapes.js`): cut corners, sloped edges, plated cover, waisted
-pillars with light slots, and ribbed hulls tapering under everything that floats.
-Any box added to the level gets this by itself. Detail that sticks out stays below
-the platform's edge, so what you see and what you can stand on agree closely.
+The look is Forerunner, after Halo: silver metal, clean angles, lines of light.
+The solid pieces are plain boxes to the physics but drawn that way by
+`public/shapes.js`: cut corners, chevrons on cover, waisted pillars, round glyphs in
+the larger floors, and ribbed hulls ending in a needle under everything that floats.
+Any box added to the level gets this by itself. Each area keeps its colour in its
+lights and edges, with a tint in the metal. Around the arena, out of reach, stand four leaning
+gates and four split spires with a beam rising from each; these are scenery only.
 
 Fall and you lose a frag. If someone hit you in the last 5 s, they get the kill
 instead. Bots stop at edges and jump the gaps. All graphics are
-original and generated in code. So are the sounds, except the shotgun and the
-railgun, which are recordings made with Stable Audio on Replicate
-(the railgun is a metal bolt snap and ring over a short crack)
+original and generated in code. So are the sounds, except the shotgun, the
+railgun and the gravity gun (one for the shot, one for the pull), which are recordings made with Stable Audio on Replicate
+(the railgun layers a low metal bolt ring with a small explosion)
 (`public/sounds.js`, originals in `sounds/`); ElevenLabs versions are to be compared
 with them. No Quake maps, models or audio are used.
 

@@ -68,7 +68,7 @@ export function create(st, level, { send, cast }) {
   }
   function explode(r, at) {
     const w = r.w;
-    cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius });
+    cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius, s: w.sound });
     for (const p of all()) {
       if (!here(p)) continue;
       // distance to the nearest point of the body, as splash damage should be
@@ -95,7 +95,7 @@ export function create(st, level, { send, cast }) {
       if (w.kind === 'rocket') {
         const r = { id: st.nextId++, by: p.id, w, p: o, v: d.map((x) => x * w.speed), born: now };
         st.rockets.push(r);
-        cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c });
+        cast({ t: 'rocket', id: r.id, by: p.id, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
       }
       let far = S.rayWorld(o, d), victim = null;

@@ -1,11 +1,12 @@
-// How the level's boxes look: each one is drawn as an angular, armoured piece, with cut corners,
-// sloped edges, plates, light slots and, under anything floating, a tapering hull with ribs.
+// How the level's boxes look, in the manner of ancient alien monuments: silver metal, cut corners,
+// chevrons and glyphs of light and, under anything floating, a ribbed hull that ends in a needle.
+// Around the arena, out of reach, stand leaning gates and split spires; they follow the level's size.
 // This is only the picture. Movement and shots still use the plain boxes, so the walls and
 // walkable tops drawn here stay within a few centimetres of them, and anything that sticks out
 // further is below a platform's edge, where nobody walks.
 import * as THREE from 'three';
 
-const LIT = 'lit', DARK = 'dark', WALL = 'wall', FLOOR = 'floor';
+const LIT = 'lit', DARK = 'dark', WALL = 'wall', FLOOR = 'floor', HUGE = 'huge', GLOW = 0x8fe4ff;
 
 // Returns [{ colour, kind, geo }] with everything of one colour and kind in one piece, and the
 // glowing edge lines as [{ colour, geo }].
@@ -13,11 +14,14 @@ export function build(boxes) {
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
 
+  monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`));
+
   for (const b of boxes) {
     const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max, w = x1 - x0, h = y1 - y0, d = z1 - z0, thin = Math.min(w, d);
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const put = (kind, ...pts) => { // a flat convex face, corners anticlockwise from outside
-      const out = list(parts, `${b.c} ${kind}`);
+      const dull = Math.max(b.c >> 16, (b.c >> 8) & 255, b.c & 255) < 140; // plain grey pieces get pale blue light
+      const out = list(parts, `${dull && kind === LIT ? GLOW : b.c} ${kind}`);
       for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]);
     };
     // the box's outline at height y, pulled in by `inset`, with its corners cut off
@@ -52,10 +56,9 @@ export function build(boxes) {
         const small = below < Infinity, step = Math.min(thin * 0.07, 2);
         const r = solid(small
           ? [[y0 - deep, thin * 0.3, cut * 2], [y0, 0.35, cut, DARK], [y0 + 0.12, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]
-          : [[y0 - deep, thin * 0.4, thin * 0.06], [y0 - deep * 0.62, thin * 0.3, thin * 0.12], [y0 - deep * 0.56, thin * 0.24, thin * 0.12, DARK], [y0 - deep * 0.2, step * 1.5, cut * 2.4],
+          : [[y0 - deep * 2.1, thin * 0.49, thin * 0.005], [y0 - deep * 1.05, thin * 0.42, thin * 0.04], [y0 - deep, thin * 0.41, thin * 0.05, LIT], [y0 - deep * 0.62, thin * 0.3, thin * 0.12], [y0 - deep * 0.56, thin * 0.24, thin * 0.12, DARK], [y0 - deep * 0.2, step * 1.5, cut * 2.4],
             [y0 - deep * 0.13, step, cut * 2, LIT], [y0 - deep * 0.09, step, cut * 2, DARK], [y0, 0.3, cut, DARK], [y0 + 0.15, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]);
-        edge(r.at(-1)); edge(r[small ? 1 : 3]);
-        if (!small) under(LIT, ring(y0 - deep - 0.02, thin * 0.43, thin * 0.04)); // drive light on the keel
+        edge(r.at(-1)); edge(r[small ? 1 : 5]);
         // ribs that grip the edge and run down the hull
         const n = (len) => Math.max(1, Math.round(len / 7));
         for (const side of sides) for (let i = 0, k = n(side.len); i < k; i++) {
@@ -73,6 +76,7 @@ export function build(boxes) {
       if (thin >= 4.5) {
         const f = Math.min(1.1, thin * 0.13), frame = (kind, a, wide, up) => { const o = ring(y1 + up, a, cut * 2.5), i = ring(y1 + up, a + wide, cut * 2.5 - wide * 0.4); o.forEach((p, q) => put(kind, p, o[(q + 1) % 8], i[(q + 1) % 8], i[q])); };
         frame(DARK, f, 0.34, 0.014); frame(LIT, f + 0.14, 0.05, 0.024);
+        if (thin >= 10) glyph(cx, y1, cz, Math.min(thin * 0.3, 11), put);
       }
     } else if (h > 1.5 * Math.max(w, d)) { // ---------- a pillar ----------
       const c = thin * 0.22, waist = thin * 0.09;
@@ -91,7 +95,11 @@ export function build(boxes) {
       for (const side of sides) for (let i = 0, k = Math.max(1, Math.round(side.len / 2.4)); i < k; i++) {
         const s = ((i + 0.5) / k - 0.5) * (side.len - c * 2), half = (side.len - c * 2) / k / 2 - 0.1, low = y0 + lip * 2.1, high = y1 - lip * 2.1;
         plate(side, DARK, s, half, low, high, -0.07, Math.min(0.22, (high - low) * 0.3));
-        plate(side, LIT, s, half * 0.55, (low + high) / 2 - 0.035, (low + high) / 2 + 0.035, -0.055, 0.02);
+        const mid = (low + high) / 2, rise = Math.min(half * 0.45, (high - low) * 0.3), t = 0.045; // a chevron of light
+        for (const [q, e] of [[-half * 0.6, 0], [0, half * 0.6]]) {
+          const y = (v) => mid + rise * (0.5 - Math.abs(v) / (half * 0.6));
+          put(LIT, side.at(s + q, -0.055, y(q) - t), side.at(s + e, -0.055, y(e) - t), side.at(s + e, -0.055, y(e) + t), side.at(s + q, -0.055, y(q) + t));
+        }
       }
     }
   }
@@ -101,14 +109,66 @@ export function build(boxes) {
     parts: [...parts].map(([k, pos]) => {
       const [c, kind] = k.split(' '), geo = new THREE.BufferGeometry(), uv = [];
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-      const n = geo.attributes.normal;
+      const n = geo.attributes.normal, per = kind === HUGE ? PER * 5 : PER;
       for (let i = 0; i < pos.length / 3; i++) {
         const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
-        uv.push(...(ay > 0.75 ? [x, z] : ax > az ? [z, y] : [x, y]).map((v) => v / PER));
+        uv.push(...(ay > 0.75 ? [x, z] : ax > az ? [z, y] : [x, y]).map((v) => v / per));
       }
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       return { colour: +c, kind, geo };
     }),
     lines: [...lines].map(([c, pos]) => ({ colour: c, geo: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)) })),
   };
+}
+
+// A round sign let into a floor: broken rings, spokes and a chevron on each spoke.
+function glyph(cx, y, cz, R, put) {
+  const at = (r, a, up) => [cx + r * Math.cos(a), y + up, cz - r * Math.sin(a)];
+  const arc = (kind, r, wide, from, to, up) => {
+    const n = Math.max(1, Math.ceil((to - from) / 0.1));
+    for (let i = 0; i < n; i++) { const a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n; put(kind, at(r, a, up), at(r + wide, a, up), at(r + wide, b, up), at(r, b, up)); }
+  };
+  const Q = Math.PI / 2, w = Math.max(0.05, R * 0.008);
+  for (let q = 0; q < 4; q++) {
+    const a = q * Q;
+    arc(DARK, R * 0.9, R * 0.1, a + 0.16, a + Q - 0.16, 0.014); arc(LIT, R * 0.95, w, a + 0.2, a + Q - 0.2, 0.024);
+    arc(LIT, R * 0.7, w, a + 0.5, a + Q + 0.28, 0.024);
+    const c = Math.cos(a), s = Math.sin(a), p = (out, side) => [cx + out * c - side * s, y + 0.024, cz - out * s - side * c];
+    put(LIT, p(R * 0.74, -w / 2), p(R * 1.12, -w / 2), p(R * 1.12, w / 2), p(R * 0.74, w / 2));
+    for (const k of [1, -1]) { // the two arms of the chevron
+      const arm = [p(R * 1.2, 0), p(R * 1.08, k * R * 0.12), p(R * 1.08 - w * 1.6, k * R * 0.12), p(R * 1.2 - w * 1.6, 0)];
+      put(LIT, ...(k > 0 ? arm : arm.reverse()));
+    }
+  }
+}
+
+// The great structures around the arena: a leaning gate behind each side and a split spire
+// beyond each corner, with a beam of light rising from it. Scenery only, far outside any jump.
+function monuments(boxes, list) {
+  const reach = Math.max(...boxes.flatMap((b) => [-b.min[0], b.max[0], -b.min[2], b.max[2]])), STONE = 0x9fb4cc;
+  const face = (kind, ...p) => { const out = list(kind === LIT ? GLOW : STONE, kind); for (let i = 2; i < p.length; i++) out.push(...p[0], ...p[i - 1], ...p[i]); };
+  // a six-sided blade through [height, sideways, outward, half width, half depth] stages
+  const blade = (kind, place, stages) => {
+    const rings = stages.map(([y, u, v, a, b]) => [[-a, 0], [-a * 0.45, -b], [a * 0.45, -b], [a, 0], [a * 0.45, b], [-a * 0.45, b]].map(([p, q]) => place(u + p, y, v + q)));
+    face(kind, ...[...rings[0]].reverse()); face(kind, ...rings.at(-1));
+    for (let i = 1; i < rings.length; i++) for (let j = 0; j < 6; j++) { const k = (j + 1) % 6; face(kind, rings[i - 1][j], rings[i - 1][k], rings[i][k], rings[i][j]); }
+  };
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, ox = Math.cos(a), oz = Math.sin(a), far = i % 2 ? reach * 1.62 : reach + 26;
+    const place = (u, y, v) => [ox * (far + v) - oz * u, y, oz * (far + v) + ox * u];
+    if (i % 2) { // spire: two blades with light between them, a needle below and a cap floating above
+      for (const k of [-1, 1]) blade(HUGE, place, [[-34, k * 1.6, 0, 0.9, 1], [-12, k * 6, 0, 4.6, 6], [2, k * 6.6, 0, 5, 7], [6, k * 5.6, 0, 3.9, 5], [58, k * 2.9, -7, 1.9, 2.6], [74, k * 1.5, -10, 0.5, 0.6]]);
+      blade(LIT, place, [[-26, 0, 0, 0.5, 0.5], [2, 0, 0, 1.3, 1.6], [60, 0, -7.2, 0.8, 0.9]]);
+      blade(HUGE, place, [[-58, 0, 0, 0.1, 0.1], [-42, 0, 0, 2.6, 2.6], [-38, 0, 0, 1.6, 1.6]]);
+      blade(HUGE, place, [[80, 0, -10, 0.8, 0.8], [84, 0, -10, 2.4, 2.4], [100, 0, -10, 0.1, 0.1]]);
+      blade(LIT, place, [[100, 0, -10, 0.22, 0.22], [420, 0, -10, 0.22, 0.22]]);
+    } else { // gate: two pylons leaning together, a keystone hanging between their tips
+      for (const k of [-1, 1]) {
+        blade(HUGE, place, [[-30, k * 40, 6, 0.4, 0.4], [-8, k * 36, 3, 5, 4.5], [0, k * 34, 2, 5.6, 5], [4, k * 32.6, 1.5, 4.2, 3.8], [36, k * 17, -3, 2.8, 2.8], [44, k * 11, -4, 1, 1.2]]);
+        blade(LIT, place, [[5, k * 32.2 - k * 3.6, 1.4, 0.7, 0.7], [35, k * 17.4 - k * 2.6, -2.9, 0.4, 0.4]]);
+      }
+      blade(HUGE, place, [[30, 0, -4, 0.2, 0.2], [42, 0, -4, 5.5, 2.4], [46, 0, -4, 6.5, 2.8], [52, 0, -4, 3, 1.4]]);
+      blade(LIT, place, [[43, 0, -4, 6.2, 2.7], [43.8, 0, -4, 6.4, 2.85]]);
+    }
+  }
 }

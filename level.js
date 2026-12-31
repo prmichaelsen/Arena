@@ -9,6 +9,7 @@
 // shots and is lost on death. A gun without `ammo` is everyone's from the start and never runs out.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
+// `sound`: a recording from public/sounds.js to use instead of the usual one.
 // Keys 1 to 9 pick guns in the order they are listed.
 const weapons = {
   rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 30, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
@@ -17,7 +18,7 @@ const weapons = {
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
   grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, drop: 16, damage: 120, radius: 5.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
     how: 'Left-click to throw. They drop as they fly, so aim a little high. The blast hurts you too.' },
-  gravity: { name: 'GRAVITY GUN', kind: 'rocket', reload: 1100, speed: 45, size: 2, damage: 45, radius: 9, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
+  gravity: { name: 'GRAVITY GUN', kind: 'rocket', sound: 'gravity', reload: 1100, speed: 45, size: 2, damage: 45, radius: 9, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
 };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };

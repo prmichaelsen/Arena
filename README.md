@@ -20,7 +20,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
-| `public/shapes.js` | how the map's boxes are drawn: hulls, ribs, plates, light slots. Picture only; collision is still the boxes in `level.js` | "Game updated" |
+| `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
 | `assets/` | fighter model and surface pictures (`soldier.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
 | `public/main.js` | the page's own swapper | nothing until they refresh |

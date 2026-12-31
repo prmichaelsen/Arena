@@ -37,6 +37,7 @@ export function checkLevel(l) {
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
     need(w.how === undefined || typeof w.how === 'string', `weapon ${id}: how must be text`);
+    need(w.sound === undefined || typeof w.sound === 'string', `weapon ${id}: sound must be text`);
     need(w.ammo === undefined || w.ammo >= 1, `weapon ${id}: ammo must be at least 1`);
   }
   need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
