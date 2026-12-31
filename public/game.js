@@ -559,7 +559,7 @@ export function start(keep) {
     }
     if (art.soldier) {
       const tag = label(w.name, `#${colour.getHexString()}`, w.team); g.add(tag);
-      g.userData = { body: soldier(art.soldier, g, colour, guns), tag, low: 0 };
+      g.userData = { body: soldier(art.soldier, g, colour, guns, w.side === undefined ? undefined : 0.95), tag, low: 0 };
       g.visible = false; scene.add(g);
       return g;
     }

@@ -57,7 +57,8 @@ export function flasher(materials) {
   return (k) => { flash.value = k; };
 }
 
-export function soldier(gltf, parent, colour, guns) {
+// glow: how much of the colour shines by itself; more for two teams, who must be told apart in front of anything
+export function soldier(gltf, parent, colour, guns, glow = 0.45) {
   const all = clips(gltf), hips = new THREE.Group(), model = clone(gltf.scene), bone = {};
   model.rotation.y = Math.PI; // the model faces +z, the game -z
   hips.add(model); parent.add(hips);
@@ -66,7 +67,7 @@ export function soldier(gltf, parent, colour, guns) {
     if (x.isBone) bone[x.name] = x;
     if (!x.isMesh) return;
     x.userData.shared = true; x.frustumCulled = false;
-    x.material = new THREE.MeshLambertMaterial({ map: x.material.map, color: tint, emissive: colour, emissiveMap: x.material.map, emissiveIntensity: 0.45 });
+    x.material = new THREE.MeshLambertMaterial({ map: x.material.map, color: tint, emissive: colour, emissiveMap: x.material.map, emissiveIntensity: glow });
     skins.push(x.material);
   });
   const flash = flasher(skins);
