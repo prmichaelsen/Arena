@@ -50,6 +50,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `levels.js` | the other levels in the menu; each can have its own gravity and speed | "Arena updated", if they are on it |
 | `level-sunder.js` | Sunder, the large asymmetrical level: areas, walkways, sniper nests, cover | code change, so pages reload the code |
 | `sunder-scenery.js` | Sunder's landmarks; show only, nothing blocks | with `level-sunder.js` |
+| `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `level-sunder.js`); how they carry people is in `shared.js` | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |

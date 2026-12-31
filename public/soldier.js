@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { holder, oneHanded } from './guns.js';
+import { beltAt } from './shared.js';
 
 // The animated fighter. Legs come from recorded clips (idle, run, crouch, jump), turned towards
 // wherever the fighter is going; the upper body is turned back to face the aim, and the
@@ -91,7 +92,9 @@ export function soldier(gltf, parent, colour, guns) {
       const step = Math.max(dt, 0.001), soft = 1 - Math.exp(-14 * dt);
       if (last && Math.hypot(at[0] - last[0], at[2] - last[2]) < 4) { vx += ((at[0] - last[0]) / step - vx) * soft; vz += ((at[2] - last[2]) / step - vz) * soft; } else vx = vz = 0;
       last = [...at];
-      const s = Math.sin(yaw), k = Math.cos(yaw), ahead = -s * vx - k * vz, side = k * vx - s * vz, speed = Math.hypot(vx, vz);
+      const belt = off ? null : beltAt(at)?.v; // the legs walk over the belt, not over the map: someone it carries stands still
+      const wx = vx - (belt?.[0] ?? 0), wz = vz - (belt?.[1] ?? 0);
+      const s = Math.sin(yaw), k = Math.cos(yaw), ahead = -s * wx - k * wz, side = k * wx - s * wz, speed = Math.hypot(wx, wz);
       const moving = Math.min(1, speed / 3), back = ahead < -0.35 * speed - 0.01;
       // legs point where they are going, or directly away from it when running backwards
       const want = speed < 0.6 ? 0 : back ? Math.atan2(side, -ahead) : -Math.atan2(side, ahead);

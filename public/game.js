@@ -11,6 +11,7 @@ import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
 import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
+import { belts } from './belts.js';
 import { holder, fetchGuns, chargeAt, haul } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
@@ -172,6 +173,7 @@ export function start(keep) {
         m.position.copy(V(p.p)).addScaledVector(ahead, along); m.position.y += 0.09; world.add(m);
       }
     }
+    belts(world, S.belts, clockU);
     turnStands = stands(world, S.shows, label);
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
@@ -1203,7 +1205,7 @@ export function start(keep) {
     kick *= Math.exp(-10 * dt); gun.visible = alive; gun.show(weapon, S.WEAPONS[weapon].colour);
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1); }
-    const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
+    const under = me.ground && S.beltAt(me.p)?.v, bob = me.ground ? Math.min(1, Math.hypot(me.v[0] - (under?.[0] ?? 0), me.v[2] - (under?.[1] ?? 0)) / 10) : 0; // carried along by a belt is not walking
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     const auto = S.WEAPONS[weapon].burst && S.charge(S.WEAPONS[weapon], bars[weapon], now, me.haste ? 0.5 : 1), bar = $('reload').firstElementChild.style; // red: drained, and filling up
     if (auto) gun.charge(auto.left / S.WEAPONS[weapon].burst);

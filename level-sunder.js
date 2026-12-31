@@ -4,7 +4,7 @@
 import { scenery, AT, NEST } from './sunder-scenery.js';
 
 export function sunder(rules) {
-  const boxes = [], pads = [], items = [], spawns = [], ways = [];
+  const boxes = [], pads = [], items = [], spawns = [], ways = [], belts = [];
   const DAM = 0xff5a3c, SHELF = 0x9fb4e8, SPIRE = 0x9b6bff, RIDGE = 0x00a8bb, RAFT = 0x00e5ff,
     YARD = 0x7cff4f, ZIG = 0xffc23f, ARCH = 0xff2bd6, GREY = 0x55617c, GROUND = 0x2f4468;
   // Each area keeps its own shape and is moved as one piece (AT, in sunder-scenery.js): at() says which
@@ -351,6 +351,7 @@ export function sunder(rules) {
       box(x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2, c); done++;
     }
   };
+  const covers = boxes.length;
   scatter(-75, -5, 6, 88, 24, YARD, [CRATE, CRATE, STACK, BOXCAR, PILLAR]); // the Yard
   scatter(-5, 40, 30, 88, 14, ARCH, [WALL, CRATE, STACK, BLOCK]); // south middle
   scatter(-10, 55, -50, -5, 14, SPIRE, [SLAB, WALL, CRATE, PILLAR]); // north middle
@@ -360,6 +361,20 @@ export function sunder(rules) {
   // the crane: mast and jib over the Yard
   at('yard');
   box(-90, -87, 0, 30, 56, 59, YARD); box(-90, -56, 30, 31, 56.5, 58.5, YARD); box(-58, -57, 24, 30, 57, 58, GREY);
+  // Conveyor belts: a ring of four round the crane's mast, each ending on the start of the next, so that whoever
+  // stands still is carried round and round. Low enough to step onto anywhere. public/belts.js draws them.
+  at('open');
+  {
+    const top = 0.5, pace = 7; // m/s; people run at 18
+    const ring = [[-75.5, -49, 23, 28, 1, 0], [-49, -44, 23, 46, 0, 1], [-70.5, -44, 46, 51, -1, 0], [-75.5, -70.5, 28, 51, 0, -1]]; // x0, x1, z0, z1, and which way: east, south
+    // the scattered cover was placed without knowing of the belts (or all of it would have moved): what stands in the way goes
+    const inWay = (b) => b.min[1] === 0 && ring.some(([x0, x1, z0, z1]) => b.max[0] > x0 - 1.5 && b.min[0] < x1 + 1.5 && b.max[2] > z0 - 1.5 && b.min[2] < z1 + 1.5);
+    boxes.push(...boxes.splice(covers).filter((b) => !inWay(b)));
+    for (const [x0, x1, z0, z1, east, south] of ring) {
+      box(x0, x1, 0, top, z0, z1, YARD); boxes.at(-1).bare = true;
+      belts.push({ min: [x0, 0, z0], max: [x1, top, z1], v: [east * pace, south * pace] });
+    }
+  }
   // low cover on one side of some walkways
   at('open');
   for (const [x, y, z] of [[-88, 13, -59.8], [-10, 14, -77.8], [48, 16, -77.8], [54.2, 13, -56], [72, 12, -39.8], [80, 12, 31.8], [30, 11, 63.8],
@@ -397,5 +412,5 @@ export function sunder(rules) {
     }
   }
 
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: drawn };
+  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, scenery: drawn };
 }

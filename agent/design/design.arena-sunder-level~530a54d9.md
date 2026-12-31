@@ -5,9 +5,10 @@ status: active
 weight: 0.8
 summary: >
   Layout of Sunder, Arena's large asymmetrical long-range level: areas, heights,
-  high walkways, sniper nests, spawns, pickups, bot routes, and the five-wake
+  high walkways, sniper nests, spawns, pickups, bot routes, conveyor belts, and the five-wake
   build plan with its current position. Also: asymmetric map, snipers nests,
-  Halo-style, levels menu, level-sunder.js, wake notes.
+  Halo-style, levels menu, level-sunder.js, wake notes,
+  conveyor belts, belts-test.js.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
   Five separate wakes build one level; this carries the layout and the build
@@ -17,6 +18,7 @@ applies: >
 seeded_questions:
   - "What is the layout of the Sunder level?"
   - "Which wake of the Sunder build is next?"
+  - "Where are the conveyor belts on Sunder and how fast are they?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -354,3 +356,29 @@ people in, steeper angles, and a taller and longer nest.
   lift is unchanged: a higher arc threw some riders off the map. A rider who
   holds hard left all the way now hits the nest and drops to the ground.
 - The passage needs a ceiling of at least 3.1 m, or nobody can step up the climb.
+
+## Conveyor belts (2026-12-31)
+
+The originator asked for conveyor belts that carry whoever stands on them,
+"maybe on Sunder", so that "you kind of strafe in the direction of the conveyor
+belt". Built: a ring of four belts in the Yard, round the crane's mast. Each
+belt ends on the start of the next, so someone standing still goes round and
+round (one lap is about 12 s) and is never carried off an edge.
+
+![from above](sunder/belts/above.jpg)
+![from the ground](sunder/belts/ground.jpg)
+
+- The ring runs from x -75.5 to -44 and z 23 to 51, clockwise seen from above.
+  Belts are 5 m wide and 0.5 m high, so they can be stepped onto anywhere.
+- They move at 7 m/s; people run at 18. Walking with a belt gives 25, against
+  it 11, and crouched against it 2. Jumping or stepping off keeps its speed.
+- A level lists them as `belts: [{ min, max, v: [east, south] }]`, each on top of
+  a box with the same top. `move` in `public/shared.js` works out grip and
+  running relative to the belt; `checkLevel` refuses a belt that is not well
+  below running speed. `public/belts.js` draws them, with arrows moving at the
+  real speed. The box is `bare`, so `shapes.js` leaves it alone.
+- Three pieces of scattered cover stood in the way and are gone. All others are
+  where they were. No spawn, pickup or jump pad is on a belt.
+- Bots need nothing new. In 30 minutes of ten bots, none stopped on or beside
+  the belts, and the longest stay was 2.4 s (1.6 s there without belts).
+- Only Sunder has belts. `belts-test.js` checks all of this but the bot match.

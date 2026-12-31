@@ -29,10 +29,10 @@ function fly(e, input, dt) {
 
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
-export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], bounds;
+export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], bounds;
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
-  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? [];
+  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? [];
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid } = seen); return; }
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
@@ -98,6 +98,12 @@ export function checkLevel(l) {
   need(l.flyers === undefined || (Array.isArray(l.flyers) && l.flyers.length <= 6 && l.flyers.every((f) => f.name && typeof f.name === 'string' && Array.isArray(f.path) && f.path.length > 1
     && (f.from === undefined || (Number.isInteger(f.from) && f.from >= 0 && f.from < f.path.length)) && f.path.every((p) => vec(p) && !l.boxes.some((b) => hits(p, b))))), 'flyers must be at most 6, each with a name and a path in the open');
   need(l.shows === undefined || (Array.isArray(l.shows) && l.shows.length <= 12 && l.shows.every((s) => vec(s.p) && /^[\w-]+$/.test(s.model) && s.name && typeof s.name === 'string' && (s.tall === undefined || s.tall > 0))), 'shows must be at most 12 models, each with a place, a file and a name');
+  need(l.belts === undefined || (Array.isArray(l.belts) && l.belts.length <= 40), 'belts must be a list of at most 40');
+  l.belts?.forEach((b, i) => {
+    need(vec(b.min) && vec(b.max) && b.min.every((x, k) => x < b.max[k]) && Array.isArray(b.v) && b.v.length === 2 && b.v.every(num), `belt ${i} is malformed`);
+    const speed = Math.hypot(...b.v); need(speed > 0 && speed < l.rules.speed * 0.8, `belt ${i} must move, and well below running speed`);
+    need(l.boxes.some((x) => x.max[1] === b.max[1] && [0, 2].every((k) => x.min[k] <= b.min[k] && x.max[k] >= b.max[k])), `belt ${i} must lie on top of a box`);
+  });
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
     need(vec(s), `spawn ${i} is malformed`);
@@ -148,6 +154,9 @@ function footing(p) {
   }
   return top;
 }
+// The conveyor belt under someone's feet, or null. A level's `belts` are { min, max, v: [east, south] }: the top of the
+// box (which must also be in `boxes`) moves at v metres a second.
+export const beltAt = (p) => belts.find((b) => Math.abs(p[1] - b.max[1]) < 0.1 && p[0] > b.min[0] && p[0] < b.max[0] && p[2] > b.min[2] && p[2] < b.max[2]) ?? null;
 // Heading (dx, dz) off an edge: the nearest platform that way which is close enough, and
 // level enough, to walk to. Returns { far, top } or null.
 function across(p, dx, dz) {
@@ -183,12 +192,17 @@ export function move(e, input, dt) {
   fly(e, input, dt);
   if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP; e.ground = false; event = 'jump'; }
   if (e.ground) {
+    // On a belt, grip and running are worked out relative to it: standing still is going along with it. e.v stays the
+    // speed over the map, so walls stop it as usual and whoever jumps or steps off takes the belt's speed along.
+    const belt = beltAt(e.p)?.v;
+    if (belt) { e.v[0] -= belt[0]; e.v[2] -= belt[1]; }
     const sp = Math.hypot(e.v[0], e.v[2]);
     if (sp > 0) {
       const k = Math.max(0, sp - Math.max(sp, STOP) * FRICTION * dt) / sp;
       e.v[0] *= k; e.v[2] *= k;
     }
     accelerate(e.v, dx, dz, wish, ACCEL, dt);
+    if (belt) { e.v[0] += belt[0]; e.v[2] += belt[1]; }
     e.flung = false;
   } else if (e.jet && !e.flung) accelerate(e.v, dx, dz, wish, JET_STEER, dt);
   else accelerate(e.v, dx, dz, wish, e.flung ? Math.min(AIR_ACCEL, FLUNG / SPEED) : AIR_ACCEL, dt); // a jump pad's throw can only be nudged, so it lands where it is aimed
