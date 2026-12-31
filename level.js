@@ -53,8 +53,8 @@ weapons.rifle = { name: 'ASSAULT RIFLE', kind: 'beam', sound: 'rifle', reload: 1
     how: 'Left-click and hold to keep firing. It sprays wider the longer you hold, so fire short bursts to stay accurate. Empty the bar, and you wait until it is full.' };
 weapons.plasma = { name: 'PLASMA GUN', kind: 'rocket', bolt: true, sound: 'plasma', reload: 120, speed: 60, damage: 14, radius: 1.2, push: 1.5, self: 0, burst: 20, refill: 5000, open: true, ammo: 1, range: 30, colour: 0x3a6bff,
   how: 'Left-click and hold to keep firing. The bar drains as you fire and is always refilling, so you never have to wait for it to fill.' };
-weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, slow: 0.7, slowFor: 300, angle: 0.3, range: 14, push: 0, burst: 20, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0,
-  how: 'Left-click and hold to sweep a cone in front of you. It slows people down, and the longer you keep it firing, the more it hurts. Let go to fill the bar.' };
+weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, slow: 0.7, slowFor: 300, angle: 0.3, range: 14, push: 0, burst: 26, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0, // the bar refills while it fires, so 26 shots last about 5 s, not 2.6
+  how: 'Left-click and hold to sweep a cone in front of you. It slows people down, and it hurts four times as much once you have held it for two seconds. A full bar lasts about five seconds; let go to fill it.' };
 // How bots use it: `a.charge` in sim.js. Only in the Sandbox so far, which lists every gun by itself.
 weapons.laser = { name: 'ENERGY LASER', kind: 'beam', reload: 1400, charge: 2500, tap: 15, damage: 120, crit: 1, wide: 0.5, lock: { rings: [0.17, 0.1, 0.05], pulls: [0.4, 0.7, 0.95] }, push: 12, ammo: 6, rainbow: true, colour: 0xff5ad8,
   how: 'Left-click and hold to charge, let go to fire: a full bar kills. The shot bends towards someone inside the rings, more in the inner ones and the longer you charge. Everyone can see and hear it coming.' };

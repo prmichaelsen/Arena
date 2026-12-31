@@ -282,10 +282,12 @@ export function create(st, level, { send, cast }) {
     cars.blast(mid, w, { by: p.id, car: p.car?.id });
   }
   // A cone in front of whoever fires it, hitting everyone in it that they can see. It gets hotter the longer it
-  // is kept up; a gap longer than two shots cools it, four times as fast as it warmed.
+  // is kept up; a gap longer than two shots cools it, four times as fast as it warmed. So does an empty bar, however
+  // quickly it refills: without that, the few shots it still gives would all come at full heat, for as long as you hold.
   function cone(p, w, weapon, aim, seen, now) {
     const was = p.heat?.w === weapon ? p.heat : null, gap = was ? now - was.at : 0;
-    const n = was ? Math.max(0, was.n + 1 - Math.floor(Math.max(0, gap - 2 * w.reload) / w.reload * 4)) : 0;
+    const spent = gap > 1.5 * w.reload && S.charge(w, p.bars?.[weapon], now).left < 1; // with Overdrive the shots of an empty bar come closer than that, and it stays hot
+    const n = was ? Math.max(0, Math.min(w.warm / w.reload, was.n + 1) - Math.max(spent ? 4 : 0, Math.floor(Math.max(0, gap - 2 * w.reload) / w.reload * 4))) : 0;
     const k = Math.min(1, n * w.reload / w.warm), o = eye(p), slope = Math.tan(w.angle), half = S.HALF + assist(p);
     p.heat = { w: weapon, at: now, n };
     cast({ t: 'cone', by: p.id, w: weapon, d: round(aim), k: Math.round(k * 100) / 100 });

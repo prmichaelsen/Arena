@@ -13,7 +13,8 @@ import level from '../level.js';
 import * as sim from '../sim.js';
 
 const arg = (k, or) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? or : process.argv[i + 1]; };
-const all = S.allLevels(level), guns = Object.keys(level.weapons);
+const all = S.allLevels(level), guns = Object.keys(level.weapons).filter((k) => level.weapons[k].bots !== false); // `bots: false`: bots cannot use that gun
+const left = Object.values(level.weapons).filter((w) => w.bots === false).map((w) => w.name);
 const set = {
   levels: arg('levels', 'orbit,foundry,pocket,moonshot').split(','),
   skills: arg('skills', 'normal,brutal').split(','),
@@ -120,6 +121,7 @@ if (past) {
   const diff = guns.flatMap((g) => { const a = past.weapons[g], b = level.weapons[g]; return !a ? [`${b.name} is new`] : [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => k !== 'how' && a[k] !== b[k]).map((k) => `${b.name} ${k} ${a[k] ?? 'none'} -> ${b[k] ?? 'none'}`); });
   out.push('', `Gun figures changed since ${past.at.slice(0, 16).replace('T', ' ')}: ${diff.join('; ') || 'none'}.`);
 }
+if (left.length) out.push('', `Left out, because bots do not use it: ${left.join(', ')}.`);
 out.push('', 'Bots are not people: they aim at the chest, never at the head, walk towards whoever they see whatever gun they hold, and pause between shots of a gun that is not automatic (long on normal, hardly at all on brutal). So this undersells the sniper and the railgun, and on normal it flatters the automatic guns.');
 const name = path.join(dir, result.at.replace(/[:.]/g, '-'));
 fs.writeFileSync(`${name}.json`, JSON.stringify(result)); fs.writeFileSync(`${name}.md`, out.join('\n') + '\n');
