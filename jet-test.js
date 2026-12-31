@@ -73,7 +73,7 @@ export default { id: 'powertest', name: 'Power test', about: '', weapons, rules,
   boxes: [{ min: [-30, -1, -30], max: [30, 0, 30], c: 0x2a3350 }], pads: [], spawns: [[0, 0, 20], [0, 0, -20]],
   items: [{ p: [-10, 0, 0], power: 'jetpack', wait: 20000 }, { p: [10, 0, 0], power: 'haste', wait: 20000 }, { p: [0, 0, -10], power: 'speed', wait: 20000 }] };
 `);
-const srv = spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: 0 }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: 0, ARENA_TTS: '/dev/null/none' }, stdio: ['ignore', 'pipe', 'inherit'] }); // no paid clips
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { const x = f(); if (x) return x; await wait(10); } throw new Error(`timed out: ${what}`); };
 async function client(name) {
