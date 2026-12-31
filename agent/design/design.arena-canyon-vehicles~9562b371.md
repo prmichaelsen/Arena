@@ -11,7 +11,8 @@ summary: >
   has the Vehicles setting on; it is off by default (question 1578).
   Also how the ramps and the paths to the snipers are shaped. Also:
   Vehicles setting, vehicles off by default, driving, canyon-ground.js,
-  ramps, crag paths, vehicles in the Sandbox, where are the vehicles,
+  ramps, crag paths, the ruin in the Bowl, dais, walk onto the ruin without a
+  jump, vehicles in the Sandbox, where are the vehicles,
   canyon, terrain, height map, ground grid, public/terrain.js,
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive.
@@ -25,6 +26,7 @@ applies: >
   vehicle, changing move() or rayWorld() in shared.js
 seeded_questions:
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
+  - "Can the ruin in the middle of Gulch be walked onto from every side?"
   - "How does sloped ground work in Arena?"
   - "What vehicles does Arena have and how are they driven?"
   - "Which vehicle ideas were turned down?"
@@ -51,7 +53,10 @@ the Sandbox, one of each. For Gulch the originator chose, on 2026-12-31
 - **The Narrows** run along the north, 16 m across. With the Wash they make
   one loop, which is what a vehicle drives round.
 - **The Bowl** is a round basin 50 m wide in the middle, with a pass to the
-  Wash and one to the Narrows. A roofed ruin stands in it.
+  Wash and one to the Narrows. A roofed ruin stands in it. The dirt is banked
+  up round the ruin to 0.27 m under its lowest step, so that it can be walked
+  onto from any side without a jump (`RUIN` in `canyon-ground.js`,
+  `test-canyon-ruin.js`).
 - **Two mesas** fill the inside of the loop, 10 m up. Each has a crag with a
   sniper on top, and a low wall or two to fight round.
 - **Shelves** run along the outside of the loop at the height of the mesas.

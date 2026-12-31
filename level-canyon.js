@@ -4,7 +4,7 @@
 // Shelves run along the outside of the loop at the height of the mesas, joined to them by two bridges.
 // The ground is worked out here from those lines and handed out as a grid of heights; boxes are only for the
 // bridges, the ruins and the boulders. x runs east, z runs south.
-import { TOP, RAMPS, CRAGS, hash, ring, inside, river, height } from './canyon-ground.js';
+import { TOP, RAMPS, RUIN, CRAGS, hash, ring, inside, river, height } from './canyon-ground.js';
 
 export function canyon(rules) {
   const X = -141, Z = -96, step = 3, w = 95, d = 65, h = [];
@@ -30,8 +30,9 @@ export function canyon(rules) {
   };
   const south = bridge(-58, 32, 74, 7, ORANGE), north = bridge(18, -80, -41, 6, CYAN);
 
-  // the ruin in the middle of the Bowl: a dais with steps on all sides, four pillars and a roof
-  const cx = 28, cz = -4, floor = Math.max(at(cx, cz), at(cx + 5, cz), at(cx - 5, cz), at(cx, cz + 5), at(cx, cz - 5));
+  // the ruin in the middle of the Bowl: a dais with steps on all sides, four pillars and a roof. No step may be higher than
+  // shared.js's STEP, seen from the dirt too (canyon-ground.js, test-canyon-ruin.js)
+  const cx = RUIN.x, cz = RUIN.z, floor = RUIN.step - 0.8;
   B(cx, floor - 3, cz, 14, 3.8, 14, STEEL); B(cx, floor - 3, cz, 10, 4.6, 10, STEEL);
   for (const i of [-1, 1]) for (const j of [-1, 1]) B(cx + i * 4, floor + 1.6, cz + j * 4, 1.1, 5, 1.1, CYAN);
   B(cx, floor + 6.6, cz, 11, 0.8, 11, CYAN);

@@ -12,6 +12,9 @@ export const RAMPS = [
 ];
 // the ways up the two crags on the mesas, to the sniper rifles: the same, and how high the crag is
 export const CRAGS = [[[-41, 11], [-54.5, -6], 3, 1, 16.5], [[70.5, 14.5], [81.5, 0.5], 3, 1, 15]];
+// the ruin in the middle of the Bowl: where its middle is, half its width, and the top of its lowest step. The dirt is
+// banked up to just under that step on every side, so that it can be walked onto from anywhere.
+export const RUIN = { x: 28, z: -4, half: 7, step: 0.87 };
 const HUMPS = [[-101, -2, 2.6, 9], [-38, 46, 2.2, 8], [48, 57, 2.8, 9], [104, -12, 2.4, 9], [-10, -64, 1.6, 7]]; // x, z, height, radius: a vehicle flies off these
 
 // smooth noise, the same everywhere: 0 to 1
@@ -59,5 +62,9 @@ export function height(x, z) {
   else y += 6.5 * smooth(9, 4.5, Math.hypot(x + 57, z + 9)) + 5 * smooth(8, 4, Math.hypot(x - 84, z + 2)); // a crag on each mesa
   for (const r of RAMPS) y = lay(y, x, z, r, 0.5, TOP);
   for (const c of CRAGS) y = lay(y, x, z, c, TOP, c[4]);
+  { // level for 3.5 m out from the ruin, more than a square of the grid, then down to the floor over another 6
+    const out = Math.hypot(Math.max(0, Math.abs(x - RUIN.x) - RUIN.half), Math.max(0, Math.abs(z - RUIN.z) - RUIN.half));
+    y += (RUIN.step - 0.27 - y) * smooth(9.5, 3.5, out);
+  }
   return y;
 }
