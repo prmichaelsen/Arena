@@ -16,6 +16,7 @@ const PLACES = {
   mirewood: { at: [[-12, 1, 18], [18, 1, -18], [39, 0, 39], [-45, 0, -24], [54, 0, 12], [-42, 1, 33], [-18, 1, -39]], zones: [0, 2, 3], sites: [3, 1], line: [3, 0, 2] },
   sandbox: { at: [[-10, 0, -18], [11, 0, -18], [0, 0, 27]], zones: [0, 1, 2], sites: [0, 1], line: [2, 0, 1] },
 };
+PLACES.vantage2 = PLACES.vantage; // the same layout
 // for the level in play (S.setLevel): [{ p, r }]. `use`: only the ones for a team mode, 'zones', 'sites' or 'line'.
 // A level without a list uses places where people start, those far from each other first.
 export function places(id, use) {

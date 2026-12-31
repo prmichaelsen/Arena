@@ -48,7 +48,7 @@ export function swoop(world, boxes, art) {
     for (const c of s.in) {
       const ring = outline(...c.at), up = c.h > s.h, rises = c.h > 0, [low, high] = [Math.min(c.h, s.h), Math.max(c.h, s.h)], deep = (!base && !lounge) || rises ? COOL.map((v) => v * (c.h > 1 ? 0.45 : 0.8)) : WARM; // the hills have many steps, so theirs are dim
       const strip = (kind, o0, y0, o1, y1, colour) => add(kind, wall(ring.map((q) => [[q.x + q.nx * o0, y0, q.z + q.nz * o0], [q.x + q.nx * o1, y1, q.z + q.nz * o1]]), !up), colour), d = up ? 1 : -1;
-      strip('shell', 0, high, 0.03 * d, high - 0.1); strip('light', 0.03 * d, high - 0.1, 0.03 * d, high - 0.17, deep); strip('dark', 0.03 * d, high - 0.17, 0.02 * d, low); // the light runs along every half step
+      strip('shell', 0, high + 0.012, 0.03 * d, high - 0.1); strip('light', 0.03 * d, high - 0.1, 0.03 * d, high - 0.17, deep); strip('dark', 0.03 * d, high - 0.17, 0.02 * d, low); // the light runs along every half step
       strip('shell', -0.22 * d, high + 0.012, 0, high + 0.012); // a pale edge, so that a step is seen from above
       spread(c, lounge || base, rises);
     }
