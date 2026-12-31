@@ -15,7 +15,7 @@ summary: >
   place of aim assist), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED),
-  third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
+  reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -225,6 +225,11 @@ back, so a delayed connection can still aim fairly.
 - On screen, health, gun, shots left, reload bar and speed sit together at the
   bottom centre, with no dark backdrop. The score stays at the top centre. The
   kill feed is top right.
+- The reload bar has the colour of the gun you hold (`public/reloadbar.js`,
+  from the gun's `colour`). On top of that: a charging gun shows every colour
+  and flashes when full; a drained automatic gun shows dark stripes in red,
+  pulsing, so it does not look like the red bar of the sniper; Overdrive is
+  gold with a glow round the bar, so it does not look like the shotgun's.
 
 ## Menu and levels
 

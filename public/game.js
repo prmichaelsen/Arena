@@ -20,6 +20,7 @@ import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
 import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
+import { paint as paintReload } from './reloadbar.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
@@ -1396,7 +1397,6 @@ export function start(keep) {
   function powerHud(now) {
     const left = (end) => Math.ceil((end - now) / 1000), jet = alive && me.jet, boost = alive && me.haste && boostEnd > now;
     $('jet').style.display = jet ? 'block' : 'none'; $('boost').style.display = boost ? 'block' : 'none'; $('aura').style.display = boost ? 'block' : 'none';
-    $('reload').firstElementChild.style.background = boost ? '#ffc21f' : '';
     if (boost) $('boost').textContent = `OVERDRIVE · reload 2× · ${left(boostEnd)} s`;
     if (jet) { $('jet').firstElementChild.textContent = `JETPACK ${Math.max(0, left(jetEnd))} s`; $('fuel').firstElementChild.style.width = `${100 * (me.fuel ?? 1)}%`; }
     const button = $('touch').querySelector('[data-do=jump]'), word = jet ? 'FLY' : 'JUMP';
@@ -1471,16 +1471,15 @@ export function start(keep) {
     kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel && !third(); gun.show(inView(weapon), S.WEAPONS[weapon].colour);
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
-      if (charging) gun.charge(charging.k); $('reload').className = charging ? `rainbow${charging.k >= 1 ? ' full' : ''}` : '';
-      if (charging) $('reload').style.setProperty('--whole', `${100 / Math.max(0.01, charging.k)}%`); } // the colours span the whole bar, not only the part that is filled
+      if (charging) gun.charge(charging.k); }
     const under = me.ground && S.beltAt(me.p)?.v, bob = me.ground ? Math.min(1, Math.hypot(me.v[0] - (under?.[0] ?? 0), me.v[2] - (under?.[1] ?? 0)) / 10) : 0; // carried along by a belt is not walking
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     const fist = S.WEAPONS[weapon].kind === 'dash'; gun.rotation.x = fist ? 0.1 : 0; if (fist) gun.position.set(gun.position.x - 0.28, gun.position.y + 0.02, -0.5); // the dash beam: in the middle, pointing where you look
-    const inHand = wheel ? VH.GUNS[drives().gun] : S.WEAPONS[weapon], auto = inHand.burst && S.charge(inHand, bars[wheel ? drives().gun : weapon], now, me.haste ? 0.5 : 1), bar = $('reload').firstElementChild.style; // red: drained, and filling up
+    const inHand = wheel ? VH.GUNS[drives().gun] : S.WEAPONS[weapon], auto = inHand.burst && S.charge(inHand, bars[wheel ? drives().gun : weapon], now, me.haste ? 0.5 : 1);
     if (auto) gun.charge(auto.left / inHand.burst);
-    bar.background = auto?.dry && !inHand.open ? '#ff5050' : '';
     if (charging) { const shake = 0.0035 * charging.k; gun.position.x += (Math.random() - 0.5) * shake; gun.position.y += (Math.random() - 0.5) * shake; }
-    bar.width = charging ? `${100 * charging.k}%` : auto ? `${100 * auto.left / inHand.burst}%` : `${!wheel && cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload)) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
+    const filled = charging ? charging.k : auto ? auto.left / inHand.burst : !wheel && cool[weapon] > now ? 1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload) : ready > now ? (now - reloadStart) / (ready - reloadStart) : 1;
+    paintReload($('reload'), inHand, filled, { charge: charging ? charging.k : null, dry: !!auto?.dry && !inHand.open, boost: alive && me.haste && boostEnd > now });
     powerHud(now); rideHud(now);
     feet.step(myId, alive && !!me.swift && speedEnd > now, { x: me.p[0], y: me.p[1], z: me.p[2] }, dt); feet.update(dt); // my own too: seen on looking back or down
     if (padScope && !hand.zoom) { scopeKey(false); padScope = false; } // the controller's button was let go
