@@ -48,6 +48,13 @@ export function gunFacts(w) {
     add('Lost if', 'you die, change gun or open the menu; no shot is used');
     add('Reach', 'any distance, at full damage');
     table = { title: 'Damage, by how long you hold', head: from.map((k) => secs(k * w.charge)), rows: [['Damage', ...from.map(at)]] };
+  } else if (w.kind === 'dash') {
+    const at = (m) => S.dashDamage(w, m / w.range), from = [1, 4, 7, 10, w.full];
+    add('Dash', `${w.range} m in ${secs(w.lasts)}, in a straight line; walls stop you`);
+    add('Damage', `${at(0)} at the start, ${at(w.full)} from ${w.full} m on: ${kills(at(w.full))}`);
+    add('Beams', `reach ${tidy(S.wingAt(w, 0))} m to each side at the start, ${tidy(w.wing)} m at the end`);
+    add('Hits', 'everyone the beams meet, once in each dash'); add('To yourself', 'none');
+    table = { title: 'Damage by how far you have dashed', head: from.map((m) => `${m} m`), rows: [['Damage', ...from.map(at)]] };
   } else {
     const all = w.damage * pellets, most = all >= HEALTH * 5 ? 'Kills with one hit' : `${all}${pellets > 1 ? ` if all ${pellets} pellets hit (${w.damage} each)` : ' a hit'}: ${kills(all)}`;
     add('Damage', most);

@@ -23,6 +23,7 @@ import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
 import { cones } from './cone.js';
+import { wings } from './dash.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
@@ -291,7 +292,8 @@ export function start(keep) {
   }
   let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
-    shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    dash: (at) => { sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
+    shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     // the rainbow laser: a bright fall in pitch, longer, louder and with more weight under it the longer it was charged
     laser: (k, at) => { sound({ type: 'sawtooth', from: 1500 + 1500 * k, to: 130, time: 0.18 + 0.5 * k, vol: 0.12 + 0.13 * k }, at); sound({ from: 2400, to: 420, time: 0.22 + 0.4 * k, vol: 0.12 + 0.1 * k }, at); if (k > 0.3) { sound({ from: 150, to: 32, time: 0.7 * k, vol: 0.75 * k }, at); sound({ noise: true, from: 5200, to: 200, time: 0.55 * k, vol: 0.4 * k }, at); } },
     pulse: (at) => { sound({ from: 130, to: 26, time: 0.6, vol: 0.9 }, at); sound({ noise: true, from: 900, to: 60, time: 0.5, vol: 0.7 }, at); sound({ type: 'triangle', from: 520, to: 70, time: 0.22, vol: 0.3 }, at); },
@@ -385,6 +387,7 @@ export function start(keep) {
     for (const c of SPARKS) burst(b, c, 3 + Math.round(6 * k), 5 + 6 * k);
     for (const at of own ? [b] : [a, b]) { const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(0xffc8ff); l.intensity = 40 + 140 * k; }
   }
+  const dashes = wings(scene); // the dash beam's two beams (dash.js)
   const beamFrom = (id) => {
     if (id === myId) return alive ? { at: gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle || -0.5)), eye: camera.position, d: S.dir(yaw, pitch) } : null;
     const w = people.get(id); if (!w?.mesh || w.dead || w.paused) return null;
@@ -594,7 +597,7 @@ export function start(keep) {
     // Our old fighter is still there. Carry on, unless this page has just been opened.
     resume(m) {
       if (m.dead) alive = false;
-      else if (!alive || m.e !== epoch) { me.p = m.p; me.v = m.v; me.low = m.low; yaw = m.yaw; pitch = m.pitch; alive = true; ready = 0; }
+      else if (!alive || m.e !== epoch) { me.p = m.p; me.v = m.v; me.low = m.low; delete me.dash; yaw = m.yaw; pitch = m.pitch; alive = true; ready = 0; }
       epoch = m.e;
     },
     who(m) {
@@ -620,8 +623,9 @@ export function start(keep) {
         if (w.snaps.length > 20) w.snaps.shift();
       }
     },
-    spawn(m) { charging = null; me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
-    push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
+    spawn(m) { charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    push(m) { if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
+      me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
     boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (S.WEAPONS[r?.w]?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
@@ -634,6 +638,7 @@ export function start(keep) {
       (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
+    dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); },
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) beams.fire(m.by, w, m.d, m.k, hum); },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
       const now = performance.now(), mark = $('mark').style;
@@ -922,7 +927,7 @@ export function start(keep) {
   });
   const changed = () => {
     showMenu(); tellPause();
-    if (!locked()) { closeChat(); unload(); firing = false; zooming = 0; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
+    if (!locked()) { closeChat(); unload(); delete me.dash; firing = false; zooming = 0; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   };
   function touchOn() {
     touching = true; document.activeElement?.blur(); changed();
@@ -1063,7 +1068,7 @@ export function start(keep) {
     if (e.repeat) return;
     if (locked() && crouchToggles() && ['ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) keys.low = !keys.low;
     if (locked() && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyT') && !e.ctrlKey && !e.metaKey && !e.altKey) return openChat();
-    const pick = e.code.startsWith('Digit') && Object.keys(S.WEAPONS)[(+e.code[5] || 10) - 1]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap();
+    const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
   }, { signal });
   document.addEventListener('keyup', (e) => {
@@ -1071,12 +1076,13 @@ export function start(keep) {
     // macOS never reports keys released while Cmd is down
     if (e.key === 'Meta') for (const k in keys) if (k !== 'low') keys[k] = false;
   }, { signal });
+  const PICKS = [...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => [`Digit${n}`, n]), ['Minus', 'The minus key'], ['Equal', 'The equals key']]; // the key for each gun, in order
   // The most recently pressed direction wins, so a key that seems stuck cannot cancel its opposite.
   const held = (...codes) => Math.max(...codes.map((c) => +keys[c] || 0));
   const axis = (a, b) => Math.sign(a - b);
 
   const aiming = () => ({ S, me, people, myId, weapon, yaw, pitch, delay: DELAY });
-  const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, j: +!!me.thrust, w: weapon });
+  const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, j: +!!me.thrust, w: weapon, ...(me.dash && { q: 1 }) });
   // Puts a charge away unfired: dying, changing gun and the menu all do. It costs no shot.
   function unload() { if (charging) { charging = null; tell({ t: 'charge' }); } }
   function shoot() {
@@ -1100,6 +1106,7 @@ export function start(keep) {
     tell({ t: 'fire', w: weapon, d, seen: serverNow() - DELAY });
     if (w.kind === 'cone') beams.fire(myId, w, d, undefined, hum); else sfx.shot(w, undefined, power);
     if (w.burst && w.kind === 'beam') muzzles.mine();
+    if (w.kind === 'dash') { S.dash(me, w, d); const [x, , z] = me.dash.d, l = Math.hypot(x, z); dashes.start(myId, w, me.dash.d, l > 0.01 ? [-z / l, 0, x / l] : [Math.cos(yaw), 0, -Math.sin(yaw)]); }
     if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
   }
 
@@ -1115,7 +1122,7 @@ export function start(keep) {
     $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
     const shots = w.burst ? 'Never runs out' : `${ammo[weapon]} shots`;
-    $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
+    $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${PICKS[Object.keys(S.WEAPONS).indexOf(weapon)][1]} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
@@ -1216,7 +1223,9 @@ export function start(keep) {
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
       if (crouchToggles() || !input.crouch) stale = false; else if (stale) input.crouch = false;
       // fixed steps, so jump height and strafe speed do not depend on frame rate
+      const dashing = !!me.dash;
       acc += dt; while (acc >= STEP) { acc -= STEP; const ev = S.move(me, input, STEP); if (ev) sfx[ev](); }
+      if (dashing && !me.dash) { sent = now; report(); } // it is over: say at once where it ended
       shoot();
       if (now - sent > 30) { sent = now; report(); }
     } else unload();
@@ -1297,6 +1306,10 @@ export function start(keep) {
     if (charging) glows.show(myId, charging.k, climb);
     for (const [id, w] of people) if (id !== myId && w.pw?.[4] > 0) glows.show(id, w.pw[4], climb);
     glows.frame(dt, now / 1000, beamFrom, camera.position, myId);
+    dashes.frame(dt, (id) => {
+      if (id === myId) return alive ? { at: camera.position, own: true, k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
+      const w = people.get(id); return !w?.mesh || w.dead || w.paused ? null : { at: w.mesh.position, up: lerp(1.08, 0.6, w.mesh.userData.low || 0) };
+    });
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     turnStands(now); crates.update(dt);
@@ -1311,7 +1324,7 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); beams.clear(); glows.clear(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); beams.clear(); glows.clear(); dashes.clear(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, aim, aimWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),

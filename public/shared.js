@@ -102,11 +102,12 @@ export function checkLevel(l) {
   const guns = Object.entries(l.weapons || {});
   need(guns.length > 0 && guns.length < 13, 'needs 1 to 12 weapons');
   for (const [id, w] of guns) {
-    need(w.name && ['rocket', 'beam', 'pulse', 'cone'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket, beam, pulse or cone`);
+    need(w.name && ['rocket', 'beam', 'pulse', 'cone', 'dash'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket, beam, pulse, cone or dash`);
     need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
+    if (w.kind === 'dash') need(w.range > 0 && w.range <= 60 && w.lasts >= 50 && w.lasts <= 2000 && w.wing >= 0.5 && w.wing <= 12 && w.least >= 0 && w.full > 0, `weapon ${id} needs a range, a time it lasts, a wing, a least damage and a full`);
     for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
@@ -240,9 +241,60 @@ function accelerate(v, dx, dz, wish, accel, dt) {
   v[0] += dx * s; v[2] += dz * s;
 }
 
+// ---------- the dash beam (a gun of kind 'dash') ----------
+// It throws whoever fires it `range` metres along their aim in `lasts` ms, in a straight line, with a beam sliding out
+// to each side of them. `dash` puts it on a body as plain data and move() then carries it out, in the browser for the
+// player and in sim.js for the hits, so both go the same way. k is how much of it is done, 0 to 1.
+const DASH_OUT = 10; // m/s kept when it ends
+export const wingAt = (w, k) => 0.5 + (w.wing - 0.5) * k; // how far each beam reaches from the middle of the body
+export const dashDamage = (w, k) => Math.round(w.least + (w.damage - w.least) * Math.min(1, k * w.range / w.full)); // `full`: metres after which it does all of its damage
+const stood = (e, p = e.p) => blocked([p[0], p[1] - 0.05, p[2]], tall(e)) || !!(ground?.over(p[0], p[2]) && p[1] - ground.height(p[0], p[2]) < 0.05); // something underfoot
+export function dash(e, w, d) {
+  const flat = Math.hypot(d[0], d[2]);
+  if (stood(e) && d[1] < 0 && flat > 0) d = [d[0] / flat, 0, d[2] / flat]; // standing on it, aiming down goes along the floor
+  e.dash = { d: [...d], left: w.lasts / 1000, all: w.lasts / 1000, speed: w.range / w.lasts * 1000 };
+}
+function rush(e, dt) {
+  const q = e.dash, { d, speed } = q, t = Math.min(dt, q.left), n = Math.max(1, Math.ceil(speed * t / 0.3)), step = speed * t / n;
+  let stop = -1; // the axis a wall stopped it on. One it only brushes past does not stop it
+  e.thrust = e.flung = e.ground = false;
+  for (let i = 0; i < n && stop < 0; i++) {
+    const from = ground && [...e.p];
+    for (const a of [0, 2, 1]) {
+      const before = [...e.p];
+      if (!slide(e, a, d[a] * step)) continue;
+      if (a !== 1 && stood(e, before)) { // on the floor: up a step, as when running
+        const flat = e.p; e.p = [before[0], before[1] + STEP, before[2]];
+        if (!blocked(e.p, tall(e)) && !slide(e, a, d[a] * step)) { slide(e, 1, -STEP); continue; }
+        e.p = flat;
+      }
+      if (Math.abs(d[a]) > 0.5) stop = a;
+    }
+    if (ground) { e.v = [0, 0, 0]; onto(e, from); e.ground = false; } // up and over sloped ground
+    q.left = Math.max(0, q.left - t / n);
+  }
+  e.v = d.map((x) => x * speed);
+  if (stop < 0 && q.left > 1e-9) return thrown(e);
+  delete e.dash;
+  e.v = d.map((x, i) => (i === stop ? 0 : x * DASH_OUT) + (q.shove?.[i] ?? 0));
+  e.ground = e.v[1] <= 0 && stood(e);
+  return thrown(e);
+}
+// A jump pad underfoot throws whoever is on it, and ends a dash.
+function thrown(e) {
+  let event = null;
+  for (const pad of pads) {
+    if (e.p[1] < pad.p[1] + 0.4 && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
+      e.v = [...pad.v]; e.ground = false; e.flung = true; delete e.dash; event = 'pad';
+    }
+  }
+  return event;
+}
+
 // e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw}. f is forward, s is right.
 // Returns 'jump', 'pad' or null, so the caller can play a sound.
 export function move(e, input, dt) {
+  if (e.dash) return rush(e, dt);
   let event = null;
   const sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
   let dx = -sin * input.f + cos * input.s, dz = -cos * input.f - sin * input.s;
@@ -299,12 +351,7 @@ export function move(e, input, dt) {
     else if (e.v[1]) e.ground = false; // no fall speed: landed earlier in this same step
     if (ground) onto(e, from);
   }
-  for (const pad of pads) {
-    if (e.p[1] < pad.p[1] + 0.4 && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
-      e.v = [...pad.v]; e.ground = false; e.flung = true; event = 'pad';
-    }
-  }
-  return event;
+  return thrown(e) ?? event;
 }
 
 // The bar of an automatic gun (`burst`): how many shots are left, and whether it was drained and must fill up first.

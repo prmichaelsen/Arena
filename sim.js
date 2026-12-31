@@ -61,7 +61,7 @@ export function create(st, level, { send, cast }) {
       near += Math.random() * 8;
       if (near > score) { score = near; best = s; }
     }
-    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false,
+    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null,
       yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
@@ -207,6 +207,37 @@ export function create(st, level, { send, cast }) {
     }
     crates.sweep(o, aim, w.range, slope, p.id);
   }
+  // The dash beam. `p.dash` holds a body of its own that dashes here as the player's does in their browser (S.dash), so the
+  // server decides how far they came and whom the beams met. Until it is done, that body is where the player is.
+  function dash(p, w, weapon, aim, seen, now) {
+    const body = { p: [...p.p], v: [0, 0, 0], low: !!p.low }; S.dash(body, w, aim);
+    const d = body.dash.d, flat = Math.hypot(d[0], d[2]), side = flat > 0.01 ? [-d[2] / flat, 0, d[0] / flat] : [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
+    p.dash = { w: weapon, body, side, hit: [], lag: seen ? now - seen : 0 }; p.thrust = false;
+    const trial = structuredClone(body); let ms = 0; while (trial.dash && ms < 2000) { S.move(trial, STILL, 0.008); ms += 8; }
+    cast({ t: 'dash', by: p.id, w: weapon, at: now, ms, p: round(p.p), d: d.map((x) => Math.round(x * 1000) / 1000), side: side.map((x) => Math.round(x * 1000) / 1000) });
+  }
+  function rush(p, dt, now) {
+    const { body, side, hit, lag } = p.dash, w = S.WEAPONS[p.dash.w], q = body.dash;
+    if (w?.kind !== 'dash' || !q) { p.dash = null; return; }
+    const was = body.p, done = () => 1 - q.left / q.all, k0 = done(), up = S.tall(p) * 0.6, PAD = 0.25;
+    S.move(body, STILL, dt);
+    const by = sub(body.p, was), n = Math.max(1, Math.ceil(len(by) / 0.3)), k1 = done();
+    for (let i = 1; i <= n; i++) {
+      const c = was.map((x, j) => x + by[j] * i / n + (j === 1 ? up : 0)), k = k0 + (k1 - k0) * i / n, reach = S.wingAt(w, k);
+      for (const e of all()) {
+        if (e === p || !here(e) || hit.includes(e.id)) continue;
+        let at = e.p, low = e.low;
+        if (lag) for (const h of e.hist) if (h.t <= now - lag) { at = h.p; low = h.low; }
+        const min = [at[0] - S.HALF - PAD, at[1] - PAD, at[2] - S.HALF - PAD], max = [at[0] + S.HALF + PAD, at[1] + S.tall({ low }) + PAD, at[2] + S.HALF + PAD];
+        if (![1, -1].some((s) => { const way = side.map((x) => x * s), far = S.rayBox(c, way, min, max); return far <= reach && S.rayWorld(c, way) >= far; })) continue;
+        hit.push(e.id); // once in a dash, whoever it is
+        push(e, q.d.map((x, j) => x * (w.push ?? 8) + (j === 1 ? 3 : 0)));
+        hurt(e, S.dashDamage(w, k), p, w.name);
+      }
+    }
+    p.p = [...body.p]; p.v = [...body.v]; p.ground = body.ground; p.flung = body.flung;
+    if (!body.dash) p.dash = null;
+  }
   // Where the fighter model's head is, from its feet: to its right, up, and forward. Measured from the model;
   // crouched, it leans out in front of the body. A beam that meets it does the gun's damage times `crit`, or 2.
   const HEAD = 0.25, headOf = (at, yaw, low) => {
@@ -275,6 +306,7 @@ export function create(st, level, { send, cast }) {
     p.ready = now + (w.swap ?? w.reload) * hurry(p);
     if (w.kind === 'pulse') return pulse(p, w);
     if (w.kind === 'cone') return cone(p, w, weapon, aim, seen, now);
+    if (w.kind === 'dash') return dash(p, w, weapon, aim, seen, now);
     const o = eye(p), c = w.colour ?? p.colour, spread = sprayed(p, w, weapon, now);
     for (let n = 0; n < (w.pellets ?? 1); n++) {
       const d = spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * spread)) : aim;
@@ -606,11 +638,13 @@ export function create(st, level, { send, cast }) {
       cast({ t: 'start' });
     }
     for (const p of all()) {
+      if (p.dash && !here(p)) p.dash = null;
       if (p.away) { if (now > p.away) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); } continue; }
       if (p.paused) continue; // out of the arena until they come back
       charged(p, now);
       if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
-      if (p.dummy) tumble(p, dt, now);
+      if (p.dash) rush(p, dt, now);
+      else if (p.dummy) tumble(p, dt, now);
       else if (p.flyer) cruise(p, dt, now);
       else if (p.bot && !st.overUntil) think(p, now, dt);
       if (p.p[1] < S.bounds.min[1] - 12) { // lost in space: credit whoever knocked them off
@@ -696,6 +730,7 @@ export function create(st, level, { send, cast }) {
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
         const { min, max } = S.bounds;
         if ([0, 2].some((i) => m.p[i] < min[i] - 40 || m.p[i] > max[i] + 40) || m.p[1] < min[1] - 60 || m.p[1] > max[1] + 60) return;
+        if (me.dash || m.q) { me.yaw = m.yaw; me.pitch = m.pitch; return; } // `q`: sent in mid-dash, when rush() knows where they are
         me.p = m.p; me.v = m.v; me.yaw = m.yaw; me.pitch = m.pitch; me.low = !!m.c; me.thrust = !!m.j && has(me, 'jetpack');
         if (Object.hasOwn(S.WEAPONS, m.w)) me.hold = m.w;
       } else if (m.t === 'charge') { // hold: a gun to start with, or nothing to put it away unfired

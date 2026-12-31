@@ -54,6 +54,15 @@ MODELS.laser = { as: 'laser-prism', rainbow: true, long: 1.15, grip: [0.1, -0.05
     box(0.03, 0.115, 0, 0.1, 0.035, 0.03), box(0.13, -0.09, 0, 0.05, 0.15, 0.04), box(-0.12, -0.03, 0, 0.1, 0.05, 0.04)]),
   strips: mergeGeometries([coil(-0.44, 0.082, 3, 0.012), tube(-0.437, 0.034, 0.012, 3), ...[-0.235, -0.17, -0.105, -0.04].map((x) => coil(x, 0.053)), ...[0.025, 0.055].flatMap((y) => both(0.2, y, 0.045, 0.3, 0.012)).map((b) => box(...b)), box(0.427, 0.015, 0, 0.006, 0.12, 0.045)]) };
 } };
+// The Dash Beam: black, with its two beams folded back along its sides and white light along every edge. Built here too.
+MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x1b1e28, strips: [], built: () => {
+  const cone = (x, y, z, r, l) => new THREE.CylinderGeometry(0.004, r, l, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).translate(x, y, z); // a spike, its point at -x
+  const sides = (f) => [f(1), f(-1)].flat();
+  return { shape: mergeGeometries([box(0.1, 0.02, 0, 0.44, 0.11, 0.08), cone(-0.29, 0.02, 0, 0.07, 0.36), box(0.25, -0.1, 0, 0.065, 0.17, 0.045), box(0.12, -0.06, 0, 0.1, 0.05, 0.03),
+    ...sides((s) => [cone(-0.06, 0.03, s * 0.088, 0.062, 0.84), box(0.33, 0.03, s * 0.06, 0.05, 0.12, 0.09)])]),
+  strips: mergeGeometries([box(0.06, 0.079, 0, 0.34, 0.008, 0.01),
+    ...sides((s) => [[0.045, 0], [-0.045, 0], [0, 0.045], [0, -0.045]].map(([up, out]) => new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0.3, 0.03 + up, s * 0.088 + out), new THREE.Vector3(-0.48, 0.03, s * 0.088)), 1, 0.0042, 5)))]) };
+} };
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 
 // The strips are also a meter for the reload: `along` runs from 0 at the back of the rearmost strip to 1 at the
@@ -117,7 +126,7 @@ export function holder(store, scale = 1, onMap = false) {
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
     body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
-    metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(2.4); else metal.color.set(0x8a93ad); // the pictures are dark
+    metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);
     // the model's x runs along z once turned
