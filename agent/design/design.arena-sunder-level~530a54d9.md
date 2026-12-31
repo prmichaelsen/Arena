@@ -66,7 +66,7 @@ Exact points are `roads` in `sunder/plan.py`.
 | N2 Spire crown | 26 | stairs from the 16 deck; pad from the 8 deck | Gatehouse, Shrine, Crane |
 | N3 Shrine on the Ziggurat | 17 | stairs on its west side; stairs on its north side | Spire, Stump |
 | N4 Crane cab, Yard | 18 | stairs from the walkway; pad from the ground | Gatehouse, Shrine |
-| N5 Stump, broken tower, east | 14 | walkway from the Aqueduct; pad from the ground | Spire, Shrine |
+| N5 Pink tower (was the Stump), east | 26 (deck at 14) | walkway from the Aqueduct or ground pad to the deck, then the spiral; grav lift from mid map | Spire, Shrine |
 
 Cover in a nest is low (1.05 to 1.3 m) on one or two sides only, never all round.
 
@@ -249,3 +249,16 @@ they meet the deck above, and the skinny platforms twice as wide.
 - The Aqueduct stair moved 7 m west and the Crane cab deck grew 4 m south to make room.
 - Low cover on the walkways moved out to the new edges. Scattered ground cover
   can differ a little, since it avoids the stairs.
+
+## Pink tower and grav lift (2026-12-31)
+
+The originator asked for the pink tower to spiral up to the height of the
+purple tower (26 m), and for a grav lift in the middle of the map that throws
+a player straight to it. Built: a 26 m square deck at 14, four 6 m wide flights
+round the outside (14, 17, 20, 23, 26), a 14 by 16 top deck. The lift is a pad
+at x 8, z -8 to [155, 26, -21], 2.66 s in the air, marked by four pink rings
+along the start of the throw. The top deck is 16 wide and has a wall on its
+east edge so that a rider who holds a key in flight, or slides on landing,
+stays on it. Any platform added later must stay out of the throw: it passes
+about (146..152, 27..29, -21) on the way down and peaks at 30 m near the middle
+of the flight. Pictures: `sunder/shots/`.
