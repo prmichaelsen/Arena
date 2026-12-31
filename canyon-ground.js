@@ -5,11 +5,13 @@ const WASH = [[-104, -22], [-98, 22], [-62, 52], [-16, 42], [26, 60], [70, 50], 
 const PASS = [[-16, 42], [2, 14], [28, -4], [20, -58]];               // through the Bowl, from the Wash to the Narrows
 const LINES = [[WASH, 13], [NARROWS, 8], [PASS, 6.5], [[[28, -4], [28.1, -4]], 25]]; // each with half its width; the last is the Bowl
 export const TOP = 10;                                              // the mesas and shelves
-// from the floor up to a mesa or shelf: the two ends and half the width
+// from the floor up to a mesa or shelf: the two ends, half the width, and how far the foot spreads (1 if not given; less beside the stream, so as not to bury it)
 export const RAMPS = [
-  [[-86, 34], [-62, 12], 4.5], [[-56, -58], [-42, -30], 4], [[46, -12], [76, -16], 4.5], [[66, 40], [66, 12], 4], // up to the mesas
-  [[4, 52], [-22, 74], 4], [[104, 22], [127, -2], 4], [[-100, -30], [-122, -4], 4], [[52, -70], [28, -88], 3.5],  // up to the shelves
+  [[-86, 34], [-62, 12], 4.5, 0], [[-56, -58], [-42, -30], 4], [[46, -12], [76, -16], 4.5], [[66, 40], [66, 12], 4, 0], // up to the mesas
+  [[4, 52], [-22, 74], 4, 0], [[105.5, 23.5], [128, -1], 4, 0.2], [[-100, -30], [-122, -4], 4], [[52, -70], [28, -88], 4.5],  // up to the shelves
 ];
+// the ways up the two crags on the mesas, to the sniper rifles: the same, and how high the crag is
+export const CRAGS = [[[-41, 11], [-54.5, -6], 3, 1, 16.5], [[70.5, 14.5], [81.5, 0.5], 3, 1, 15]];
 const HUMPS = [[-101, -2, 2.6, 9], [-38, 46, 2.2, 8], [48, 57, 2.8, 9], [104, -12, 2.4, 9], [-10, -64, 1.6, 7]]; // x, z, height, radius: a vehicle flies off these
 
 // smooth noise, the same everywhere: 0 to 1
@@ -35,6 +37,16 @@ export const inside = (x, z) => { let odd = false; for (let i = 0, j = ring.leng
 export const river = rounded(WASH);
 const lines = LINES.map(([l, w]) => [l.length > 2 ? rounded(l) : l, w]);
 
+// A way up laid over ground of height y: an even slope from `low` at its foot a to `high` at its end b, with no bumps on
+// it. The foot is wider than the rest and runs out far into the floor, and the sides fall off gently there, so that it
+// can be walked onto from the side too, not only from straight in front.
+function lay(y, x, z, [[ax, az], [bx, bz], half, flare = 1], low, high) {
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / l, off = Math.abs((x - ax) * dz - (z - az) * dx) / l;
+  const foot = flare * smooth(l * 0.5, 0, t), wide = half + 2 + 2 * foot, side = 3 + 4 * foot;
+  const k = smooth(wide + side, wide, off) * smooth(-5 - 3 * flare, 0, t) * smooth(l + 7, l + 3, t);
+  return y + (low + (high - low) * Math.max(0, Math.min(1, t / l)) - y) * k;
+}
+
 export function height(x, z) {
   const rough = (noise(x / 13 + 40, z / 13) - 0.5) * 7;                               // the walls wander in and out
   const d = Math.min(...lines.map(([l, w]) => near(l, x, z) - w)) + rough * 0.55;     // metres into the rock, or below 0 on the canyon floor
@@ -45,16 +57,7 @@ export function height(x, z) {
   y += (top - y) * smooth(0, 4.5, d);
   if (!inside(x, z)) y += (15 + noise(x / 11, z / 11 + 5) * 9) * smooth(15, 21, d);   // beyond the shelves the outer walls go on up
   else y += 6.5 * smooth(9, 4.5, Math.hypot(x + 57, z + 9)) + 5 * smooth(8, 4, Math.hypot(x - 84, z + 2)); // a crag on each mesa
-  for (const [[ax, az], [bx, bz], half] of RAMPS) {
-    const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / l, off = Math.abs((x - ax) * dz - (z - az) * dx) / l;
-    const k = smooth(half + 3, half, off) * smooth(-5, 0, t) * smooth(l + 5, l, t);
-    if (k > 0) y += (0.5 + (TOP - 0.5) * Math.max(0, Math.min(1, t / l)) - y) * k;
-  }
-  // the crags have a way up too, winding in from one side
-  for (const [cx, cz, r, up, dirX, dirZ] of [[-57, -9, 6, 16.5, 1, 0.35], [84, -2, 5, 15, -0.3, 1]]) {
-    const l = Math.hypot(dirX, dirZ), t = ((x - cx) * dirX + (z - cz) * dirZ) / l, off = Math.abs((x - cx) * dirZ - (z - cz) * dirX) / l, end = r + 11;
-    const k = smooth(4.2, 2, off) * smooth(-2, 1, t) * smooth(end + 3, end, t);
-    if (k > 0) y += (up + (TOP - up) * Math.max(0, Math.min(1, (t - 2.5) / (end - 2.5))) - y) * k;
-  }
+  for (const r of RAMPS) y = lay(y, x, z, r, 0.5, TOP);
+  for (const c of CRAGS) y = lay(y, x, z, c, TOP, c[4]);
   return y;
 }

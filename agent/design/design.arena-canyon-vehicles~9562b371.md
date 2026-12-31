@@ -6,9 +6,9 @@ weight: 0.8
 summary: >
   Gulch, the canyon level: its layout, how sloped ground works in the
   browser and on the server, the vehicle ideas that were weighed, and the
-  rules of the two that were built, the buggy and the hover bike. The
-  vehicles stand in the Sandbox; which of them go on Gulch is not decided
-  yet. Also: vehicles in the Sandbox, where are the vehicles,
+  rules of the two that were built, the buggy and the hover bike.
+  Also how the ramps and the paths to the snipers are shaped. The vehicles stand in the Sandbox; which of them go on Gulch is not decided
+  yet. Also: canyon-ground.js, ramps, crag paths, vehicles in the Sandbox, where are the vehicles,
   canyon, terrain, height map, ground grid, public/terrain.js,
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive.
@@ -21,6 +21,7 @@ applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
   vehicle, changing move() or rayWorld() in shared.js
 seeded_questions:
+  - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
   - "How does sloped ground work in Arena?"
   - "What vehicles does Arena have and how are they driven?"
   - "Which vehicle ideas were turned down?"
@@ -54,6 +55,13 @@ whether a match setting turns them off, is still to be chosen.
   Two bridges join them to the mesas, one over the Wash and one over the
   Narrows. Grenades lie halfway along each bridge.
 - **Ways up:** eight ramps that can be walked and driven, and four jump pads.
+  Each crag has a path up to its sniper. Ramps and paths are listed in
+  `canyon-ground.js`, and `lay()` there shapes them: an even slope with no
+  bumps, flat for 2 m more to each side than its listed half width, because
+  the ground's grid of 3 m cuts into the edge. The foot spreads out, so that
+  it can be walked onto from the side. Beside the stream it spreads less, or
+  it would bury the water. Nothing may stand on a ramp or just in front of
+  its foot. `test-canyon-ways.js` walks up all ten without a jump.
 - **Humps** on the canyon floor throw a fast vehicle into the air.
 
 Beyond the shelves the walls go on up to about 30 m. The edge of the map

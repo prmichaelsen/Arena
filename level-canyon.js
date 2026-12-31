@@ -4,7 +4,7 @@
 // Shelves run along the outside of the loop at the height of the mesas, joined to them by two bridges.
 // The ground is worked out here from those lines and handed out as a grid of heights; boxes are only for the
 // bridges, the ruins and the boulders. x runs east, z runs south.
-import { TOP, RAMPS, hash, ring, inside, river, height } from './canyon-ground.js';
+import { TOP, RAMPS, CRAGS, hash, ring, inside, river, height } from './canyon-ground.js';
 
 export function canyon(rules) {
   const X = -141, Z = -96, step = 3, w = 95, d = 65, h = [];
@@ -40,22 +40,22 @@ export function canyon(rules) {
   // a wrecked station on each mesa: walls to fight round
   for (const [x, z, a, b, c] of [[-36, -2, 9, 1, ORANGE], [-32, 3, 1, 9, ORANGE], [-78, -28, 1, 10, STEEL], [-73, -33, 8, 1, STEEL], [70, -30, 9, 1, CYAN], [78, 20, 1, 9, CYAN], [52, 78, 8, 1, STEEL]]) B(x, at(x, z) - 1.5, z, a, 4.2, b, c);
   // gate stones in the canyon: tall pairs to drive between
-  for (const [x, z] of [[-107, 4], [-91, 6], [58, 45], [62, 61], [-54, -71], [-52, -59.5]]) B(x, at(x, z) - 2, z, 2, 9, 2, STEEL);
+  for (const [x, z] of [[-107, 4], [-91, 6], [58, 45], [62, 61], [-54, -71], [-49, -59.5]]) B(x, at(x, z) - 2, z, 2, 9, 2, STEEL);
 
   // boulders. The box stops people and shots; the picture is a rock of the same size (public/land.js)
   const rock = (x, z, size, tall) => B(x, at(x, z) - 1.2, z, size, tall + 1.2, size * (0.8 + hash(Math.round(x), Math.round(z)) * 0.4), ROCK, { bare: true, rock: true });
   for (const [x, z, s, t] of [
-    [-112, -14, 3.4, 2.4], [-94, 12, 2.6, 1.5], [-104, 26, 4, 3], [-88, 24, 2.4, 1.4], [-80, 48, 3.4, 2.6], [-66, 42, 2.6, 1.4], [-70, 60, 3, 2.2], [-44, 58, 4, 3], [-34, 36, 2.6, 1.5], [-24, 52, 3.2, 2.4], [-6, 36, 3, 2.2], [10, 46, 3.4, 2.6],
-    [20, 68, 3, 2.2], [36, 50, 2.6, 1.4], [44, 66, 3.2, 2.4], [74, 58, 3, 2.4], [82, 40, 3.4, 2.6], [96, 34, 2.6, 1.5], [112, 14, 3.2, 2.4], [98, 2, 2.8, 1.5], [110, -20, 3.6, 2.6], [94, -28, 2.8, 2], [106, -44, 3.4, 2.6],
+    [-111, -3, 3.4, 2.4], [-94, 12, 2.6, 1.5], [-104, 26, 4, 3], [-88, 24, 2.4, 1.4], [-80, 48, 3.4, 2.6], [-66, 42, 2.6, 1.4], [-70, 60, 3, 2.2], [-44, 58, 4, 3], [-34, 36, 2.6, 1.5], [-24, 52, 3.2, 2.4], [-6, 36, 3, 2.2], [10, 40, 3.4, 2.6],
+    [20, 68, 3, 2.2], [36, 50, 2.6, 1.4], [44, 66, 3.2, 2.4], [74, 58, 3, 2.4], [82, 40, 3.4, 2.6], [96, 34, 2.6, 1.5], [109, 31, 3.2, 2.4], [98, 2, 2.8, 1.5], [110, -20, 3.6, 2.6], [94, -28, 2.8, 2], [106, -44, 3.4, 2.6],
     [82, -60, 2.6, 1.5], [70, -62, 2.4, 2], [40, -60, 2.6, 2.2], [2, -58, 2.6, 1.5], [-22, -72, 2.8, 2.2], [-40, -62, 2.4, 1.4], [-70, -66, 2.8, 2.2], [-88, -48, 2.8, 2],
     [12, -20, 3.2, 2.4], [44, -20, 3, 2.2], [42, 12, 3.4, 2.6], [14, 10, 2.6, 1.5], [22, 16, 2.4, 1.4], [36, -24, 2.4, 1.4], [6, 4, 2.6, 2],
-    [-48, 16, 3.4, 2.6], [-70, 2, 3, 2.2], [-46, -22, 2.8, 1.5], [-28, 14, 2.8, 2], [-66, -38, 3, 2], [64, -6, 3, 2.2], [84, -26, 3, 2.4], [72, 6, 2.6, 1.4], [90, 12, 2.6, 2],
+    [-54, 20, 3.4, 2.6], [-70, 2, 3, 2.2], [-46, -22, 2.8, 1.5], [-28, 14, 2.8, 2], [-66, -38, 3, 2], [64, -6, 3, 2.2], [84, -26, 3, 2.4], [71, -1, 2.6, 1.4], [90, 12, 2.6, 2],
     [-34, 78, 3, 2.2], [40, 84, 3, 2.2], [-84, 72, 3, 2.4], [130, 20, 3, 2.2], [126, -34, 2.8, 2], [-126, -30, 3, 2.2], [-128, 18, 2.8, 1.5], [44, -90, 2.6, 2],
   ]) rock(x, z, s, t);
 
   // jump pads: from the canyon floor up to a mesa
   const g = rules.gravity, throwUp = (from, to, clear) => { const up = Math.sqrt(2 * g * (Math.max(from[1], to[1]) + clear - from[1])), t = (up + Math.sqrt(up * up - 2 * g * (to[1] - from[1]))) / g; return { p: from, to, v: [(to[0] - from[0]) / t, up, (to[2] - from[2]) / t] }; };
-  for (const [a, b] of [[[-30, 44], [-34, 22]], [[8, -58], [-8, -34]], [[92, 30], [82, 14]], [[92, -44], [82, -30]]]) pads.push(throwUp(on(...a, 0.02), on(...b, 0.1), 4));
+  for (const [a, b] of [[[-30, 44], [-34, 22]], [[8, -58], [-8, -34]], [[92, 30], [73, 17]], [[92, -44], [82, -30]]]) pads.push(throwUp(on(...a, 0.02), on(...b, 0.1), 4));
 
   const gun = (k, p, wait = 20000) => items.push({ p, gun: k, wait }), hp = (n, p) => items.push({ p, hp: n, wait: n > 50 ? 30000 : 15000 });
   gun('sniper', on(-57, -9, 0.1), 30000); gun('sniper', on(84, -2, 0.1), 30000);         // on the two crags
@@ -68,7 +68,8 @@ export function canyon(rules) {
 
   // for bots: up every ramp, and round the loop, which is also where they drive (sim.js)
   for (const [a, b] of RAMPS) { const pts = []; for (let i = -1; i <= 5; i++) pts.push(on(a[0] + (b[0] - a[0]) * i / 4, a[1] + (b[1] - a[1]) * i / 4)); ways.push(pts); }
-  ways.push([on(-40, -3), on(-46, -5), on(-52, -7), on(-57, -9)], [on(80, 14), on(82, 6), on(84, -2)]);
+  for (const [i, top] of [[0, [-57, -9]], [1, [84, -2]]]) { const [a, b] = CRAGS[i]; ways.push([-0.15, 0.15, 0.45, 0.75, 1].map((k) => on(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)).concat([on(...top)])); }
+  ways.push([on(73, 17), on(70.5, 14.5)]); // from where the pad lands to the foot of the east one
   const track = ring.filter((_, i) => i % 4 === 0).map(([x, z]) => on(Math.round(x * 10) / 10, Math.round(z * 10) / 10));
   ways.push([...track, track[0]]);
 
