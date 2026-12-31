@@ -29,10 +29,10 @@ function fly(e, input, dt) {
 
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
-export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], bounds;
+export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], look, bounds;
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
-  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? [];
+  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; look = l.look;
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
   // sort the boxes into squares of the map, so that a big level costs little more than a small one
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);

@@ -2,7 +2,7 @@
 // can tell where they are from far off. The floating stones and other great shapes are also handed to
 // level-sunder.js as `solids` (the corners of one convex piece each), which makes them stop people and shots.
 // The rest is only the picture: lights, halos, the arches under the Aqueduct, and what lies flat on the ground.
-// Each entry is { c: colour, kind: how shapes.js draws it, pts: a flat convex face }.
+// Each entry is { c: colour, kind: how public/game.js colours it, pts: a flat convex face }.
 // How far each area of level-sunder.js is moved from the coordinates it is written in, [east, south].
 // To pull an area closer or push it away, change its line: its walkways' ends move with it by hand.
 export const AT = { open: [0, 0], dam: [40, 0], damS: [40, -12], gate: [40, 22], shelf: [34, 24], spire: [-8, 24], raft: [0, 6],
@@ -62,13 +62,38 @@ export function scenery(solids = []) {
   };
   const DAM = 0xff5a3c, SHELF = 0x9fb4e8, SPIRE = 0x9b6bff, RIDGE = 0x00a8bb, RAFT = 0x00e5ff, YARD = 0x7cff4f, ZIG = 0xffc23f, ARCH = 0xff2bd6;
 
-  // ---------- Dam: three fins of unequal height on the wall, and drain lights down its face ----------
+  // a square bar from p to q, `r` to each side
+  const bar = (c, kind, p, q, r) => {
+    const d = sub(q, p), l = Math.hypot(...d), [x, y, z] = d.map((v) => v / l), up = Math.abs(y) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = (v) => v.map((n) => n / Math.hypot(...v)), u = unit(cross([x, y, z], up)), v = cross([x, y, z], u);
+    const end = (m) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => m.map((n, k) => n + r * (i * u[k] + j * v[k])));
+    block(c, kind, end(p), end(q));
+  };
+  // an upright round tank or stack with a lid
+  const drum = (c, kind, x, z, y0, y1, r, sides = 12) => {
+    const at = (i, y, q = r) => [x + Math.cos(i / sides * 2 * Math.PI) * q, y, z + Math.sin(i / sides * 2 * Math.PI) * q];
+    for (let i = 0; i < sides; i++) {
+      face(c, kind, [at(i, y0), at(i + 1, y0), at(i + 1, y1), at(i, y1)], [x, (y0 + y1) / 2, z]);
+      face(c, kind, [at(i, y1), at(i + 1, y1), [x, y1 + r * 0.25, z]], [x, y0, z]);
+    }
+  };
+  const PIPE = 0x9aa4b8;
+
+  // ---------- Dam: pipes along the wall between its pillars (level-sunder.js), tanks and a stack on top, lamps ----------
   at('dam');
-  for (const [z, top, lean] of [[-70, 58, -5], [-44, 46, -3], [22, 38, 4]]) {
-    block(DAM, 'wall', rect(-157, 26, z, 5, 9), rect(-157, top, z + lean, 2, 2.4)); solid(...rect(-157, 26, z, 5, 9), ...rect(-157, top, z + lean, 2, 2.4));
-    spike(DAM, 'lit', rect(-157, top, z + lean, 2, 2.4), [-157, top + 7, z + lean * 1.4]);
+  for (const [z, r, top] of [[-58, 2.6, 33], [-21, 2.8, 36], [41, 2.4, 32]]) {
+    drum(PIPE, 'wall', -157, z, 26, top - r * 0.25, r);
+    for (const y of [27.4, top - 2]) drum(DAM, 'lit', -157, z, y, y + 0.25, r + 0.04);
   }
-  for (const z of [-75, -45, -15, 15, 45]) face(DAM, 'lit', [[-153.95, 15.5, z - 0.35], [-153.95, 24.5, z - 0.35], [-153.95, 24.5, z + 0.35], [-153.95, 15.5, z + 0.35]], [-160, 20, z]);
+  drum(PIPE, 'wall', -157, 4, 26, 48, 1.1); for (const y of [40, 46.4]) drum(DAM, 'lit', -157, 4, y, y + 0.8, 1.16);
+  for (const [y, x] of [[27, -154.8], [28.4, -155.6]]) bar(PIPE, 'wall', [x, y, -75], [x, y, 57], 0.45);
+  for (const [y, r] of [[21.5, 0.4], [20.4, 0.25], [11, 0.4]]) bar(PIPE, 'wall', [-153.7, y, -75.5], [-153.7, y, 57.5], r);
+  for (const [z, half, top] of [[-68, 1.5, 31], [-46, 1, 29], [-30, 2, 33], [-12, 1, 28.5], [14, 1.5, 31], [30, 2, 34], [52, 1.2, 29.5]]) {
+    bar(PIPE, 'dark', [-154, top, z], [-151.8, top + 0.6, z], 0.18);
+    block(DAM, 'lit', rect(-151.8, top + 0.2, z, 0.7, half * 1.4), rect(-151.8, top + 0.6, z, 0.7, half * 1.4));
+  }
+  for (const z of [-57, -38, -21, 1, 22, 41]) face(DAM, 'lit', [[-153.95, 15.5, z - 0.35], [-153.95, 19.5, z - 0.35], [-153.95, 19.5, z + 0.35], [-153.95, 15.5, z + 0.35]], [-160, 20, z]);
 
   // ---------- the crow's nest: its smooth walls, over the small boxes level-sunder.js makes it of ----------
   at('open');
@@ -153,12 +178,48 @@ export function scenery(solids = []) {
   block(RAFT, 'lit', rect(-10, 24, -35, 0.5, 0.5), rect(-10, 140, -35, 0.5, 0.5));
   gem(RAFT, 'lit', -10, 22, -35, 1.6, 2.4, 2.4);
 
-  // ---------- Yard: a load hanging from the crane ----------
+  // ---------- Yard: the crane (its boxes are in level-sunder.js) and a container hanging from it ----------
   at('yard');
-  block(YARD, 'dark', rect(-62, 26, 57.5, 0.2, 0.2), rect(-62, 30, 57.5, 0.2, 0.2));
-  block(YARD, 'wall', rect(-62, 22.5, 57.5, 6, 3), rect(-62, 26, 57.5, 6, 3)); solid(...rect(-62, 22.5, 57.5, 6, 3), ...rect(-62, 26, 57.5, 6, 3));
-  for (const y of [23, 25.3]) block(YARD, 'lit', rect(-62, y, 57.5, 6.2, 3.2), rect(-62, y + 0.2, 57.5, 6.2, 3.2));
-  gem(YARD, 'lit', -88.5, 34, 57.5, 1.8, 2.6, 2.6);
+  {
+    const CRANE = 0xffc61a, c = (p, q, r = 0.1) => bar(CRANE, 'crane', p, q, r);
+    // the mast: four posts, a ring every 3 m, a slant on every face, and a dark ladder well inside
+    const xs = [-89.8, -87.2], zs = [56.2, 58.8];
+    for (const x of xs) for (const z of zs) c([x, 0, z], [x, 30, z], 0.2);
+    block(PIPE, 'dark', rect(-88.5, 0, 57.5, 1.1, 1.1), rect(-88.5, 30, 57.5, 1.1, 1.1));
+    for (let y = 0; y < 30; y += 3) {
+      const k = (y / 3) % 2;
+      for (const z of zs) { c([xs[0], y + 3, z], [xs[1], y + 3, z]); c([xs[k], y, z], [xs[1 - k], y + 3, z]); }
+      for (const x of xs) { c([x, y + 3, zs[0]], [x, y + 3, zs[1]]); c([x, y, zs[k]], [x, y + 3, zs[1 - k]]); }
+    }
+    block(PIPE, 'conc', rect(-88.5, 0, 57.5, 3.04, 3.04), rect(-88.5, 0.7, 57.5, 3.04, 3.04));
+    // the jib and counter-jib: four chords and a zigzag
+    const jz = [56.65, 58.35], jy = [30.12, 30.88];
+    for (const z of jz) for (const y of jy) c([-101, y, z], [-56, y, z], 0.14);
+    for (let x = -101, k = 0; x < -56.5; x += 1.5, k = 1 - k) {
+      const to = Math.min(-56, x + 1.5);
+      for (const z of jz) c([x, jy[k], z], [to, jy[1 - k], z], 0.08);
+      for (const y of jy) c([x, y, jz[k]], [to, y, jz[1 - k]], 0.07);
+    }
+    // the peak and the ties that hold the two arms
+    for (const x of xs) for (const z of zs) c([x, 31, z], [-88.5, 40, 57.5], 0.14);
+    for (const x of [-58, -73, -100]) bar(PIPE, 'dark', [-88.5, 40, 57.5], [x, 31, 57.5], 0.09);
+    drum(0xff3b30, 'lit', -88.5, 57.5, 40, 40.6, 0.35, 8);
+    // the counterweight: three concrete slabs
+    for (const x of [-101, -99.3, -97.6]) block(PIPE, 'conc', rect(x + 0.8, 27, 57.5, 1.55, 3), rect(x + 0.8, 30, 57.5, 1.55, 3));
+    // the operator's cab, glazed, on the south side under the jib
+    block(CRANE, 'crane', rect(-88.5, 26.5, 60.1, 3, 2.2), rect(-88.5, 27.6, 60.1, 3, 2.2));
+    block(CRANE, 'crane', rect(-88.5, 29.6, 60.1, 3, 2.2), rect(-88.5, 30, 60.1, 3, 2.2));
+    block(0x8fe4ff, 'lit', rect(-88.5, 27.6, 60.1, 2.8, 2), rect(-88.5, 29.6, 60.1, 2.8, 2));
+    for (const x of [-89.93, -88.5, -87.07]) c([x, 27.6, 61.13], [x, 29.6, 61.13], 0.07);
+    // the trolley, its two cables and the hook
+    block(CRANE, 'crane', rect(-57.5, 29.3, 57.5, 1.6, 2.2), rect(-57.5, 30, 57.5, 1.6, 2.2));
+    for (const z of [57.2, 57.8]) bar(PIPE, 'dark', [-57.5, 25, z], [-57.5, 29.3, z], 0.06);
+    block(CRANE, 'stripe', rect(-57.5, 24.6, 57.5, 0.9, 0.9), rect(-57.5, 25.6, 57.5, 0.9, 0.9));
+    bar(PIPE, 'dark', [-57.5, 24.6, 57.5], [-57.5, 24.1, 57.5], 0.16); bar(PIPE, 'dark', [-57.5, 24.15, 57.4], [-57.5, 24.15, 58], 0.14);
+  }
+  block(PIPE, 'dark', rect(-62, 26, 57.5, 0.2, 0.2), rect(-62, 30, 57.5, 0.2, 0.2));
+  block(0xff7a2f, 'ribs', rect(-62, 22.5, 57.5, 6, 3), rect(-62, 26, 57.5, 6, 3)); solid(...rect(-62, 22.5, 57.5, 6, 3), ...rect(-62, 26, 57.5, 6, 3));
+  for (const y of [22.5, 25.8]) block(PIPE, 'dark', rect(-62, y, 57.5, 6.1, 3.1), rect(-62, y + 0.2, 57.5, 6.1, 3.1));
 
   // ---------- Ziggurat: a golden stone floating over the shrine ----------
   at('zig');

@@ -64,6 +64,10 @@ export function sunder(rules) {
   box(-160, -154, 0, 26, -76, 58, DAM);
   deck(-154, -146, -76, 56, 14, DAM);
   for (const z of [-60, -30, 0, 30]) box(-154, -152, 0, 13, z - 1.5, z + 1.5, DAM); // buttresses
+  // pillars through the wall, uneven and taller than it; above the ledge they stand out 1.2 m into it
+  for (const [z, half, top] of [[-68, 1.5, 31], [-46, 1, 29], [-30, 2, 33], [-12, 1, 28.5], [14, 1.5, 31], [30, 2, 34], [52, 1.2, 29.5]]) box(-155, -152.8, 0, top, z - half, z + half, 0x8e98b0);
+  // tanks and a stack on top of it, out of reach; the scenery draws them
+  for (const [z, r, top] of [[-58, 2.6, 33], [-21, 2.8, 36], [41, 2.4, 32], [4, 1.1, 48]]) { box(-157 - r, -157 + r, 26, top, z - r, z + r, DAM); boxes.at(-1).bare = true; }
   stair([-142.5, 0, 16], [-142.5, 14, -14], 7, DAM); deck(-146, -138, -21, -14, 14, DAM); // ground to ledge, with a landing
   way([-142.5, 0, 19], [-142.5, 14, -17], [-150, 14, -17]);
   at('damS'); pad([-128, 0, 58], [-150, 14, 54], 3);
@@ -359,7 +363,10 @@ export function sunder(rules) {
   scatter(85, 128, -50, 78, 10, GREY, [PILLAR, CRATE, WALL]); // the open edge
   // the crane: mast and jib over the Yard
   at('yard');
-  box(-90, -87, 0, 30, 56, 59, YARD); box(-90, -56, 30, 31, 56.5, 58.5, YARD); box(-58, -57, 24, 30, 57, 58, GREY);
+  // `bare`: sunder-scenery.js draws it as a lattice crane. Mast, jib and hoist, then the counter-jib, its weight and the operator's cab.
+  const steel = (x0, x1, y0, y1, z0, z1) => { box(x0, x1, y0, y1, z0, z1, YARD); boxes.at(-1).bare = true; };
+  steel(-90, -87, 0, 30, 56, 59); steel(-90, -56, 30, 31, 56.5, 58.5); steel(-58, -57, 24, 30, 57, 58);
+  steel(-101, -90, 30, 31, 56.5, 58.5); steel(-101, -96, 27, 30, 56, 59); steel(-90, -87, 26.5, 30, 59, 61.2);
   // low cover on one side of some walkways
   at('open');
   for (const [x, y, z] of [[-88, 13, -59.8], [-10, 14, -77.8], [48, 16, -77.8], [54.2, 13, -56], [72, 12, -39.8], [80, 12, 31.8], [30, 11, 63.8],
@@ -397,5 +404,5 @@ export function sunder(rules) {
     }
   }
 
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: drawn };
+  return { id: 'sunder', name: 'Sunder', look: 'works', about: 'A derelict works, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, scenery: drawn };
 }
