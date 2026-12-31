@@ -52,6 +52,7 @@ import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from
 import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
 import { MODES, RUN, TEAMS } from './modes.js';
+import { KITS } from './kits.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
@@ -729,7 +730,7 @@ export function start(keep) {
     return { o, ...shot(o, from.map((x, i) => x + d[i] * t)) };
   }
   function shootCar(now) {
-    const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready) return;
+    const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready || !S.carGuns) return;
     if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); }
     ready = now + w.reload * k; reloadStart = now; report();
     const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.LOW_EYE, seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); if (w.drop) at[1] += w.drop * (far / w.speed) ** 2 / 2;
@@ -749,19 +750,20 @@ export function start(keep) {
       if (assistWish !== null) { tell({ t: 'assist', n: assistWish }); assistWish = null; }
       if (drivingWish !== null) { tell({ t: 'driving', on: drivingWish }); drivingWish = null; }
       if (modeWish) { tell({ t: 'mode', id: modeWish }); modeWish = null; }
+      if (kitWish) { tell({ t: 'kit', id: kitWish }); kitWish = null; } else if (KITS[kit]?.guns && !watching) note(`Weapons: ${KITS[kit].name}`);
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
-      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode);
+      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
       levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
       if (alive) me.p = S.unstick(me.p, S.tall(me));
       swap(usable(weapon) ? weapon : starter());
-      if (!quiet && !other) note('Arena updated');
+      if (!quiet && !other && !rearmed) note('Arena updated');
     },
     // Our old fighter is still there. Carry on, unless this page has just been opened.
     resume(m) {
@@ -890,6 +892,11 @@ export function start(keep) {
       note(`${m.by} chose ${MODES[m.id].name}. A new match starts ${m.ms ? `in ${Math.ceil(m.ms / 1000)} seconds` : 'now'}.`);
       if (m.ms && !over) big(`Next: ${MODES[m.id].name}`, m.ms);
     },
+    kit(m) {
+      if (m.kept) return note(`${m.by} kept the weapons, ${KITS[m.id].name}`);
+      note(`${m.by} chose ${m.id === 'normal' ? 'the normal weapons' : KITS[m.id].name}. A new match starts ${m.ms ? `in ${Math.ceil(m.ms / 1000)} seconds` : 'now'}.`);
+      if (m.ms && !over) big(`Next: ${m.id === 'normal' ? 'normal weapons' : KITS[m.id].name}`, m.ms);
+    },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
       lines = [...lines, { name: m.name, c: m.c, text: m.text, at: Date.now() }].slice(-8); drawChat();
@@ -917,7 +924,7 @@ export function start(keep) {
   let { zooming = 0, zoom = 1 } = was; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
   let { unzoomed = -1e9 } = was; // when a held zoom was last let go
   let { padScope = false } = was; // it is the controller's zoom button that holds the scope open
-  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, mode: undefined, host: undefined }); // the bot settings come with the level but do not change the map
+  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, mode: undefined, kit: undefined, host: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   // Playing means holding the mouse, or on a touch screen having pressed Fight, or having started from a controller.
@@ -1026,13 +1033,23 @@ export function start(keep) {
     modeWish = id === mode ? null : id;
   };
   showMode();
-  // Those five are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
+  // And the weapons, which go with any mode (kits.js); a change starts a new match too.
+  let { kit = keep.level.kit || 'normal', kitWish = null } = was;
+  if (!$('set-kit').options.length) $('set-kit').append(...Object.entries(KITS).map(([id, k]) => new Option(k.name, id)));
+  function showKit(id) { if (id) kit = id; $('set-kit').value = kitWish || kit; $('kitline').textContent = KITS[$('set-kit').value]?.about ?? ''; }
+  $('set-kit').onchange = (e) => {
+    const id = e.target.value; $('kitline').textContent = KITS[id].about;
+    if (keep.connected() && joined) { tell({ t: 'kit', id }); return; }
+    kitWish = id === kit ? null : id;
+  };
+  showKit();
+  // Those six are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
   // joining they are open only if nobody is in the arena, as whoever is first in becomes the host.
   let { hostId = 0, hostName = keep.level.host || '' } = was;
   function showHost() {
     const mine = joined && hostId ? hostId === myId : !hostName;
-    for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving', 'set-mode']) if ($(id).disabled === mine) $(id).disabled = !mine;
-    const text = joined && hostId === myId ? 'You are the host: you set these five for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these five.` : 'The first player in is the host, and sets these five for everyone.';
+    for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving', 'set-mode', 'set-kit']) if ($(id).disabled === mine) $(id).disabled = !mine;
+    const text = joined && hostId === myId ? 'You are the host: you set these six for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these six.` : 'The first player in is the host, and sets these six for everyone.';
     if ($('hostline').textContent !== text) $('hostline').textContent = text;
   }
   function roster(m) {
@@ -1042,6 +1059,7 @@ export function start(keep) {
     if (m.set.assist !== assist) showAssist(m.set.assist);
     if (m.set.driving !== driving) showDriving(m.set.driving);
     if (m.set.mode !== mode) showMode(m.set.mode);
+    if (m.set.kit !== kit) showKit(m.set.kit);
     const before = hostId; hostId = m.host; hostName = m.ps.find((p) => p.id === hostId)?.name ?? '';
     if (joined && before && hostId && before !== hostId) note(hostId === myId ? 'You are now the host' : `${hostName} is now the host`);
     showHost();
@@ -1432,7 +1450,7 @@ export function start(keep) {
     if (watching) return;
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
-    if (wheel) $('gun').firstElementChild.textContent = VH.GUNS[drives().gun].name;
+    if (wheel) $('gun').firstElementChild.textContent = S.carGuns ? VH.GUNS[drives().gun].name : 'NO GUN';
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
@@ -1670,7 +1688,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, score, gm, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, score, gm, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

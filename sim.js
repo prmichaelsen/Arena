@@ -13,6 +13,8 @@ import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { lookOf } from './public/dash-look.js';
+import { KITS, isKit, outfit } from './public/kits.js';
+import { care, hand, lookout, shake } from './bot-kit.js';
 import { twoTeams } from './teams.js';
 import { matchModes } from './modes.js';
 import { ringPoints } from './hill-places.js';
@@ -24,7 +26,7 @@ const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is k
 
 export function create(st, level, { send, cast }) {
   st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0; st.skill ??= 'normal'; st.bots ??= 'auto';
-  if (!isMode(st.mode)) st.mode = 'deathmatch'; st.score ??= [0, 0];
+  if (!isMode(st.mode)) st.mode = 'deathmatch'; if (!isKit(st.kit)) st.kit = 'normal'; st.score ??= [0, 0];
   if (!(Number.isInteger(st.assist) && st.assist >= 0 && st.assist <= 10)) st.assist = 0; // projectile assist, 0 is off
   delete st.aim; // aim assist, which it replaced
   st.driving ??= false; // vehicles are off until the host turns them on (question 1578)
@@ -37,7 +39,7 @@ export function create(st, level, { send, cast }) {
   };
   const menu = levels.map(({ id, name, about, card, boxes, ground, land, wood }) => ({ id, name, about, ...(card ? { card } : {}), ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
     plan: card ? [] : boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
-  const playing = () => ({ ...(levels.find((l) => l.id === st.level) || levels[0]), menu });
+  const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(bare(), st.kit), menu }); // with the guns and pickups of the kit (kits.js)
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
   const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
@@ -94,6 +96,7 @@ export function create(st, level, { send, cast }) {
     if (!here(p) || st.overUntil || mates(p, by)) return;
     if (!prop(p)) amount = modes.ask('harm', p, amount, weapon) ?? amount;
     if (amount < 1) return;
+    if (KITS[st.kit].kills && !prop(p) && weapon === S.WEAPONS[KITS[st.kit].kills].name) amount = Math.max(amount, p.hp); // a Titan too
     if (p.dummy || p.wander) { // counts what it has taken, and that is all
       p.hp -= Math.round(amount); p.hitAt = Date.now();
       if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
@@ -415,7 +418,7 @@ export function create(st, level, { send, cast }) {
     const own = cars.gunOf(p); if (own) weapon = own[0]; // whoever drives fires the vehicle's gun
     const now = Date.now(), w = own ? own[1] : S.WEAPONS[weapon];
     if (!w || !here(p) || st.overUntil || now < p.ready - 60 || now < (p.cool?.[weapon] ?? 0) - 60 || (!own && !loaded(p, weapon))) return;
-    if (p.car && w.kind === 'dash') return; // not out of a seat
+    if (p.car && (w.kind === 'dash' || (!own && p.car.seat === 0))) return; // not out of a seat; and whoever drives has only the vehicle's gun
     const held = p.charging?.w === weapon ? charged(p, now) : 0; p.charging = null;
     if (w.burst) { // a little early is allowed, as the player's own clock may run ahead of the messages
       const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150, hurry(p)).dry) return;
@@ -489,6 +492,7 @@ export function create(st, level, { send, cast }) {
   // and shoot from there, moving to another high place after `bored` ms with nobody in sight. The other half run at
   // people and only fire it within `range` metres, like a shotgun; further off they use their usual guns.
   const SNIPE = { hold: { miss: 3, range: 200 }, rush: { miss: 5, range: 15 }, rest: [1000, 2500], react: 700, bored: 20000 };
+  const resting = ([least, most]) => least + Math.random() * (most - least);
   // which half a bot is in: kept for as long as it is here, and new ones even up the two halves
   const holds = (b) => { if (b.holds === undefined) { const n = all().filter((o) => o !== b && o.holds !== undefined).reduce((n, o) => n + (o.holds ? 1 : -1), 0); b.holds = n ? n < 0 : Math.random() < 0.5; } return b.holds; };
   if (!Object.hasOwn(SKILLS, st.skill)) st.skill = 'normal';
@@ -497,7 +501,7 @@ export function create(st, level, { send, cast }) {
     st.skill = id; cast({ t: 'skill', id, by: me.name });
   }
   // where bots go when they have nothing better to do; on a level with routes, its high places too
-  const places = () => [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
+  const places = () => [...S.spawns, ...bare().items.map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
   let goals = places(), paths, pathsOf; // made when a bot first needs them, and again for another level
   // `must`: for a bot that has somewhere to be, also on a level that lists no `ways`, where bots otherwise go by sight
   const routes = (must) => {
@@ -582,8 +586,8 @@ export function create(st, level, { send, cast }) {
   function think(b, now, dt) {
     if (b.car) return chauffeur(b, now);
     b.jet = has(b, 'jetpack', now); b.swift = has(b, 'speed', now); b.haste = has(b, 'haste', now); b.slowed = slowed(b, now); // for S.move, as a player's own page does
-    const a = b.ai, skill = SKILLS[st.skill], duty = a.duty, how = b.ammo.sniper > 0 ? SNIPE[holds(b) && !duty ? 'hold' : 'rush'] : null, camps = how === SNIPE.hold, rushes = how === SNIPE.rush && !duty; // duty: where the match mode wants it
-    if (!camps) a.perch = null; else if (!a.perch) { a.perch = [...b.p]; a.seen = now; a.path = null; a.goal = a.perch; }
+    const a = b.ai, skill = SKILLS[st.skill], duty = a.duty, given = !!KITS[st.kit].guns, how = (given ? S.WEAPONS.sniper && !b.sick : b.ammo.sniper > 0) ? SNIPE[holds(b) && !duty && (!given || (a.high ??= goals.some((g) => g[1] > 5))) ? 'hold' : 'rush'] : null, camps = how === SNIPE.hold, rushes = how === SNIPE.rush && !duty; // duty: where the match mode wants it
+    if (!camps) a.perch = null; else if (!a.perch) { a.perch = (given && lookout(b, goals)) || [...b.p]; a.seen = now; a.path = null; a.goal = a.perch; }
     const near = () => Math.hypot(a.perch[0] - b.p[0], a.perch[2] - b.p[2]) < 2.5 && Math.abs(a.perch[1] - b.p[1]) < 1.5; // of its perch
     if (!a.next || now > a.next) { // reconsider a few times a second
       a.next = now + 250;
@@ -610,6 +614,7 @@ export function create(st, level, { send, cast }) {
       const home = camps && near();
       // a few steps from its perch with nothing between: it walks straight back. It may have stood still a moment, but it is not stuck
       const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
+      if (given && !home && !a.there) shake(b, now);
       const stuck = !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p]; a.stood = false;
       a.jump = stuck || (a.foe && !b.swift && Math.random() < (skill.jump ?? 0.15)); // with speed a jump goes 34 m, too far to dodge with
@@ -624,7 +629,7 @@ export function create(st, level, { send, cast }) {
       } else if (home || back) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
       else if (prey && !stuck && b.ground) {
         if (!a.goal || now > (a.replan || 0) && len(sub(a.goal, prey)) > 6 || now > a.goalEnd) {
-          const map = routes(!!a.duty); a.replan = now + 1500; a.goal = [...prey]; a.path = (map ? route(map, b.p, prey) : null) ?? (a.duty ? [a.goal] : null); a.goalEnd = now + 15000;
+          const map = routes(!!a.duty || given); a.replan = now + 1500; a.goal = [...prey]; a.path = (map ? route(map, b.p, prey) : null) ?? (a.duty ? [a.goal] : null); a.goalEnd = now + 15000;
         }
       } else if (stuck || !a.goal || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 1.5 && (!a.path || Math.abs(a.goal[1] - b.p[1]) < 2) || now > a.goalEnd) {
         const map = routes(); // with routes, anywhere will do
@@ -659,14 +664,14 @@ export function create(st, level, { send, cast }) {
       const dist = len(sub(foe.p, b.p));
       // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
       const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (k === 'sniper' ? how.range : S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)).dry));
-      const guns = b.sick ? ['claw'] : found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
+      const guns = b.sick ? ['claw'] : given ? [hand(b, dist)] : found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
       // a cone is only worth firing with something in its bar: once empty, let it fill well up first
       for (const k of guns.filter((k) => S.WEAPONS[k].kind === 'cone')) {
         const { left } = S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)); a.rest = left < 1.5 || (a.rest && left < S.WEAPONS[k].burst * 0.6);
         if (a.rest) { guns.splice(guns.indexOf(k), 1); if (!guns.length) guns.push(...Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === 'rocket')); }
       }
       const weapon = guns[(b.id + b.deaths) % guns.length] || Object.keys(S.WEAPONS).find((k) => loaded(b, k)), w = S.WEAPONS[weapon], flies = w.kind === 'rocket';
-      if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; }
+      if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; if (given) a.shoot = Math.min(a.shoot || 0, now + 500); }
       // rockets lead the target and aim at its feet
       const lead = flies ? dist / w.speed : 0, ahead = lead * skill.lead;
       const body = foe.low ? 0.6 : 1.1, shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
@@ -674,11 +679,11 @@ export function create(st, level, { send, cast }) {
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;
-      const careful = weapon === 'sniper' ? how : null;
+      const careful = b.sick ? null : care(st.kit, weapon) ?? (weapon === 'sniper' ? how : null);
       // a gun that charges: they start as they would shoot, and let go at a charge picked anew each time
       if (w.charge && now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready && !b.charging) { chargeUp(b, weapon, now); a.charge = 0.5 + Math.random() * 0.5; }
-      if (now - a.since > skill.react + (careful ? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready && (!w.charge || charged(b, now) >= a.charge) && (!b.sick || dist < w.radius + 0.5)) {
-        a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])) + (careful ? SNIPE.rest[0] + Math.random() * (SNIPE.rest[1] - SNIPE.rest[0]) : 0); // an automatic gun rests when its bar is empty
+      if (now - a.since > skill.react + (careful ? careful.react ?? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready && (!w.charge || charged(b, now) >= a.charge) && (!b.sick || dist < w.radius + 0.5)) {
+        a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])) + (careful ? resting(careful.rest ?? SNIPE.rest) : 0); // an automatic gun rests when its bar is empty
         const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * (careful ? careful.miss * (0.6 + 0.4 * skill.miss) : skill.miss);
         fire(b, weapon, S.dir(face + miss(), pitch + miss()));
       }
@@ -691,7 +696,7 @@ export function create(st, level, { send, cast }) {
     b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
     // a far enemy on a level with routes does not stop them going where they were going, nor does one on another floor when they are down in a pit
-    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || ((rushes || b.p[1] < paths?.low) && Math.abs(foe.p[1] - b.p[1]) > 2) || (a.duty && !a.there && (a.duty.push || len(sub(foe.p, b.p)) > 18))), strayed = a.duty && a.there && foe && (a.duty.hold ? leaving(b, a.duty.hold) : Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) > a.duty.r * 0.7), want = mood?.still ? null : a.want || (strayed ? a.duty.hold?.p ?? a.duty.p : null) || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
+    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || ((rushes || b.p[1] < paths?.low) && Math.abs(foe.p[1] - b.p[1]) > 2) || (a.duty && !a.there && (a.duty.push || len(sub(foe.p, b.p)) > 18))), strayed = a.duty && a.there && foe && (a.duty.hold ? leaving(b, a.duty.hold) : Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) > a.duty.r * 0.7), want = mood?.still ? null : now < a.off ? a.aside : a.want || (strayed ? a.duty.hold?.p ?? a.duty.p : null) || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
     if (camps && near()) { // on its perch: it sways slowly from side to side, and turns back before it has left
       const x = a.perch[0] - b.p[0], z = a.perch[2] - b.p[2], side = Math.cos(b.yaw) * x - Math.sin(b.yaw) * z; // the perch is this far to its right
       if (Math.abs(side) > 1.2) a.strafe = Math.sign(side);
@@ -759,11 +764,30 @@ export function create(st, level, { send, cast }) {
     if (!isMode(id) || id === (st.nextMode?.id ?? st.mode)) return;
     const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
     if (id === st.mode) { st.nextMode = null; cast({ t: 'mode', id, by: me.name, kept: true }); return roster(); }
-    st.nextMode = { id, at: st.nextMode?.at ?? now + wait };
+    st.nextMode = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
     cast({ t: 'mode', id, by: me.name, ms: Math.max(0, st.nextMode.at - now) });
     if (!wait) startMode();
   }
-  function startMode() { modes.ask('end'); st.mode = st.nextMode.id; st.nextMode = null; again(MODES[st.mode].name); }
+  // The weapons (kits.js) are chosen in the same way. A mode and weapons chosen one after the other start together.
+  function setKit(me, id) {
+    if (!isKit(id) || id === (st.nextKit?.id ?? st.kit)) return;
+    const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
+    if (id === st.kit) { st.nextKit = null; cast({ t: 'kit', id, by: me.name, kept: true }); return roster(); }
+    st.nextKit = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
+    cast({ t: 'kit', id, by: me.name, ms: Math.max(0, st.nextKit.at - now) });
+    if (!wait) startMode();
+  }
+  // the guns and pickups of another kit on the level being played
+  function rearm(id) {
+    st.kit = id; now_ = playing(); S.setLevel(now_); crates.place(); st.itemAt = [];
+    cast({ t: 'level', level: api.level });
+  }
+  function startMode() {
+    const { nextMode: m, nextKit: k } = st; st.nextMode = st.nextKit = null;
+    if (m) { modes.ask('end'); st.mode = m.id; }
+    if (k) rearm(k.id);
+    again(m ? MODES[st.mode].name : KITS[st.kit].guns ? KITS[st.kit].name : undefined);
+  }
   // the same level from the start
   function again(name) {
     st.overUntil = 0; st.rockets = []; crates.reset(); cars.reset(); sides.deal();
@@ -801,7 +825,7 @@ export function create(st, level, { send, cast }) {
     now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (prop(p)) dismiss(p);
-    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode } });
+    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
     sides.deal(); modes.begin();
     for (const p of all()) spawn(p);
@@ -824,7 +848,7 @@ export function create(st, level, { send, cast }) {
     st.tick++;
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
     if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); roster(); }
-    if (st.nextMode && now >= st.nextMode.at) startMode();
+    if (now >= (st.nextMode ?? st.nextKit)?.at) startMode();
     if (st.overUntil && now > st.overUntil) again();
     modes.tick(dt, now); cars.tick(dt, now);
     for (const p of all()) {
@@ -881,7 +905,7 @@ export function create(st, level, { send, cast }) {
     }
   }
   const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: prop(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander, look: p.look })),
-    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode } });
+    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit } });
 
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
@@ -889,7 +913,7 @@ export function create(st, level, { send, cast }) {
   const mine = (f) => (...a) => { S.setLevel(now_); crates.place(); return f(...a); };
   const api = {
     tick, roster,
-    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, host: host()?.name ?? '' }; },
+    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, host: host()?.name ?? '' }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);
@@ -922,9 +946,9 @@ export function create(st, level, { send, cast }) {
       }
       if (m.t === 'look') { const to = lookOf(m.dash); if (to !== lookOf(me.look)) { me.look = to; st.looks = true; } return; } // told to everyone with the next snapshot
       if (m.t === 'choose') return choose(me, m.id);
-      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode') { // the host's to set
+      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode' || m.t === 'kit') { // the host's to set
         if (me !== host()) return;
-        return m.t === 'mode' ? setMode(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
+        return m.t === 'mode' ? setMode(me, m.id) : m.t === 'kit' ? setKit(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
       if (me.paused) return;

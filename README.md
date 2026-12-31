@@ -95,6 +95,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `modes.js`, `mode-hill.js`, `mode-relic.js`, `mode-titan.js`, `mode-outbreak.js`, `mode-territories.js`, `mode-bomb.js`, `mode-advance.js`, `mode-flag.js`, `public/objective.js`, `public/flag.js` | the match modes with something to play for: points and time, one file of rules each, and the circles, marks and texts on the screen. `mode-places.js` says where on each level, `hill-places.js` for King of the Hill, whose bots are in `bot-hold.js`, and `flag-places.js` for Capture the Flag. The tests are `test-modes.js`, `test-hill.js`, `test-team-modes.js` and `test-flag.js` | "Game updated" |
 | `public/modes.js`, `teams.js`, `public/teams.js` | the match modes and the two teams: their names and colours; who is on which side and what teammates cannot do to each other; score line and scoreboard. The tests are `test-teams.js` | "Game updated" |
+| `public/kits.js`, `bot-kit.js` | the Weapons setting, which goes with any mode: Shotty Snipers and Railgun Insta-kill; how bots play with them. The test is `test-kits.js`, and `node tools/kit-bots.js` measures the bots | "Game updated" |
 | `crates.js`, `public/crates.js`, `public/crate-model.js` | exploding crates: how close kills (`KILL`), damage, reach and return; how they look; their model. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
 | `public/explosion.js` | how a crate goes off: a film of fire and smoke (`assets/blast.jpg`), sparks, a ring on the ground and a short light | "Game updated" |
 | `bot-jet.js` | how bots fly with the jetpack | "Game updated" |
@@ -124,7 +125,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 - A file that does not parse, or a level that fails `checkLevel`, is refused. A version that crashes within seconds is rolled back.
 - If a change needs several files, save them together (within 0.2 s), for example by moving finished copies into place.
 - `sim.js` must keep everything that matters in `st`, as plain data, and `game.js` must return it from `stop()`. Anything else is lost on a swap.
-- The human who has been in the game longest is the host. Only the host changes bot difficulty, number of bots, projectile assist (0 to 10, off at 0: a bigger hitbox for people's shots, never for bots') and Vehicles (hover bikes on Gulch, off at the start), for everyone.
+- The human who has been in the game longest is the host. Only the host changes the match mode, the weapons, bot difficulty, number of bots, projectile assist (0 to 10, off at 0: a bigger hitbox for people's shots, never for bots') and Vehicles (hover bikes on Gulch, off at the start), for everyone.
 - Chat goes to everyone in the arena and the big screen. It is not stored, and there is no word filter. `talk` in `sim.js` holds the limits.
 - A paused player (Esc, which also resumes, or switching window) vanishes from the arena and others' scoreboards until they resume, in the same place with the same health.
 - A dropped player vanishes at once. Their place is kept for 10 seconds in case they reconnect.

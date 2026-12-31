@@ -45,6 +45,7 @@ function fly(e, input, dt) {
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], cranes = [], bounds;
 export let VEHICLES = []; // where the level's vehicles stand (vehicles.js)
+export let carGuns = true; // whether vehicles shoot: not in a match with a kit (kits.js)
 export let vehiclesAlways = false; // a level that has them whatever the host's Vehicles setting says (the Sandbox)
 export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
@@ -65,6 +66,7 @@ export function setLevel(l) {
   GRID = l.ground ?? null; LAND = l.land ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; look = l.look; build = l.build;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
+  carGuns = l.carGuns !== false;
   switches = l.switches ?? []; circles = l.circles ?? [];
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }

@@ -87,7 +87,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
 
   return {
     of, driving, drop, leave, free, enter, strike, up, list, others,
-    gunOf: (p) => { const c = of(p), k = c && driving(p) ? V.KINDS[c.kind].gun : null; return k ? [k, V.GUNS[k]] : null; },
+    gunOf: (p) => { const c = of(p), k = c && driving(p) && S.carGuns ? V.KINDS[c.kind].gun : null; return k ? [k, V.GUNS[k]] : null; },
     reset: fresh, get on() { return !!on(); },
     // the host turned them on or off: whoever is in one is put down beside it first
     turned() { if (S.vehiclesAlways) return; for (const p of all()) if (p.car) leave(p); fresh(); },

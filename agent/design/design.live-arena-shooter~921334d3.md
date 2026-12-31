@@ -16,6 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, bots stay in the hill), match modes, Teams,
+  Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
@@ -34,6 +35,7 @@ seeded_questions:
   - "How close to an exploding crate do you die?"
   - "How wide is the circle in King of the Hill, and where can it be?"
   - "How do bots hold the hill?"
+  - "What are Shotty Snipers and Railgun Insta-kill, and what stays on the map?"
   - "How does the Energy Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
   - "How does the Energy Laser bend towards a target?"
@@ -263,7 +265,7 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (match mode, bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow and the camera,
+Settings (match mode, weapons, bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow and the camera,
 remembered by the browser) and Controls.
 
 ### Third person
@@ -406,6 +408,37 @@ teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
   stands out by being brighter. A diamond marks magenta names and a triangle cyan
   ones, for people who cannot tell the two colours apart.
 
+## Weapons: Normal, Shotty Snipers and Railgun Insta-kill
+
+Asked for by the originator on 2026-12-31: "it can be paired with any other
+existing game mode". **Weapons** (Settings, under Match mode) is the host's, and
+a change starts a new match as a new mode does. It stays for the matches and
+levels after. `public/kits.js` has the three, and `test-kits.js` tests them.
+
+|                 | Normal        | Shotty Snipers         | Railgun Insta-kill    |
+|-----------------|---------------|------------------------|-----------------------|
+| You start with  | rocket, rail  | shotgun, sniper rifle  | railgun               |
+| Shots           | as usual      | endless                | endless               |
+| Guns on the map | the level's   | none                   | none                  |
+| Health          | the level's   | the level's            | none                  |
+| Power-ups       | the level's   | the level's            | the level's           |
+| Vehicles        | drive, shoot  | drive only             | drive only            |
+| One rail hit    | 90            |                        | kills, a Titan too    |
+
+- **How it works.** A set changes the level that both the server and the page
+  play on: its list of guns, its pickups, and whether vehicles shoot. The number
+  keys, the Guide and the bots follow from that.
+- **Vehicles** are left to drive because their guns are weapons too. A passenger
+  fires the gun they carry. A rail hit on the vehicle itself wrecks it.
+- **Modes keep their own rules**, but for a Titan's toughness, which does not
+  count against the railgun. The infected of Outbreak have claws and no guns.
+  Crates still explode, and so does the bomb.
+- **Bots** have the same guns (`bot-kit.js`). In Shotty Snipers half of them
+  climb to a high place nearby and snipe, and the rest run at people. All use the
+  shotgun within its 12 m. With the insta-kill railgun they aim half as well as
+  with the usual one and wait longer, so that on Normal difficulty people live
+  about as long as before. `node tools/kit-bots.js` measures that.
+
 ## King of the Hill, Relic, Titan and Outbreak
 
 Asked for on 2026-12-31: four more match modes, everyone for themselves, in the
@@ -543,7 +576,7 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   fight. They pick up and use everything as other bots do.
 - **The host** is the human who has been in the game longest (`host` in `sim.js`;
   ids only count up). Only the host changes what is set for everyone: match
-  mode, bot difficulty, number of bots, projectile assist and Vehicles. The server refuses anyone else, and
+  mode, weapons, bot difficulty, number of bots, projectile assist and Vehicles. The server refuses anyone else, and
   their controls are disabled, with a line saying who the host is. A dropped
   connection or a reload keeps the role for 10 s; then it passes to the next
   longest. Bots and `/?watch` screens are never host. A choice made before

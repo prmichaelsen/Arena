@@ -26,7 +26,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export function botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: trackOf, skill: skillOf }) {
   function hails(b, now) { // true: it has got in
     const a = b.ai; a.hail = null;
-    if (!trackOf() || now < (a.noRide ??= now + Math.random() * 15000) || all().filter((p) => p.bot && p.car).length >= DRIVERS) return false;
+    if (!trackOf() || !S.carGuns || now < (a.noRide ??= now + Math.random() * 15000) || all().filter((p) => p.bot && p.car).length >= DRIVERS) return false;
     const near = cars.list().filter((c) => cars.up(c) && !c.seats[0] && !c.seats[1] && Math.abs(c.p[1] - b.p[1]) < 4 && len(sub(c.p, b.p)) < 28 && sees(eye(b), [c.p[0], c.p[1] + 1.6, c.p[2]])).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0];
     if (!near) return false;
     if (cars.free(b)?.c !== near) { a.hail = near.p; return false; }
