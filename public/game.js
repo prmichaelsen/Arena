@@ -15,6 +15,7 @@ import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
+import { padSetup } from './padsetup.js';
 import { SOUNDS } from './sounds.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
@@ -882,7 +883,8 @@ export function start(keep) {
   const hand = controller({
     press(what) {
       if (watching) return;
-      if (what === 'pause' && locked()) stopPlaying();
+      if (setup.shown && (what === 'pause' || what === 'crouch')) setup.close();
+      else if (what === 'pause' && locked()) stopPlaying();
       else if (what === 'pause' && !locked()) padOn();
       else if (what === 'jump' && !locked()) choose();
       else if (what === 'crouch' && !locked()) spot = null; // back to the top button
@@ -890,9 +892,10 @@ export function start(keep) {
       else if (what === 'zoom' && locked()) { scopeKey(true); padScope = !scopeToggles(); }
       else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
     },
-    gone() { note('Controller disconnected'); if (byPad()) stopPlaying(); },
+    gone() { setup.close(); note('Controller disconnected'); if (byPad()) stopPlaying(); },
   });
-  $('pad-learn').onclick = () => hand.learn();
+  const setup = padSetup($('padsetup'), hand, signal);
+  $('pad-learn').onclick = () => setup.open();
   // The guide to the guns and power-ups. The arrow keys leaf through it, unless something is being typed or chosen.
   const manual = guide(document.querySelector('#menu [data-page=guide]'), { store: guns, at: was.guideAt, fire: () => (hand.name ? 'Press fire' : byTouch ? 'Tap the left side' : 'Left-click') });
   const reading = () => tab === 'guide' && !locked() && !watching;
@@ -900,15 +903,16 @@ export function start(keep) {
   function drawPad() {
     $('padhint').hidden = !hand.name;
     $('pad-name').textContent = hand.prompt() || (!navigator.getGamepads ? 'This browser does not offer controllers on this address' : !hand.name ? 'None seen yet. Plug it in and press a button.' : hand.known ? hand.name : `${hand.name}. If the buttons are wrong, set them up.`);
-    $('pad-learn').textContent = hand.prompt() ? 'Cancel' : 'Set up buttons'; $('pad-learn').disabled = !hand.name;
+    $('pad-learn').disabled = !hand.name;
   }
   // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
   // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name is left out, as typing needs a keyboard.
   let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
-  const spots = () => [...$('frame').querySelectorAll('button, a, select, input')].filter((e) => e.id !== 'name' && !e.disabled && e.getClientRects().length);
+  const spots = () => [...(setup.shown ? setup.root : $('frame')).querySelectorAll('button, a, select, input')].filter((e) => e.id !== 'name' && !e.disabled && e.getClientRects().length);
   function here() {
     if (spot && !spot.isConnected) spot = spot.dataset.level ? $('levels').querySelector(`[data-level="${spot.dataset.level}"]`) : null; // the cards were redrawn
-    if (!spot || !spot.getClientRects().length) spot = $('go');
+    const home = setup.shown ? setup.root.querySelector('[data-done]') : $('go');
+    if (!spot || !spot.getClientRects().length || (setup.shown && !setup.root.contains(spot))) spot = home;
     return spot;
   }
   function outline(on) {
@@ -939,7 +943,7 @@ export function start(keep) {
       const far = gap + off * 2 + (tall ? Math.abs(r.left - a.left) : Math.abs(r.top - a.top)) / 100;
       if (far < least) { least = far; best = x; }
     }
-    if (!best && way === 'up') best = $('go'); // above the top setting is the way out
+    if (!best && way === 'up' && !setup.shown) best = $('go'); // above the top setting is the way out
     if (best) { spot = best; outline(true); best.scrollIntoView({ block: 'nearest' }); }
   }
   function menuPad(now) {
@@ -952,8 +956,8 @@ export function start(keep) {
   const TURN = 3.4, TILT = 2.2; // radians a second with the stick pushed fully, at aim speed 1
   function readPad(dt) {
     if (watching) return;
-    if (locked() && hand.prompt()) hand.learn(); // playing ends the button setup
-    hand.poll(); menuPad(performance.now()); if (!locked()) return;
+    if (locked()) { setup.close(); hand.cancel(); } // playing ends the button setup
+    hand.poll(); setup.draw(); menuPad(performance.now()); if (!locked()) return;
     const k = dt * sens / 0.0022 / zoom, bend = Math.hypot(hand.x, hand.y); // gentle near the middle, for fine aim
     yaw -= hand.x * bend * TURN * k; pitch = Math.max(-1.55, Math.min(1.55, pitch + hand.y * bend * TILT * k));
   }

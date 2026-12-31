@@ -52,6 +52,15 @@
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
   #frame .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
   #pad-learn { flex: none; font-size: 16px; padding: 8px 14px } #pad-learn:disabled { opacity: .4 }
+  /* the controller setup window: the title row stays put while the list scrolls */
+  #padsetup { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: #05060de6; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); touch-action: pan-y } #padsetup[hidden] { display: none }
+  #padsetup > div { width: 100%; max-width: 660px; max-height: 100%; overflow: auto; background: #0a0d1f; border: 1px solid #00e5ff; padding: 0 14px 14px }
+  #padsetup header { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #0a0d1f; padding: 14px 0 10px }
+  #padsetup .say { min-height: 2.6em; color: #7cff4f; opacity: 1; font-size: 15px } #padsetup button { font-size: 15px; padding: 8px 12px; scroll-margin-top: 80px }
+  #padsetup .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-bottom: 12px }
+  #padsetup .list button { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #05060d; color: #fff; border: 1px solid #fff4; text-align: left } #padsetup .list b { color: #00e5ff; text-align: right }
+  #padsetup .list button[aria-pressed=true] { border-color: #7cff4f; box-shadow: 0 0 0 1px #7cff4f }
+  #padsetup .picked { outline: 4px solid #ff2bd6 }
   #hostline { margin: 0; opacity: .75 } section select:disabled, section input:disabled { opacity: .45 }
   section label { display: flex; align-items: center; gap: 14px; justify-content: space-between } section label input:not([type=checkbox]) { flex: 0 1 320px; min-width: 0; padding: 8px 14px } section input[type=range] { padding: 0; accent-color: #00e5ff } section input[type=checkbox] { width: 24px; height: 24px; accent-color: #00e5ff } output { width: 4ch; text-align: right }
   #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
@@ -116,6 +125,11 @@
 <div class="hud" id="feed"></div><div class="hud" id="big"></div><div class="hud" id="how" style="display:none"><span></span><small></small></div>
 <div class="hud" id="chat"><div id="log" role="log"></div><input id="say" maxlength="120" placeholder="Enter sends" aria-label="Chat message" autocomplete="off" enterkeyhint="send"></div>
 <div class="hud" id="board"></div>
+<div id="padsetup" role="dialog" aria-modal="true" aria-label="Controller buttons" hidden><div>
+  <header><p class="say" role="status"></p><button type="button" data-done>Done</button></header>
+  <div class="list"></div>
+  <button type="button" data-all>Set up all in turn</button>
+</div></div>
 <form id="menu">
   <h1>ARENA</h1>
   <p id="paused" style="display:none">Paused. Nobody can hurt you, and Resume puts you back where you were.</p>
