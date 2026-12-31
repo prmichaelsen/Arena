@@ -1,0 +1,11 @@
+{
+ "id": "01a2cde6-a076-70f4-a48e-f5abace37b91",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture shows one vehicle body without wheels and without a weapon. Draw exactly this same object in four exact flat orthographic views on one square picture, two rows of two: top left its LEFT side with the nose pointing left; top right its FRONT; bottom left its BACK; bottom right the same object seen from straight ABOVE with the nose pointing left. The second picture shows an older rough model of it in the same kind of views, for the proportions: the body is 4.4 metres long, 2.6 metres wide over its mudguards and 2 metres high up to the turntable plate on the pillar; the four mudguards stand 1 metre to each side of the middle. All four views have one common scale. There are no wheels anywhere: under every mudguard is empty space. There is no weapon: the pillar ends in a flat round plate. The roll cage is four thin posts with bars across the top, open on all sides, so that one sees through it. The same materials, colours and details as in the first picture. No perspective. Plain light grey background, soft even studio light, no cast shadow, no text, no letters, no numbers, no logo, no people. Photorealistic video game asset. "
+ }
+}

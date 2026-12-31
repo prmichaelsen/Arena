@@ -1,14 +1,15 @@
 // How the vehicles look and sound (they are driven by vehicles.js, their rules are in ../cars.js), and where each one is:
 // drawn a moment in the past from what the server says, or straight from this page for the one being driven here.
-// Every part is made here from plain shapes, merged by surface, so a vehicle costs a handful of draw calls.
+// The bike's body is made here from plain shapes, merged by surface, so that it costs a handful of draw calls; the buggy is in buggy-body.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shared.js';
 import * as V from './vehicles.js';
 import { bikeGun } from './bike-gun.js';
 import { buggyGun } from './buggy-gun.js';
+import { buggyBody } from './buggy-body.js';
 
-const HULL = 0xa9b4c4, DARK = 0x353c4b, RUBBER = 0x17181d, IDLE = 0xffb23f; // IDLE: its lights with nobody in it; ridden, they take the driver's colour
+const HULL = 0xa9b4c4, DARK = 0x353c4b, IDLE = 0xffb23f; // IDLE: its lights with nobody in it; ridden, they take the driver's colour
 const UPRIGHT = new THREE.Vector3(0, 1, 0);
 
 // ---------- shapes. Forward is -z ----------
@@ -25,38 +26,9 @@ function tube(a, b, r = 0.045) {
 const both = (f) => [-1, 1].flatMap(f);
 const join = (list) => { const g = mergeGeometries(list.map((x) => { const y = x.index ? x.toNonIndexed() : x; for (const k of Object.keys(y.attributes)) if (k !== 'position' && k !== 'normal') y.deleteAttribute(k); return y; })); g.computeVertexNormals(); return g; };
 
-function wheel() {
-  const r = 0.56, w = 0.44, tread = [new THREE.CylinderGeometry(r - 0.05, r - 0.05, w, 20).rotateZ(Math.PI / 2)];
-  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; for (const s of [-1, 1]) tread.push(new THREE.BoxGeometry(w * 0.52, 0.11, 0.13).rotateY(s * 0.35).translate(s * w * 0.24, r - 0.04, 0).rotateX(a + (s > 0 ? Math.PI / 16 : 0))); }
-  const rim = [new THREE.CylinderGeometry(0.33, 0.33, w + 0.03, 12).rotateZ(Math.PI / 2)]; for (let i = 0; i < 5; i++) rim.push(new THREE.BoxGeometry(w + 0.07, 0.24, 0.07).translate(0, 0.17, 0).rotateX(i * Math.PI * 0.4));
-  return { [RUBBER]: join(tread), [HULL]: join(rim), glow: join(both((s) => [new THREE.TorusGeometry(0.36, 0.022, 6, 28).rotateY(Math.PI / 2).translate(s * (w / 2 + 0.02), 0, 0)])) };
-}
 let shapes = null;
 const SHAPES = () => (shapes ??= {
-  buggy: {
-    body: {
-      [HULL]: join([
-        slab([[-2.05, 0.44], [-1.96, 0.64], [-0.86, 0.98], [-0.62, 0.98], [-0.62, 0.4], [-1.7, 0.32]], 1.16), // nose
-        slab([[0.86, 0.4], [0.86, 1.02], [1.2, 1.16], [1.95, 0.94], [2.05, 0.55], [1.8, 0.36]], 1.2),          // engine cover
-        ...both((s) => [slab([[-0.75, 0.38], [-0.7, 0.66], [0.8, 0.72], [0.95, 0.38]], 0.2, s * 0.94),         // sills
-          slab([[-2.0, 1.1], [-1.72, 1.24], [-1.05, 1.22], [-0.72, 1.0], [-0.8, 0.96], [-1.1, 1.14], [-1.7, 1.16], [-1.94, 1.04]], 0.5, s * 1.04, 0.02), // mudguards
-          slab([[0.62, 0.98], [0.95, 1.22], [1.62, 1.24], [1.98, 1.06], [1.92, 1.0], [1.6, 1.16], [0.98, 1.14], [0.7, 0.94]], 0.5, s * 1.04, 0.02)]),
-        slab([[1.0, 1.1], [1.08, 2.02], [1.42, 2.02], [1.56, 1.1]], 0.3, 0, 0.04), // the gun's post, behind the cage
-      ]),
-      [DARK]: join([
-        new THREE.CylinderGeometry(0.2, 0.24, 0.1, 16).translate(0, 2.06, 1.22), // what the gun turns on
-        box(1.72, 0.14, 1.7, 0, 0.42, 0.1), slab([[-2.16, 0.36], [-2.16, 0.56], [-2.0, 0.6], [-1.9, 0.36]], 1.5, 0, 0.03), slab([[1.95, 0.4], [2.02, 0.7], [2.16, 0.66], [2.16, 0.4]], 1.5, 0, 0.03),
-        ...both((s) => [box(0.62, 0.15, 0.62, s * 0.48, 0.54, 0.22, -0.08), box(0.62, 0.72, 0.13, s * 0.48, 0.92, 0.62, 0.22), box(0.3, 0.2, 0.11, s * 0.48, 1.36, 0.73, 0.22),
-          tube([s * 0.84, 0.92, -0.78], [s * 0.7, 1.94, -0.02]), tube([s * 0.7, 1.94, -0.02], [s * 0.7, 1.94, 0.8]), tube([s * 0.7, 1.94, 0.8], [s * 0.62, 1.05, 1.5]), tube([s * 0.7, 1.94, 0.8], [s * 0.86, 0.7, 0.75]),
-          tube([s * 0.5, 0.55, -1.35], [s * 1.0, 0.56, -1.35], 0.07), tube([s * 0.5, 0.6, 1.3], [s * 1.0, 0.56, 1.3], 0.07), tube([s * 0.36, 1.02, 1.7], [s * 0.36, 1.0, 2.3], 0.08)]),
-        tube([-0.7, 1.94, -0.02], [0.7, 1.94, -0.02]), tube([-0.7, 1.94, 0.8], [0.7, 1.94, 0.8]), tube([0, 1.94, 0.8], [0, 1.94, -0.02], 0.03),
-        new THREE.TorusGeometry(0.17, 0.025, 6, 18).rotateX(-0.5).translate(-0.48, 1.12, -0.42), tube([-0.48, 1.1, -0.44], [-0.48, 0.86, -0.72], 0.03),
-      ]),
-      glow: join([...both((s) => [box(0.3, 0.07, 0.03, s * 0.4, 0.66, -1.98, -0.3), box(0.015, 0.035, 1.35, s * 1.052, 0.56, 0.08), box(0.03, 0.02, 0.8, s * 0.42, 1.12, 1.45, 0.24)]), box(1.0, 0.045, 0.03, 0, 0.62, 2.17)]),
-    },
-    gun: [0, 2.36, 1.22], // where its gun turns; the gun itself is in buggy-gun.js
-    wheels: [[-1.02, 0.56, -1.35], [1.02, 0.56, -1.35], [-1.02, 0.56, 1.3], [1.02, 0.56, 1.3]],
-  },
+  buggy: { gun: [0, 2.36, 1.22] }, // where its gun turns; the gun itself is in buggy-gun.js, and the body with its wheels in buggy-body.js
   bike: {
     body: {
       [HULL]: join([
@@ -70,10 +42,9 @@ const SHAPES = () => (shapes ??= {
       glow: join([new THREE.TorusGeometry(0.4, 0.028, 6, 32).rotateX(Math.PI / 2).translate(0, 0.25, -1.18), new THREE.TorusGeometry(0.4, 0.028, 6, 32).rotateX(Math.PI / 2).translate(0, 0.23, 0.95),
         ...both((s) => [new THREE.CylinderGeometry(0.13, 0.13, 0.02, 14).rotateX(Math.PI / 2).translate(s * 0.44, 0.52, 1.56), box(0.012, 0.03, 0.9, s * 0.178, 0.72, -1.05, -0.2), box(0.012, 0.03, 0.7, s * 0.188, 0.88, 1.3, 0.08)]), box(0.2, 0.05, 0.03, 0, 0.66, -1.86, -0.6)]),
     },
-    pods: true, wheels: [], lift: 0.28, // pods: its guns, in bike-gun.js
+    pods: true, lift: 0.28, // pods: its guns, in bike-gun.js
   },
 });
-let tyre = null;
 
 function paint(m) { // rock dust low down and a sheen on top, so that flat faces do not read as plastic
   m.onBeforeCompile = (s) => {
@@ -93,11 +64,10 @@ function model(kind) {
   g.rotation.order = 'YXZ';
   const metal = {}; const skin = (k) => (k === 'glow' ? glow : metal[k] ??= (own.push(metal[k] = paint(new THREE.MeshPhongMaterial({ color: +k, specular: 0x66707f, shininess: +k === HULL ? 60 : 20 }))), metal[k]));
   const put = (parts, to) => { for (const [k, geo] of Object.entries(parts)) { const m = new THREE.Mesh(geo, skin(k)); m.userData.shared = true; to.add(m); } };
-  const frame = new THREE.Group(); frame.position.y = shape.lift ?? 0; g.add(frame); put(shape.body, frame);
+  const frame = new THREE.Group(); frame.position.y = shape.lift ?? 0; g.add(frame); if (shape.body) put(shape.body, frame);
   let gun = null; if (shape.gun) { gun = new THREE.Group(); gun.rotation.order = 'YXZ'; gun.position.set(...shape.gun); frame.add(gun); }
-  const wheels = shape.wheels.map((at) => { const hub = new THREE.Group(), w = new THREE.Group(); hub.position.set(...at); hub.add(w); put(tyre ??= wheel(), w); g.add(hub); return { hub, w }; });
-  const pods = shape.pods ? bikeGun(frame) : null, block = gun && buggyGun(gun);
-  return { g, frame, gun, block, pods, wheels, glow, dispose() { for (const m of own) m.dispose(); pods?.dispose(); block?.dispose(); } };
+  const pods = shape.pods ? bikeGun(frame) : null, block = gun && buggyGun(gun), body = kind === 'buggy' ? buggyBody(g, frame, glow) : null;
+  return { g, frame, gun, block, pods, wheels: body?.wheels ?? [], glow, dispose() { for (const m of own) m.dispose(); for (const x of [pods, block, body]) x?.dispose(); } };
 }
 
 // sound: () => ({ ac, master, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes

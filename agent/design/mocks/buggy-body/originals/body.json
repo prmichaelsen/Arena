@@ -1,0 +1,11 @@
+{
+ "id": "01a2cde6-2e3d-77c1-b9a9-ea8e2dd6b25e",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "Redraw the first picture with exactly two things taken away. First: all four WHEELS are gone, tyres and rims and brake discs, as if lifted off: under each mudguard there is empty space, and one sees the bare hub at the end of the suspension arms. Second: the LAUNCHER with its six barrels is gone: the braced pillar behind the cage ends in one flat round turntable plate with nothing on it. The second picture shows an older rough model of the same body without its wheels and launcher, to show what is meant. Everything else stays exactly as in the first picture: the same three-quarter view from the front left and above, the nose, bull bar, light slots, all four mudguards on their struts, side pods, seats, steering wheel, roll cage, engine, pillar, the same materials and colours. The object floats. Plain light grey background, soft even studio light, no cast shadow, no text, no letters, no numbers, no logo, no people. Photorealistic video game asset. "
+ }
+}

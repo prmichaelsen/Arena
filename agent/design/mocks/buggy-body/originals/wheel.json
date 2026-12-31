@@ -1,0 +1,11 @@
+{
+ "id": "01a2cde6-2c13-7040-8565-5799e52c8605",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The picture shows a buggy with four big off-road wheels. Draw one of its wheels alone, twice in one square picture, nothing else: in the left half seen straight from its outer side, as an exact circle; in the right half the same wheel, at the same size, seen exactly from the front, so that one sees its tread as an upright rectangle, two fifths as wide as it is high. A heavy knobbly tyre with deep chunky blocks in black rubber, and a machined pale steel rim with five strong spokes set back into it, a bolted ring round its edge and a hub cap. No glowing parts, no axle, no brake, no mudguard, no vehicle. No perspective. Plain light grey background, soft even studio light, no cast shadow, no text, no letters, no numbers, no logo, no people. Photorealistic video game asset. "
+ }
+}

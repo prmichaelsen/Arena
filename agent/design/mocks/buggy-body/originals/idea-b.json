@@ -1,0 +1,11 @@
+{
+ "id": "01a2cde4-f463-7746-80a9-9d54be877913",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture shows a rough block model of one vehicle from six sides: an open two-seat buggy with four big wheels, a roll cage, mudguards, and a pillar behind the seats that carries a launcher of six railgun barrels. Draw the finished vehicle, once, as one single large three-quarter view from the front left and above. Keep the layout and the proportions of the block model exactly: how long, wide and high it is, the size and the places of the four wheels, the low sloping nose, the open cockpit with two separate seats side by side and a steering wheel on the left, no doors, no windscreen, no roof plate, the roll cage, the raised mudguard over each wheel, the engine cover at the back, the pillar behind the cage with the launcher on top. Style: a finished, high-end hard-surface vehicle from a modern science-fiction shooter, one clear design idea carried through: a light, fast, open two-seat assault buggy. Faceted armour plates in worn pale steel grey with chipped edges, laid over a dark gunmetal tubular space frame, with visible coil-over dampers and suspension arms, recessed panel lines, bolts, vents, tow hooks, and a few small safety-orange details. The same materials as the gun in the last picture: near-black gunmetal, light steel, machined parts. Original design, not a copy of a vehicle from any film or game. The nose is a wedge with two deep intakes and a brow over narrow headlights, like the face of a predator; the mudguards are short blades that float above the tyres on struts. Plain light grey background, soft even studio light, no cast shadow, no text, no letters, no numbers, no logo, no people. Photorealistic video game asset. "
+ }
+}
