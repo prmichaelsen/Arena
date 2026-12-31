@@ -123,7 +123,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         const own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
         if (o.group) {
           o.group.visible = m.k === 'flag' || (!!p && !own);
-          if (m.k === 'flag') o.group.userData.show(m, p, { yaw: m.by ? facing(m.by) : 0, hide: own && !third(), now });
+          if (m.k === 'flag') o.group.userData.show(m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now });
           if (p && m.k === 'zone') { o.group.userData.lay(p, m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (hue === FREE) x.color.multiplyScalar(0.5); if (m.off) x.color.multiplyScalar(0.3); } } // white glares
           if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
           if (p && m.k === 'bomb') { o.group.position.set(...p); o.group.userData.lamp.color.set(now % (blink || 900) < (blink || 900) / 2 ? 0xffe2b0 : 0xff5a14); }
@@ -133,7 +133,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         // over it on the screen, or at the edge on the side it is on
         v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.by ? 3.5 : m.k === 'flag' ? 3.1 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
-        const rim = innerWidth < 700 ? 0.82 : 0.92, k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; }
+        const rim = innerWidth < 700 ? 0.82 : 0.92, k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag') v.y += (m.team ? -28 : 28) / innerHeight * 2; } // both flags may be the same way: one above the other
         t.display = ''; t.color = css; t.transform = `translate(-50%,-50%) translate(${((v.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - v.y) * innerHeight / 2).toFixed(1)}px)`; o.tag.classList.toggle('out', out);
         const text = m.take ? `${m.take}%` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
         if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
