@@ -14,6 +14,8 @@ export let boxes = [], pads = [], items = [], spawns = [], scenery = [], bounds;
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? [];
+  const seen = maps.get(boxes);
+  if (seen) { ({ bounds, gx, gz, gw, gd, grid } = seen); return; }
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
   // sort the boxes into squares of the map, so that a big level costs little more than a small one
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
@@ -24,8 +26,9 @@ export function setLevel(l) {
     const [x0, x1] = span(b.min[0], b.max[0], gx, gw), [z0, z1] = span(b.min[2], b.max[2], gz, gd);
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) grid[z * gw + x].push(b);
   }
+  maps.set(boxes, { bounds, gx, gz, gw, gd, grid });
 }
-const CELL = 12;
+const CELL = 12, maps = new WeakMap();
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
 // The boxes within a metre of a place, and a few more. Off the map there is no square, so all of them.
 const around = (p) => {
