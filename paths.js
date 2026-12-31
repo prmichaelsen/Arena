@@ -6,18 +6,29 @@ const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 // sloped ground too steep to stand on (terrain.js), with nothing over it there
 const onSteep = (x, floor, z) => !!S.ground?.over(x, z) && S.ground.steep(x, z) && floor < S.ground.height(x, z) + 0.05;
 // Can someone walk straight from a to b: no wall, no step up over 0.8 m, no drop over 3 m, and ending at b's height.
-export function walkable(a, b) {
+// `hop`: metres of nothing on the way that they can jump over.
+export function walkable(a, b, hop = 0) {
   const n = Math.max(1, Math.ceil(flat(a, b) / 0.6));
-  let y = a[1];
+  let y = a[1], gap = 0;
   for (let i = 1; i <= n; i++) {
     const x = a[0] + (b[0] - a[0]) * i / n, z = a[2] + (b[2] - a[2]) * i / n;
     const down = S.rayWorld([x, y + 0.9, z], [0, -1, 0]), floor = y + 0.9 - down;
+    if (hop && down > 3.9 && i < n && (gap += flat(a, b) / n) <= hop) continue;
+    gap = 0;
     if (down > 3.9 || floor - y > 0.81 || S.blocked([x, floor + 0.05, z]) || onSteep(x, floor, z)) return false;
     y = floor;
   }
   return Math.abs(y - b[1]) < 1;
 }
 
+// where a jump pad puts someone down, or null
+function landing(pad) {
+  const e = { p: [pad.p[0], pad.p[1] + 0.05, pad.p[2]], v: [0, 0, 0], ground: false }, still = { f: 0, s: 0, jump: false, yaw: 0 };
+  for (let i = 0; i < 1000; i++) { S.move(e, still, 1 / 125); if (i > 5 && e.ground) return [...e.p]; }
+  return null;
+}
+
+// `free`: the level lists no ways (a bot with an objective wants to get about there too), so more points are tried.
 // Points and one-way links: along every way both ways, across every jump pad, and between near neighbours.
 export function graph(level) {
   if (!level.ways) return null;
@@ -38,13 +49,13 @@ export function graph(level) {
       const next = node(p); link(last, next); link(next, last); last = next;
     }
   }
-  for (const pad of level.pads) link(node(pad.p, 1), node(pad.to));
+  for (const pad of level.pads) { const to = pad.to ?? landing(pad); if (to) link(node(pad.p, 1), node(to)); }
   for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
   const { min, max } = S.bounds;
   if (S.ground) for (let x = min[0] + 6; x < max[0]; x += 12) for (let z = min[2] + 6; z < max[2]; z += 12) { // on sloped ground, wherever someone can stand
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, S.ground.height(x + i, z + j) + 0.02, z + j]).find((p) => S.ground.over(p[0], p[2]) && !S.ground.steep(p[0], p[2]) && !S.blocked(p));
     if (p) node(p, 5);
-  } else for (let x = min[0] + 6; x < max[0]; x += 15) for (let z = min[2] + 6; z < max[2]; z += 15) {
+  } else for (let x = min[0] + 6; x < max[0]; x += level.free ? 7 : 15) for (let z = min[2] + 6; z < max[2]; z += level.free ? 7 : 15) {
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.beltAt(p) && !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);
     if (p) node(p, 5);
   }
@@ -52,7 +63,8 @@ export function graph(level) {
     const k = v[0] ? 0 : 2, long = max[k] - min[k], n = Math.ceil(long / 12);
     for (let i = 0; i < n; i++) { const p = [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2]; p[k] = min[k] + long * (i + 0.5) / n; node(p, 1); }
   }
-  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < 24 && Math.abs(a[1] - b[1]) < (S.ground ? 14 : 3) && walkable(a, b)) link(i, j); }));
+  const hop = level.free ? S.SPEED * 2 * S.JUMP / S.GRAVITY * 0.55 : 0; // a bot at a run clears more than that (mindTheGap in sim.js)
+  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) link(i, j); }));
   return { nodes, links, slow: new Map() };
 }
 

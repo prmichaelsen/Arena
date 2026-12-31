@@ -1,0 +1,46 @@
+// Runs the match mode that is on: its points, its time limit and who has won. How each mode plays is in its own file, as an
+// object of the functions below, all optional. What must survive a swap of the code is in st.m, plain data.
+//   begin(now), tick(dt, now), end()    a match starts, runs, stops
+//   joined(p, now)       someone came in while it runs
+//   killed(who, by)      someone died; `by` is themselves when nobody did it
+//   harm(p, amount, weapon)   how much of some damage gets through
+//   mates(a, b), side(p), colour(p)     who cannot hurt whom, and what the page is told of it
+//   view(now)            what the page is shown: { marks, ... }
+//   goal(b, now)         where a bot should be: { p, r: how near will do, push: also past enemies it sees }, or null
+//   bias(b, e)           how much nearer an enemy counts when a bot picks one: below 1 is sooner
+import * as S from './public/shared.js';
+import { MODES, limitOf } from './public/modes.js';
+import { places } from './mode-places.js';
+import { hill } from './mode-hill.js';
+import { relic } from './mode-relic.js';
+import { titan } from './mode-titan.js';
+import { outbreak } from './mode-outbreak.js';
+
+const PLAY = { hill, relic, titan, outbreak };
+
+export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, stop, win(p) }
+  let play = null, of = null, where = null, whereOf = null;
+  const spots = () => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = places(st.level); } return where; };
+  const points = (p) => Math.floor(st.m?.pts?.[p.id] ?? 0);
+  const add = (p, n) => { st.m.pts[p.id] = (st.m.pts[p.id] ?? 0) + n; };
+  const make = () => { of = st.m; play = PLAY[st.mode]?.(st, { S, ...ctx, spots, add }) ?? null; };
+  const now_ = () => { if (of !== st.m) make(); return st.m ? play : null; };
+  const begin = (now = Date.now()) => {
+    now_()?.end?.();
+    st.m = PLAY[st.mode] ? { id: st.mode, level: st.level, ends: now + MODES[st.mode].time * 1000, pts: {} } : null;
+    now_()?.begin?.(now);
+  };
+  return {
+    begin, points,
+    get on() { return !!now_(); },
+    ask: (what, ...a) => now_()?.[what]?.(...a), // one of the functions above, or undefined when the mode has none
+    tick(dt, now) {
+      if (!!st.m !== !!PLAY[st.mode] || (st.m && (st.m.id !== st.mode || st.m.level !== st.level))) begin(now);
+      const m = now_(); if (!m || st.overUntil) return;
+      m.tick?.(dt, now); if (st.overUntil) return;
+      const top = ctx.fighters().sort((a, b) => points(b) - points(a) || b.frags - a.frags || a.deaths - b.deaths)[0];
+      if (top && (points(top) >= limitOf(st.mode) || now >= st.m.ends)) ctx.win(top);
+    },
+    view(now) { const m = now_(); return m ? { left: Math.max(0, st.m.ends - now), pts: ctx.fighters().map((p) => [p.id, points(p)]), ...m.view?.(now) } : undefined; },
+  };
+}

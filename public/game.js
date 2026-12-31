@@ -41,7 +41,8 @@ import { muzzleFlashes } from './muzzle.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
-import { MODES, TEAMS } from './modes.js';
+import { MODES, RUN, TEAMS } from './modes.js';
+import { objectives, pointsLine, status } from './objective.js';
 import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -351,7 +352,8 @@ export function start(keep) {
   let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
     dash: (at) => { sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
-    shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    claw: (at) => { sound({ noise: true, from: 3200, to: 500, time: 0.14, vol: 0.3 }, at); sound({ type: 'sawtooth', from: 210, to: 70, time: 0.16, vol: 0.14 }, at); },
+    shot: (w, at, k) => w === S.WEAPONS.claw ? sfx.claw(at) : w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     // the energy laser: a bright fall in pitch, longer, louder and with more weight under it the longer it was charged
     laser: (k, at) => { sound({ type: 'sawtooth', from: 1500 + 1500 * k, to: 130, time: 0.18 + 0.5 * k, vol: 0.12 + 0.13 * k }, at); sound({ from: 2400, to: 420, time: 0.22 + 0.4 * k, vol: 0.12 + 0.1 * k }, at); if (k > 0.3) { sound({ from: 150, to: 32, time: 0.7 * k, vol: 0.75 * k }, at); sound({ noise: true, from: 5200, to: 200, time: 0.55 * k, vol: 0.4 * k }, at); } },
     pulse: (at) => { sound({ from: 130, to: 26, time: 0.6, vol: 0.9 }, at); sound({ noise: true, from: 900, to: 60, time: 0.5, vol: 0.7 }, at); sound({ type: 'triangle', from: 520, to: 70, time: 0.22, vol: 0.3 }, at); },
@@ -423,6 +425,14 @@ export function start(keep) {
     const dome = glow(ballGeo, 0.16); effect(dome, 0.42, (k) => { const r = grow(k); dome.scale.set(r, r * 0.45, r); dome.material.opacity = 0.16 * (1 - k); });
     burst([at[0], at[1] + 0.3, at[2]], colour, 30, 13);
     const l = lights[lightAt++ % lights.length]; l.position.set(at[0], at[1] + 1, at[2]); l.color.set(colour); l.intensity = 160;
+  }
+  // claws: three short curved slashes all round, close to the body
+  function clawed(at, colour, radius) {
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, 0.05, 5, 24, Math.PI * 0.9), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.position.set(at[0], at[1] + 0.75 + i * 0.3, at[2]); m.rotation.set(Math.PI / 2 + 0.25, 0, i * 2.1 + Math.random());
+      effect(m, 0.24, (k) => { m.rotation.z += 0.16; m.scale.setScalar(0.7 + 0.5 * k); m.material.opacity = 1 - k * k; });
+    }
   }
   // the Range Beam (cone.js), and its hum, which climbs as it heats up
   const sight = reachSight(); // its crosshair (reach.js)
@@ -591,10 +601,13 @@ export function start(keep) {
   const gunFor = (k) => S.WEAPONS[k] ?? VH.GUNS[k];
   const nameOf = (id) => people.get(id)?.name ?? '?';
   // on my side, in a team mode: my shots pass through them
-  const mate = (w) => w?.team !== undefined && w.team === people.get(myId)?.team;
+  const mate = (w) => w?.side !== undefined && w.side === people.get(myId)?.side;
+  const sick = () => people.get(myId)?.side === 'sick'; // infected, in Outbreak: claws and no guns
   const yourTeam = (before) => { const t = TEAMS[people.get(myId)?.team]; return t ? `${before}: you are ${t.name}` : before; };
-  const named = (id) => (teamsOn(mode) && people.has(id) ? people.get(id) : nameOf(id)); // for the kill feed
+  const named = (id) => (people.get(id)?.side !== undefined ? people.get(id) : nameOf(id)); // for the kill feed
 
+  // the match mode's circles, relic and marks (objective.js)
+  const goals = objectives(scene, $('goals'), { camera, mine: () => myId, colourOf: (id) => people.get(id)?.c ?? 0xffffff, at: (id) => (id === myId ? me.p : people.get(id)?.mesh?.visible ? people.get(id).mesh.position.toArray() : people.get(id)?.snaps.at(-1)?.p ?? null) });
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
   const swarm = swarms(); scene.add(swarm.warm);
   const missile = rockets(keep.rocket ??= {}); scene.add(missile.warm); // rocket.js
@@ -760,8 +773,9 @@ export function start(keep) {
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
       for (const w of m.ps) if (!w.bot) loadWin(w.name);
       for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
-        const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team)) continue;
-        old.c = w.c; old.team = w.team; if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
+        const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team && old.side === w.side)) continue;
+        const turned = w.id === myId && old.side === 'well' && w.side === 'sick';
+        old.c = w.c; old.team = w.team; old.side = w.side; if (w.id === myId) { unload(); swap(starter()); if (turned) big('You are infected', 2600); } if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
       }
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
       if (greet && teamsOn(mode) && people.has(myId)) big(yourTeam(MODES[mode].name), 2600); if (people.has(myId)) greet = false;
@@ -772,7 +786,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null;
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; goals.set(gm?.marks);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -805,7 +819,11 @@ export function start(keep) {
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
       (w.burst ? tracer : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
-    pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
+    pulse(m) { if (m.w === 'claw') { clawed(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.claw(m.p); return; } pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
+    // what happens in a match mode, for everyone to hear of
+    relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
+    titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
+    outbreak(m) { if (m.what === 'turned') { if (m.who !== myId) note(`${nameOf(m.by)} infected ${nameOf(m.who)}`); } else if (m.what === 'end') big(m.left ? `${m.left} survived` : 'Everyone is infected', 3500); else setTimeout(() => { if (!signal.aborted) big(sick() ? 'You start infected' : 'Survive', 2600); }, 700); },
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); },
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) beams.fire(m.by, w, m.d, m.k, hum); },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
@@ -813,7 +831,7 @@ export function start(keep) {
       if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; sfx.hit(); }
       const crit = now - critAt < 40; mark.color = crit ? '#ffd21f' : ''; mark.fontSize = crit ? '72px' : ''; mark.opacity = 1;
     },
-    beamed(m) { me.slowed = m.k; slowEnd = performance.now() + m.ms; }, // caught in a Range Beam
+    beamed(m) { me.slowed = m.k * (sick() ? RUN : 1); slowEnd = performance.now() + m.ms; }, // caught in a Range Beam
     ouch() { const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
     item(m) {
       if (m.by !== myId) return;
@@ -977,7 +995,7 @@ export function start(keep) {
   };
   showDriving();
   // And the match mode: a new one starts a new match for everyone (sim.js).
-  let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null } = was; // score: of the two teams
+  let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null, gm = null } = was; // score: of the two teams; gm: how the match mode stands (objective.js)
   function showMode(id) { if (id) mode = id; $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
   $('set-mode').onchange = (e) => {
     const id = e.target.value; $('modeline').textContent = MODES[id].about;
@@ -1276,9 +1294,10 @@ export function start(keep) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); if (onPad) stopPlaying(); touchOff(); setLoose(false); } }, { signal });
   addEventListener('blur', () => { leave(); if (onPad) stopPlaying(); touchOff(); setLoose(false); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
   // guns without ammo are everyone's; the rest have to be found on the map
-  const usable = (k) => !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
-  const starter = () => Object.keys(S.WEAPONS).find(usable);
+  const usable = (k) => (sick() || k === 'claw') ? sick() && k === 'claw' : !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
+  const starter = () => (sick() ? 'claw' : Object.keys(S.WEAPONS).find(usable));
   function swap(to) {
+    if (sick()) to = 'claw';
     const all = Object.keys(S.WEAPONS).filter((k) => k === weapon || usable(k));
     const next = to || all[(all.indexOf(weapon) + 1) % all.length];
     if (next !== weapon) { unload(); zooming = 0; unzoomed = -1e9; } // the scope does not stay open through a change of gun
@@ -1292,7 +1311,7 @@ export function start(keep) {
     if (e.repeat) return;
     if (locked() && crouchToggles() && ['ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) keys.low = !keys.low;
     if (locked() && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyT') && !e.ctrlKey && !e.metaKey && !e.altKey) return openChat();
-    const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap(); if (e.code === 'KeyE') askRide();
+    const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else if (!sick()) big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap(); if (e.code === 'KeyE') askRide();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
   }, { signal });
   document.addEventListener('keyup', (e) => {
@@ -1352,7 +1371,8 @@ export function start(keep) {
     $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${pickKey ? `${pickKey[1]} picks this gun  ·  ` : ''}Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
-  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
+  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && (!w.paused || w.id === myId)).sort((a, b) => pointsOf(b.id) - pointsOf(a.id) || b.frags - a.frags || a.deaths - b.deaths);
+  const pointsOf = (id) => gm?.pts.find(([k]) => k === id)?.[1] ?? 0; // in a mode that has points
   const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
   function drawBoard() {
     const show = keys.Tab || hand.scores || over || watching;
@@ -1363,8 +1383,8 @@ export function start(keep) {
     if (score) return $('board').replaceChildren(teamBoard(ranking().map((w) => ({ ...w, name: w.name + tagOf(w) })), score));
     const table = document.createElement('table');
     const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = document.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };
-    row(['Fighter', 'Frags', 'Deaths'], 'th');
-    for (const w of ranking()) row([w.name + tagOf(w), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
+    row(['Fighter', ...(gm ? ['Points'] : []), 'Frags', 'Deaths'], 'th');
+    for (const w of ranking()) row([w.name + tagOf(w), ...(gm ? [pointsOf(w.id)] : []), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
     $('board').replaceChildren(table);
   }
   if (watching) {
@@ -1383,7 +1403,9 @@ export function start(keep) {
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
     if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
+    else if (mine && gm) put($('score'), [pointsLine(mode, gm, myId, nameOf)]);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
+    { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; if ($('goalline').textContent !== text) $('goalline').textContent = text; }
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
   }, 100);
@@ -1410,7 +1432,7 @@ export function start(keep) {
       const a = s[i], b = s[i + 1] || a, k = b === a ? 0 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
-      w.mesh.position.set(...p); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
+      w.mesh.position.set(...p); w.mesh.scale.setScalar(goals.size(id)); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
       const seated = cars.riding(id); if (seated) cars.sit(seated.c, seated.seat, w.mesh.position); // in a vehicle: they go where it does, and sit still in it
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
@@ -1476,7 +1498,7 @@ export function start(keep) {
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
       if (crouchToggles() || !input.crouch) stale = false; else if (stale) input.crouch = false;
       // fixed steps, so jump height and strafe speed do not depend on frame rate
-      const dashing = !!me.dash; if (now >= slowEnd) me.slowed = 1;
+      const dashing = !!me.dash; if (now >= slowEnd) me.slowed = sick() ? RUN : 1;
       acc += dt; const bump = wheel && cars.others(ride.id), onFoot = !ride && [...cars.cars.values()];
       while (acc >= STEP) {
         acc -= STEP;
@@ -1551,7 +1573,7 @@ export function start(keep) {
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
     drawPeople(dt);
-    jets?.frame();
+    jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
@@ -1612,9 +1634,9 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); goals.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, score, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, score, gm, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

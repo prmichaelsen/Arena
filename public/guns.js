@@ -77,6 +77,15 @@ MODELS['dash-fist'] = { as: 'dash-fist', long: 1, grip: [0, 0], tint: 0x2c303c, 
   return { shape: mergeGeometries([...[arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), sleeve].map((g) => shade(1, g)), ...glove.map((g) => shade(3.2, g))]),
   strips: mergeGeometries([cuff, ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
 } };
+// The claws of the infected (Outbreak): three curved blades out of a fist.
+MODELS.claw = { as: 'claw-1', long: 1, grip: [0, 0], tint: 0x24331c, strips: [], built: () => {
+  const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; };
+  const blade = (z, r) => { const path = new THREE.CatmullRomCurve3([[0.02, 0.01, z], [-0.12, 0.045, z * 1.25], [-0.26, 0.03, z * 1.4], [-0.38, -0.05, z * 1.3]].map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(path, 18, r, 6), at = g.attributes.position, p = new THREE.Vector3(), mid = new THREE.Vector3();
+    for (let i = 0; i < at.count; i++) { const k = Math.floor(i / 7) / 18; path.getPointAt(k, mid); p.fromBufferAttribute(at, i).lerp(mid, k ** 2 * 0.96); at.setXYZ(i, p.x, p.y, p.z); }
+    return g; };
+  const zs = [-0.055, 0, 0.055];
+  return { shape: mergeGeometries([...zs.map((z) => blade(z, 0.019)), box(0.05, 0, 0, 0.11, 0.08, 0.14), new THREE.CylinderGeometry(0.042, 0.055, 0.5, 12).rotateZ(-Math.PI / 2 - 0.35).translate(0.3, -0.09, 0)].map(plain)), strips: mergeGeometries(zs.map((z) => blade(z, 0.007).translate(0, 0.016, 0)).map(plain)) };
+} };
 export const inView = (id) => MODELS[id]?.view ?? id; // what your own view shows for it
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 

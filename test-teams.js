@@ -89,7 +89,7 @@ function arena(l, st) {
   const a = arena(level, { level: 'orbit' }), ann = a.join('Ann'); a.run(4); assert.equal(a.st.mode, 'deathmatch'); assert(Object.values(a.st.players).every((p) => p.team === undefined));
   const own = new Map(Object.values(a.st.players).map((p) => [p.id, p.colour]));
   for (const id of ['nonsense', 'toString', null, 5]) a.game.message(ann.id, { t: 'mode', id }); assert.equal(a.st.mode, 'deathmatch');
-  ann.frags = 7; a.game.message(ann.id, { t: 'mode', id: 'teams' }); assert.equal(a.st.mode, 'teams', 'alone it changes at once'); assert.equal(ann.frags, 0, 'and it is a new match');
+  ann.frags = 7; a.log.length = 0; a.game.message(ann.id, { t: 'mode', id: 'teams' }); assert.equal(a.st.mode, 'teams', 'alone it changes at once'); assert.equal(ann.frags, 0, 'and it is a new match');
   const w = a.who(); assert.equal(w.set.mode, 'teams'); assert.equal(a.game.level.mode, 'teams'); for (const p of w.ps) assert.equal(p.c, TEAMS[p.team].colour);
   a.run(60); for (const p of Object.values(a.st.players)) if (p.bot && p.ai.foe) assert.notEqual(a.st.players[p.ai.foe]?.team, p.team, 'a bot aims at a teammate');
   const kills = a.log.filter((m) => m.t === 'kill' && m.by !== m.who && m.by); assert(kills.length > 3, 'bots do not fight in teams'); assert.equal(a.st.score[0] + a.st.score[1], kills.length, 'every frag counts for a team');
