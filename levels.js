@@ -258,7 +258,7 @@ export function more({ rules, weapons = {} }) {
     // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
     [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
     // shooting this box opens the menu of jetpack sounds (public/chooser.js), to try them out; take it out once the originator has chosen
-    const switches = [{ p: [-14, 0, 40], menu: 'jetpack', name: 'Jetpack sounds' }];
+    const switches = [{ p: [-17, 0, 40], menu: 'jetpack', name: 'Jetpack sounds' }];
     for (const { p } of switches) boxes.push(B(...p, 1.6, 1.6, 1.6, CYAN));
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
