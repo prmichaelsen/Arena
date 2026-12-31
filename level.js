@@ -32,7 +32,7 @@ import { more } from './levels.js'; // the other levels
 const weapons = {
   rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f,
     how: 'Left-click to fire. Aim at the ground by their feet: the blast hurts even when you miss. Fire at your own feet as you jump to fly, but it costs you health.' },
-  rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff,
+  rail: { name: 'RAIL', kind: 'beam', reload: 1000, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff,
     how: 'Left-click to fire. It hits the moment you fire, at any distance, and a shot to the head does double damage.' },
   shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.08, wide: 0.3, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },

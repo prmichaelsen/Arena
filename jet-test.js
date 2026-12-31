@@ -140,7 +140,7 @@ try {
   a.say({ t: 'pause', on: true }); await wait(1000); a.say({ t: 'pause', on: false }); await wait(150);
   assert(before[1] - seen(b, a).pw[1] < 500 && before[3] - seen(b, a).pw[3] < 500, 'pausing does not use it up');
   b.go([0, 0, 12]); a.go([0, 0, 0]); await wait(200);
-  for (let i = 0; i < 2; i++) { b.say({ t: 'fire', w: 'rail', d: [0, -0.04, -1] }); await wait(1600); }
+  for (let i = 0; i < 2; i++) { b.say({ t: 'fire', w: 'rail', d: [0, -0.04, -1] }); await wait(1100); }
   await until(() => a.log.some((m) => m.t === 'kill' && m.who === a.id), 'Ann is fragged');
   await until(() => seen(b, a).pw[0] === 0 && seen(b, a).pw[1] === 0 && seen(b, a).pw[3] === 0, 'dying loses them all');
   b.go([0, 0, -10]);
