@@ -2,6 +2,7 @@
 // agent/design/design.arena-sunder-level~530a54d9.md. x is east, z is south, metres.
 // `ways` are walkable routes (lists of [x, y, z]); the tests walk each one both ways.
 import { scenery, AT, NEST } from './sunder-scenery.js';
+import { craneBoxes } from './public/crane-plan.js';
 import { sunderCrates } from './sunder-crates.js';
 import { sunderBelts, onBelt, RUNOUTS, STOP } from './sunder-belts.js';
 
@@ -63,11 +64,13 @@ export function sunder(rules) {
 
   // ---------- Dam: a tall wall along the west, a ledge on it at 14, the Gatehouse at its north end ----------
   at('dam');
-  box(-160, -154, 0, 26, -76, 58, DAM);
+  // the wall with its buttresses and pillars looks industrial (`works`, public/works.js); everything round it has the level's own look
+  const works = (...b) => { box(...b); boxes.at(-1).works = true; };
+  works(-160, -154, 0, 26, -76, 58, DAM);
   deck(-154, -146, -76, 56, 14, DAM);
-  for (const z of [-60, -30, 0, 30]) box(-154, -152, 0, 13, z - 1.5, z + 1.5, DAM); // buttresses
+  for (const z of [-60, -30, 0, 30]) works(-154, -152, 0, 13, z - 1.5, z + 1.5, DAM); // buttresses
   // pillars through the wall, uneven and taller than it; above the ledge they stand out 1.2 m into it
-  for (const [z, half, top] of [[-68, 1.5, 31], [-46, 1, 29], [-30, 2, 33], [-12, 1, 28.5], [14, 1.5, 31], [30, 2, 34], [52, 1.2, 29.5]]) box(-155, -152.8, 0, top, z - half, z + half, 0x8e98b0);
+  for (const [z, half, top] of [[-68, 1.5, 31], [-46, 1, 29], [-30, 2, 33], [-12, 1, 28.5], [14, 1.5, 31], [30, 2, 34], [52, 1.2, 29.5]]) works(-155, -152.8, 0, top, z - half, z + half, 0x8e98b0);
   // tanks and a stack on top of it, out of reach; the scenery draws them
   for (const [z, r, top] of [[-58, 2.6, 33], [-21, 2.8, 36], [41, 2.4, 32], [4, 1.1, 48]]) { box(-157 - r, -157 + r, 26, top, z - r, z + r, DAM); boxes.at(-1).bare = true; }
   stair([-142.5, 0, 16], [-142.5, 14, -14], 7, DAM); deck(-146, -138, -21, -14, 14, DAM); // ground to ledge, with a landing
@@ -369,12 +372,8 @@ export function sunder(rules) {
   scatter(-100, -60, -28, 20, 12, DAM, [CRATE, STACK, WALL, SLAB]); // below the Dam
   scatter(20, 80, -30, 25, 12, ZIG, [BLOCK, CRATE, SLAB]); // middle east
   scatter(85, 128, -50, 78, 10, GREY, [PILLAR, CRATE, WALL]); // the open edge
-  // the crane: mast and jib over the Yard
-  at('yard');
-  // `bare`: sunder-scenery.js draws it as a lattice crane. Mast, jib and hoist, then the counter-jib, its weight and the operator's cab.
-  const steel = (x0, x1, y0, y1, z0, z1) => { box(x0, x1, y0, y1, z0, z1, YARD); boxes.at(-1).bare = true; };
-  steel(-90, -87, 0, 30, 56, 59); steel(-90, -56, 30, 31, 56.5, 58.5); steel(-58, -57, 24, 30, 57, 58);
-  steel(-101, -90, 30, 31, 56.5, 58.5); steel(-101, -96, 27, 30, 56, 59); steel(-90, -87, 26.5, 30, 59, 61.2);
+  // the crane over the Yard, with a container on its hook (public/crane-plan.js)
+  at('yard'); const crane = move([-88.5, 0, 57.5]); boxes.push(...craneBoxes(crane, YARD));
   // Conveyor belts: two lanes across the map, in sunder-belts.js. The scattered cover was placed without knowing of them (or
   // all of it would have moved): what stands in their way goes, and so do two pillars, under walkways that hold without them
   belts.push(...sunderBelts(grounds));
@@ -428,5 +427,5 @@ export function sunder(rules) {
   areas.push({ name: "Crow's nest", p: NEST.at(20, 0, NEST.floor(20)) });
 
   const crates = sunderCrates(clear); // the ones that blow up, once everything else is in place
-  return { id: 'sunder', name: 'Sunder', look: 'works', about: 'A derelict works, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, scenery: drawn };
+  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, cranes: [crane], scenery: drawn };
 }

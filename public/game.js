@@ -16,6 +16,8 @@ import { stands } from './stands.js';
 import { belts } from './belts.js';
 import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.js';
 import { crateLook, wreck } from './crates.js';
+import { cranes } from './crane.js';
+import { worksSkins } from './works.js';
 import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
@@ -141,38 +143,16 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, forest = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0;
+  let world = null, forest = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {};
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
-  // The `works` look (works.js): pictures of steel and concrete, tinted by the area's colour so that areas stay easy to tell apart.
-  const grey = new THREE.Color(0xcbbfa8); // warm, or the blue light would turn the orange wall pink
-  let stripes;
-  const hazard = () => { // yellow and black slants, drawn here
-    if (stripes) return stripes;
-    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d');
-    g.fillStyle = '#e8b417'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#17181c';
-    for (let x = -128; x < 128; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 0); g.lineTo(x + 160, 128); g.lineTo(x + 128, 128); g.fill(); }
-    stripes = new THREE.CanvasTexture(c); stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping; stripes.colorSpace = THREE.SRGBColorSpace; stripes.repeat.set(5, 5);
-    return stripes;
-  };
-  const metal = (name, colour, tint, glow = 0.14) => { const map = picture(name); return new THREE.MeshPhongMaterial({ map, color: colour.clone().lerp(grey, tint), specular: 0x333844, shininess: 22, emissive: colour.clone().multiplyScalar(glow), emissiveMap: map }); };
-  const worksSkin = (colour, kind) => kind === 'crane' ? metal('works-steel', colour, 0.05, 0.35)
-    : kind === 'stripe' ? new THREE.MeshLambertMaterial({ map: hazard(), emissive: 0x3a3a3a, emissiveMap: hazard() })
-    : kind === 'wall' ? metal('works-steel', colour, 0.45)
-    : kind === 'ribs' ? metal('works-ribs', colour, 0.3)
-    : kind === 'conc' ? metal('works-concrete', colour, 0.22, 0.1)
-    : kind === 'floor' ? metal('works-floor', colour, 0.65, 0.22)
-    : kind === 'paint' ? metal('works-concrete', colour, 0.45, 0.1)
-    : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: picture('works-steel'), color: colour.clone().lerp(new THREE.Color(0x5a6070), 0.85).multiplyScalar(0.55) })
-    : kind === 'huge' ? new THREE.MeshLambertMaterial({ map: picture('works-concrete'), color: 0x8a8f9c })
-    : kind === 'far' || kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().multiplyScalar(0.9) })
-    : null;
-  const skin = (colour, kind) => S.look === 'works' && worksSkin(colour, kind) || (SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
+  const worksSkin = worksSkins(picture);
+  const skin = (colour, kind) => kind.startsWith('works-') ? worksSkin(colour, kind) : SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
     : kind === 'paint' ? new THREE.MeshLambertMaterial({ map: floorArt, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.3) }) // a tinted stretch of ground
     : kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
     : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x5a6684), 0.88).multiplyScalar(0.4) })
-      : live(colour, kind === 'floor' ? floorArt : wallArt, { floor: 1, huge: 0.2, hull: 0.25 }[kind] ?? 0.7));
+      : live(colour, kind === 'floor' ? floorArt : wallArt, { floor: 1, huge: 0.2, hull: 0.25 }[kind] ?? 0.7);
   // A pad with a `path` colour shows its whole flight: a bright core in a wide haze, with pulses running up it.
   // Seen from inside, the haze is not drawn, so it does not blind whoever is riding.
   function flightPath(p) {
@@ -211,7 +191,7 @@ export function start(keep) {
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0, !S.murk, S.look);
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0, !S.murk);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     forest = S.wood ? grow(S, S.wood, world, clockU) : null;
@@ -237,7 +217,7 @@ export function start(keep) {
     }
     belts(world, S.belts, clockU);
     turnStands = stands(world, S.shows, label); switchLook(world, S.switches, label); lightCircle = circleLook(world, S.circles, label);
-    crates = crateLook(world); wrecked = 0;
+    crates = crateLook(world); wrecked = 0; drawCranes = cranes(world, S.cranes);
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
       if (it.power) { // jetpack or overdrive: its shape and name over a hoop
@@ -1637,7 +1617,7 @@ export function start(keep) {
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     blasts.frame(dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
-    turnStands(now); crates.update(dt, camera);
+    turnStands(now); crates.update(dt, camera); drawCranes(camera);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);
