@@ -11,6 +11,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 | ![Foundry: a shotgun fight under the roof](docs/foundry.jpg) Foundry | ![Vantage: rockets along the long deck](docs/vantage.jpg) Vantage |
 | ![Moonshot: the gravity gun among floating islands](docs/moonshot.jpg) Moonshot | ![Sunder: under the ringed planet](docs/sunder-ringed-planet.jpg) The ringed planet |
 | ![Mirewood: along the fallen giant in the fog](docs/mirewood.jpg) Mirewood | ![Vantage V2: under a bridge to the centre](docs/vantage-v2.jpg) Vantage V2 |
+| ![Sirocco: from above](docs/sirocco.jpg) Sirocco | ![Sirocco: the cyan base](docs/sirocco-base.jpg) Sirocco's cyan base |
 
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
@@ -86,6 +87,8 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/garage.js` | how the vehicles look and sound | "Game updated" |
 | `public/bike-gun.js`, `public/bolts.js` | the hover bike's gun and its magenta shots | "Game updated" |
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
+| `level-sirocco.js`, `sirocco-ground.js` | Sirocco, the desert with two matched sides: what stands where, and the shape of its ground. Everything is listed once, for the west side, and put down twice | code change |
+| `public/gust.js`, `public/storm.js` | gusts of sand, for a level whose `fog` has a `gust`: when they come and how far people and bots see; how they look and sound | "Game updated" |
 | `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways`; pits they stay out of (`low`) | code change |

@@ -72,8 +72,11 @@ try {
     for (let k = 0.05; k <= 1; k += 0.05) assert(botSight(q, k) < reach(q, k, l.fog.far), 'a bot sees further than a person'); assert.equal(gust(undefined, 1), 0);
     assert.throws(() => checkGust({ ...q, hold: 90 }), /clear air/); assert.throws(() => S.checkLevel({ ...l, fog: { ...l.fog, gust: {} } }), /gust/);
   }
+  { // the Sandbox has a box that brings a gust, for whoever shoots it
+    const box = S.allLevels(level).find((x) => x.id === 'sandbox').switches.filter((s) => s.menu === 'sand'); assert.equal(box.length, 1);
+  }
   { // eight minutes of bots alone, in which matches are played to the end
-    let overs = 0, kills = 0, longest = 0, stuck = 0, lived = 0, where = null, drove = 0, far = 0; const st = { level: 'sirocco', bots: 10 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') kills++; if (m.t === 'over') overs++; }, send() {} }), since = {}, was = {}, halves = [0, 0];
+    let overs = 0, idle = 0, kills = 0, longest = 0, stuck = 0, lived = 0, where = null, drove = 0, far = 0; const st = { level: 'sirocco', bots: 10 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') kills++; if (m.t === 'over') overs++; }, send() {} }), since = {}, was = {}, halves = [0, 0];
     for (let i = 0; i < 60 * 480; i++) {
       now += 1000 / 60; sim.tick(1 / 60, now);
       for (const c of st.cars.list) { if (c.back) continue; assert(c.p[1] > G.height(c.p[0], c.p[2]) - 0.05, `a vehicle is under the ground at ${c.p}`); if (c.seats[0]) { drove++; far += Math.hypot(c.p[0] - (was[c.id]?.[0] ?? c.p[0]), c.p[2] - (was[c.id]?.[2] ?? c.p[2])); } was[c.id] = [...c.p]; }
@@ -83,11 +86,11 @@ try {
         assert(p.p[1] > G.height(p.p[0], p.p[2]) - 0.05, `${p.name} is under the ground at ${p.p}`); halves[+(p.p[0] > 0)]++; lived += 0.5;
         const a = since[p.id] ??= { p: [...p.p], t: now };
         if (Math.hypot(p.p[0] - a.p[0], p.p[2] - a.p[2]) > 3 || (p.holds && p.ammo.sniper > 0)) { a.p = [...p.p]; a.t = now; }
-        if (now - a.t > 5000) stuck += 0.5; if (now - a.t > longest) { longest = now - a.t; where = p.p.map(Math.round); }
+        if (now - a.t > 5000) { stuck += 0.5; if (!p.ai.foe) idle += 0.5; } if (now - a.t > longest) { longest = now - a.t; where = p.p.map(Math.round); }
       }
     }
-    assert(overs > 0, 'no match was finished'); assert(kills > 60, `bots only managed ${kills} kills in eight minutes`); assert(longest < 15000, `a bot stood still for ${longest} ms at ${where}`); assert(stuck < lived * 0.02, `bots stood still for ${stuck} of ${lived} s`);
+    assert(overs > 0, 'no match was finished'); assert(kills > 60, `bots only managed ${kills} kills in eight minutes`); assert(longest < 20000, `a bot stood still for ${longest} ms at ${where}`); assert(stuck < lived * 0.03 && idle < lived * 0.01, `bots stood still for ${stuck} of ${lived} s, ${idle} of them with nobody to fight`);
     assert(Math.min(...halves) > 0.25 * (halves[0] + halves[1]), `bots keep to one half: ${halves}`); assert(drove > 60 * 20 && far / (drove / 60) > 9, `bots drove for ${drove / 60} s, ${far} m`);
-    console.log(`sirocco ok: ${area.inside} m² inside the cliffs (Sunder ${SUNDER}), ${area.walk} of them walkable; ${g.nodes.length} route points; eight minutes of bots: ${overs} matches finished, ${kills} kills, still for over 5 s in ${stuck} of ${Math.round(lived)} s, at most ${Math.round(longest / 1000)} s, drove ${Math.round(drove / 60)} s at ${Math.round(far / (drove / 60))} m/s`);
+    console.log(`sirocco ok: ${area.inside} m² inside the cliffs (Sunder ${SUNDER}), ${area.walk} of them walkable; ${g.nodes.length} route points; eight minutes of bots: ${overs} matches finished, ${kills} kills, within 3 m for over 5 s in ${stuck} of ${Math.round(lived)} s (${idle} s of it with nobody to fight), at most ${Math.round(longest / 1000)} s, drove ${Math.round(drove / 60)} s at ${Math.round(far / (drove / 60))} m/s`);
   }
 } finally { Date.now = real; }

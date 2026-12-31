@@ -46,7 +46,7 @@ export function chooser(root, signal, closed) {
   };
 }
 
-// The boxes themselves: a lit speaker on every side, or a note on the one that plays music, and what they are for written over them. The box you bump into is in the level.
+// The boxes themselves: a lit speaker on every side, a note on the one that plays music or the wind on the one that brings sand, and what they are for written over them. The box you bump into is in the level.
 const paints = {};
 function art(menu) {
   if (paints[menu]) return paints[menu];
@@ -54,6 +54,8 @@ function art(menu) {
   g.fillStyle = '#101a30'; g.fillRect(0, 0, n, n); g.strokeStyle = menu === 'music' ? '#ff4fd0' : '#37e0ff'; g.lineWidth = 12; g.strokeRect(10, 10, n - 20, n - 20);
   if (menu === 'music') { // Lucide's music icon
     g.save(); g.translate(56, 34); g.scale(6, 6); g.lineWidth = 2.2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ffe3f7'; g.stroke(new Path2D('M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0')); g.restore();
+  } else if (menu === 'sand') { // Lucide's wind icon
+    g.save(); g.translate(56, 34); g.scale(6, 6); g.lineWidth = 2.2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ffe9c4'; g.stroke(new Path2D('M12.8 19.6A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2M9.8 4.4A2 2 0 1 1 11 8H2')); g.restore();
   } else {
   g.fillStyle = '#d8fbff'; g.beginPath(); g.moveTo(56, 88); g.lineTo(88, 88); g.lineTo(130, 52); g.lineTo(130, 180); g.lineTo(88, 144); g.lineTo(56, 144); g.fill();
   g.strokeStyle = '#d8fbff'; g.lineWidth = 11; g.lineCap = 'round'; for (const r of [28, 52]) { g.beginPath(); g.arc(142, 116, r, -0.85, 0.85); g.stroke(); }
