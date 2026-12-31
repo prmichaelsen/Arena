@@ -15,6 +15,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
     npm start          # http://127.0.0.1:3000, this machine only
     npm test           # physics, multiplayer, bots and live updates (about 45 s)
     npm run balance    # bots with one gun each and endless ammo: which guns are too strong or weak, and what moved since the last run
+    npm run powers     # bots on Sunder and Vantage: how they use the jetpack and speed, and how often they fall
 
 `HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
 `/?watch` is the big screen view; Esc there goes back to the game's menu.
@@ -54,6 +55,7 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `crates.js`, `public/crates.js` | exploding crates: damage, reach and return; how they look. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
+| `bot-jet.js` | how bots fly with the jetpack | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |

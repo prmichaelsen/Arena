@@ -4,6 +4,7 @@
 import * as S from './public/shared.js';
 import { graph, route, walkable } from './paths.js';
 import { blastCrates } from './crates.js';
+import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -318,10 +319,20 @@ export function create(st, level, { send, cast }) {
   const routes = () => { if (pathsOf !== S.boxes) { pathsOf = S.boxes; S.setCrates(0); paths = graph(playing()); crates.place(); } return paths; };
   const sees = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) > l - 0.5; };
   const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
+  // Thrown from p at v, does a body come down on something, with room to stop?
+  function lands(p, v) {
+    let y = p[1];
+    for (let t = 0.1; y > p[1] - 25; t += 0.1) {
+      const x = p[0] + v[0] * t, z = p[2] + v[2] * t, under = y - drop(x, y, z); // the floor there, below where it was a moment ago
+      y = p[1] + v[1] * t - S.GRAVITY * t * t / 2;
+      if (y <= under) return drop(x + v[0] * 0.1, under, z + v[2] * 0.1) < 8;
+    }
+    return false;
+  }
   // Keeps a bot out of the void: it stops at edges, jumps gaps it can clear, and
   // leaves its flight alone after a jump pad. Changes `input` to suit.
   function mindTheGap(b, input) {
-    const a = b.ai, [x, y, z] = b.p;
+    const a = b.ai, [x, y, z] = b.p, top = S.SPEED * (b.swift ? S.SPEED_BOOST : 1);
     if (S.ground) { if (b.ground) a.thrown = false; else if (a.thrown) input.f = input.s = 0; return; } // sloped ground everywhere: there is nothing to fall into
     const steer = (dx, dz) => { const s = Math.sin(input.yaw), c = Math.cos(input.yaw); input.f = -s * dx - c * dz; input.s = c * dx - s * dz; };
     if (!b.ground) {
@@ -348,23 +359,40 @@ export function create(st, level, { send, cast }) {
     const speed = Math.hypot(b.v[0], b.v[2]), floor = (d) => drop(x + dx * d, y, z + dz * d);
     // sliding towards an edge in a direction we no longer want
     if (speed > 3 && drop(x + b.v[0] * 0.2, y, z + b.v[2] * 0.2) > 8 && (b.v[0] * dx + b.v[2] * dz) < speed * 0.7) { steer(-b.v[0], -b.v[2]); input.jump = false; return; }
-    const reach = S.SPEED * 2 * S.JUMP / S.GRAVITY; // how far a running jump goes
-    const k = S.SPEED / 10; // the faster they run, the earlier they must look
+    const reach = top * 2 * S.JUMP / S.GRAVITY; // how far a running jump goes
+    const k = top / 10; // the faster they run, the earlier they must look
     let edge = 0; for (let d = 0.3; d <= 2.4 * k; d += 0.3) if (floor(d) > 8) { edge = d; break; }
     // on a route, an edge beyond the next point does not matter: they turn there
     if (edge && a.to && edge > a.to) { input.jump = false; return; }
-    if (!edge) { if (input.jump && [0.35, 0.7, 1, 1.15].some((k) => floor(reach * k) > 8)) input.jump = false; return; }
+    if (!edge) {
+      // a jump carries on the way they are already moving, whichever way they would like to go
+      if (input.jump && ([0.35, 0.7, 1, 1.15].some((k) => floor(reach * k) > 8) || !lands(b.p, [b.v[0], S.JUMP, b.v[2]]))) input.jump = false;
+      return;
+    }
     input.jump = false;
     let land = 0; for (let d = edge + 0.5; d <= edge + reach * 0.8; d += 0.4) if (Math.abs(floor(d)) < 0.8) { land = d; break; }
-    a.leap = !!land && speed > S.SPEED * 0.85;
-    if (land && (edge > 0.6 * k || speed > S.SPEED * 0.85)) {
+    a.leap = !!land && speed > top * 0.85;
+    if (land && (edge > 0.6 * k || speed > top * 0.85)) {
       if (edge <= 0.6 * k) { input.jump = true; const far = [1.8, 1.2, 0.7].find((k) => Math.abs(floor(land + k)) < 0.8) || 0.3; a.hop = [x + dx * (land + far), y, z + dz * (land + far)]; }
       return;
     }
     // nowhere to go this way: back off and think of somewhere else
     steer(-dx, -dz); a.goalEnd = 0; a.strafe = -(a.strafe || 1);
   }
+  // A bot with a jetpack: takes off when there is somewhere to fly to, ends a flight that has landed, and catches itself
+  // when it falls off the level. `only`: the one place it may fly to (where it stands: it stays put).
+  function wings(b, now, foe, only) {
+    const a = b.ai, f = a.fly, manner = FLYING[st.skill];
+    if (f && (!b.jet || now - f.born > 9000)) { a.hop = f.to; a.fly = null; } // the jetpack has gone: it falls towards where it was going
+    else if (f && b.ground && now - f.born > 300) { a.fly = null; a.path = null; a.goalEnd = a.next = 0; a.nextFly = now + manner.rest[0] + Math.random() * (manner.rest[1] - manner.rest[0]); }
+    if (!b.jet || a.fly) return;
+    if (b.ground) {
+      if (now < (a.nextFly || 0) || only === b.p || a.want) return;
+      a.nextFly = now + 250; a.fly = takeOff(b, now, { places: goals, foe, only, air: manner.air });
+    } else if (!a.thrown && b.v[1] < 0 && a.safe && thrustLeft(b, now) > 0.5 && drop(...b.p) > 40) a.fly = { to: a.safe, over: a.safe[1] + 2, steep: true, born: now, air: 0 };
+  }
   function think(b, now, dt) {
+    b.jet = has(b, 'jetpack', now); b.swift = has(b, 'speed', now); b.haste = has(b, 'haste', now); // for S.move, as a player's own page does
     const a = b.ai, skill = SKILLS[st.skill], how = b.ammo.sniper > 0 ? SNIPE[holds(b) ? 'hold' : 'rush'] : null, camps = how === SNIPE.hold, rushes = how === SNIPE.rush;
     if (!camps) a.perch = null; else if (!a.perch) { a.perch = [...b.p]; a.seen = now; a.path = null; a.goal = a.perch; }
     const near = () => Math.hypot(a.perch[0] - b.p[0], a.perch[2] - b.p[2]) < 2.5 && Math.abs(a.perch[1] - b.p[1]) < 1.5; // of its perch
@@ -377,8 +405,10 @@ export function create(st, level, { send, cast }) {
         if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
       }
       if (!a.foe) a.since = 0; else a.since ||= now;
-      // a bot without a gun from the map runs for one it can see nearby, even in a fight
-      a.want = Object.values(b.ammo).some((n) => n > 0) ? null : S.items.filter((it, i) => it.gun && S.WEAPONS[it.gun].bots !== false && now >= (st.itemAt[i] || 0)
+      // a bot without a gun from the map runs for one it can see nearby, even in a fight. Whatever it holds, it runs for a
+      // jetpack or speed in the same way, unless it still has most of one or is sniping from a perch
+      const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (it.gun ? !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000));
+      a.want = S.items.filter((it, i) => lure(it) && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
         .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
       if (camps) {
@@ -390,7 +420,7 @@ export function create(st, level, { send, cast }) {
       const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
       const stuck = !home && !back && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p];
-      a.jump = stuck || (a.foe && Math.random() < 0.15);
+      a.jump = stuck || (a.foe && !b.swift && Math.random() < 0.15); // with speed a jump goes 34 m, too far to dodge with
       // someone sniping has somewhere to be: its perch, or the nearest fighter
       let prey = null;
       if (camps && !home) prey = a.perch;
@@ -412,8 +442,8 @@ export function create(st, level, { send, cast }) {
     }
     // the next point on the way; a pad's far end counts once they have landed there
     while (a.path?.length > 1 && b.ground && Math.hypot(a.path[0][0] - b.p[0], a.path[0][2] - b.p[2]) < 1.3 && Math.abs(a.path[0][1] - b.p[1]) < 1.2) a.path.shift();
-    const step = a.path?.[0] ?? a.goal;
-    const input = { f: 1, s: 0, jump: a.jump, yaw: 0 };
+    const step = a.fly?.to ?? a.path?.[0] ?? a.goal;
+    let input = { f: 1, s: 0, jump: a.jump && !b.jet, yaw: 0 };
     let face = Math.atan2(b.p[0] - step[0], b.p[2] - step[2]);
     let pitch = 0;
     const target = st.players[a.foe], foe = target && here(target) ? target : null;
@@ -460,13 +490,22 @@ export function create(st, level, { send, cast }) {
       input.f = (-s * dx - c * dz) / l; input.s = (c * dx - s * dz) / l;
     }
     b.ai.leap = b.ai.lip = false;
+    wings(b, now, foe, camps ? near() ? b.p : a.perch : null);
+    if (a.fly) { // in the air it still turns and shoots as it does on foot
+      input = flying(b, a.fly, now, foe);
+      if (S.move(b, input, dt) === 'pad') { a.fly = null; a.thrown = true; }
+      return;
+    }
     mindTheGap(b, input);
+    if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.
     if (b.ground && !S.ground && !input.jump && !b.ai.leap && !b.ai.lip) {
-      const e = { p: [...b.p], v: [...b.v], ground: true }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
+      const e = { p: [...b.p], v: [...b.v], ground: true, swift: b.swift }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
-      if (!e.ground && !e.flung && drop(...e.p) > 8) { e.v = b.v; Object.assign(input, brake()); if (!b.ai.to) b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
+      // off a low edge at a run they may miss what is under it
+      if (!e.ground && !e.flung && (drop(...e.p) > 8 || !lands(e.p, e.v))) {
+        e.v = b.v; Object.assign(input, brake()); if (!b.ai.to) b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
     }
     if (S.move(b, input, dt) === 'pad') b.ai.thrown = true;
   }
@@ -577,8 +616,8 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || prop(p) || (p.bot && (S.WEAPONS[it.gun]?.bots === false || it.power === 'jetpack' || it.power === 'speed')) || (!it.gun && !it.power && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
-        if (it.power) (p.has ??= {})[it.power] = now + S.POWERS[it.power].lasts; else if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
+        if (!here(p) || prop(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (!it.gun && !it.power && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (it.power) { (p.has ??= {})[it.power] = now + S.POWERS[it.power].lasts; if (it.power === 'jetpack') { p.fuel = 1; p.dry = false; } } else if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
       }

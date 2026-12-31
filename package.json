@@ -6,6 +6,7 @@
   "scripts": {
     "start": "./run.sh",
     "balance": "node tools/balance.js",
+    "powers": "node tools/powers.js",
     "test": "node test-terrain.js && node test-sunder.js && node belts-test.js && node test.js && node test-host.js && node hot-test.js && node rooms-test.js && node jet-test.js && node crates-test.js && node tools/voice-test.js"
   },
   "dependencies": {

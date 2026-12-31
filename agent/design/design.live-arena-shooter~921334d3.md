@@ -342,8 +342,27 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 | `speed` | runs 1.5 times as fast, with sparks behind the feet | 40 s |
 
 Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
-Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it. Bots pick up
-overdrive but not the jetpack or speed, as their path following does not know either.
+Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it.
+
+### Bots with a power-up
+
+- **Bots pick up all three.** They run for a jetpack or speed that is within 22 m, on their own
+  level and in sight, as they do for a gun, whether or not they hold a gun already. They leave it
+  if they still have 10 s of the same one, or if they are sniping from a perch. They do not run
+  for overdrive; they take it in passing.
+- **They fly** (`bot-jet.js`). A bot flies up to a high place within 35 m, or, in a fight,
+  sometimes to a spot 8 to 18 m to the side, and stays over it for a while, swinging and shooting.
+  Each flight is first flown on a copy of the bot with the real physics; one that would hit
+  something or land with under 30% of the tank left is not flown. A bot that is knocked off course,
+  or nearly out of fuel, comes down where it is. One that falls off the level flies back.
+- **Difficulty** (`FLYING`) sets how long they stay on the ground between flights (easy 5 to 9 s,
+  normal 2 to 5, hard 1 to 2.5, brutal under 1) and how long they stay up to fight (1, 2.5, 3.5
+  and 4.5 s).
+- **Running with speed** they look further ahead for edges and do not jump about in a fight, as
+  such a jump goes 34 m.
+- **Every bot** works out where a jump or a step off an edge will land, and does not take it when
+  that is open space (`lands` in `sim.js`).
+- `npm run powers` plays bot matches and counts pickups, flights, dry tanks and falls.
 
 ## Exploding crates
 

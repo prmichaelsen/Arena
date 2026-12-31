@@ -54,13 +54,43 @@ console.log('jetpack flying and refilling ok');
   assert.deepEqual(thrown(true), thrown(false), 'a throw lands in the same place');
 }
 console.log('speed running ok');
-{ // bots cannot fly and do not steer at speed, so they leave both; overdrive they may take
-  const st = { bots: 1 }, game = sim.create(st, { ...flat, items: [{ p: [50, 0, 50], power: 'jetpack', wait: 1000 }, { p: [-50, 0, -50], power: 'haste', wait: 1000 }, { p: [50, 0, -50], power: 'speed', wait: 1000 }] }, { send() {}, cast() {} });
+{ // bots pick up all three, and run for a jetpack or speed that is close and in sight, as they do for a gun
+  const J = [50, 0, 50], F = [50, 0, -50], items = [{ p: J, power: 'jetpack', wait: 1000 }, { p: [-50, 0, -50], power: 'haste', wait: 1000 }, { p: F, power: 'speed', wait: 1000 }];
+  const wall = { min: [40, 0, 60], max: [60, 6, 61], c: 0 }, st = { bots: 1 }, game = sim.create(st, { ...flat, boxes: [floor, wall], items }, { send() {}, cast() {} });
   for (let i = 0; i < 30; i++) game.tick(1 / 60, Date.now());
-  const [bot] = Object.values(st.players);
-  for (const p of [[50, 0, 50], [-50, 0, -50], [50, 0, -50]]) { Object.assign(bot, { p: [...p], v: [0, 0, 0], ai: {} }); game.tick(1 / 60, Date.now()); }
-  assert(!bot.has.jetpack && !bot.has.speed && bot.has.haste > Date.now(), `bot pickups: ${JSON.stringify(bot.has)}`);
+  const [bot] = Object.values(st.players), put = (p, has = {}) => { Object.assign(bot, { p: [...p], v: [0, 0, 0], ai: {}, ammo: {}, has }); game.tick(1 / 60, Date.now()); return bot.ai.want; };
+  for (const { p } of items) { const { has } = bot; put(p, has); }
+  assert(['jetpack', 'haste', 'speed'].every((k) => bot.has[k] > Date.now()) && bot.fuel === 1, `bot pickups: ${JSON.stringify(bot.has)}`);
+  st.itemAt = [];
+  assert.deepEqual(put([50, 0, 35]), J, 'a jetpack 15 m off'); assert.deepEqual(put([50, 0, -35]), F, 'speed 15 m off');
+  assert(!put([50, 0, 20]), 'one 30 m off is left alone'); assert(!put([50, 0, 65]), 'and one behind a wall'); assert(!put([-50, 0, -35]), 'overdrive is only taken in passing');
+  assert(!put([50, 0, 35], { jetpack: Date.now() + 25000 }), 'it has one already'); assert.deepEqual(put([50, 0, 35], { jetpack: Date.now() + 5000 }), J, 'its own is nearly over');
+  bot.ammo = { shotgun: 5 }; bot.ai = {}; bot.p = [50, 0, 35]; game.tick(1 / 60, Date.now()); assert.deepEqual(bot.ai.want, J, 'a gun in its hands makes no difference');
   S.setLevel(flat);
+}
+{ // bots fight on Vantage and Sunder with a jetpack, then with speed; on a clock and luck of our own, so it is the same every time
+  const real = Date.now, luck = Math.random; let now = 1e12, seed = 7;
+  Date.now = () => now;
+  Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
+  try {
+    for (const id of ['vantage', 'sunder']) for (const power of ['jetpack', 'speed']) {
+      const n = { flights: 0, up: 0, shots: 0, dry: 0, lost: 0 }, was = {};
+      const st = { level: id, bots: 8 }, game = sim.create(st, level, { send() {}, cast(m) { if (['rail', 'rocket'].includes(m.t) && st.players[m.by]?.ai.fly) n.shots++; if (m.t === 'kill' && m.w === 'VOID') n.lost++; } });
+      for (let i = 0; i < 60 * 120; i++) {
+        now += 1000 / 60; for (const p of Object.values(st.players)) p.has = { [power]: now + 30000 };
+        game.tick(1 / 60, now);
+        for (const p of Object.values(st.players)) {
+          const f = !p.dead && p.ai.fly, w = was[p.id] ??= {};
+          if (f && !w.f) { n.flights++; w.y = p.p[1]; } else if (!f && w.f && p.ground && !p.dead && p.p[1] > w.y + 2.5) n.up++;
+          if (f && p.dry && !w.dry) n.dry++; w.f = f; w.dry = p.dry;
+        }
+      }
+      assert(n.lost <= 4, `${n.lost} bots with ${power} fell off ${id} in two minutes`);
+      if (power === 'speed') { assert.equal(n.flights, 0); continue; }
+      assert(n.flights > 60 && n.up > 5 && n.shots > 60 && n.dry <= 1, `flying on ${id}: ${JSON.stringify(n)}`);
+      console.log(`bots fly on ${id}: ${n.flights} flights, ${n.up} to somewhere higher, ${n.shots} shots in the air, ${n.dry} tanks run dry, ${n.lost} lost`);
+    }
+  } finally { Date.now = real; Math.random = luck; S.setLevel(flat); }
 }
 
 // ---- two players against a real server ----
