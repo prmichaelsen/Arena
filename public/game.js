@@ -41,7 +41,7 @@ import { wings } from './dash.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
-import { boltShots } from './bolts.js';
+import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import { sandstorm } from './storm.js';
@@ -617,7 +617,7 @@ export function start(keep) {
     const { bolt, dart } = gunFor(m.w) ?? {}, mesh = dart ? darts.make() : bolt ? plasma(m.c) : m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
     mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v, age, smoke: 0 });
     const pod = dart && !age && !carried && cars.fired(m.by), from = pod || (!age && !carried && (bolt || (m.by === myId && third())) && beamFrom(m.by)?.at); // drawn from the gun; where it hits is unchanged
-    if (from && from.distanceTo(mesh.position) < (pod ? 7 : 3)) { flying.get(m.id).off = from.clone().sub(mesh.position); mesh.position.copy(from); }
+    if (from && from.distanceTo(mesh.position) < (pod ? 7 : 3)) { const r = flying.get(m.id); r.off = from.clone().sub(mesh.position); r.ease = pod ? WIDE_EASE : EASE; mesh.position.copy(from); }
     if (isRocket) { mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); const trail = flying.get(m.id).trail = missile.trail(V(m.p).addScaledVector(v, -age), v, m.c); trail.material.uniforms.t.value = age; scene.add(trail); }
   }
   // where it goes off, everything in reach rushes to the middle, then flashes
@@ -1589,7 +1589,7 @@ export function start(keep) {
       else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`); }
     } else { rings.hide(); sight.hide(); }
     for (const [id, r] of flying) {
-      if (r.off && r.age < EASE) r.mesh.position.addScaledVector(r.off, -Math.min(dt, EASE - r.age) / EASE);
+      if (r.off && r.age < r.ease) r.mesh.position.addScaledVector(r.off, -Math.min(dt, r.ease - r.age) / r.ease);
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
       if (r.size) r.mesh.material.uniforms.t.value = r.age; else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
       if (r.mesh.userData.spin) darts.spin(r.mesh, dt);
