@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as S from './shared.js';
 import { BIG, MODES, TEAMS } from './modes.js';
+import { bombModel } from './bomb-model.js';
 import { flagModel, flagStatus } from './flag.js';
 
 // Lucide's icons (ISC licence)
@@ -90,11 +91,6 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
     } };
     return g;
   }
-  function charge() { // the planted bomb: a case with a light that blinks faster as the time runs out
-    const g = new THREE.Group(), lamp = new THREE.MeshBasicMaterial({ color: 0xffa030 });
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.5).translate(0, 0.21, 0), new THREE.MeshPhongMaterial({ color: 0x2b303c, emissive: 0x15181f, shininess: 40 })), new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.07, 0.54).translate(0, 0.3, 0), lamp), new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8).translate(0, 0.5, 0), lamp));
-    g.userData = { lamp, mats: [] }; return g;
-  }
   function gem() {
     const g = new THREE.Group(), stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.3).scale(1, 1.5, 1), new THREE.MeshPhongMaterial({ color: GOLD, emissive: 0xc77b1a, specular: 0xffffff, shininess: 90, flatShading: true }));
     const hoops = [0.5, 0.62].map((r, i) => { const h = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 6, 48), new THREE.MeshBasicMaterial({ color: i ? 0xfff1cf : 0xffd98a })); return h; });
@@ -119,7 +115,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
       if (!on) return;
       marks.forEach((m, i) => {
         const key = keyOf(m, i); let o = shown.get(key);
-        if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? charge() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team) : null }; if (o.group) scene.add(o.group); shown.set(key, o); }
+        if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team) : null }; if (o.group) scene.add(o.group); shown.set(key, o); }
         const own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
         if (o.group) {
           o.group.visible = m.k === 'flag' || (!!p && !own);
