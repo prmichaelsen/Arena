@@ -348,6 +348,28 @@ console.log('physics ok');
   for (const l of old) for (const i of l.items) assert(!['rifle', 'plasma', 'pulse', 'cone'].includes(i.gun), `${l.name} has ${i.gun}`);
   console.log('no new gun on an old map ok');
 }
+{ // taking items: health from further off and from a jump, guns and power-ups only from close by, for players and bots
+  const { create } = await import('./sim.js'), real = Date.now; let now = real(); Date.now = () => now;
+  try {
+    const things = [{ hp: 50 }, { gun: 'shotgun' }, { power: 'haste' }];
+    const flat = { ...level, levels: undefined, id: 'flat', name: 'Flat', boxes: [{ min: [-200, -1, -200], max: [200, 0, 200], c: 0 }], pads: [], spawns: [[150, 0, 150]], noBots: true, items: things.map((it, i) => ({ ...it, p: [i * 40, 0, 0], wait: 1000 })) };
+    const st = { level: 'flat', bots: 0 }, heard = [], sim = create(st, flat, { cast: (m) => heard.push(m), send() {} }), id = sim.join('Tester', 'k').id; sim.enter(id, false); const me = st.players[id];
+    const took = (i, by, hp = 60, ms = 2000) => { now += ms; heard.length = 0; me.hp = hp; me.p = by.map((x, k) => x + flat.items[i].p[k]); sim.tick(1 / 60, now); return heard.some((m) => m.t === 'item' && m.i === i && m.by === id); };
+    assert(took(0, [2, 0, 0]), 'health 2 m off'); assert.equal(me.hp, 110, 'a small health gives 50'); assert(!took(0, [2, 0, 0], 60, 500), 'taken again before it is back');
+    assert(took(0, [0, 0, -S.HEALTH_REACH + 0.01]) && !took(0, [S.HEALTH_REACH + 0.01, 0, 0]), 'how far health reaches'); assert(took(0, [1.7, 0, 1.7]) && !took(0, [1.9, 0, 1.9]), 'and it is round');
+    assert(!took(0, [2, 0, 0], 150), 'health taken at 150'); assert(took(0, [2, 0, 0], 140) && me.hp === 150, 'health goes past 150');
+    for (const i of [1, 2]) { assert(!took(i, [2, 0, 0]), `item ${i} taken 2 m off`); assert(!took(i, [0, 2, 0]), `item ${i} taken from 2 m above`); assert(took(i, [1.4, 0, 0]), `item ${i} not taken 1.4 m off`); }
+    me.bot = true; assert(took(0, [2, 0, 0]) && !took(1, [2, 0, 0]), 'a bot takes things from another distance'); me.bot = false;
+    for (const l of S.allLevels(level)) for (const s of l.spawns) assert(!l.items.some((it) => it.hp && Math.hypot(s[0] - it.p[0], s[2] - it.p[2]) <= S.HEALTH_REACH + 0.25 && Math.abs(s[1] - it.p[1]) < 3), `${l.name}: whoever appears at ${s} takes a health at once`);
+    for (const l of S.allLevels(level)) { // the top of a jump on each level, and nothing much above it
+      flat.rules = l.rules; const s = { level: 'flat', bots: 0 }, got = [], g = create(s, flat, { cast: (m) => got.push(m), send() {} }), n = g.join('Jumper', 'j').id; g.enter(n, false); const j = s.players[n];
+      const e = body([0, 1e-3, 0]); let top = 0; run(e, idle, 0.1); run(e, { ...idle, jump: true }, 0.05); run(e, idle, 3, () => { top = Math.max(top, e.p[1]); });
+      const at = (y) => { now += 2000; got.length = 0; j.hp = 60; j.p = [2, y, 0]; g.tick(1 / 60, now); return got.some((m) => m.t === 'item' && m.i === 0); };
+      assert(top > 2 && at(top), `${l.name}: a jump over health, ${top} m up, does not take it`); assert(!at(top + 0.6), `${l.name}: taken from above a jump`);
+    }
+    console.log(`taking items ok: health from ${S.HEALTH_REACH} m, the rest from ${S.ITEM_REACH} m`);
+  } finally { Date.now = real; S.setLevel(level); }
+}
 { // practice dummies: knocked about by every kind of hit, further the more they have taken, never killed, and back in place when left alone
   const { create } = await import('./sim.js'), real = Date.now; let now = real(); Date.now = () => now;
   try {

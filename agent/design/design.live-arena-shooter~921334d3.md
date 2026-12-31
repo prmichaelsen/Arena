@@ -12,7 +12,7 @@ summary: >
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
   Rainbow Laser (hold to charge), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
-  place of aim assist).
+  place of aim assist), health pick-up reach, HEALTH_REACH.
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -27,6 +27,7 @@ seeded_questions:
   - "What can be changed while people are playing?"
   - "How do exploding crates work, and which levels have them?"
   - "How does the Rainbow Laser charge, and what cancels it?"
+  - "How close must you be to pick up health in Arena?"
   - "How does the dash beam work, and what did the originator choose?"
   - "What does projectile assist do, and who gets it?"
 extras:
@@ -195,6 +196,9 @@ back, so a delayed connection can still aim fairly.
 - You start with 100 health. Pickups can raise it to 150.
 - Small pickups give 50 and return after 15 s. Large pickups, on the tower and
   the high outposts, give 100 and return after 30 s.
+- You take health from up to 2.5 m to the side, and by jumping over it (asked for
+  on 2026-12-31). Guns and power-ups are taken from 1.5 m. The numbers are
+  `HEALTH_REACH` and `ITEM_REACH` in `public/shared.js`; bots follow them too.
 - You respawn after 1.8 s, usually at the point furthest from living enemies.
 - A kill is worth one frag. Dying never lowers your score, including blowing
   yourself up or drifting into space unaided. It still counts as a death.

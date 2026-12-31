@@ -690,7 +690,7 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || prop(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (!it.gun && !it.power && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (!here(p) || prop(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (!it.gun && !it.power && p.hp >= 150) || !S.inReach(p.p, it)) continue;
         if (it.power) { (p.has ??= {})[it.power] = now + S.POWERS[it.power].lasts; if (it.power === 'jetpack') { p.fuel = 1; p.dry = false; } } else if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
