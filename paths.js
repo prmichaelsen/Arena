@@ -3,6 +3,8 @@
 import * as S from './public/shared.js';
 
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+// sloped ground too steep to stand on (terrain.js), with nothing over it there
+const onSteep = (x, floor, z) => !!S.ground?.over(x, z) && S.ground.steep(x, z) && floor < S.ground.height(x, z) + 0.05;
 // Can someone walk straight from a to b: no wall, no step up over 0.8 m, no drop over 3 m, and ending at b's height.
 export function walkable(a, b) {
   const n = Math.max(1, Math.ceil(flat(a, b) / 0.6));
@@ -10,7 +12,7 @@ export function walkable(a, b) {
   for (let i = 1; i <= n; i++) {
     const x = a[0] + (b[0] - a[0]) * i / n, z = a[2] + (b[2] - a[2]) * i / n;
     const down = S.rayWorld([x, y + 0.9, z], [0, -1, 0]), floor = y + 0.9 - down;
-    if (down > 3.9 || floor - y > 0.81 || S.blocked([x, floor + 0.05, z])) return false;
+    if (down > 3.9 || floor - y > 0.81 || S.blocked([x, floor + 0.05, z]) || onSteep(x, floor, z)) return false;
     y = floor;
   }
   return Math.abs(y - b[1]) < 1;
@@ -39,11 +41,14 @@ export function graph(level) {
   for (const pad of level.pads) link(node(pad.p, 1), node(pad.to));
   for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
   const { min, max } = S.bounds;
-  for (let x = min[0] + 6; x < max[0]; x += 15) for (let z = min[2] + 6; z < max[2]; z += 15) {
+  if (S.ground) for (let x = min[0] + 6; x < max[0]; x += 12) for (let z = min[2] + 6; z < max[2]; z += 12) { // on sloped ground, wherever someone can stand
+    const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, S.ground.height(x + i, z + j) + 0.02, z + j]).find((p) => S.ground.over(p[0], p[2]) && !S.ground.steep(p[0], p[2]) && !S.blocked(p));
+    if (p) node(p, 5);
+  } else for (let x = min[0] + 6; x < max[0]; x += 15) for (let z = min[2] + 6; z < max[2]; z += 15) {
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);
     if (p) node(p, 5);
   }
-  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < 24 && Math.abs(a[1] - b[1]) < 3 && walkable(a, b)) link(i, j); }));
+  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < 24 && Math.abs(a[1] - b[1]) < (S.ground ? 14 : 3) && walkable(a, b)) link(i, j); }));
   return { nodes, links };
 }
 

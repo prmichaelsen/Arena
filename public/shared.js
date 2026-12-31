@@ -1,5 +1,6 @@
 // Movement, ray tests and level checks. The browser and the server both run this
 // file, so a player and a bot obey exactly the same physics. Units are metres.
+import { terrain, checkGround, CLIMB } from './terrain.js';
 
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
@@ -30,12 +31,15 @@ function fly(e, input, dt) {
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], bounds;
+export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? [];
   const seen = maps.get(boxes);
-  if (seen) { ({ bounds, gx, gz, gw, gd, grid } = seen); standing = seen; crates = seen.crates; return; }
+  if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
+  ground = l.ground ? terrain(l.ground) : null;
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
+  if (ground) for (const i of [0, 1, 2]) { bounds.min[i] = Math.min(bounds.min[i], ground.min[i]); bounds.max[i] = Math.max(bounds.max[i], ground.max[i]); }
   // sort the boxes into squares of the map, so that a big level costs little more than a small one
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
   gw = Math.floor(bounds.max[0] / CELL) - gx + 1; gd = Math.floor(bounds.max[2] / CELL) - gz + 1;
@@ -49,7 +53,7 @@ export function setLevel(l) {
   for (const b of boxes) for (const q of squares(b)) q.push(b);
   crates = (l.crates ?? []).map(crateBox);
   const inSquares = crates.map(squares); crates.forEach((b, i) => inSquares[i].forEach((q) => q.push(b)));
-  standing = { bounds, gx, gz, gw, gd, grid, crates, inSquares, gone: 0 };
+  standing = { bounds, gx, gz, gw, gd, grid, ground, crates, inSquares, gone: 0 };
   maps.set(boxes, standing);
 }
 // Crates that blow up when shot: a level's `crates`, each { p: the middle of its underside }. The ones that are standing
@@ -91,6 +95,8 @@ export function checkLevel(l) {
   }
   need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
+  if (l.ground !== undefined) checkGround(l.ground);
+  const land = l.ground && terrain(l.ground), over = (p) => land?.over(p[0], p[2]) ? p[1] - land.height(p[0], p[2]) : Infinity;
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
   l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.power !== undefined ? Object.hasOwn(POWERS, p.power) : p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and hp, a gun that has ammo, or a power of ${Object.keys(POWERS).join(' or ')}`));
   const guns = Object.entries(l.weapons || {});
@@ -134,7 +140,8 @@ export function checkLevel(l) {
     need(vec(s), `spawn ${i} is malformed`);
     const p = [s[0], s[1] + 0.05, s[2]];
     need(!l.boxes.some((b) => hits(p, b)), `spawn ${i} (${s}) is inside a box`);
-    need(l.boxes.some((b) => rayBox(p, [0, -1, 0], b.min, b.max) < 5), `spawn ${i} (${s}) has no floor`);
+    need(over(p) >= 0, `spawn ${i} (${s}) is under the ground`);
+    need(over(p) < 5 || l.boxes.some((b) => rayBox(p, [0, -1, 0], b.min, b.max) < 5), `spawn ${i} (${s}) has no floor`);
   });
 }
 
@@ -146,12 +153,13 @@ export const blocked = (p, h) => around(p).some((b) => hits(p, b, h));
 
 // If a changed level put a box where someone stands, move them to the nearest free spot.
 export function unstick(p, h) {
+  if (ground?.over(p[0], p[2])) p = [p[0], Math.max(p[1], ground.height(p[0], p[2]) + 0.02), p[2]];
   if (!blocked(p, h)) return p;
   let best = null, near = Infinity;
   for (let r = 0; r <= 8; r += 0.5) for (let a = 0; a < (r ? 12 : 1); a++) for (let y = 0; y <= 8; y += 0.5) {
     const d = Math.hypot(r, y); if (d >= near) continue;
     const q = [p[0] + Math.cos(a * Math.PI / 6) * r, p[1] + y + 0.02, p[2] + Math.sin(a * Math.PI / 6) * r];
-    if (!blocked(q) && rayWorld(q, [0, -1, 0]) < 20) { near = d; best = q; }
+    if (!blocked(q) && !(ground && q[1] < ground.height(q[0], q[2])) && rayWorld(q, [0, -1, 0]) < 20) { near = d; best = q; }
   }
   return best || [spawns[0][0], spawns[0][1] + 0.05, spawns[0][2]];
 }
@@ -177,11 +185,39 @@ function footing(p) {
     if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top) &&
       p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] && p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2]) top = y;
   }
+  if (ground?.over(p[0], p[2]) && !ground.steep(p[0], p[2])) { const y = ground.height(p[0], p[2]); if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top)) top = y; }
   return top;
 }
 // The conveyor belt under someone's feet, or null. A level's `belts` are { min, max, v: [east, south] }: the top of the
 // box (which must also be in `boxes`) moves at v metres a second.
 export const beltAt = (p) => belts.find((b) => Math.abs(p[1] - b.max[1]) < 0.1 && p[0] > b.min[0] && p[0] < b.max[0] && p[2] > b.min[2] && p[2] < b.max[2]) ?? null;
+// Keeps someone out of the sloped ground: lifted onto it where it can be walked on, and pushed off it, to slide
+// down, where it is too steep. `from` is where this step began. There is no way past the edge of the ground.
+const EDGE = 1;
+function onto(e, from) {
+  for (const a of [0, 2]) { const lo = ground.min[a] + EDGE, hi = ground.max[a] - EDGE; if (e.p[a] < lo || e.p[a] > hi) { e.p[a] = Math.max(lo, Math.min(hi, e.p[a])); e.v[a] = 0; } }
+  for (let i = 0; i < 5; i++) {
+    const up = ground.height(e.p[0], e.p[2]) - e.p[1]; if (up <= 0) return;
+    const [sx, sz] = ground.slope(e.p[0], e.p[2]), rise = Math.hypot(sx, sz);
+    if (rise <= CLIMB) {
+      e.p[1] += up + 1e-4;
+      if (blocked(e.p, tall(e))) break; // no headroom
+      if (e.v[1] <= 0) { e.v[1] = 0; e.ground = true; }
+      return;
+    }
+    const x = -sx / rise, z = -sz / rise, out = Math.min(up / rise, 1) + 1e-3, into = e.v[0] * x + e.v[2] * z;
+    e.p[0] += x * out; e.p[2] += z * out;
+    if (into < 0) { e.v[0] -= into * x; e.v[2] -= into * z; }
+    if (e.v[1] < 0) { // falling on it: what presses into the slope is lost, the rest runs down it
+      const k = (e.v[0] * x * rise + e.v[1] + e.v[2] * z * rise) / (1 + rise * rise);
+      if (k < 0) { e.v[0] -= k * x * rise; e.v[1] -= k; e.v[2] -= k * z * rise; }
+    }
+    if (blocked(e.p, tall(e))) break;
+  }
+  // wedged: stay where the step began, able to jump out
+  e.p = [from[0], Math.max(from[1], ground.height(from[0], from[2])), from[2]]; e.v[0] = e.v[2] = 0;
+  if (e.v[1] <= 0) { e.v[1] = 0; e.ground = true; }
+}
 // Heading (dx, dz) off an edge: the nearest platform that way which is close enough, and
 // level enough, to walk to. Returns { far, top } or null.
 function across(p, dx, dz) {
@@ -237,6 +273,7 @@ export function move(e, input, dt) {
   const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));
   const t = dt / n;
   for (let i = 0; i < n; i++) {
+    const from = ground && [...e.p];
     for (const a of [0, 2]) {
       const before = [...e.p];
       if (!slide(e, a, e.v[a] * t)) continue;
@@ -247,6 +284,7 @@ export function move(e, input, dt) {
         slide(e, 1, -STEP);
       } else { e.p = flat; e.v[a] = 0; }
     }
+    if (ground) onto(e, from);
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
       const under = footing(e.p), to = under === null && len > 0 ? across(e.p, dx, dz) : null;
       if (under !== null) { e.p[1] = under + 1e-4; e.v[1] = 0; continue; }
@@ -258,6 +296,7 @@ export function move(e, input, dt) {
     const down = e.v[1] <= 0;
     if (slide(e, 1, e.v[1] * t)) { e.ground = down; e.v[1] = 0; }
     else if (e.v[1]) e.ground = false; // no fall speed: landed earlier in this same step
+    if (ground) onto(e, from);
   }
   for (const pad of pads) {
     if (e.p[1] < pad.p[1] + 0.4 && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
@@ -295,7 +334,7 @@ export function rayBox(o, d, min, max) {
 }
 // How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit.
 export function rayWorld(o, d) {
-  let far = 500, x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
+  let far = ground ? Math.min(500, ground.ray(o, d)) : 500, x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
   if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
   const sx = d[0] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1, flat = (v) => Math.abs(v) < 1e-9;
   let tx = flat(d[0]) ? Infinity : ((x + gx + (sx > 0 ? 1 : 0)) * CELL - o[0]) / d[0], tz = flat(d[2]) ? Infinity : ((z + gz + (sz > 0 ? 1 : 0)) * CELL - o[2]) / d[2];

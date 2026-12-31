@@ -14,7 +14,12 @@ export function create(st, level, { send, cast }) {
   if (!(Number.isInteger(st.aim) && st.aim >= 0 && st.aim <= 10)) st.aim = 0; // aim assist for human players, 0 is off
   const levels = S.allLevels(level);
   // What the page is given: the level being played, and enough about the others to draw the menu.
-  const menu = levels.map(({ id, name, about, boxes }) => ({ id, name, about,
+  // sloped ground as whole metres of height, at most 48 squares along its longer side
+  const relief = (g) => {
+    const k = Math.max(1, Math.ceil(Math.max(g.w, g.d) / 48)), w = Math.ceil(g.w / k), d = Math.ceil(g.d / k);
+    return { x: g.x, z: g.z, step: g.step * k, w, d, h: Array.from({ length: w * d }, (_, i) => Math.round(g.h[Math.floor(i / w) * k * g.w + (i % w) * k])) };
+  };
+  const menu = levels.map(({ id, name, about, boxes, ground, land }) => ({ id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall } } : {}),
     plan: boxes.filter((b) => !b.roof).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const playing = () => ({ ...(levels.find((l) => l.id === st.level) || levels[0]), menu });
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
@@ -317,6 +322,7 @@ export function create(st, level, { send, cast }) {
   // leaves its flight alone after a jump pad. Changes `input` to suit.
   function mindTheGap(b, input) {
     const a = b.ai, [x, y, z] = b.p;
+    if (S.ground) { if (b.ground) a.thrown = false; else if (a.thrown) input.f = input.s = 0; return; } // sloped ground everywhere: there is nothing to fall into
     const steer = (dx, dz) => { const s = Math.sin(input.yaw), c = Math.cos(input.yaw); input.f = -s * dx - c * dz; input.s = c * dx - s * dz; };
     if (!b.ground) {
       input.jump = false;
@@ -456,7 +462,7 @@ export function create(st, level, { send, cast }) {
     b.ai.leap = b.ai.lip = false;
     mindTheGap(b, input);
     // At speed, make sure they could still stop after this step; if not, brake now.
-    if (b.ground && !input.jump && !b.ai.leap && !b.ai.lip) {
+    if (b.ground && !S.ground && !input.jump && !b.ai.leap && !b.ai.lip) {
       const e = { p: [...b.p], v: [...b.v], ground: true }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
