@@ -294,6 +294,21 @@ Rules that every change must keep:
 
 The README lists which file to edit for each kind of change.
 
+## Power-ups
+
+Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` one of the keys of
+`POWERS` in `public/shared.js`. The server keeps when each ends in `p.has`, and dying ends them all.
+
+| power | what it does | lasts |
+|---|---|---|
+| `jetpack` | hold jump to fly; 3 s of fuel, refills in 6 s | 30 s |
+| `haste` (OVERDRIVE) | halves every reload, refill and jetpack recharge | 25 s |
+| `speed` | runs 1.5 times as fast, with sparks behind the feet | 20 s |
+
+Only `speed` is on a level: Sunder, 7 m from the Yard shotgun. `jetpack` and `haste` are on none
+until the originator says where. `jet-test.js` holds the list and checks it. Bots pick up
+overdrive but not the jetpack or speed, as their path following does not know either.
+
 ## Known limits
 
 - Players' browsers report their own position, so a cheater could teleport.

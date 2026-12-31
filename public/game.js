@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
 import { build } from './shapes.js';
 import { flasher, soldier } from './soldier.js';
+import { wear, pickup, footTrail } from './powers.js';
 import { holder, fetchGuns, chargeAt } from './guns.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
@@ -150,6 +151,14 @@ export function start(keep) {
     }
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
+      if (it.power) { // jetpack or overdrive: its shape and name over a hoop
+        const p = S.POWERS[it.power], c = new THREE.Color(p.colour);
+        g.add(pickup(it.power));
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.06, 8, 32), new THREE.MeshBasicMaterial({ color: c })); hoop.position.y = -0.6; hoop.rotation.x = Math.PI / 2; g.add(hoop);
+        const name = label(p.name, `#${c.getHexString()}`); name.position.y = 0.95; g.add(name);
+        g.position.set(...it.p); world.add(g);
+        return g;
+      }
       if (it.gun) { // a gun to pick up: its shape and name, in its own colour
         const w = S.WEAPONS[it.gun], c = new THREE.Color(w.colour ?? 0xffffff);
         const shape = holder(guns, 1.7); shape.show(it.gun, w.colour); shape.position.z = 0.25; g.add(shape); g.userData.gun = shape;
@@ -246,6 +255,8 @@ export function start(keep) {
     hit: () => sound({ type: 'square', from: 1200, time: 0.07, vol: 0.12 }),
     crit: () => { sound({ type: 'square', from: 2100, time: 0.09, vol: 0.13 }); sound({ type: 'triangle', from: 3200, time: 0.28, vol: 0.2 }); },
     kill: () => { sound({ type: 'square', from: 700, to: 1400, time: 0.25, vol: 0.15 }); },
+    speed: () => sound({ type: 'square', from: 300, to: 1300, time: 0.35, vol: 0.12 }),
+    jet: (at) => sound({ type: 'sawtooth', from: 90, to: 60, time: 0.14, vol: 0.08, noise: true }, at),
     jump: () => sound({ type: 'triangle', from: 170, to: 260, time: 0.12, vol: 0.18 }),
     pad: () => sound({ from: 220, to: 900, time: 0.4, vol: 0.25 }),
     ouch: () => sound({ type: 'sawtooth', from: 200, to: 90, time: 0.18, vol: 0.2 }),
@@ -411,6 +422,7 @@ export function start(keep) {
     sound({ noise: true, from: 2600, to: 400, time: 0.12, vol: 0.18 }, at); burst(at, colour, 5, 4);
     const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 40;
   }
+  const feet = footTrail(); scene.add(feet.points); // the sparks behind a fast runner (powers.js)
   function launch(m) {
     const isRocket = !m.size && !m.drop && m.c === S.WEAPONS.rocket?.colour, v = V(m.v), age = m.age || 0;
     const mesh = S.WEAPONS[m.w]?.bolt ? plasma(m.c) : m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
@@ -504,18 +516,18 @@ export function start(keep) {
       // smallest delay seen is the best estimate of the clock difference
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds] of m.ps) {
+      for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
-        Object.assign(w, { hp: h, frags: fr, deaths: de, paused, holds });
+        Object.assign(w, { hp: h, frags: fr, deaths: de, paused, holds, pw });
         if (w.dead && !dead) w.snaps = [];
         w.dead = !!dead;
-        if (id === myId) { hp = h; if (shots) ammo = shots; }
+        if (id === myId) { hp = h; if (shots) ammo = shots; powered(pw); }
         w.snaps.push({ t: m.now, p: [x, y, z], yaw: yw, pitch: pt, low: low || 0 });
         if (w.snaps.length > 20) w.snaps.shift();
       }
     },
-    spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; bars = {}; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p, m.s); },
     boom(m) { const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (S.WEAPONS[r?.w]?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
@@ -536,7 +548,14 @@ export function start(keep) {
     ouch() { const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
     item(m) {
       if (m.by !== myId) return;
-      const gun = S.items[m.i]?.gun;
+      const gun = S.items[m.i]?.gun, power = S.items[m.i]?.power;
+      if (power) {
+        const p = S.POWERS[power], now = performance.now(), left = [jetEnd - now, boostEnd - now, 0, speedEnd - now];
+        left[{ jetpack: 0, haste: 1, speed: 3 }[power]] = p.lasts; powered(left);
+        if (power === 'jetpack') { me.fuel = 1; me.dry = false; }
+        if (power === 'speed') sfx.speed(); else sfx.gun();
+        return big({ jetpack: `JETPACK · hold ${touching ? 'FLY' : 'Space'}`, haste: 'OVERDRIVE · reload twice as fast', speed: 'SPEED · run!' }[power], 2000);
+      }
       if (!gun) return sfx.item();
       const had = ammo[gun] > 0; ammo[gun] = (ammo[gun] || 0) + S.WEAPONS[gun].ammo; sfx.gun();
       if (!had) { swap(gun); big(S.WEAPONS[gun].name, 1100); lesson = { gun, at: performance.now(), fired: false }; }
@@ -546,7 +565,7 @@ export function start(keep) {
       const line = document.createElement('div');
       line.textContent = m.w === 'VOID' ? (m.by === m.who ? `${nameOf(m.who)} drifted into space` : `${nameOf(m.by)} knocked ${nameOf(m.who)} into space`) : m.by === m.who ? `${nameOf(m.who)} blew themselves up` : `${nameOf(m.by)}  [${m.w}${m.h ? ' HEADSHOT' : ''}]  ${nameOf(m.who)}`;
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
-      if (m.who === myId) { alive = false; streak = 0; big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
+      if (m.who === myId) { alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
       else if (m.by === myId) {
         sfx.kill(); const now = performance.now(); streak++;
         const quick = now - lastKill < 3000; lastKill = now;
@@ -573,6 +592,14 @@ export function start(keep) {
 
   // ---------- input ----------
   const keys = was.keys || {}; let { firing = false, weapon = Object.keys(S.WEAPONS)[0], ready = 0, reloadStart = 0, kick = 0 } = was;
+  // the jetpack and overdrive: when mine run out, by this page's clock
+  let { jetEnd = 0, boostEnd = 0, speedEnd = 0, puffed = 0 } = was;
+  function powered([jet = 0, boost = 0, , speed = 0] = []) {
+    const now = performance.now();
+    jetEnd = jet > 0 ? now + jet : 0; boostEnd = boost > 0 ? now + boost : 0; speedEnd = speed > 0 ? now + speed : 0;
+    me.jet = jet > 0; me.haste = boost > 0; me.swift = speed > 0; if (!me.jet) me.thrust = false;
+  }
+  const coolFor = was.coolFor || {}; // how long each of those cooldowns is, for the bar
   const cool = was.cool || {}; // when each gun that cools on its own is ready again
   let zooming = false, zoom = 1; // zoomed (for the sniper, looking through its scope); how many times closer things look now
   let padScope = false; // it is the controller's zoom button that holds the scope open
@@ -865,20 +892,20 @@ export function start(keep) {
   const held = (...codes) => Math.max(...codes.map((c) => +keys[c] || 0));
   const axis = (a, b) => Math.sign(a - b);
 
-  const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, w: weapon });
+  const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, j: +!!me.thrust, w: weapon });
   function shoot() {
     const now = performance.now();
     if (!(firing || (touching && pad.firing(now)) || hand.fire) || !alive || over || now < ready) return;
     pad.fired();
     if (!usable(weapon)) swap(starter());
     if (now < (cool[weapon] ?? 0)) return; // a gun with `swap` cools on its own, whatever else was fired since
-    const w = S.WEAPONS[weapon];
+    const w = S.WEAPONS[weapon]; const k = me.haste ? 0.5 : 1; // overdrive halves every wait
     if (w.burst) { // drained: nothing until the bar is full
-      if (S.charge(w, bars[weapon], now).dry) return;
-      bars[weapon] = S.drain(w, bars[weapon], now); if (bars[weapon].dry) sfx.empty();
+      if (S.charge(w, bars[weapon], now, k).dry) return;
+      bars[weapon] = S.drain(w, bars[weapon], now, k); if (bars[weapon].dry) sfx.empty();
     }
-    ready = now + (w.swap ?? w.reload); reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : 1;
-    if (w.swap) cool[weapon] = now + w.reload;
+    ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : 1;
+    if (w.swap) { coolFor[weapon] = w.reload * k; cool[weapon] = now + coolFor[weapon]; }
     report();
     tell({ t: 'fire', w: weapon, d: S.dir(yaw, pitch), seen: serverNow() - DELAY });
     if (w.kind === 'cone') beams.fire(myId, w, S.dir(yaw, pitch), undefined, hum); else sfx.shot(w);
@@ -949,6 +976,10 @@ export function start(keep) {
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
       (u.body || u).flash(0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)));
       (u.body || u.held).show(w.holds, S.WEAPONS[w.holds]?.colour);
+      const [jet, boost, thrust, speed] = w.pw || [0, 0, 0];
+      feet.step(id, speed > 0, w.mesh.position, dt);
+      wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low || 0, performance.now());
+      if (thrust && performance.now() - (w.puffed || 0) > 120) { w.puffed = performance.now(); sfx.jet(p); }
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
         u.body.update(dt, p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9);
@@ -962,6 +993,19 @@ export function start(keep) {
       u.head.position.y = lerp(1.6, 0.83, c); u.arm.position.y = lerp(1.2, 0.62, c); u.tag.position.y = lerp(2.35, 1.55, c);
       u.legs.forEach((l, j) => { const way = j ? -1 : 1; l.position.y = lerp(0.76, 0.35, c); l.rotation.x = way * lerp(swing, 1.08 + swing * 0.25, c); });
     }
+  }
+  function powerHud(now) {
+    const left = (end) => Math.ceil((end - now) / 1000), jet = alive && me.jet, boost = alive && me.haste && boostEnd > now;
+    $('jet').style.display = jet ? 'block' : 'none'; $('boost').style.display = boost ? 'block' : 'none'; $('aura').style.display = boost ? 'block' : 'none';
+    $('reload').firstElementChild.style.background = boost ? '#ffc21f' : '';
+    if (boost) $('boost').textContent = `OVERDRIVE · reload 2× · ${left(boostEnd)} s`;
+    if (jet) { $('jet').firstElementChild.textContent = `JETPACK ${Math.max(0, left(jetEnd))} s`; $('fuel').firstElementChild.style.width = `${100 * (me.fuel ?? 1)}%`; }
+    const button = $('touch').querySelector('[data-do=jump]'), word = jet ? 'FLY' : 'JUMP';
+    if (button.textContent !== word) button.textContent = word;
+    const swift = alive && me.swift && speedEnd > now;
+    $('rush').style.display = swift ? 'block' : 'none'; $('swift').style.display = swift ? 'block' : 'none';
+    if (swift) { $('swift').textContent = `SPEED · ${left(speedEnd)} s`; $('swift').classList.toggle('ending', speedEnd - now < 4000); }
+    if (alive && me.thrust && !over && locked() && now - puffed > 90) { puffed = now; sfx.jet(); }
   }
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
@@ -991,14 +1035,16 @@ export function start(keep) {
       camera.rotation.set(pitch, yaw, alive ? 0 : 0.5);
     }
     kick *= Math.exp(-10 * dt); gun.visible = alive; gun.show(weapon, S.WEAPONS[weapon].colour);
-    { const own = S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
+    { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1); }
     const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
-    const auto = S.WEAPONS[weapon].burst && S.charge(S.WEAPONS[weapon], bars[weapon], now), bar = $('reload').firstElementChild.style; // red: drained, and filling up
+    const auto = S.WEAPONS[weapon].burst && S.charge(S.WEAPONS[weapon], bars[weapon], now, me.haste ? 0.5 : 1), bar = $('reload').firstElementChild.style; // red: drained, and filling up
     if (auto) gun.charge(auto.left / S.WEAPONS[weapon].burst);
     bar.background = auto?.dry && !S.WEAPONS[weapon].open ? '#ff5050' : '';
-    bar.width = auto ? `${100 * auto.left / S.WEAPONS[weapon].burst}%` : `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / S.WEAPONS[weapon].reload) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
+    bar.width = auto ? `${100 * auto.left / S.WEAPONS[weapon].burst}%` : `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload)) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
+    powerHud(now);
+    feet.step(myId, alive && !!me.swift && speedEnd > now, { x: me.p[0], y: me.p[1], z: me.p[2] }, dt); feet.update(dt); // my own too: seen on looking back or down
     if (padScope && !hand.zoom) { zooming = padScope = false; } // the controller's button was let go
     if (!canScope()) zooming = padScope = false; // death, another gun or the menu closes it, and it stays closed
     zoom += ((zooming ? S.WEAPONS[weapon].zoom : 1) - zoom) * (1 - Math.exp(-14 * dt));
@@ -1050,7 +1096,7 @@ export function start(keep) {
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); beams.clear(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, weapon, ready, cool,
+      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
         tab, wish, skill, skillWish, bots, botsWish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

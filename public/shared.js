@@ -8,6 +8,25 @@ export const eyeUp = (e) => (e.low ? LOW_EYE : EYE);
 export const GAP = 6; // widest gap between platforms that can be walked across
 const ACCEL = 10, AIR_ACCEL = 1.2, FLUNG = 2, FRICTION = 6, STOP = 3;
 
+// Things that lie on the map besides guns and health, held for `lasts` ms or until death. A level lists one
+// as an item: { p: [x, y, z], power: 'jetpack', 'haste' or 'speed', wait: ms before it comes back }.
+export const POWERS = { jetpack: { name: 'JETPACK', lasts: 30000, colour: 0x37e0ff }, haste: { name: 'OVERDRIVE', lasts: 25000, colour: 0xffc21f }, speed: { name: 'SPEED', lasts: 20000, colour: 0xff3d9a } };
+export const SPEED_BOOST = 1.5; // how many times faster someone with the speed power-up runs
+// The jetpack replaces the jump: hold it to fly. A full tank lasts JET_BURN seconds and refills in JET_FILL,
+// half that with overdrive. Climbs at up to JET_CLIMB m/s, and steers in the air far better than a jump.
+export const JET_BURN = 3, JET_FILL = 6;
+const JET_LIFT = 14, JET_CLIMB = 9, JET_STEER = 3.5;
+function fly(e, input, dt) {
+  e.fuel ??= 1;
+  if (!input.jump) e.dry = false; // run empty, it starts again only when pressed again
+  e.thrust = !!e.jet && !!input.jump && !e.dry && e.fuel > 0;
+  if (!e.thrust) { e.fuel = Math.min(1, e.fuel + dt / (e.haste ? JET_FILL / 2 : JET_FILL)); return; }
+  e.fuel = Math.max(0, e.fuel - dt / JET_BURN); e.dry = e.fuel === 0;
+  if (e.ground) { e.ground = false; e.v[1] = Math.max(e.v[1], 3); }
+  e.flung = false;
+  if (e.v[1] < JET_CLIMB) e.v[1] = Math.min(JET_CLIMB, e.v[1] + (GRAVITY + JET_LIFT) * dt);
+}
+
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], bounds;
@@ -53,7 +72,7 @@ export function checkLevel(l) {
   need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
-  l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and either hp or a gun that has ammo`));
+  l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.power !== undefined ? Object.hasOwn(POWERS, p.power) : p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and hp, a gun that has ammo, or a power of ${Object.keys(POWERS).join(' or ')}`));
   const guns = Object.entries(l.weapons || {});
   need(guns.length > 0 && guns.length < 13, 'needs 1 to 12 weapons');
   for (const [id, w] of guns) {
@@ -151,9 +170,10 @@ export function move(e, input, dt) {
   const len = Math.hypot(dx, dz);
   if (len > 0) { dx /= len; dz /= len; }
   e.low = !!input.crouch || (!!e.low && blocked(e.p)); // stay down until there is room to stand
-  const wish = len > 0 ? SPEED * (e.low && e.ground ? LOW_SPEED : 1) : 0;
+  const wish = len > 0 ? SPEED * (e.swift && !e.flung ? SPEED_BOOST : 1) * (e.low && e.ground ? LOW_SPEED : 1) : 0; // not while flung: a jump pad still lands where it is aimed
 
-  if (e.ground && input.jump) { e.v[1] = JUMP; e.ground = false; event = 'jump'; }
+  fly(e, input, dt);
+  if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP; e.ground = false; event = 'jump'; }
   if (e.ground) {
     const sp = Math.hypot(e.v[0], e.v[2]);
     if (sp > 0) {
@@ -162,7 +182,8 @@ export function move(e, input, dt) {
     }
     accelerate(e.v, dx, dz, wish, ACCEL, dt);
     e.flung = false;
-  } else accelerate(e.v, dx, dz, wish, e.flung ? Math.min(AIR_ACCEL, FLUNG / SPEED) : AIR_ACCEL, dt); // a jump pad's throw can only be nudged, so it lands where it is aimed
+  } else if (e.jet && !e.flung) accelerate(e.v, dx, dz, wish, JET_STEER, dt);
+  else accelerate(e.v, dx, dz, wish, e.flung ? Math.min(AIR_ACCEL, FLUNG / SPEED) : AIR_ACCEL, dt); // a jump pad's throw can only be nudged, so it lands where it is aimed
   e.v[1] = Math.max(-50, e.v[1] - GRAVITY * dt);
 
   const wasGround = e.ground;
@@ -202,13 +223,13 @@ export function move(e, input, dt) {
 // The bar of an automatic gun (`burst`): how many shots are left, and whether it was drained and must fill up first.
 // `c` is what drain() last returned, or nothing for a full bar. The browser and the server both work it out from this.
 const REST = 400; // ms after the last shot before it starts to refill
-export function charge(w, c, now) {
+export function charge(w, c, now, k = 1) { // k: how much of each wait is left, 0.5 with overdrive
   if (!c) return { left: w.burst, dry: false };
-  if (w.open) { const left = Math.min(w.burst, c.left + Math.max(0, now - c.at) / w.refill * w.burst); return { left, dry: left < 1 }; } // dry only for as long as one shot takes to refill
-  const left = Math.min(w.burst, c.left + Math.max(0, now - c.at - REST) / w.refill * w.burst);
+  if (w.open) { const left = Math.min(w.burst, c.left + Math.max(0, now - c.at) / (w.refill * k) * w.burst); return { left, dry: left < 1 }; } // dry only for as long as one shot takes to refill
+  const left = Math.min(w.burst, c.left + Math.max(0, now - c.at - REST * k) / (w.refill * k) * w.burst);
   return { left, dry: c.dry && left < w.burst };
 }
-export function drain(w, c, now) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
+export function drain(w, c, now, k = 1) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now, k).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
 
 export const dir = (yaw, pitch) => [
   -Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];

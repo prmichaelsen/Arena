@@ -49,7 +49,7 @@ export function create(st, level, { send, cast }) {
       near += Math.random() * 8;
       if (near > score) { score = near; best = s; }
     }
-    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null,
+    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false,
       yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
@@ -61,7 +61,7 @@ export function create(st, level, { send, cast }) {
     if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
     send(p.id, { t: 'ouch', from: by.p });
     if (p.hp > 0) return;
-    p.dead = true; p.deaths++; p.respawn = Date.now() + 1800;
+    p.dead = true; p.has = {}; p.thrust = false; p.deaths++; p.respawn = Date.now() + 1800;
     if (by !== p) by.frags++; // dying never costs points, even by your own hand
     cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p) });
     if (by.frags >= S.FRAG_LIMIT) {
@@ -136,6 +136,8 @@ export function create(st, level, { send, cast }) {
     const to = sub(mid, o), along = to[0] * d[0] + to[1] * d[1] + to[2] * d[2], off = r * r - (len(to) ** 2 - along * along);
     return off < 0 || along < 0 ? Infinity : Math.max(0, along - Math.sqrt(off));
   };
+  const has = (p, power, now = Date.now()) => (p.has?.[power] || 0) > now;
+  const hurry = (p) => (has(p, 'haste') ? 0.5 : 1); // overdrive halves every wait for a gun
   const loaded = (p, k) => !S.WEAPONS[k].ammo || p.ammo[k] > 0; // guns from the map hold a few shots
   // the gun others see in someone's hands
   const inHand = (p) => (S.WEAPONS[p.hold] && loaded(p, p.hold) ? p.hold : Object.keys(S.WEAPONS).find((k) => loaded(p, k)));
@@ -158,13 +160,13 @@ export function create(st, level, { send, cast }) {
     const now = Date.now(), w = S.WEAPONS[weapon];
     if (!w || !here(p) || st.overUntil || now < p.ready - 60 || now < (p.cool?.[weapon] ?? 0) - 60 || !loaded(p, weapon)) return;
     if (w.burst) { // a little early is allowed, as the player's own clock may run ahead of the messages
-      const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150).dry) return;
-      bars[weapon] = S.drain(w, bars[weapon], now);
+      const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150, hurry(p)).dry) return;
+      bars[weapon] = S.drain(w, bars[weapon], now, hurry(p));
     } else if (w.ammo) p.ammo[weapon]--;
     p.hold = weapon;
     // a gun with `swap` cools on its own: the others are ready after that long, and putting it away does not hurry it
-    if (w.swap) (p.cool ??= {})[weapon] = now + w.reload;
-    p.ready = now + (w.swap ?? w.reload);
+    if (w.swap) (p.cool ??= {})[weapon] = now + w.reload * hurry(p);
+    p.ready = now + (w.swap ?? w.reload) * hurry(p);
     if (w.kind === 'pulse') return pulse(p, w);
     if (w.kind === 'cone') return cone(p, w, weapon, aim, seen, now);
     const o = eye(p), c = w.colour ?? p.colour;
@@ -300,11 +302,11 @@ export function create(st, level, { send, cast }) {
     if (foe) {
       const dist = len(sub(foe.p, b.p));
       // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
-      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now).dry));
+      const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)).dry));
       const guns = found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
       // a cone is only worth firing with something in its bar: once empty, let it fill well up first
       for (const k of guns.filter((k) => S.WEAPONS[k].kind === 'cone')) {
-        const { left } = S.charge(S.WEAPONS[k], b.bars?.[k], now); a.rest = left < 1.5 || (a.rest && left < S.WEAPONS[k].burst * 0.6);
+        const { left } = S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)); a.rest = left < 1.5 || (a.rest && left < S.WEAPONS[k].burst * 0.6);
         if (a.rest) { guns.splice(guns.indexOf(k), 1); if (!guns.length) guns.push(...Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === 'rocket')); }
       }
       const weapon = guns[(b.id + b.deaths) % guns.length] || Object.keys(S.WEAPONS).find((k) => loaded(b, k)), w = S.WEAPONS[weapon], flies = w.kind === 'rocket';
@@ -316,7 +318,7 @@ export function create(st, level, { send, cast }) {
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
       if (now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready) {
-        a.shoot = now + w.reload + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])); // an automatic gun rests when its bar is empty
+        a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])); // an automatic gun rests when its bar is empty
         const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * skill.miss;
         fire(b, weapon, S.dir(face + miss(), pitch + miss()));
       }
@@ -430,15 +432,16 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (!it.gun && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
-        if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
+        if (!here(p) || (p.bot && (S.WEAPONS[it.gun]?.bots === false || it.power === 'jetpack' || it.power === 'speed')) || (!it.gun && !it.power && p.hp >= 150) || len(sub(p.p, it.p)) > 1.5) continue;
+        if (it.power) (p.has ??= {})[it.power] = now + S.POWERS[it.power].lasts; else if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
       }
     }
     if (st.tick % 2 === 0) {
       cast({ t: 's', now, items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
-        [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p)]) });
+        [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
+        [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now)]]) });
     }
   }
   const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot })) });
@@ -472,6 +475,7 @@ export function create(st, level, { send, cast }) {
         if (m.on) me.paused ||= now;
         else if (me.paused) {
           if (me.shoved) me.shoved.at += now - me.paused; // pausing in mid-fall does not cheat whoever did it
+          for (const k in me.has) me.has[k] += now - me.paused; // the pause does not use them up
           me.paused = 0; me.hist = [];
         }
         return;
@@ -484,7 +488,7 @@ export function create(st, level, { send, cast }) {
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
         const { min, max } = S.bounds;
         if ([0, 2].some((i) => m.p[i] < min[i] - 40 || m.p[i] > max[i] + 40) || m.p[1] < min[1] - 60 || m.p[1] > max[1] + 60) return;
-        me.p = m.p; me.v = m.v; me.yaw = m.yaw; me.pitch = m.pitch; me.low = !!m.c;
+        me.p = m.p; me.v = m.v; me.yaw = m.yaw; me.pitch = m.pitch; me.low = !!m.c; me.thrust = !!m.j && has(me, 'jetpack');
         if (Object.hasOwn(S.WEAPONS, m.w)) me.hold = m.w;
       } else if (m.t === 'fire' && vec(m.d) && len(m.d) > 0.5 && Object.hasOwn(S.WEAPONS, m.w)) {
         const now = Date.now();
