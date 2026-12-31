@@ -77,7 +77,7 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
     g.tick(1 / 60); while (late.length && late[0] <= now) { late.shift(); pull(); }
   }
   g.tick(0.1); while (late.length) { late.shift(); pull(); } assert(sent > 30); assert.equal(shots() - was, sent, 'the server refused a shot the page had fired');
-  assert.equal(V.gunLine(V.GUNS.bolts, null, now), 'BIKE BOLTS');
+  assert.equal(V.gunLine(V.GUNS.bolts, null, now), 'PLASMA BOLTS');
   g.sim.message(ann.id, { t: 'ride' }); g.tick(0.1); const before = shots(); pull(); assert.equal(shots(), before, 'fired on foot');
   g.tick(5); g.at(bob, 18.5, 0); g.sim.message(bob.id, { t: 'ride' }); assert.equal(bob.car?.id, 2); g.sim.message(bob.id, { t: 'fire', w: 'bolts', d: [0, 0, -1] }); assert.equal(g.last('rocket', bob.id)?.w, 'bolts', 'the bike does not fire');
 }
@@ -122,7 +122,7 @@ assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').ve
 { // bots drive where a level has vehicles and a track, here the canyon with its hover bikes: three minutes, with some kills from the wheel, and never under the ground
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);
   const st = { bots: 8, driving: true }; let drove = 0, far = 0, byCar = 0; const was = {};
-  const sim = create(st, { ...level, ...gulch, levels: undefined }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY RAIL', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
+  const sim = create(st, { ...level, ...gulch, levels: undefined }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY RAIL', 'PLASMA BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
   for (let i = 0; i < 60 * 180; i++) {
     now += 1000 / 60; sim.tick(1 / 60, now);
     for (const c of st.cars.list) { if (c.back) continue; assert(c.p[1] > S.ground.height(c.p[0], c.p[2]) - 0.05, `a vehicle is under the ground at ${c.p}`); if (c.seats[0]) { drove++; far += Math.hypot(c.p[0] - (was[c.id]?.[0] ?? c.p[0]), c.p[2] - (was[c.id]?.[2] ?? c.p[2])); } was[c.id] = [...c.p]; }

@@ -41,6 +41,7 @@ import { wings } from './dash.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
+import { boltShots } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
@@ -602,18 +603,19 @@ export function start(keep) {
     }
     return g;
   }
-  function splash(at, colour) {
-    sound({ noise: true, from: 2600, to: 400, time: 0.12, vol: 0.09 }, at); burst(at, colour, 5, 4);
+  const darts = boltShots(scene); // and the hover bike's bolts, which have a look of their own (bolts.js)
+  function splash(at, colour, dart) {
+    sound({ noise: true, from: 2600, to: 400, time: 0.12, vol: 0.09 }, at); if (dart) darts.hit(at); else burst(at, colour, 5, 4);
     const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 40;
   }
   const feet = footTrail(); scene.add(feet.points); // the sparks behind a fast runner (powers.js)
   const EASE = 0.2; // s a plasma ball takes to get from the muzzle onto its true path, which starts at the shooter's eye
   function launch(m, carried) { // carried: in the air already when this version of the page took over
     const isRocket = !m.size && !m.drop && m.c === S.WEAPONS.rocket?.colour, v = V(m.v), age = m.age || 0;
-    const mesh = gunFor(m.w)?.bolt ? plasma(m.c) : m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
+    const { bolt, dart } = gunFor(m.w) ?? {}, mesh = dart ? darts.make() : bolt ? plasma(m.c) : m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
     mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v, age, smoke: 0 });
-    const from = !age && !carried && (gunFor(m.w)?.bolt || (m.by === myId && third())) && beamFrom(m.by)?.at; // drawn from the gun; where it hits is unchanged
-    if (from && from.distanceTo(mesh.position) < 3) { flying.get(m.id).off = from.clone().sub(mesh.position); mesh.position.copy(from); }
+    const pod = dart && !age && !carried && cars.fired(m.by), from = pod || (!age && !carried && (bolt || (m.by === myId && third())) && beamFrom(m.by)?.at); // drawn from the gun; where it hits is unchanged
+    if (from && from.distanceTo(mesh.position) < (pod ? 7 : 3)) { flying.get(m.id).off = from.clone().sub(mesh.position); mesh.position.copy(from); }
     if (isRocket) { mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); const trail = flying.get(m.id).trail = missile.trail(V(m.p).addScaledVector(v, -age), v, m.c); trail.material.uniforms.t.value = age; scene.add(trail); }
   }
   // where it goes off, everything in reach rushes to the middle, then flashes
@@ -790,7 +792,7 @@ export function start(keep) {
     push(m) { if (ride) return; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
-    boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (gunFor(r?.w)?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
+    boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (gunFor(r?.w)?.bolt) splash(m.p, m.c, gunFor(r.w).dart); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
       let a = m.a;
       const w = S.WEAPONS[m.w] ?? { kind: 'beam' };
@@ -1485,7 +1487,7 @@ export function start(keep) {
   let pivotY = 0, beyond = 1; // beyond: how much smaller the gun's rings are in third person
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt); darts.frame(dt);
     readPad(dt);
     if (ride && !wheel) { const c = cars.cars.get(ride.id); if (c) { me.p = cars.sit(c, ride.seat, new THREE.Vector3()).toArray(); me.v = [...c.v]; me.low = true; me.ground = false; } }
     if (alive && !over && locked()) {
@@ -1586,6 +1588,7 @@ export function start(keep) {
       if (r.off && r.age < EASE) r.mesh.position.addScaledVector(r.off, -Math.min(dt, EASE - r.age) / EASE);
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
       if (r.size) r.mesh.material.uniforms.t.value = r.age; else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
+      if (r.mesh.userData.spin) darts.spin(r.mesh, dt);
       if (r.trail) { r.trail.material.uniforms.t.value = r.age; r.mesh.rotateY(r.age * 5); r.mesh.visible = r.mesh.position.distanceToSquared(camera.position) > 2; }
       else if (!r.size && !gunFor(r.w)?.bolt && (r.smoke += dt) > 0.035) {
         r.smoke = 0; const puff = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: r.c, transparent: true }));

@@ -17,7 +17,8 @@ export const KINDS = {
 export const GUNS = {
   // the railgun of level.js, with six shots: 5 s to fire them and 5 s until it is full again, so 6 shots in 10 s to the 10 of the one on foot
   buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 1000, damage: 90, push: 6, burst: 6, rest: 1200, refill: 3800, colour: 0x00e5ff },
-  bolts: { name: 'BIKE BOLTS', kind: 'rocket', bolt: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff4fd8 },
+  // `dart`: its shots are drawn by bolts.js, and its gun by bike-gun.js
+  bolts: { name: 'PLASMA BOLTS', kind: 'rocket', bolt: true, dart: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff1ae0 },
 };
 // what the screen says of a vehicle's gun: a railgun counts its shots, the bike's bolts only have their bar. bar, now, k: as for charge()
 export function gunLine(w, bar, now, k) {

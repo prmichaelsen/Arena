@@ -16,7 +16,9 @@ summary: >
   canyon, terrain, height map, ground grid, public/terrain.js,
   public/land.js, level-canyon.js, vehicles.js, cars.js, garage.js, buggy,
   hover bike, ramming, wreck, passenger seat, RIDE button, E key, bots drive,
-  buggy railgun, BUGGY RAIL, six shots, bike bolts, vehicle guns.
+  buggy railgun, BUGGY RAIL, six shots, PLASMA BOLTS (named Bike Bolts until
+  2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js,
+  bolts.js, plasma-pod-1.glb, vehicle guns.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -24,7 +26,8 @@ rationale: >
   vehicle that was already weighed and turned down.
 applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
-  vehicle, changing move() or rayWorld() in shared.js
+  vehicle, changing the hover bike's gun or its shots, changing move() or
+  rayWorld() in shared.js
 seeded_questions:
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
   - "Can the ruin in the middle of Gulch be walked onto from every side?"
@@ -33,6 +36,8 @@ seeded_questions:
   - "Which vehicle ideas were turned down?"
   - "Which levels have vehicles?"
   - "gulch canyon level layout"
+  - "What does the hover bike's gun look like, and where is its model made?"
+  - "plasma bolts bike bolts rename"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -113,7 +118,7 @@ same triangles, in the browser and on the server.
 | Seats | driver and passenger | driver |
 | Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 42 with boost |
 | Health | 320 | 160 |
-| Gun, fired by the driver | railgun: an instant beam, 90 damage, six shots | bolts: 11 damage each, from a bar that refills |
+| Gun, fired by the driver | railgun: an instant beam, 90 damage, six shots | Plasma Bolts: 11 damage each, about 7 a second, from a bar of 24 that refills in 4 s |
 | Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
 | On Gulch, with Vehicles on | none | 5 |
 
@@ -131,6 +136,13 @@ same triangles, in the browser and on the server.
   one. That is 6 shots in 10 s, where the one on foot has 10. Let go early
   and it starts to refill after 1.2 s. The screen counts the shots. It has
   no zoom, because the driver looks from behind the buggy.
+- **The hover bike's gun, Plasma Bolts** (2026-12-31; it was called Bike
+  Bolts), is a pair of alien pods in the style of the Energy Laser, one on
+  each front fin. They fire in turn: magenta darts with three hooked blades,
+  a flash like the claws round the muzzle, and a splash as wide as the
+  damage reaches. Only the look, the colour and the name changed. The model
+  is from Meshy (`agent/design/mocks/plasma-bolts`). The pods are in
+  `public/bike-gun.js` and the shots in `public/bolts.js`.
 - **Getting in and out** is E, the RIDE button on a touch screen, or Square
   on a controller. The hint appears within 2.6 m of a vehicle with a free
   seat, and the controls show for 9 seconds after getting in.
@@ -160,6 +172,10 @@ and sound in `public/garage.js`.
 ![firing the buggy's railgun, in the Sandbox](gulch/buggy.jpg)
 
 ![from the passenger seat](gulch/passenger.jpg)
+
+![the hover bike's pods, in the Sandbox](gulch/plasma-pods.jpg)
+
+![its shots](gulch/plasma-bolts.jpg)
 
 ## Adding a vehicle
 

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shared.js';
 import * as V from './vehicles.js';
+import { bikeGun } from './bike-gun.js';
 
 const HULL = 0xa9b4c4, DARK = 0x353c4b, RUBBER = 0x17181d, IDLE = 0xffb23f; // IDLE: its lights with nobody in it; ridden, they take the driver's colour
 const TIP = -1.85; // where the barrel of the buggy's railgun ends
@@ -65,11 +66,11 @@ const SHAPES = () => (shapes ??= {
         ...both((s) => [new THREE.CylinderGeometry(0.17, 0.21, 1.15, 10).rotateX(Math.PI / 2).translate(s * 0.44, 0.52, 0.95), slab([[-1.62, 0.5], [-1.2, 0.58], [-0.75, 0.52], [-1.15, 0.46]], 0.62, s * 0.42, 0.015)]), // engines, fins
       ]),
       [DARK]: join([box(0.34, 0.14, 1.0, 0, 0.74, 0.22, 0.04), new THREE.CylinderGeometry(0.42, 0.34, 0.12, 20).translate(0, 0.32, -1.18), new THREE.CylinderGeometry(0.42, 0.34, 0.12, 20).translate(0, 0.3, 0.95),
-        ...both((s) => [tube([s * 0.05, 0.98, -0.5], [s * 0.36, 1.1, -0.3], 0.028), tube([s * 0.36, 1.1, -0.3], [s * 0.42, 1.08, -0.14], 0.036), tube([s * 0.25, 0.5, -0.9], [s * 0.25, 0.5, -1.95], 0.045), new THREE.CylinderGeometry(0.19, 0.17, 0.1, 10).rotateX(Math.PI / 2).translate(s * 0.44, 0.52, 1.5)])]),
+        ...both((s) => [tube([s * 0.05, 0.98, -0.5], [s * 0.36, 1.1, -0.3], 0.028), tube([s * 0.36, 1.1, -0.3], [s * 0.42, 1.08, -0.14], 0.036), new THREE.CylinderGeometry(0.19, 0.17, 0.1, 10).rotateX(Math.PI / 2).translate(s * 0.44, 0.52, 1.5)])]),
       glow: join([new THREE.TorusGeometry(0.4, 0.028, 6, 32).rotateX(Math.PI / 2).translate(0, 0.25, -1.18), new THREE.TorusGeometry(0.4, 0.028, 6, 32).rotateX(Math.PI / 2).translate(0, 0.23, 0.95),
         ...both((s) => [new THREE.CylinderGeometry(0.13, 0.13, 0.02, 14).rotateX(Math.PI / 2).translate(s * 0.44, 0.52, 1.56), box(0.012, 0.03, 0.9, s * 0.178, 0.72, -1.05, -0.2), box(0.012, 0.03, 0.7, s * 0.188, 0.88, 1.3, 0.08)]), box(0.2, 0.05, 0.03, 0, 0.66, -1.86, -0.6)]),
     },
-    wheels: [], lift: 0.28,
+    pods: true, wheels: [], lift: 0.28, // pods: its guns, in bike-gun.js
   },
 });
 let tyre = null;
@@ -95,7 +96,8 @@ function model(kind) {
   const frame = new THREE.Group(); frame.position.y = shape.lift ?? 0; g.add(frame); put(shape.body, frame);
   let gun = null; if (shape.gun) { gun = new THREE.Group(); gun.rotation.order = 'YXZ'; gun.position.set(...shape.gun.at); put(shape.gun.parts, gun); frame.add(gun); }
   const wheels = shape.wheels.map((at) => { const hub = new THREE.Group(), w = new THREE.Group(); hub.position.set(...at); hub.add(w); put(tyre ??= wheel(), w); g.add(hub); return { hub, w }; });
-  return { g, frame, gun, wheels, glow, dispose() { for (const m of own) m.dispose(); } };
+  const pods = shape.pods ? bikeGun(frame) : null;
+  return { g, frame, gun, pods, wheels, glow, dispose() { for (const m of own) m.dispose(); pods?.dispose(); } };
 }
 
 // sound: () => ({ ac, master, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes
@@ -143,6 +145,7 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
         const ease = Math.min(1, (gap < 0.5 ? 12 : 4) * dt), most = (x) => Math.max(-0.8, Math.min(0.8, x)); c.tilt[0] += (most(up) - c.tilt[0]) * ease; c.tilt[1] += (most(roll) - c.tilt[1]) * ease;
         g.position.set(...c.p); g.rotation.set(c.tilt[0], c.yaw, c.tilt[1]);
         if (K.hover) { look.frame.rotation.z = c.turn * 0.16; look.frame.position.y = 0.28 + Math.sin(now / 330 + c.id) * 0.04; look.frame.rotation.x = -Math.max(-0.12, Math.min(0.12, along * 0.004)); } else look.frame.rotation.z = -c.turn * Math.min(1, speed / 15) * 0.05;
+        look.pods?.frame(dt);
         look.wheels.forEach(({ hub, w }, i) => { if (i < 2) hub.rotation.y = Math.max(-0.5, Math.min(0.5, c.turn * 0.35 * Math.sign(along || 1))); w.rotation.x -= along * dt / 0.56; });
         if (look.gun) { const [y, p] = (driver && (own?.id === c.id ? [own.yaw, own.pitch] : aim(driver))) || [c.yaw, 0]; look.gun.rotation.set(p - c.tilt[0] * Math.cos(y - c.yaw), y - c.yaw, 0); }
         look.glow.color.copy(driver ? c1.set(colourOf(driver)).lerp(white, 0.2) : c1.set(IDLE)).multiplyScalar(c.boosting ? 1.8 : driver ? 1.1 : 0.7 + 0.2 * Math.sin(now / 500 + c.id));
@@ -154,6 +157,8 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
     },
     // the end of the gun on the roof of whatever this player drives, or null
     tip(id) { const c = [...cars.values()].find((c) => c.seats?.[0] === id); if (!c?.look.gun) return null; c.look.g.updateMatrixWorld(); return c.look.gun.localToWorld(new THREE.Vector3(0, 0, TIP)); },
+    // a shot from the pods of the bike this player drives: the flash, and where it leaves from; null for anyone else
+    fired(id) { const c = [...cars.values()].find((c) => c.seats?.[0] === id); return c?.look.pods?.fire(new THREE.Vector3()) ?? null; },
     riding(id) { for (const c of cars.values()) { const seat = c.seats?.indexOf(id) ?? -1; if (seat >= 0) return { c, seat }; } return null; },
     // where a rider sits in the picture, which leans with the vehicle
     sit(c, seat, to) { const [x, y, z] = V.KINDS[c.kind].seats[seat]; c.look.g.updateMatrixWorld(); return to.set(x, y + (c.look.frame.position.y), z).applyMatrix4(c.look.g.matrixWorld); },

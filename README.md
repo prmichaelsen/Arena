@@ -84,6 +84,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/vehicles.js` | the vehicles: what each is, its gun and how it drives. Where they stand is a level's `vehicles`; bots drive round its `track` | "Game updated" |
 | `cars.js` | the vehicles' rules: seats, damage, wrecks, running people over, coming back | code change |
 | `public/garage.js` | how the vehicles look and sound | "Game updated" |
+| `public/bike-gun.js`, `public/bolts.js` | the hover bike's gun and its magenta shots | "Game updated" |
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
 | `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
