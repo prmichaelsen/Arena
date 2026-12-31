@@ -3,6 +3,14 @@
 A browser arena shooter that can be changed while people are playing it.
 Three.js in the browser, a Node server, and bots to fill empty places.
 
+![A fight on Sunder with rockets and the railgun](docs/fight.webp)
+
+| | |
+|---|---|
+| ![Orbit: a railgun headshot](docs/orbit.jpg) Orbit | ![Sunder: a rocket in flight](docs/sunder.jpg) Sunder |
+| ![Foundry: a shotgun fight under the roof](docs/foundry.jpg) Foundry | ![Vantage: rockets along the long deck](docs/vantage.jpg) Vantage |
+| ![Moonshot: the gravity gun among floating islands](docs/moonshot.jpg) Moonshot | ![Sunder: under the ringed planet](docs/sunder-ringed-planet.jpg) The ringed planet |
+
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
     npm test           # physics, multiplayer, bots and live updates (about 45 s)
