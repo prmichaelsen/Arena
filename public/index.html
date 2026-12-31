@@ -109,6 +109,9 @@
   #touch [data-do=ride] { left: calc(196px + env(safe-area-inset-left)); bottom: calc(104px + env(safe-area-inset-bottom)); border-color: #ffc21f; color: #ffc21f } #touch [data-do=ride][hidden] { display: none } @media (max-width: 600px) { #touch [data-do=ride] { left: calc(20px + env(safe-area-inset-left)); bottom: calc(286px + env(safe-area-inset-bottom)) } }
   @media (max-width: 600px) { .touch #ride { left: auto; right: calc(16px + env(safe-area-inset-right)); transform: none; text-align: right; max-width: 60vw } .touch #ride b { white-space: normal } .touch #ride.seated { top: calc(72px + env(safe-area-inset-top)) } }
   #touch [data-do=chat] { left: calc(76px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px; font-size: 13px }
+  /* first or third person: in the row of pause and chat, and upright, where the score is up there, beside CROUCH */
+  #touch [data-do=view] { left: calc(136px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px } #touch [data-do=view] svg { display: block; width: 24px; height: 24px; margin: auto }
+  @media (max-width: 600px) { #touch [data-do=view] { left: calc(100px + env(safe-area-inset-left)); top: auto; bottom: calc(210px + env(safe-area-inset-bottom)) } }
   .touch #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); bottom: auto; width: min(300px, 40vw); font-size: 13px } .touch #log div:nth-last-child(n+5) { display: none }
   .touch #menu { touch-action: pan-y } body:not(.touch) .fingers, .touch .mouse { display: none !important }
   .touch #hp { min-width: 0; min-height: 34px; font-size: 32px; line-height: 34px } .touch #gun { min-width: 0; font-size: 17px } .touch #speed { display: none } .touch #dash { bottom: 10px; column-gap: 14px } .touch #how { max-width: 28vw; font-size: 11px } .touch #how small { font-size: 10px }
@@ -135,7 +138,7 @@
 <body>
 <div id="ui">
 <div class="hud" id="scope"><img src="/assets/reticle-1.png" alt=""><b></b></div>
-<div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="chat">CHAT</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button><button type="button" data-do="scope" aria-pressed="false" hidden>SCOPE</button><button type="button" data-do="ride" hidden>RIDE</button></div>
+<div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="chat">CHAT</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button><button type="button" data-do="scope" aria-pressed="false" hidden>SCOPE</button><button type="button" data-do="ride" hidden>RIDE</button><button type="button" data-do="view" aria-label="Third person" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3"/><path d="m6 2 3 3-3 3"/></svg></button></div>
 <div class="hud" id="pain"></div><div class="hud" id="cross"></div><div class="hud" id="mark">+</div>
 <div class="hud" id="aura"></div><div class="hud" id="rush"></div><div class="hud" id="slowed"><b>SLOWED</b></div>
 <div class="hud" id="dash">
@@ -191,7 +194,7 @@
       <label>Projectile assist <input id="set-assist" type="range" min="0" max="10" step="1" value="0"><output></output></label>
       <label><span>Vehicles <small>(hover bikes on Gulch, for everyone in the arena; the Sandbox always has its own)</small></span> <input id="set-driving" type="checkbox"></label>
       <label>Aim speed <input id="set-mouse" type="range" min="0.2" max="3" step="0.05"><output></output></label>
-      <label>Camera <select id="set-camera"><option value="first">First person</option><option value="third">Third person</option></select></label>
+      <label><span>Camera <small class="mouse">(V while you play)</small><small class="fingers">(or its button)</small></span> <select id="set-camera"><option value="first">First person</option><option value="third">Third person</option></select></label>
       <label>Crouch <select id="set-crouch"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
       <label><span>Scope <small>(and rail zoom)</small></span> <select id="set-scope"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
       <label><span>Switch to a gun when you pick it up</span> <input id="set-switch" type="checkbox"></label>
@@ -211,8 +214,8 @@
       <table data-guide="table"></table>
     </section>
     <section data-page="controls" hidden>
-      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat, and SCOPE with the sniper or ZOOM with the rail</dd></dl>
-      <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>E</dt><dd>Get in or out of a vehicle. W A S D drives the way you look, Space is the buggy's handbrake and the bike's boost</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>Right button</dt><dd>Zoom with the rail, scope with the sniper (hold or toggle in Settings). The sniper zooms closer on a quick second press</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>Enter or T</dt><dd>Chat with everyone; Enter sends</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or resume</dd></dl>
+      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat, the camera for first or third person, and SCOPE with the sniper or ZOOM with the rail</dd></dl>
+      <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>E</dt><dd>Get in or out of a vehicle. W A S D drives the way you look, Space is the buggy's handbrake and the bike's boost</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>Right button</dt><dd>Zoom with the rail, scope with the sniper (hold or toggle in Settings). The sniper zooms closer on a quick second press</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>V</dt><dd>Switch between first and third person</dd><dt>Enter or T</dt><dd>Chat with everyone; Enter sends</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or resume</dd></dl>
       <dl><dt>Controller</dt><dd>Left stick moves, right stick aims, R1 or R2 fires, Cross jumps, L2 or Circle crouches, Triangle changes gun, Square gets in or out of a vehicle, L1 zooms the rail and sniper (a quick second press zooms the sniper closer), Select shows scores, Start plays and pauses. In this menu the left stick or D-pad moves, Cross chooses, Circle goes back to Fight, and left and right change a setting. Settings can change the buttons.</dd></dl>
       <p>Run over a glowing gun to pick it up. It holds a few shots and is lost when you die.</p>
       <p>Fire a rocket at your feet as you jump to fly.</p>

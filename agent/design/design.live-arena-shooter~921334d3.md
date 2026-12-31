@@ -15,7 +15,7 @@ summary: >
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
-  reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
+  reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -40,6 +40,7 @@ seeded_questions:
   - "How much does the Range Beam slow people, and for how long?"
   - "How long does the Range Beam fire on a full bar?"
   - "How does the third-person camera aim, and what does it let a player see?"
+  - "Which key switches between first and third person?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -258,6 +259,8 @@ remembered by the browser) and Controls.
 
 Asked for by the originator on 2026-12-31 as a Settings choice, `Camera`: first person (default) or third person.
 It is each player's own view. Nothing about it is sent, and the server's hit rules are the same for both.
+V switches it while you play, and on a touch screen the button with a camera on it does (asked for later the same day).
+Both change the same setting. While you drive or zoom, the view stays as it is and a short text names the one you picked.
 
 - The camera stands 2.7 m behind the right shoulder (`FOOT` in `public/third.js`). It moves in when a wall, a roof,
   the ground or a vehicle is behind you, and eases back out.

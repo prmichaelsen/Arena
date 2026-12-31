@@ -8,7 +8,7 @@ export const FOOT = { side: 0.62, up: 0.28, back: 2.7 }, SEAT = { side: 0, up: 1
 const GAP = 0.3, ROOM = 0.16; // how far it keeps from a wall behind it, and to each side of its own middle
 export const NEAR = 0.6; // nearer to the eye than this, your own figure would fill the picture, so it is not drawn
 
-// Third person is a choice in Settings. While you zoom it is first person, and whoever drives has the vehicle's own camera.
+// Third person is a choice in Settings, and V or the camera button on a touch screen switches it while you play. While you zoom it is first person, and whoever drives has the vehicle's own camera.
 export const views = (setting, { zooming = 0, watching = false, driving = false } = {}) => setting === 'third' && !zooming && !watching && !driving;
 
 const along = (o, d, t) => o.map((x, i) => x + d[i] * t);

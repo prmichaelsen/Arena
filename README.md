@@ -104,7 +104,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
 | `public/guide.js` | the Guide in the menu: every gun and power-up, with figures worked out from the level's numbers. A new gun appears by itself, told by its `how`; a new power-up needs a line in `POWER_TEXT` | "Game updated" |
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
-| `public/third.js` | the third-person camera (Camera in Settings): where it stands, how it keeps out of walls, and which way to shoot so that the shot lands under the crosshair | "Game updated" |
+| `public/third.js` | the third-person camera (Camera in Settings, or V): where it stands, how it keeps out of walls, and which way to shoot so that the shot lands under the crosshair | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
 | `public/dummy.js` | how a practice dummy looks and tumbles. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |
 | `sim.js`, `wanderers` | the Sandbox figures that walk about, one holding each gun and one wearing each power-up. A new gun or power-up gets one by itself; where they walk is a level's `wanderers` | "Game updated" |

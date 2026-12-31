@@ -1065,14 +1065,21 @@ export function start(keep) {
     $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
-    $('set-switch').checked = autoSwitch; $('set-camera').value = camBy;
+    $('set-switch').checked = autoSwitch; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
     $('set-overlay').checked = overlay; $('touch').classList.toggle('bare', !overlay);
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
-  $('set-camera').onchange = (e) => { camBy = e.target.value; store('camera', camBy); showSettings(); };
+  // The view, from Settings, V or the camera button. The camera starts at the eye and draws back from there.
+  function setCamera(to) { camBy = to; room = 0; store('camera', camBy); showSettings(); }
+  function otherCamera() {
+    if (watching) return;
+    setCamera(camBy === 'third' ? 'first' : 'third');
+    if (locked() && alive && (wheel || zooming)) big(`${wheel ? 'On foot: ' : ''}${camBy === 'third' ? 'Third' : 'First'} person`, 1100); // a driver, and whoever zooms, sees no change yet
+  }
+  $('set-camera').onchange = (e) => setCamera(e.target.value);
   $('set-switch').onchange = (e) => { autoSwitch = e.target.checked; store('switch', +autoSwitch); showSettings(); };
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
@@ -1145,6 +1152,7 @@ export function start(keep) {
       if (what === 'crouch') { if (!crouchToggles()) keys.KeyC = down && performance.now(); else if (down) keys.low = !keys.low; }
       if (what === 'gun' && down) swap();
       if (what === 'ride' && down) askRide();
+      if (what === 'view' && down) otherCamera();
       if (what === 'scope') scopeKey(down);
       if (what === 'pause' && !down) touchOff();
       if (what === 'chat' && !down) { if (chatting) closeChat(); else openChat(); }
@@ -1318,6 +1326,7 @@ export function start(keep) {
     if (locked() && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyT') && !e.ctrlKey && !e.metaKey && !e.altKey) return openChat();
     const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else if (!sick()) big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap(); if (e.code === 'KeyE') askRide();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
+    if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey) otherCamera();
   }, { signal });
   document.addEventListener('keyup', (e) => {
     keys[e.code] = false;
