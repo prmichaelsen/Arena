@@ -499,7 +499,8 @@ export function start(keep) {
   // ---------- input ----------
   const keys = was.keys || {}; let { firing = false, weapon = Object.keys(S.WEAPONS)[0], ready = 0, reloadStart = 0, kick = 0 } = was;
   const cool = was.cool || {}; // when each gun that cools on its own is ready again
-  let zooming = false, zoom = 1; // right button held; how many times closer things look now
+  let zooming = false, zoom = 1; // zoomed (for the sniper, looking through its scope); how many times closer things look now
+  let padScope = false; // it is the controller's zoom button that holds the scope open
   const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
@@ -567,15 +568,32 @@ export function start(keep) {
   let crouchBy = localStorage.getItem('arena-crouch');
   const crouchToggles = () => (crouchBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
   const crouching = () => !!(crouchToggles() ? keys.low : keys.ShiftLeft || keys.ShiftRight || keys.KeyC); // keys.low: toggled down
+  // The scope likewise: shown while the button is held, or opened by one press and closed by the next.
+  let scopeBy = localStorage.getItem('arena-scope');
+  const scopeToggles = () => (scopeBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
+  const canScope = () => alive && !over && !!S.WEAPONS[weapon]?.zoom && locked(); // a gun with `zoom`
+  function scopeKey(down) { // the right button, the controller's zoom button or SCOPE on a touch screen
+    if (!canScope()) zooming = false;
+    else if (!scopeToggles()) zooming = down;
+    else if (down) zooming = !zooming;
+  }
+  const scopeHint = () => {
+    const hold = !scopeToggles();
+    if (onPad) return hold ? 'Hold zoom for the scope.' : 'Press zoom to open the scope, again to close it.';
+    if (touching) return hold ? 'Hold SCOPE to look through it.' : 'Tap SCOPE to open the scope, again to close it.';
+    return hold ? 'Hold right-click for the scope.' : 'Right-click to open the scope, again to close it.';
+  };
   function showSettings() {
     $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
     $('set-volume').value = volume; $('set-volume').nextElementSibling.textContent = volume;
     $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
+    $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
+  $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) window.speechSynthesis?.cancel(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
@@ -621,11 +639,12 @@ export function start(keep) {
   }, { signal });
   document.addEventListener('mousedown', () => { if (loose) grab(); }, { signal });
   const pad = touchPad($('touch'), signal, {
-    aim(dx, dy) { yaw -= dx * sens * 2.5; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * sens * 2.5)); },
+    aim(dx, dy) { const k = sens * 2.5 / zoom; yaw -= dx * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * k)); },
     press(what, down) {
       if (what === 'jump') keys.Space = down && performance.now();
       if (what === 'crouch') { if (!crouchToggles()) keys.KeyC = down && performance.now(); else if (down) keys.low = !keys.low; }
       if (what === 'gun' && down) swap();
+      if (what === 'scope') scopeKey(down);
       if (what === 'pause' && !down) touchOff();
       if (what === 'chat' && !down) { if (chatting) closeChat(); else openChat(); }
       $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', crouching());
@@ -656,6 +675,7 @@ export function start(keep) {
       else if (what === 'jump' && !locked()) choose();
       else if (what === 'crouch' && !locked()) spot = null; // back to the top button
       else if (what === 'gun' && locked()) swap();
+      else if (what === 'zoom' && locked()) { scopeKey(true); padScope = !scopeToggles(); }
       else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
     },
     gone() { note('Controller disconnected'); if (onPad) stopPlaying(); },
@@ -733,8 +753,8 @@ export function start(keep) {
     const fine = sens / zoom;
     yaw -= e.movementX * fine; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * fine));
   }, { signal });
-  document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) zooming = true; }, { signal }); // a shot does not end the typing
-  document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) zooming = false; }, { signal });
+  document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) scopeKey(true); }, { signal }); // a shot does not end the typing
+  document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) scopeKey(false); }, { signal });
   document.addEventListener('wheel', () => { if (locked()) swap(); }, { passive: true, signal });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   // switching away pauses at once, without waiting for the browser to give the mouse back
@@ -746,7 +766,9 @@ export function start(keep) {
   const starter = () => Object.keys(S.WEAPONS).find(usable);
   function swap(to) {
     const all = Object.keys(S.WEAPONS).filter((k) => k === weapon || usable(k));
-    weapon = to || all[(all.indexOf(weapon) + 1) % all.length];
+    const next = to || all[(all.indexOf(weapon) + 1) % all.length];
+    if (next !== weapon) zooming = false; // the scope does not stay open through a change of gun
+    weapon = next;
   }
   swap(usable(weapon) ? weapon : starter());
   document.addEventListener('keydown', (e) => {
@@ -791,7 +813,8 @@ export function start(keep) {
     if (lesson && (!usable(lesson.gun) || (lesson.fired && performance.now() - lesson.at > 5000))) lesson = null;
     const show = lesson && alive && !over && lesson.gun === weapon, w = S.WEAPONS[weapon];
     $('how').style.display = show ? '' : 'none'; if (!show) return;
-    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', onPad ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click');
+    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', onPad ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
+      + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
     $('how').lastElementChild.textContent = onPad ? `${ammo[weapon]} shots  ·  the change-gun button switches` : touching ? `${ammo[weapon]} shots  ·  GUN changes gun` : `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
@@ -889,12 +912,19 @@ export function start(keep) {
     const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     $('reload').firstElementChild.style.width = `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / S.WEAPONS[weapon].reload) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
-    zoom += (((zooming || (hand.zoom && locked())) && alive && S.WEAPONS[weapon].zoom || 1) - zoom) * (1 - Math.exp(-14 * dt));
+    if (padScope && !hand.zoom) { zooming = padScope = false; } // the controller's button was let go
+    if (!canScope()) zooming = padScope = false; // death, another gun or the menu closes it, and it stays closed
+    zoom += ((zooming ? S.WEAPONS[weapon].zoom : 1) - zoom) * (1 - Math.exp(-14 * dt));
     if (!watching) {
       const wide = Math.min(THREE.MathUtils.degToRad(50), Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect)); // half the view, as resize sets it
       const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(wide) / zoom));
       if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-      if (zoom > 2.2) gun.visible = false; // the sniper is out of the way of the view through its scope
+      const scoped = zooming && weapon === 'sniper' && zoom > 1.6;
+      if (scoped || zoom > 2.2) gun.visible = false; // the sniper is out of the way of the view through its scope
+      document.body.classList.toggle('scoped', scoped);
+      const button = $('touch').querySelector('[data-do=scope]');
+      button.hidden = !canScope(); button.setAttribute('aria-pressed', zooming);
+      const label = weapon === 'sniper' ? 'SCOPE' : 'ZOOM'; if (button.textContent !== label) button.textContent = label;
       gun.position.x /= zoom; gun.position.y /= zoom; gun.scale.set(1 / zoom, 1 / zoom, 1); // the gun itself does not look closer
     }
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }

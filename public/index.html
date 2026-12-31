@@ -25,6 +25,14 @@
   #big { left: 0; right: 0; top: 24%; text-align: center; font-size: clamp(26px, 5vw, 60px); transition: opacity .3s; opacity: 0 }
   #how { left: 50%; bottom: 160px; transform: translateX(-50%); width: max-content; max-width: min(90vw, 620px); padding: 12px 20px; background: #0a0d1fd9; border: 1px solid #7cff4f; text-align: center; font-size: 19px } #how small { display: block; margin-top: 6px; font-size: 14px; opacity: .8 }
   #pain { inset: 0; opacity: 0; box-shadow: inset 0 0 160px 40px #f00 }
+  /* the sniper's scope: a round sight in a dark surround; the rest of the screen's figures are drawn over it */
+  #scope { inset: 0; display: none; background: radial-gradient(circle, #0000 44vmin, #9ab8 calc(44vmin + 1px), #000 calc(44vmin + 3px), #000 calc(44vmin + 14px), #000000eb calc(44vmin + 16px)) }
+  #scope i, #scope b { position: absolute; left: 50%; top: 50% }
+  #scope i { width: 88vmin; height: 88vmin; margin: -44vmin; border-radius: 50%; background:
+    linear-gradient(90deg, #0000 calc(50% - 1.5px), #000b 0 calc(50% - .5px), #fff 0 calc(50% + .5px), #000b 0 calc(50% + 1.5px), #0000 0),
+    linear-gradient(#0000 calc(50% - 1.5px), #000b 0 calc(50% - .5px), #fff 0 calc(50% + .5px), #000b 0 calc(50% + 1.5px), #0000 0) }
+  #scope b { width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #ff1f3d }
+  .scoped #scope { display: block } .scoped #cross { display: none }
   #speed { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .8 }
   #board { left: 50%; top: 50%; transform: translate(-50%,-50%); background: #0a0d1fe8; border: 1px solid #00e5ff; padding: 20px 28px; display: none; min-width: 420px }
   #board table { width: 100%; border-collapse: collapse } #board td, #board th { padding: 5px 12px; text-align: right } #board td:first-child, #board th:first-child { text-align: left }
@@ -51,6 +59,7 @@
   #touch button[aria-pressed=true] { background: #00e5ff88 }
   #touch [data-do=jump] { left: calc(20px + env(safe-area-inset-left)); bottom: 20px; width: 84px; height: 84px } #touch [data-do=crouch] { left: calc(116px + env(safe-area-inset-left)); bottom: 16px }
   #touch [data-do=gun] { left: calc(20px + env(safe-area-inset-left)); bottom: 118px } #touch [data-do=pause] { left: calc(16px + env(safe-area-inset-left)); top: 12px; width: 48px; height: 48px }
+  #touch [data-do=scope] { left: calc(108px + env(safe-area-inset-left)); bottom: calc(104px + env(safe-area-inset-bottom)) } #touch [data-do=scope][hidden] { display: none }
   #stick { position: absolute; display: none; width: 132px; height: 132px; margin: -66px; border: 2px solid #fff6; border-radius: 50%; pointer-events: none } #stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #fff8 }
   #touch [data-do=chat] { left: calc(76px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px; font-size: 13px }
   .touch #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); bottom: auto; width: min(300px, 40vw); font-size: 13px } .touch #log div:nth-last-child(n+5) { display: none }
@@ -77,7 +86,8 @@
 <script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
 <body>
 <div id="ui">
-<div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="chat">CHAT</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button></div>
+<div class="hud" id="scope"><i></i><b></b></div>
+<div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="chat">CHAT</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button><button type="button" data-do="scope" aria-pressed="false" hidden>SCOPE</button></div>
 <div class="hud" id="pain"></div><div class="hud" id="cross"></div><div class="hud" id="mark">+</div>
 <div class="hud" id="dash">
   <div class="hud" id="hp"></div><div class="hud" id="gun"><span></span><div id="reload"><i></i></div></div>
@@ -110,6 +120,7 @@
       <label><span>Bot difficulty <small>(for everyone in the arena)</small></span> <select id="set-bots"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label>
       <label>Aim speed <input id="set-mouse" type="range" min="0.2" max="3" step="0.05"><output></output></label>
       <label>Crouch <select id="set-crouch"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
+      <label><span>Scope <small>(and rail zoom)</small></span> <select id="set-scope"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
       <label><span>Controller <small id="pad-name"></small></span> <button type="button" id="pad-learn">Set up buttons</button></label>
       <label>Volume <input id="set-volume" type="range" min="0" max="100" step="5"><output></output></label>
       <label><span>Sound <small>(M)</small></span> <input id="set-sound" type="checkbox"></label>
@@ -117,8 +128,8 @@
       <p>Turn glow off if the game feels slow.</p>
     </section>
     <section data-page="controls" hidden>
-      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat</dd></dl>
-      <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>Right button</dt><dd>Hold to zoom with the rail or sniper</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>Enter or T</dt><dd>Chat with everyone; Enter sends</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or resume</dd></dl>
+      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat, and SCOPE with the sniper or ZOOM with the rail</dd></dl>
+      <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>Right button</dt><dd>Zoom with the rail, scope with the sniper (hold or toggle in Settings)</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>Enter or T</dt><dd>Chat with everyone; Enter sends</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or resume</dd></dl>
       <dl><dt>Controller</dt><dd>Left stick moves, right stick aims, R1 or R2 fires, Cross jumps, L2 or Circle crouches, Triangle changes gun, L1 zooms the rail and sniper, Select shows scores, Start plays and pauses. In this menu the left stick or D-pad moves, Cross chooses, Circle goes back to Fight, and left and right change a setting. Settings can change the buttons.</dd></dl>
       <p>Run over a glowing gun to pick it up. It holds a few shots and is lost when you die.</p>
       <p>Fire a rocket at your feet as you jump to fly.</p>

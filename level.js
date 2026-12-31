@@ -26,7 +26,7 @@ const weapons = {
   // One shot kills. `wide`: a shot passing this many metres from someone still hits. `swap`: it cools on its own
   // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
   sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, ammo: 4, bots: false, colour: 0xff1f3d,
-    how: 'Left-click: one shot kills, at any distance. Hold right-click to zoom.' },
+    how: 'Left-click: one shot kills, at any distance.' },
 };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
 const sky = 0x02030b;

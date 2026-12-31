@@ -133,7 +133,10 @@ Guns found on the map:
   the air cannon from the jump pad page at 1.2x speed, together (`sounds/sniper-air-cannon.wav`): 4 shots, any one kills from full health, at any distance. A shot that passes
   within 0.9 m of a fighter still counts, but never through a wall. It cools for 6 s on
   its own timer, so changing gun does not hurry it; the other guns are ready after 0.8 s.
-  Holding the right button zooms 3.5x. Bots do not pick it up. Its code is `public/sniper.js`
+  The right button opens a 3.5x scope: a round
+  sight with crosshairs where the shot goes. Settings chooses hold (default with a mouse or
+  controller) or toggle (default on touch screens, which get a SCOPE button). Death, a change
+  of gun and the menu close it. Bots do not pick it up. Its code is `public/sniper.js`
   (particles), `wide`, `swap` and `bots` in `level.js`, and `passed` in `sim.js`.
 - `ammo` on a gun in `level.js` is what makes it a pickup, and `G(...)` places one.
 - Picking a gun up shows how to use it (`how` in `level.js`). The panel stays until
