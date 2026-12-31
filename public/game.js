@@ -131,7 +131,7 @@ export function start(keep) {
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
   // The `works` look (works.js): pictures of steel and concrete, tinted by the area's colour so that areas stay easy to tell apart.
-  const grey = new THREE.Color(0xc4c8d0);
+  const grey = new THREE.Color(0xcbbfa8); // warm, or the blue light would turn the orange wall pink
   let stripes;
   const hazard = () => { // yellow and black slants, drawn here
     if (stripes) return stripes;
@@ -146,7 +146,7 @@ export function start(keep) {
     : kind === 'stripe' ? new THREE.MeshLambertMaterial({ map: hazard(), emissive: 0x3a3a3a, emissiveMap: hazard() })
     : kind === 'wall' ? metal('works-steel', colour, 0.45)
     : kind === 'ribs' ? metal('works-ribs', colour, 0.3)
-    : kind === 'conc' ? metal('works-concrete', colour, 0.55, 0.12)
+    : kind === 'conc' ? metal('works-concrete', colour, 0.22, 0.1)
     : kind === 'floor' ? metal('works-floor', colour, 0.65, 0.22)
     : kind === 'paint' ? metal('works-concrete', colour, 0.45, 0.1)
     : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: picture('works-steel'), color: colour.clone().lerp(new THREE.Color(0x5a6070), 0.85).multiplyScalar(0.55) })

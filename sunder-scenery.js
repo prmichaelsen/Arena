@@ -78,7 +78,9 @@ export function scenery(solids = []) {
       face(c, kind, [at(i, y1), at(i + 1, y1), [x, y1 + r * 0.25, z]], [x, y0, z]);
     }
   };
-  const PIPE = 0x9aa4b8;
+  const PIPE = 0x9aa4b8, RED = 0xff3b30;
+  // what stops people and shots, for a thing that is drawn another way within the same outline
+  const unseen = (f) => { const n = out.length; f(); out.length = n; };
 
   // ---------- Dam: pipes along the wall between its pillars (level-sunder.js), tanks and a stack on top, lamps ----------
   at('dam');
@@ -152,31 +154,53 @@ export function scenery(solids = []) {
       show(n === 2 ? 'lit' : 'wall', [stages[n - 1][i], stages[n][j], stages[n][i]], [K[0] + (m[0] - K[0]) * 20, m[1] * 20, b0 - 20]); });
   }
 
-  // ---------- Shelf: a great standing ring behind the top terrace ----------
+  // ---------- Shelf: the bucket wheel of a great digger, standing behind the top terrace ----------
   at('shelf');
   ring(SHELF, 'wall', [-83, 26, -116], 13, 3, 2.5, false, 32);
-  ring(SHELF, 'lit', [-83, 26, -116], 12.4, 0.35, 2.8, false, 32);
+  for (let i = 0; i < 12; i++) {
+    const t = (i + 0.5) / 12 * Math.PI * 2, on = (q, a, z) => [-83 + Math.cos(t + a) * q, 26 + Math.sin(t + a) * q, z];
+    // a bucket on the rim, wider at its mouth, and a spoke to the hub behind every other one
+    block(0xffc61a, 'crane', [on(15.8, 0, -117.7), on(15.8, 0.16, -117.7), on(15.8, 0.16, -114.3), on(15.8, 0, -114.3)], [on(17.6, -0.05, -117.9), on(17.6, 0.16, -117.9), on(17.6, 0.16, -114.1), on(17.6, -0.05, -114.1)]);
+    if (i % 2) bar(PIPE, 'dark', [-83, 26, -116], on(13.2, 0, -116), 0.22);
+  }
+  ring(PIPE, 'dark', [-83, 26, -116], 0.6, 1.2, 1.6, false, 12);
+  for (const z of [-117.35, -114.65]) ring(SHELF, 'lit', [-83, 26, z], 14.3, 0.3, 0.1, false, 32);
   for (const x of [-96, -70]) block(SHELF, 'wall', rect(x, -6, -116, 3, 3), rect(x + (x < -83 ? 1 : -1), 17, -116, 2, 2));
 
-  // ---------- Spire: a needle with two halos ----------
+  // ---------- Spire: a radio mast with two gantry rings ----------
   at('spire');
-  spike(SPIRE, 'lit', rect(32, 33, -98, 1.6, 1.6), [32, 78, -98]);
+  unseen(() => spike(SPIRE, 'lit', rect(32, 33, -98, 1.6, 1.6), [32, 78, -98]));
+  {
+    const post = (i, y) => { const q = 0.8 * (78 - y) / 45 + 0.05; return [32 + (i === 1 || i === 2 ? q : -q), y, -98 + (i > 1 ? q : -q)]; };
+    for (let i = 0; i < 4; i++) {
+      bar(PIPE, 'wall', post(i, 33), post(i, 76), 0.12);
+      for (let y = 33, k = i % 2; y < 74; y += 3, k = 1 - k) { const j = (i + 1) % 4; bar(PIPE, 'dark', post(k ? i : j, y), post(k ? j : i, y + 3), 0.06); }
+    }
+    for (const y of [44, 56, 67]) drum(SPIRE, 'lit', 32, -98, y, y + 1.4, 0.75, 8);
+    drum(RED, 'lit', 32, -98, 76, 77.2, 0.4, 8);
+  }
   spike(SPIRE, 'wall', rect(32, 33, -98, 1.6, 1.6), [32, 29.5, -98]); // its tip is over the heads of people at the sniper
-  ring(SPIRE, 'lit', [32, 38, -98], 9, 0.8, 0.5, true, 32);
-  ring(SPIRE, 'lit', [32, 50, -98], 5, 0.6, 0.4, true, 24);
+  for (const [y, q] of [[38, 9], [50, 5]]) {
+    ring(PIPE, 'stripe', [32, y, -98], q, 0.8, 0.5, true, 32); ring(SPIRE, 'lit', [32, y - 0.12, -98], q + 0.2, 0.4, 0.1, true, 32);
+    for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2; bar(PIPE, 'dark', [32, y + 0.25, -98], [32 + Math.cos(t) * q, y + 0.25, -98 + Math.sin(t) * q], 0.1); }
+  }
 
-  // ---------- Ridge: broken rock hanging over it ----------
+  // ---------- Ridge: ore hoppers hanging over it, a striped band round each and a lamp on its hook ----------
   for (const [x, y, z, w, up, down] of [[-76, 24, -44, 3, 3, 7], [-64, 30, -34, 4.5, 4, 10], [-50, 22, -26, 2, 2, 5], [-12, 27, 6, 4, 5, 9], [0, 21, 17, 2.2, 2, 5], [15, 31, 26, 3.5, 3, 8], [27, 23, 33, 1.8, 2, 4]]) {
     at(x < -40 ? 'ridgeW' : 'ridgeE');
     gem(RIDGE, 'wall', x, y, z, w, up, down);
-    gem(RIDGE, 'lit', x, y + up + 1.2, z, w * 0.18, 0.8, 0.8);
+    unseen(() => gem(RIDGE, 'lit', x, y + up + 1.2, z, w * 0.18, 0.8, 0.8));
+    const q = w + 0.06, band = (y) => [[x - q, y, z], [x, y, z - q], [x + q, y, z], [x, y, z + q]], [lo, hi] = [band(y - w * 0.12), band(y + w * 0.12)];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(PIPE, 'stripe', [lo[i], lo[j], hi[j], hi[i]], [x, y, z]); }
+    bar(PIPE, 'dark', [x, y + up - 0.3, z], [x, y + up + 1.3, z], 0.12); drum(RIDGE, 'lit', x, z, y + up + 1.2, y + up + 1.8, Math.max(0.3, w * 0.16), 8);
   }
 
-  // ---------- Raft: a keel under it and a beam of light above ----------
+  // ---------- Raft: a keel under it and a searchlight that points straight up ----------
   at('raft');
   spike(RAFT, 'wall', rect(-10, 10.9, -35, 7, 7), [-10, 6.5, -35]);
   block(RAFT, 'lit', rect(-10, 24, -35, 0.5, 0.5), rect(-10, 140, -35, 0.5, 0.5));
-  gem(RAFT, 'lit', -10, 22, -35, 1.6, 2.4, 2.4);
+  unseen(() => gem(RAFT, 'lit', -10, 22, -35, 1.6, 2.4, 2.4));
+  drum(PIPE, 'wall', -10, -35, 20.6, 23.6, 1.25); for (const y of [20.6, 23.3]) drum(RAFT, 'lit', -10, -35, y, y + 0.3, 1.3);
 
   // ---------- Yard: the crane (its boxes are in level-sunder.js) and a container hanging from it ----------
   at('yard');
@@ -219,13 +243,13 @@ export function scenery(solids = []) {
   }
   block(PIPE, 'dark', rect(-62, 26, 57.5, 0.2, 0.2), rect(-62, 30, 57.5, 0.2, 0.2));
   block(0xff7a2f, 'ribs', rect(-62, 22.5, 57.5, 6, 3), rect(-62, 26, 57.5, 6, 3)); solid(...rect(-62, 22.5, 57.5, 6, 3), ...rect(-62, 26, 57.5, 6, 3));
-  for (const y of [22.5, 25.8]) block(PIPE, 'dark', rect(-62, y, 57.5, 6.1, 3.1), rect(-62, y + 0.2, 57.5, 6.1, 3.1));
+  for (const y of [22.46, 25.84]) block(PIPE, 'dark', rect(-62, y, 57.5, 6.1, 3.1), rect(-62, y + 0.2, 57.5, 6.1, 3.1));
 
-  // ---------- Ziggurat: a golden stone floating over the shrine ----------
+  // ---------- Ziggurat: the largest hopper, brass, in a striped cradle over the shrine ----------
   at('zig');
   gem(ZIG, 'wall', 122, 38, 58, 5, 9, 9);
-  ring(ZIG, 'lit', [122, 38, 58], 7.5, 0.5, 0.4, true, 32);
-  ring(ZIG, 'lit', [122, 38, 58], 9.5, 0.5, 0.4, false, 32);
+  ring(PIPE, 'stripe', [122, 37.7, 58], 7.3, 0.8, 0.7, true, 32); ring(ZIG, 'lit', [122, 37.55, 58], 7.5, 0.4, 0.12, true, 32);
+  for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2; bar(PIPE, 'dark', [122 + Math.cos(t) * 4.8, 38, 58 + Math.sin(t) * 4.8], [122 + Math.cos(t) * 7.4, 38, 58 + Math.sin(t) * 7.4], 0.2); }
 
   // ---------- Aqueduct: the arches under it, and a broken crown round the Stump ----------
   at('arch');
@@ -239,7 +263,10 @@ export function scenery(solids = []) {
   }
   for (const [x, z, top, ox, oz] of [[175, -32, 38, 3, -2], [174.5, -29, 33, -1, 0], [175, -10, 29, 2, 2], [159, -38, 34, 0, -3]]) {
     block(ARCH, 'wall', rect(x, 6, z, 2.4, 2.4), rect(x + ox, top, z + oz, 1.2, 1.2)); solid(...rect(x, 6, z, 2.4, 2.4), ...rect(x + ox, top, z + oz, 1.2, 1.2));
-    spike(ARCH, 'lit', rect(x + ox, top, z + oz, 1.2, 1.2), [x + ox * 1.5, top + 5, z + oz * 1.5]);
+    unseen(() => spike(ARCH, 'lit', rect(x + ox, top, z + oz, 1.2, 1.2), [x + ox * 1.5, top + 5, z + oz * 1.5]));
+    // bent bars out of the broken end, and a lamp
+    for (const [i, j, q] of [[-0.4, -0.4, 1], [0.4, -0.3, 0.7], [-0.3, 0.4, 0.8], [0.4, 0.4, 0.45]]) bar(PIPE, 'dark', [x + ox + i, top, z + oz + j], [x + ox * (1 + q / 2) + i * (1 - q), top + 5 * q, z + oz * (1 + q / 2) + j * (1 - q)], 0.08);
+    drum(ARCH, 'lit', x + ox, z + oz, top, top + 0.5, 0.45, 8);
   }
 
   // ---------- the ground: each area tinted, with its own sign ----------
