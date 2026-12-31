@@ -397,7 +397,7 @@ more like sci-fi light panels".
 
 ![riding the lane west](sunder/belts/riding.jpg)
 ![the lane west under the Aqueduct](sunder/belts/lane-west.jpg)
-![the lane east at the Ziggurat](sunder/belts/lane-east.jpg)
+![the lane east below the orange wall](sunder/belts/lane-east.jpg)
 
 | lane         | route                                                                                                       | length | standing on it | running beside it |
 |--------------|-------------------------------------------------------------------------------------------------------------|--------|----------------|-------------------|
