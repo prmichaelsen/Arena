@@ -61,6 +61,20 @@ MODELS.dash = { as: 'dash-wings', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, s
   strips: mergeGeometries([box(0.06, 0.079, 0, 0.34, 0.008, 0.01),
     ...sides((s) => [[0.045, 0], [-0.045, 0], [0, 0.045], [0, -0.045]].map(([up, out]) => new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0.3, 0.03 + up, s * 0.088 + out), new THREE.Vector3(-0.48, 0.03, s * 0.088)), 1, 0.0042, 5)))]) };
 } };
+// In your own hand it is a blade: held straight ahead in one fist, its two beams folded into a guard in front of the knuckles.
+MODELS.dash.view = 'dash-blade';
+MODELS['dash-blade'] = { as: 'dash-blade', long: 1, grip: [0, 0], tint: 0x2c303c, strips: [], built: () => {
+  const W = 0.062, T = 0.016, tip = -0.86, root = -0.1, hip = -0.6; // half as wide, half as thick; where it ends, starts, and begins to narrow
+  const ring = (x, w, t) => [[x, 0, -w], [x, t, 0], [x, 0, w], [x, -t, 0]], quads = (a, b) => a.flatMap((p, i) => { const j = (i + 1) % 4; return [p, a[j], b[i], a[j], b[j], b[i]].flat(); });
+  const blade = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...quads(ring(hip, W, T), ring(root, W * 0.8, T)), ...quads(ring(tip, 0.001, 0.001), ring(hip, W, T))], 3)); blade.computeVertexNormals();
+  const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; }, line = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.01), 24, r, 6);
+  const arm = (s, r) => hose(r, [-0.1, 0, s * 0.03], [-0.095, 0, s * 0.1], [-0.06, 0, s * 0.17], [0, 0, s * 0.22]); // one half of the guard, curved back like the beams
+  const fingers = [-0.054, -0.018, 0.018, 0.054].map((z) => new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateZ(0.25).translate(-0.012, -0.005, z));
+  return { shape: mergeGeometries([blade, arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), ...fingers, new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateX(1.2).translate(0.02, 0.04, -0.03),
+    box(0.055, 0, 0, 0.09, 0.075, 0.125), new THREE.CylinderGeometry(0.05, 0.075, 0.6, 14).rotateZ(-Math.PI / 2 - 0.42).translate(0.36, -0.13, 0)].map(plain)),
+  strips: mergeGeometries([...[1, -1].map((s) => line(0.0045, [root, 0, s * W * 0.8], [hip, 0, s * W], [tip, 0, 0])), line(0.003, [root, T, 0], [hip, T, 0], [tip + 0.05, 0.002, 0]), ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
+} };
+export const inView = (id) => MODELS[id]?.view ?? id; // what your own view shows for it
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 
 // The strips are also a meter for the reload: `along` runs from 0 at the back of the rearmost strip to 1 at the

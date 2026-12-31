@@ -131,7 +131,7 @@ export function checkLevel(l) {
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
-    if (w.kind === 'dash') need(w.range > 0 && w.range <= 60 && w.lasts >= 50 && w.lasts <= 2000 && w.wing >= 0.5 && w.wing <= 12 && w.least >= 0 && w.full > 0, `weapon ${id} needs a range, a time it lasts, a wing, a least damage and a full`);
+    if (w.kind === 'dash') need(w.range > 0 && w.range <= 60 && w.lasts >= 50 && w.lasts <= 2000 && w.wing >= 0.5 && w.wing <= 12 && (w.bow === undefined || (w.bow >= 0 && w.bow <= 6)) && (w.swift === undefined || (w.swift >= 1 && w.swift <= 3)) && (w.strike === undefined || (w.strike.from >= 0 && w.strike.full > w.strike.from && w.strike.full <= 90 && w.strike.more >= 0 && w.strike.more <= 2)) && w.least >= 0 && w.full > 0, `weapon ${id} needs a range, a time it lasts, a wing, a least damage and a full`);
     for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
@@ -286,30 +286,39 @@ function accelerate(v, dx, dz, wish, accel, dt) {
 // player and in sim.js for the hits, so both go the same way. k is how much of it is done, 0 to 1.
 const DASH_OUT = 10; // m/s kept when it ends
 export const wingAt = (w, k) => 0.5 + (w.wing - 0.5) * k; // how far each beam reaches from the middle of the body
-export const dashDamage = (w, k) => Math.round(w.least + (w.damage - w.least) * Math.min(1, k * w.range / w.full)); // `full`: metres after which it does all of its damage
+export const wingBack = (w, out) => (w.bow ?? 0) * (out / w.wing) ** 2; // how far behind the body a beam is `out` metres to the side: curved, like the arms of a crossbow
+// How far it goes along d: further when aimed down (`strike`), and with the speed power-up (`swift`).
+export const dashFar = (w, d, swift) => w.range * (1 + (w.strike ? w.strike.more * Math.max(0, Math.min(1, (Math.asin(Math.max(0, Math.min(1, -d[1]))) * 180 / Math.PI - w.strike.from) / (w.strike.full - w.strike.from))) : 0)) * (swift ? w.swift ?? 1 : 1);
+export const dashDamage = (w, k, far = w.range) => Math.round(w.least + (w.damage - w.least) * Math.min(1, k * far / w.full)); // `full`: metres after which it does all of its damage
 const stood = (e, p = e.p) => blocked([p[0], p[1] - 0.05, p[2]], tall(e)) || !!(ground?.over(p[0], p[2]) && p[1] - ground.height(p[0], p[2]) < 0.05); // something underfoot
 export function dash(e, w, d) {
   const flat = Math.hypot(d[0], d[2]);
   if (stood(e) && d[1] < 0 && flat > 0) d = [d[0] / flat, 0, d[2] / flat]; // standing on it, aiming down goes along the floor
-  e.dash = { d: [...d], left: w.lasts / 1000, all: w.lasts / 1000, speed: w.range / w.lasts * 1000 };
+  const far = dashFar(w, d, e.swift);
+  e.dash = { d: [...d], left: w.lasts / 1000, all: w.lasts / 1000, speed: far / w.lasts * 1000, far };
 }
 function rush(e, dt) {
-  const q = e.dash, { d, speed } = q, t = Math.min(dt, q.left), n = Math.max(1, Math.ceil(speed * t / 0.3)), step = speed * t / n;
-  let stop = -1; // the axis a wall stopped it on. One it only brushes past does not stop it
+  const q = e.dash, { speed } = q, t = Math.min(dt, q.left), n = Math.max(1, Math.ceil(speed * t / 0.3)), step = speed * t / n;
+  let d = q.d, stop = -1; // the axis a wall stopped it on. One it only brushes past does not stop it
+  // A dive that meets the floor goes on along it, unless it is steeper than 60 degrees: then it ends there.
+  const land = () => { const flat = Math.hypot(d[0], d[2]); if (flat < 0.5) stop = 1; else d = q.d = [d[0] / flat, 0, d[2] / flat]; };
   e.thrust = e.flung = e.ground = false;
   for (let i = 0; i < n && stop < 0; i++) {
     const from = ground && [...e.p];
     for (const a of [0, 2, 1]) {
       const before = [...e.p];
-      if (!slide(e, a, d[a] * step)) continue;
+      if (!slide(e, a, d[a] * step)) {
+        if (a !== 1 && (d[a] > 0 ? e.p[a] > bounds.max[a] - HALF && before[a] <= bounds.max[a] : e.p[a] < bounds.min[a] + HALF && before[a] >= bounds.min[a])) { e.p[a] = d[a] > 0 ? Math.max(before[a], bounds.max[a] - HALF) : Math.min(before[a], bounds.min[a] + HALF); stop = a; } // the edge of the level stops it as a wall does, however high up
+        continue;
+      }
       if (a !== 1 && stood(e, before)) { // on the floor: up a step, as when running
         const flat = e.p; e.p = [before[0], before[1] + STEP, before[2]];
         if (!blocked(e.p, tall(e)) && !slide(e, a, d[a] * step)) { slide(e, 1, -STEP); continue; }
         e.p = flat;
       }
-      if (Math.abs(d[a]) > 0.5) stop = a;
+      if (a === 1 && d[1] < 0) land(); else if (Math.abs(d[a]) > 0.5) stop = a;
     }
-    if (ground) { e.v = [0, 0, 0]; onto(e, from); e.ground = false; } // up and over sloped ground
+    if (ground) { e.v = [0, 0, 0]; onto(e, from); e.ground = false; if (d[1] < 0 && ground.over(e.p[0], e.p[2]) && e.p[1] - ground.height(e.p[0], e.p[2]) < 0.05) land(); } // up and over sloped ground
     q.left = Math.max(0, q.left - t / n);
   }
   e.v = d.map((x) => x * speed);

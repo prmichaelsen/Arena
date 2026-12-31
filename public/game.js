@@ -13,7 +13,7 @@ import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
 import { crateLook, wreck } from './crates.js';
-import { holder, fetchGuns, chargeAt, haul } from './guns.js';
+import { holder, fetchGuns, chargeAt, haul, inView } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
@@ -441,6 +441,7 @@ export function start(keep) {
     for (const c of SPARKS) burst(b, c, 3 + Math.round(6 * k), 5 + 6 * k);
     for (const at of own ? [b] : [a, b]) { const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(0xffc8ff); l.intensity = 40 + 140 * k; }
   }
+  const GUARD = new THREE.Vector3(0, 0, -0.1 * 0.62); // where the beams join the blade, in the hand's own measure
   const dashes = wings(scene); // the dash beam's two beams (dash.js)
   const beamFrom = (id) => {
     if (id === myId) return alive ? { at: gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle || -0.5)), eye: camera.position, d: S.dir(yaw, pitch) } : null;
@@ -1177,7 +1178,7 @@ export function start(keep) {
       if (S.charge(w, bars[weapon], now, k).dry) return;
       bars[weapon] = S.drain(w, bars[weapon], now, k); if (bars[weapon].dry) sfx.empty();
     }
-    ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : w.charge ? 0.6 + 2.2 * power : 1;
+    ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : w.charge ? 0.6 + 2.2 * power : w.kind === 'dash' ? 0 : 1;
     if (w.swap) { coolFor[weapon] = w.reload * k; cool[weapon] = now + coolFor[weapon]; }
     report();
     const d = S.dir(yaw, pitch);
@@ -1340,13 +1341,14 @@ export function start(keep) {
       camera.position.set(me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]);
       camera.rotation.set(pitch, yaw, alive ? 0 : 0.5);
     }
-    kick *= Math.exp(-10 * dt); gun.visible = alive; gun.show(weapon, S.WEAPONS[weapon].colour);
+    kick *= Math.exp(-10 * dt); gun.visible = alive; gun.show(inView(weapon), S.WEAPONS[weapon].colour);
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
       if (charging) gun.charge(charging.k); $('reload').className = charging ? `rainbow${charging.k >= 1 ? ' full' : ''}` : '';
       if (charging) $('reload').style.setProperty('--whole', `${100 / Math.max(0.01, charging.k)}%`); } // the colours span the whole bar, not only the part that is filled
     const under = me.ground && S.beltAt(me.p)?.v, bob = me.ground ? Math.min(1, Math.hypot(me.v[0] - (under?.[0] ?? 0), me.v[2] - (under?.[1] ?? 0)) / 10) : 0; // carried along by a belt is not walking
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
+    const blade = S.WEAPONS[weapon].kind === 'dash'; gun.rotation.x = blade ? 0.1 : 0; if (blade) gun.position.set(gun.position.x - 0.28, gun.position.y + 0.02, -0.5); // the dash beam: in the middle, pointing where you look
     const auto = S.WEAPONS[weapon].burst && S.charge(S.WEAPONS[weapon], bars[weapon], now, me.haste ? 0.5 : 1), bar = $('reload').firstElementChild.style; // red: drained, and filling up
     if (auto) gun.charge(auto.left / S.WEAPONS[weapon].burst);
     bar.background = auto?.dry && !S.WEAPONS[weapon].open ? '#ff5050' : '';
@@ -1407,7 +1409,7 @@ export function start(keep) {
     for (const [id, w] of people) if (id !== myId && w.pw?.[4] > 0) glows.show(id, w.pw[4], climb);
     glows.frame(dt, now / 1000, beamFrom, camera.position, myId);
     dashes.frame(dt, (id) => {
-      if (id === myId) return alive ? { at: camera.position, own: true, k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
+      if (id === myId) return alive ? { at: gun.localToWorld(GUARD.clone()), own: camera.getWorldQuaternion(new THREE.Quaternion()), k: me.dash ? 1 - me.dash.left / me.dash.all : null } : null;
       const w = people.get(id); return !w?.mesh || w.dead || w.paused ? null : { at: w.mesh.position, up: lerp(1.08, 0.6, w.mesh.userData.low || 0) };
     });
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);

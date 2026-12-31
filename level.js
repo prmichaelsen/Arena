@@ -54,10 +54,13 @@ weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp:
 // How bots use it: `a.charge` in sim.js. Only in the Sandbox so far, which lists every gun by itself.
 weapons.laser = { name: 'RAINBOW LASER', kind: 'beam', reload: 1000, charge: 2500, tap: 15, damage: 120, crit: 1, push: 12, ammo: 4, rainbow: true, colour: 0xff5ad8,
   how: 'Left-click and hold to charge, let go to fire. The longer you hold, the more it hurts: a full bar kills. It waits at full until you let go, and everyone can see and hear it coming.' };
-// The dash beam carries whoever fires it `range` metres in `lasts` ms. The beams reach `wing` metres to each side by the end,
-// and the damage climbs from `least` to `damage` over the first `full` metres. In the Sandbox only, for the originator to try.
-weapons.dash = { name: 'DASH BEAM', kind: 'dash', reload: 900, range: 14, lasts: 330, least: 20, damage: 100, full: 13, wing: 3.5, push: 8, ammo: 10, bots: false, colour: 0xd4d9ea,
-  how: 'Left-click to dash 14 metres wherever you aim, up or down too. Beams slide out to both sides as you go. The further you have come when they hit, the more they hurt.' };
+// The dash beam carries whoever fires it `range` metres in `lasts` ms. The beams reach `wing` metres to each side by the end
+// and curve back like the arms of a crossbow, `bow` metres at the tips,
+// and the damage climbs from `least` to `damage` over the first `full` metres.
+// Aimed down in the air it is a strike: from `from` degrees below level it goes further, up to `more` of the range more at `full` degrees, and
+// that much faster. With the speed power-up every dash goes `swift` times as far. All of them last as long. In the Sandbox only, for the originator to try.
+weapons.dash = { name: 'DASH BEAM', kind: 'dash', reload: 900, range: 18, lasts: 420, least: 20, damage: 100, full: 17, wing: 5, bow: 2, strike: { from: 15, full: 60, more: 0.6 }, swift: 2, push: 8, ammo: 10, bots: false, colour: 0xd4d9ea,
+  how: 'Left-click to dash 18 metres wherever you aim, up or down too. Dive from the air to go faster and further. Curved beams slide out to both sides as you go. The further you have come when they hit, the more they hurt.' };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
 const sky = 0x02030b;
 

@@ -220,11 +220,22 @@ export function create(st, level, { send, cast }) {
   // The dash beam. `p.dash` holds a body of its own that dashes here as the player's does in their browser (S.dash), so the
   // server decides how far they came and whom the beams met. Until it is done, that body is where the player is.
   function dash(p, w, weapon, aim, seen, now) {
-    const body = { p: [...p.p], v: [0, 0, 0], low: !!p.low }; S.dash(body, w, aim);
+    const body = { p: [...p.p], v: [0, 0, 0], low: !!p.low, swift: has(p, 'speed', now) }; S.dash(body, w, aim);
     const d = body.dash.d, flat = Math.hypot(d[0], d[2]), side = flat > 0.01 ? [-d[2] / flat, 0, d[0] / flat] : [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
     p.dash = { w: weapon, pad: assist(p), body, side, hit: [], lag: seen ? now - seen : 0 }; p.thrust = false;
     const trial = structuredClone(body); let ms = 0; while (trial.dash && ms < 2000) { S.move(trial, STILL, 0.008); ms += 8; }
     cast({ t: 'dash', by: p.id, w: weapon, at: now, ms, p: round(p.p), d: d.map((x) => Math.round(x * 1000) / 1000), side: side.map((x) => Math.round(x * 1000) / 1000) });
+  }
+  // Does the beam going out on side `s` from `c` meet that box? Followed along its curve in five straight pieces, as far as the first wall.
+  function bowed(w, c, d, side, s, reach, min, max) {
+    const at = (out) => c.map((x, j) => x + side[j] * s * out - d[j] * S.wingBack(w, out));
+    for (let i = 0, a = c; i < 5; i++) {
+      const b = at(reach * (i + 1) / 5), way = sub(b, a), long = len(way), u = way.map((x) => x / long), far = S.rayBox(a, u, min, max), wall = S.rayWorld(a, u);
+      if (far <= long && far <= wall) return true;
+      if (wall < long) return false;
+      a = b;
+    }
+    return false;
   }
   function rush(p, dt, now) {
     const { body, side, hit, lag, pad: more } = p.dash, w = S.WEAPONS[p.dash.w], q = body.dash;
@@ -238,14 +249,11 @@ export function create(st, level, { send, cast }) {
         if (e === p || !here(e) || hit.includes(e.id)) continue;
         let at = e.p, low = e.low;
         if (lag) for (const h of e.hist) if (h.t <= now - lag) { at = h.p; low = h.low; }
-        const tall = S.tall({ low }), met = (pad) => [1, -1].some((s) => {
-          const way = side.map((x) => x * s), far = S.rayBox(c, way, [at[0] - S.HALF - pad, at[1] - pad, at[2] - S.HALF - pad], [at[0] + S.HALF + pad, at[1] + tall + pad, at[2] + S.HALF + pad]);
-          return far <= reach && S.rayWorld(c, way) >= far;
-        });
+        const tall = S.tall({ low }), met = (pad) => { const min = [at[0] - S.HALF - pad, at[1] - pad, at[2] - S.HALF - pad], max = [at[0] + S.HALF + pad, at[1] + tall + pad, at[2] + S.HALF + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
         if (!met(PAD) && !(more && met(PAD + more) && exposed(c, at, tall))) continue;
         hit.push(e.id); // once in a dash, whoever it is
         push(e, q.d.map((x, j) => x * (w.push ?? 8) + (j === 1 ? 3 : 0)));
-        hurt(e, S.dashDamage(w, k), p, w.name);
+        hurt(e, S.dashDamage(w, k, q.far), p, w.name);
       }
     }
     p.p = [...body.p]; p.v = [...body.v]; p.ground = body.ground; p.flung = body.flung;
