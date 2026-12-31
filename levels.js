@@ -77,7 +77,7 @@ export function more({ rules }) {
     const TURNED = new Map([[ORANGE, CYAN], [GOLD, GREEN], [PINK, VIOLET]]), GREY = 0x55617c;
     const box = (x, y, z, w, h, d, c) => boxes.push(B(x, y, z, w, h, d, c), B(-x, y, -z, w, h, d, TURNED.get(c) ?? c));
     const mid = (...b) => boxes.push(B(...b)); // on the centre line, so there is only one
-    const pad = (from, to, clear) => { for (const s of [1, -1]) pads.push(launch([from[0] * s, from[1], from[2] * s], [to[0] * s, to[1], to[2] * s], clear)); };
+    const pad = (from, to, clear) => { for (const s of [1, -1]) { const end = [to[0] * s, to[1], to[2] * s]; pads.push({ ...launch([from[0] * s, from[1], from[2] * s], end, clear), to: end }); } };
     const item = (it) => items.push(it, { ...it, p: [-it.p[0], it.p[1], -it.p[2]] });
     const spawn = (x, y, z) => spawns.push([x, y, z], [-x, y, -z]);
     // Slabs from one height to another along x or z, none more than a step above the last.
@@ -88,9 +88,70 @@ export function more({ rules }) {
         box(x0 + (x1 - x0) * k, top - 1, z0 + (z1 - z0) * k, x0 === x1 ? wide : deep, 1, x0 === x1 ? deep : wide, c);
       }
     };
-    const leg = (x, z, top, w = 2.6) => box(x, 0, z, w, top - 1, w, GREY);
+    const leg = (x, z, top, w = 2.6) => box(x, floorAt(x, z), z, w, top - 1 - floorAt(x, z), w, GREY);
 
-    mid(0, -1, 0, 274, 1, 274, 0x2f4468); // the ground
+    // The ground has sunken courts (level -1, 3 m down) with deeper pits (level -2, 6 m down) in some.
+    // `digs` are [x0, z0, x1, z1, floor] in the south half, a later one winning; steps lead in and out.
+    // `ways` are the routes bots follow, up to the high places and down into the courts.
+    const digs = [], ways = [];
+    const dig = (x0, z0, x1, z1, floor) => digs.push([x0, z0, x1, z1, floor], [-x1, -z1, -x0, -z0, floor]);
+    const floorAt = (x, z) => digs.findLast((d) => x > d[0] && x < d[2] && z > d[1] && z < d[3])?.[4] ?? 0;
+    const way = (...pts) => ways.push(pts, pts.map(([x, y, z]) => [-x, y, -z]));
+    // Steps 3 m down from the middle of an edge at (x, z), going the way (dx, dz).
+    const ramp = (x, z, dx, dz, top, wide = 6) => {
+      for (let i = 0; i < 3; i++) {
+        const ax = x + dx * i * 2, az = z + dz * i * 2, bx = ax + dx * 2, bz = az + dz * 2, side = wide / 2;
+        dig(Math.min(ax, bx) - (dz ? side : 0), Math.min(az, bz) - (dx ? side : 0), Math.max(ax, bx) + (dz ? side : 0), Math.max(az, bz) + (dx ? side : 0), top - 0.75 * (i + 1));
+      }
+      way([x - dx * 1.5, top, z - dz * 1.5], [x + dx * 7.5, top - 3, z + dz * 7.5]);
+    };
+    // west of the middle: a court with a pit
+    dig(-30, 26, -8, 56, -3); dig(-26, 34, -14, 48, -6);
+    ramp(-14, 26, 0, 1, 0); ramp(-19, 56, 0, -1, 0); ramp(-26, 44, 1, 0, -3, 4); ramp(-14, 36, -1, 0, -3, 4);
+    // east of the middle: another, joined to it by a trench that runs under the centre span
+    dig(10, 32, 28, 62, -3); dig(13, 40, 25, 54, -6); dig(-8, 40, 10, 48, -3);
+    ramp(19, 32, 0, 1, 0); ramp(19, 62, 0, -1, 0); ramp(13, 52, 1, 0, -3, 4); ramp(25, 42, -1, 0, -3, 4);
+    way([-13, -3, 41.5], [-5, -3, 41.5], [0, -3, 44], [11.5, -3, 44]);
+    // beside the side platforms
+    dig(82, 24, 112, 46, -3); dig(90, 29, 104, 41, -6);
+    ramp(82, 35, 1, 0, 0); ramp(112, 35, -1, 0, 0); ramp(90, 31, 1, 0, -3, 4); ramp(104, 39, -1, 0, -3, 4);
+    dig(-112, 26, -84, 68, -3); dig(-108, 34, -88, 46, -6);
+    ramp(-105, 26, 0, 1, 0); ramp(-91, 68, 0, -1, 0); ramp(-108, 36, 1, 0, -3, 4); ramp(-88, 44, -1, 0, -3, 4);
+    // behind the bases
+    for (const x of [54, -54]) { dig(x - 12, 108, x + 12, 132, -3); ramp(x - 12, 120, 1, 0, 0); ramp(x + 12, 120, -1, 0, 0); }
+
+    { // the ground: solid from 7 m down up to each floor, so there is no gap to space anywhere
+      const cuts = (i) => [...new Set([-137, 137, ...digs.flatMap((d) => [d[i], d[i + 2]])])].sort((a, b) => a - b);
+      const xs = cuts(0), zs = cuts(1), SHADE = { 0: 0x2f4468, '-0.75': 0x2d4166, '-1.5': 0x2b3e62, '-2.25': 0x293a5e, '-3': 0x27375a, '-3.75': 0x253456, '-4.5': 0x233152, '-5.25': 0x212e4e, '-6': 0x1f2b4a };
+      const rows = [], open = new Map();
+      for (let j = 1; j < zs.length; j++) {
+        const z = (zs[j - 1] + zs[j]) / 2, run = [];
+        for (let i = 1; i < xs.length; i++) {
+          const h = floorAt((xs[i - 1] + xs[i]) / 2, z), last = run.at(-1);
+          if (last?.h === h) last.x1 = xs[i]; else run.push({ x0: xs[i - 1], x1: xs[i], h });
+        }
+        for (const r of run) { // one piece for rows that match
+          const k = `${r.x0} ${r.x1} ${r.h}`, o = open.get(k);
+          if (o?.z1 === zs[j - 1]) o.z1 = zs[j]; else { const n = { ...r, z0: zs[j - 1], z1: zs[j] }; open.set(k, n); rows.push(n); }
+        }
+      }
+      for (const p of rows) {
+        // `rim`: the stretches of its edge that drop to a lower floor, for the picture to light
+        const rim = [];
+        for (const [list, at, step, along] of [[xs, p.z0, -0.01, true], [xs, p.z1, 0.01, true], [zs, p.x0, -0.01, false], [zs, p.x1, 0.01, false]]) {
+          for (let i = 1; i < list.length; i++) {
+            const a = list[i - 1], b = list[i], m = (a + b) / 2;
+            if (a < (along ? p.x0 : p.z0) || b > (along ? p.x1 : p.z1) || Math.abs(at) === 137) continue;
+            if (floorAt(along ? m : at + step, along ? at + step : m) < p.h) rim.push(along ? [a, at, b, at] : [at, a, at, b]);
+          }
+        }
+        boxes.push({ ...B((p.x0 + p.x1) / 2, -7, (p.z0 + p.z1) / 2, p.x1 - p.x0, p.h + 7, p.z1 - p.z0, SHADE[p.h]), rim });
+      }
+    }
+    box(0, -0.6, 44, 6, 0.6, 8, PALE); // a bridge over the trench, with room to walk beneath
+    // something to go down for, and cover once there
+    item(hp(50, -20, -6, 41)); item(gun('grenade', 19, -6, 47)); item(gun('shotgun', 97, -6, 35)); item(hp(50, -98, -6, 40)); item(hp(50, 54, -3, 126)); item(hp(50, -54, -3, 126));
+    for (const [x, z, w, d] of [[-20, 38, 2.4, 1.4], [19, 44, 2.4, 1.4], [101, 35, 1.4, 2.4], [-102, 40, 1.4, 2.4], [-101, 55, 4, 2], [23, 36, 2, 3], [86, 27, 3, 2], [54, 113, 4, 2], [-54, 113, 4, 2]]) box(x, floorAt(x, z), z, w, 1.3, d, GOLD);
 
     // centre: a wide deck, and a tower on it that sees everything and is seen by everyone
     mid(0, 7, 0, 34, 1, 34, PALE); mid(0, 8, 0, 4, 8, 4, PALE); mid(0, 16, 0, 12, 1, 12, PALE);
@@ -149,7 +210,7 @@ export function more({ rules }) {
       [36, 14, 3, 6, 2.4], [40, 21, 3, 3, 1.3], [-34, 12, 4, 4, 3.4, 1.4], [-39, 16, 3, 3, 1.6], [-70, 24, 5, 5, 2.4, 2.4], [-75, 29, 3, 3, 1.3], [-66, 20, 3, 3, 1.3], [72, 32, 6, 3, 2.4], [77, 36, 3, 3, 1.3],
       [70, 62, 3, 6, 2.4], [-74, 58, 6, 3, 2.4], [-80, 62, 3, 3, 1.3], [36, 72, 8, 2, 4.5], [-38, 74, 8, 2, 4.5], [30, 118, 6, 3, 2.4], [36, 121, 3, 3, 1.3], [-32, 120, 3, 6, 3.2, 1.6], [-37, 116, 3, 3, 1.4], [70, 116, 4, 4, 2.4, 2.4], [-72, 118, 8, 2, 4.5],
       [118, 24, 3, 6, 2.4], [122, 30, 3, 3, 1.3], [120, 66, 2, 8, 4.5], [116, 92, 4, 4, 2.4], [-118, 28, 4, 4, 2.4, 2], [-123, 34, 3, 3, 1.3], [-120, 70, 3, 6, 3.2], [-116, 94, 3, 3, 1.4], [12, 22, 2, 5, 2.4], [-10, 44, 5, 2, 1.3], [30, 56, 2, 5, 3.2],
-    ]) { box(x, 0, z, w, h, d, GOLD); if (more) box(x - 0.3, h, z + 0.2, w * 0.6, more, d * 0.6, GOLD); }
+    ]) { const y = floorAt(x, z); box(x, y, z, w, h, d, GOLD); if (more) box(x - 0.3, y + h, z + 0.2, w * 0.6, more, d * 0.6, GOLD); }
 
     // up to the centre, over the hills and from the ground beside it
     pad([24, 0, 24], [11, 8, 9], 3); pad([-14, 0, 78], [-9, 8, 13.5], 9);
@@ -157,7 +218,16 @@ export function more({ rules }) {
     item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
     item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));
     spawn(0, 0, 118); spawn(14, 8, 95); spawn(-60, 0, 108); spawn(124, 0, 10); spawn(66, 0, 48); spawn(-28, 0, 60); spawn(95, 10, 12); spawn(40, 0, 32);
-    return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns };
+    // the ways up, for bots
+    for (const x of [1, -1]) {
+      way([51 * x, 0, 86.5], [18 * x, 8, 87.5]); way([51 * x, 0, 13.5], [84 * x, 10, 13.5]);
+    }
+    way([16, 8, 95], [54, 10, 95], [70, 11, 94], [90, 12, 94]); way([-16, 8, 95], [-54, 10, 95], [-70, 9, 96], [-90, 8, 96]);
+    way([95, 10, 14], [96.5, 11, 40], [93.5, 11.5, 64], [95, 12, 86]); way([95, 10, -14], [96.5, 9, -36], [93.5, 8.5, -62], [95, 8, -86]);
+    way([0, 8, 86], [0, 6, 61], [0, 6, 47], [0, 8, 15]); way([86, 10, 0], [54, 12, 0], [15, 8, 0]);
+    way([-16.3, 8, 8.5], [3, 17, 8.5], [3, 17, 3]);
+    way([80, 11.5, 99.5], [86, 12, 101.5], [99, 18, 101.5], [103, 18, 103]); way([-80, 8.4, 99.5], [-86, 8, 101.5], [-99, 14, 101.5], [-103, 14, 103]);
+    return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways };
   }
 
   return [foundry(), moonshot(), pocket(), vantage(), sunder(rules)];

@@ -587,7 +587,7 @@ export function start(keep) {
       const lo = [0, 1].map((i) => Math.min(...m.plan.map((q) => q[i]))), hi = [2, 3].map((i) => Math.max(...m.plan.map((q) => q[i]))), k = Math.min(500 / (hi[0] - lo[0]), 180 / (hi[1] - lo[1]));
       g.translate(260, 96); g.scale(k, k); g.translate(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2);
       for (const [x0, z0, x1, z1, top, colour] of m.plan) {
-        g.fillStyle = `#${new THREE.Color(colour).multiplyScalar(Math.min(1, 0.3 + Math.max(0, top) * 0.08)).getHexString()}`; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+        g.fillStyle = `#${new THREE.Color(colour).multiplyScalar(Math.min(1, 0.3 + top * (top < 0 ? 0.035 : 0.08))).getHexString()}`; g.fillRect(x0, z0, x1 - x0, z1 - z0);
       }
       about.textContent = m.about; tag.textContent = m.id === l.id ? 'Playing now' : m.id === wish ? 'Chosen' : '';
       b.append(c, tag, m.name, about);

@@ -238,6 +238,8 @@ export function create(st, level, { send, cast }) {
     }
     a.thrown = false; a.hop = null;
     if (!a.safe || [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => drop(x + i, y, z + j) < 8)) a.safe = [x, y, z];
+    // standing on the very lip, centre already past it: every step looks like a fall from here, so step back in
+    if (drop(x, y, z) > 8) { steer(a.safe[0] - x, a.safe[2] - z); const n = Math.hypot(input.f, input.s) || 1; input.f /= n; input.s /= n; input.jump = false; a.lip = true; return; }
     const s = Math.sin(input.yaw), c = Math.cos(input.yaw);
     let dx = -s * input.f + c * input.s, dz = -c * input.f - s * input.s;
     const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
@@ -329,10 +331,10 @@ export function create(st, level, { send, cast }) {
       const dx = want[0] - b.p[0], dz = want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
       input.f = (-s * dx - c * dz) / l; input.s = (c * dx - s * dz) / l;
     }
-    b.ai.leap = false;
+    b.ai.leap = b.ai.lip = false;
     mindTheGap(b, input);
     // At speed, make sure they could still stop after this step; if not, brake now.
-    if (b.ground && !input.jump && !b.ai.leap) {
+    if (b.ground && !input.jump && !b.ai.leap && !b.ai.lip) {
       const e = { p: [...b.p], v: [...b.v], ground: true }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);

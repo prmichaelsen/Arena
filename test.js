@@ -146,6 +146,18 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
       }
     }
     assert(S.rayWorld([104, 19.6, 100], [-1, 0, 0]) > 200, 'a long shot reaches across vantage');
+    // every way (stairs, and the steps into and out of each sunken court and pit) walks both ways without jumping
+    for (const way of l.ways) for (const path of [way, [...way].reverse()]) {
+      const e = run(body([path[0][0], path[0][1] + 0.05, path[0][2]]), idle, 0.3);
+      for (const q of path.slice(1)) {
+        let t = 0;
+        for (; t < 14 && Math.hypot(e.p[0] - q[0], e.p[2] - q[2]) > 0.7; t += DT) { S.move(e, { ...idle, f: 1, yaw: Math.atan2(e.p[0] - q[0], e.p[2] - q[2]) }, DT); assert(e.p[1] > -6.1, `fell through the ground at ${e.p}`); }
+        assert(t < 14 && Math.abs(e.p[1] - q[1]) < 1.01, `vantage way to ${q} ended at ${e.p}`);
+      }
+    }
+    for (const depth of [-3, -6]) assert(l.ways.some((w) => w.some((p) => p[1] === depth)), `no way to ${depth}`);
+    // the ground has no gap: something is under every point of it
+    for (let x = -136.7; x < 137; x += 1.9) for (let z = -136.7; z < 137; z += 1.9) assert(S.rayWorld([x, 0.5, z], [0, -1, 0]) < 6.6, `a gap in the ground at ${x}, ${z}`);
   }
   if (l.id === 'foundry') { // closed in, and the stairs work
     for (const x of [-1, 1]) for (const z of [-1, 1]) { const e = run(body([31 * x, 0.51, 21.5 * z]), { ...idle, f: 1, yaw: x * Math.PI / 2 }, 1.2); assert(e.p[1] > 3.9, `foundry stairs ended at ${e.p}`); }

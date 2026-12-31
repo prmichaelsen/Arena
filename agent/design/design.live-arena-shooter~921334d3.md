@@ -207,6 +207,11 @@ from those in to a centre deck.
 - The centre tower is at 17 m. It has the large pickup, and everyone can see it.
 - Everything can be walked to without jumping. Jump pads from the ground are quicker.
 - Crates and walls from 1.3 to 5 m, and two stepped hills, give cover on the ground.
+- The ground has sunken courts 3 m down (level -1), most with a pit 6 m down (level -2), and a trench
+  from one middle court to the other under a bridge. Steps lead in and out, so no jumping is needed.
+  Health and guns sit below. The `dig` and `ramp` calls in `levels.js` place them; the ground is built
+  around them in solid pieces, so there is no gap to space. Vantage lists `ways`, so bots go down and up.
+  The originator asked for this on 2026-12-31.
 - North and south halves are the same, turned half way round, in different colours.
 - Bots top it up to 10 fighters instead of 5 (`fill` in `levels.js`).
 - Haze starts further away on large levels, and beams reach 500 m on every level.
