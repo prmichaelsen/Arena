@@ -16,6 +16,10 @@ export function setLevel(l) {
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns;
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
 }
+// Every level in the file, each complete: the first is the file itself, the rest share its guns and,
+// unless they say otherwise, its rules and sky.
+export const allLevels = ({ levels = [], ...first }) => [{ id: 'arena', name: 'Arena', about: '', ...first },
+  ...levels.map((l) => ({ ...l, weapons: first.weapons, sky: l.sky ?? first.sky, rules: { ...first.rules, ...l.rules } }))];
 // Throws a readable reason if a level would break the game.
 export function checkLevel(l) {
   const need = (ok, why) => { if (!ok) throw new Error(`level: ${why}`); };
@@ -23,6 +27,12 @@ export function checkLevel(l) {
   for (const k of ['boxes', 'pads', 'items', 'spawns']) need(Array.isArray(l[k]), `${k} must be a list`);
   for (const k of ['speed', 'gravity', 'jump', 'fragLimit']) need(num(l.rules?.[k]) && l.rules[k] > 0, `rules.${k} must be above 0`);
   need(num(l.sky), 'sky must be a colour');
+  if (l.levels !== undefined) {
+    need(Array.isArray(l.levels), 'levels must be a list');
+    const every = allLevels(l);
+    every.forEach((x, i) => need(/^[\w-]{1,32}$/.test(x.id) && x.name && typeof x.name === 'string' && every.findIndex((y) => y.id === x.id) === i, `level ${i} needs a name and an id of its own`));
+    for (const x of every.slice(1)) try { checkLevel(x); } catch (e) { throw new Error(`${x.name}: ${e.message}`); }
+  }
   need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));

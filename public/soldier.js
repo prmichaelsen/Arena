@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { holder } from './guns.js';
 
 // The animated fighter. Legs come from recorded clips (idle, run, crouch, jump), turned towards
 // wherever the fighter is going; the upper body is turned back to face the aim, and the
@@ -43,7 +44,7 @@ function reach(upper, lower, end, to, pole) {
   turnBone(lower, q1.setFromUnitVectors(c.sub(b).normalize(), goal.sub(b).normalize()));
 }
 
-export function soldier(gltf, parent, colour) {
+export function soldier(gltf, parent, colour, guns) {
   const all = clips(gltf), hips = new THREE.Group(), model = clone(gltf.scene), bone = {};
   model.rotation.y = Math.PI; // the model faces +z, the game -z
   hips.add(model); parent.add(hips);
@@ -59,13 +60,7 @@ export function soldier(gltf, parent, colour) {
   const posed = Object.values(bone).map((x) => [x, x.quaternion.clone(), x.position.clone()]);
 
   const aim = new THREE.Group(); parent.add(aim);
-  const dark = new THREE.MeshLambertMaterial({ color: 0x59627e }), lit = new THREE.MeshBasicMaterial({ color: colour });
-  const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); aim.add(m); return m; };
-  part(new THREE.BoxGeometry(0.09, 0.15, 0.5), dark, 0, 0, -0.28);
-  part(new THREE.CylinderGeometry(0.035, 0.045, 0.5, 10), dark, 0, 0.02, -0.72).rotation.x = Math.PI / 2;
-  part(new THREE.BoxGeometry(0.05, 0.14, 0.07), dark, 0, -0.13, -0.16);
-  part(new THREE.BoxGeometry(0.07, 0.11, 0.24), dark, 0, -0.02, 0.06);
-  part(new THREE.BoxGeometry(0.03, 0.04, 0.52), lit, 0, 0.09, -0.34);
+  const held = holder(guns); held.position.set(0, -0.06, -0.1); aim.add(held);
 
   const mixer = new THREE.AnimationMixer(model), act = {}, weight = { idle: 1, run: 0, crouch: 0, jump: 0 };
   for (const k in weight) { act[k] = mixer.clipAction(all[k]); act[k].play(); act[k].setEffectiveWeight(weight[k]); }
@@ -75,6 +70,7 @@ export function soldier(gltf, parent, colour) {
   const right = V(), pole = V(), hand = V();
 
   return {
+    show: held.show,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot
     update(dt, at, yaw, pitch, low, off) {
       const step = Math.max(dt, 0.001), soft = 1 - Math.exp(-14 * dt);

@@ -125,11 +125,25 @@ for (let side = 0; side < 4; side++) { // the walk around the outside: every gap
     assert(!S.blocked(e.p), `stuck at ${e.p}`);
   }
 }
+for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn, pickup and pad works
+  S.setLevel(l); const b = l.name;
+  for (const s of S.spawns) { const e = run(body([s[0], s[1] + 0.05, s[2]]), idle, 1); assert(e.ground && Math.abs(e.p[1] - s[1]) < 0.1, `${b}: spawn ${s} ended at ${e.p}`); }
+  for (const it of S.items) { const e = run(body([it.p[0], it.p[1] + 0.05, it.p[2]]), idle, 0.5); assert(!S.blocked(e.p) && Math.abs(e.p[1] - it.p[1]) < 0.2, `${b}: pickup ${it.p} ended at ${e.p}`); }
+  for (const pad of S.pads) {
+    const e = body([pad.p[0], pad.p[1] + 0.05, pad.p[2]]); S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 9; t += DT) S.move(e, idle, DT);
+    assert(e.ground && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) > 3, `${b}: pad ${pad.p} ended at ${e.p}`); run(e, idle, 1); assert(e.ground, `${b}: pad ${pad.p} slid off`);
+  }
+  if (l.id === 'foundry') { // closed in, and the stairs work
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { const e = run(body([31 * x, 0.51, 21.5 * z]), { ...idle, f: 1, yaw: x * Math.PI / 2 }, 1.2); assert(e.p[1] > 3.9, `foundry stairs ended at ${e.p}`); }
+    for (let k = 0; k < 100; k++) { const e = run(body([0, 0.01, 14]), { ...idle, f: 1, jump: true, yaw: k }, 4); assert(e.p[1] > -0.1, `left the foundry at ${e.p}`); }
+  }
+}
+S.setLevel(level);
 console.log('physics ok');
 
 // run a copy, so a game being played from this folder is left alone
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-test-'));
-for (const f of ['server.js', 'sim.js', 'level.js', 'package.json', 'public']) fs.cpSync(path.join(import.meta.dirname, f), path.join(dir, f), { recursive: true });
+for (const f of ['server.js', 'sim.js', 'level.js', 'levels.js', 'package.json', 'public']) fs.cpSync(path.join(import.meta.dirname, f), path.join(dir, f), { recursive: true });
 fs.symlinkSync(path.join(import.meta.dirname, 'node_modules'), path.join(dir, 'node_modules'));
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 const PORT = 3911, start = (fill) => spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: fill }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -151,6 +165,10 @@ try {
   a.stand([-9, 0, 24]); b.stand([9, 0, 24], 1); await until(() => b.row(b.id)?.[12] === 1, 'crouch is shown'); await wait(300);
   a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] }); await wait(1600);
   assert.equal(b.row(b.id)[6], 100, 'a level shot passes over someone crouching');
+  // others see the gun in your hands, and never one you do not have
+  const hold = (w) => a.say({ t: 'm', e: a.spawn.e, p: [-9, 0, 24], v: [0, 0, 0], yaw: 0, pitch: 0, c: 0, w });
+  hold('rail'); await until(() => b.row(a.id)?.[13] === 'rail', 'the gun held is shown');
+  hold('shotgun'); await until(() => b.row(a.id)?.[13] === 'rocket', 'a gun not found yet is not shown');
   b.stand([9, 0, 24]); await wait(300);
   a.say({ t: 'fire', w: 'rail', d: [1, 0, 0] });
   await until(() => b.row(b.id)?.[6] === 10, 'rail takes 90 health');
@@ -198,7 +216,15 @@ try {
   const near = (await until(() => a.log.filter((m) => m.t === 'boom')[booms], 'near miss')).p; assert(Math.abs(near[0] - (9 - S.HALF - level.weapons.gravity.size)) < 1, `went off at ${near}`);
   const life = a.spawn.e; a.stand([0, -40, 60]); await until(() => a.spawn.e > life, 'back after falling'); await until(() => !a.row(a.id)[9] && !a.row(a.id)[11].shotgun, 'guns lost on death');
   console.log('gun pickups ok');
-  a.ws.close(); await until(() => b.row(a.id)[9] === 1, 'someone who leaves is out of the fight');
+  // choosing a level: notice for the others, then a new match there; alone, at once
+  a.say({ t: 'choose', id: 'nowhere' }); a.say({ t: 'choose', id: 'foundry' }); await until(() => b.log.some((m) => m.t === 'next' && m.id === 'foundry' && m.by === 'Ann'), 'notice given');
+  assert(!b.log.some((m) => m.t === 'level'), 'not at once'); await wait(1100);
+  a.say({ t: 'choose', id: 'orbit' }); await until(() => b.log.some((m) => m.t === 'next' && !m.id), 'called off'); await wait(1100);
+  const was = b.spawn.e; a.say({ t: 'choose', id: 'foundry' });
+  await until(() => b.log.some((m) => m.t === 'start' && m.level === 'Foundry') && b.spawn.e > was, 'new level'); await until(() => b.row(a.id)[7] === 0 && b.row(b.id)[8] === 0, 'scores start again');
+  b.say({ t: 'pause', on: true }); await wait(1100); a.say({ t: 'choose', id: 'pocket' }); await until(() => a.log.some((m) => m.t === 'start' && m.level === 'Pocket'), 'at once', 1000);
+  console.log('choosing a level ok');
+  a.ws.close(); await until(() => b.row(a.id)[9] === 1 && b.row(a.id)[10] === 1, 'someone who leaves is gone from the fight and the scores');
   b.ws.close();
   console.log('multiplayer ok');
 } finally { srv.kill(); await wait(300); }
@@ -214,6 +240,11 @@ try { // bots fight each other
   console.log(`into space: ${lost.length - fell.length} knocked, ${fell.length} fell`);
   const tally = {}; for (const k of kills) tally[k.w] = (tally[k.w] || 0) + 1; console.log('kills by gun:', tally, 'guns picked up:', w.log.filter((m) => m.t === 'item' && level.items[m.i].gun).length);
   assert(kills.length >= 3, 'bots are too passive'); assert(fell.length <= 3, 'bots keep falling off');
+  for (const l of level.levels) {
+    w.log = []; w.say({ t: 'choose', id: l.id }); await until(() => w.log.some((m) => m.t === 'start'), l.name); await wait(15000);
+    const ks = w.log.filter((m) => m.t === 'kill'), off = ks.filter((k) => k.w === 'VOID' && k.by === k.who).length;
+    console.log(`${l.name}: ${ks.length} kills, ${off} fell, in 15 s`); assert(ks.length >= 2, `bots are too passive on ${l.name}`); assert(off <= 4, `bots keep falling off ${l.name}`);
+  }
   w.ws.close();
 } finally { srv.kill(); }
 console.log('all ok');

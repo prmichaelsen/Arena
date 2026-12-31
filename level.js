@@ -4,13 +4,15 @@
 
 // kind 'rocket' flies and explodes; kind 'beam' hits at once.
 // Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share),
-// size (metres: passing this close to anyone is a hit; it flies as a hollow ring as wide as its `radius`).
+// size (metres: passing this close to anyone is a hit; it flies as a swarm of particles as wide as its `radius`).
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
 // shots and is lost on death. A gun without `ammo` is everyone's from the start and never runs out.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
 // Keys 1 to 9 pick guns in the order they are listed.
+import { more } from './levels.js'; // the other levels
+
 const weapons = {
   rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 30, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
   rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, colour: 0x00e5ff },
@@ -115,4 +117,4 @@ G('shotgun', 43, 0, 0); G('shotgun', -43, 0, 0);       // two of the side decks
 G('gravity', 0, 0, -43); G('gravity', 0, 0, 43);       // the other two
 G('grenade', -27, 4, 9); G('grenade', 27, 4, -9);      // the balconies
 
-export default { weapons, rules, sky, boxes, pads, items, spawns };
+export default { id: 'orbit', name: 'Orbit', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, levels: more({ rules }) };

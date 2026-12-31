@@ -7,8 +7,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
 import { build } from './shapes.js';
 import { soldier } from './soldier.js';
+import { holder, fetchGuns } from './guns.js';
 import { planet } from './planet.js';
 import { SOUNDS } from './sounds.js';
+import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -58,7 +60,7 @@ export function start(keep) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.75);
-  bloom.enabled = was.bloom ?? true; composer.addPass(bloom); composer.addPass(new OutputPass());
+  bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom); composer.addPass(new OutputPass());
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     // fixed 100 degree horizontal view, like the classics
@@ -71,6 +73,7 @@ export function start(keep) {
   // Pictures and the fighter model are fetched once and kept across swaps. Until they arrive,
   // the plain surfaces and box fighters are used. To change a file in assets/, give it a new name.
   const art = keep.art ??= {};
+  const guns = keep.guns ??= {}; fetchGuns(guns);
   const picture = (name) => { // mirrored, so any picture repeats without a seam
     if (art[name]) return art[name];
     const t = art[name] = new THREE.TextureLoader().load(`/assets/${name}.jpg`, () => { t.ready = true; art.changed?.(name); });
@@ -134,14 +137,8 @@ export function start(keep) {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
       if (it.gun) { // a gun to pick up: its shape and name, in its own colour
         const w = S.WEAPONS[it.gun], c = new THREE.Color(w.colour ?? 0xffffff);
-        const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-        const metal = new THREE.MeshLambertMaterial({ color: 0x8a93ad }), lit = new THREE.MeshBasicMaterial({ color: c });
-        const fat = w.kind === 'rocket' ? 0.15 : 0.08;
-        part(new THREE.CylinderGeometry(fat, fat, 1.1, 14), metal, 0, 0, -0.3).rotation.x = Math.PI / 2;
-        part(new THREE.BoxGeometry(0.22, 0.28, 0.6), metal, 0, -0.04, 0.4);
-        part(new THREE.BoxGeometry(0.12, 0.32, 0.14), metal, 0, -0.28, 0.5);
-        part(new THREE.BoxGeometry(0.06, 0.08, 1.2), lit, 0, fat + 0.06, 0);
-        part(new THREE.TorusGeometry(0.85, 0.035, 8, 32), lit, 0, -0.55, 0).rotation.x = Math.PI / 2;
+        const shape = holder(guns, 1.7); shape.show(it.gun, w.colour); shape.position.z = 0.25; g.add(shape); g.userData.gun = shape;
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: c })); hoop.position.y = -0.55; hoop.rotation.x = Math.PI / 2; g.add(hoop);
         const name = label(w.name, `#${c.getHexString()}`); name.position.y = 0.85; g.add(name);
         g.position.set(...it.p); world.add(g);
         return g;
@@ -155,19 +152,16 @@ export function start(keep) {
   buildWorld();
 
   // view weapon
-  const gun = new THREE.Group();
-  const steel = new THREE.MeshLambertMaterial({ color: 0x8a93ad });
-  const glow = new THREE.MeshBasicMaterial({ color: 0xff8a1f });
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.6, 14), steel); barrel.rotation.x = Math.PI / 2;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 0.32), steel); body.position.z = 0.25;
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.5), glow); strip.position.set(0, 0.075, 0.05);
-  gun.add(barrel, body, strip); gun.position.set(0.26, -0.24, -0.5);
+  const gun = holder(guns, 0.62); gun.position.set(0.28, -0.23, -0.42);
   if (!watching) camera.add(gun);
 
   // ---------- sound: synthesised, apart from the recordings in sounds.js ----------
-  let { ac = null, muted = false, noiseBuf = null } = was;
+  const saved = (k, or) => { const x = parseFloat(localStorage.getItem(`arena-${k}`)); return Number.isFinite(x) ? x : or; };
+  let { ac = null, muted = saved('muted', 0) > 0, noiseBuf = null } = was, volume = saved('volume', 100), master = null;
+  function openMaster() { master = ac.createGain(); master.gain.value = volume / 100; master.connect(ac.destination); }
+  if (ac) openMaster();
   function startAudio() {
-    if (ac) return; ac = new AudioContext();
+    if (ac) return; ac = new AudioContext(); openMaster();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     loadClips();
@@ -184,7 +178,7 @@ export function start(keep) {
     if (at) vol *= Math.min(1, 7 / (1 + camera.position.distanceTo(V(at))));
     if (vol < 0.004) return true;
     const src = ac.createBufferSource(), g = ac.createGain();
-    src.buffer = clips[name]; g.gain.value = vol; src.connect(g).connect(ac.destination); src.start();
+    src.buffer = clips[name]; g.gain.value = vol; src.connect(g).connect(master); src.start();
     return true;
   }
   function sound({ type = 'sine', from = 440, to = from, time = 0.15, vol = 0.2, noise = false }, at) {
@@ -203,7 +197,7 @@ export function start(keep) {
       src.frequency.setValueAtTime(from, t); src.frequency.exponentialRampToValueAtTime(to, t + time);
       src.connect(g);
     }
-    g.connect(ac.destination); src.start(t); src.stop(t + time);
+    g.connect(master); src.start(t); src.stop(t + time);
   }
   const sfx = {
     shot: (w, at) => (w.sound && clip(w.sound, 0.7, at)) || (w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
@@ -222,7 +216,7 @@ export function start(keep) {
   function announce(text) {
     big(text);
     if (muted || !window.speechSynthesis) return;
-    const u = new SpeechSynthesisUtterance(text); u.pitch = 0.3; u.rate = 0.95; speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(text); u.volume = volume / 100; u.pitch = 0.3; u.rate = 0.95; speechSynthesis.speak(u);
   }
 
   // ---------- effects ----------
@@ -273,7 +267,7 @@ export function start(keep) {
     const g = new THREE.Group(), colour = new THREE.Color(w.c);
     if (art.soldier) {
       const tag = label(w.name, `#${colour.getHexString()}`); g.add(tag);
-      g.userData = { body: soldier(art.soldier, g, colour), tag, low: 0 };
+      g.userData = { body: soldier(art.soldier, g, colour, guns), tag, low: 0 };
       g.visible = false; scene.add(g);
       return g;
     }
@@ -289,9 +283,9 @@ export function start(keep) {
     head.add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), dark));
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: colour })); visor.position.z = -0.19; head.add(visor);
     const arm = new THREE.Group(); arm.position.set(0.38, 1.2, 0); g.add(arm);
-    const tube = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.9), dark); tube.position.z = -0.3; arm.add(tube);
+    const held = holder(guns); held.position.z = -0.15; arm.add(held);
     const tag = label(w.name, `#${colour.getHexString()}`); g.add(tag);
-    g.userData = { torso, legs, head, arm, tag, walk: 0, low: 0 };
+    g.userData = { torso, legs, head, arm, held, tag, walk: 0, low: 0 };
     g.visible = false; scene.add(g);
     return g;
   }
@@ -313,21 +307,21 @@ export function start(keep) {
   const serverNow = () => Date.now() + (clock ?? 0);
   const nameOf = (id) => people.get(id)?.name ?? '?';
 
-  // A shot with a size is a hollow ring as wide as its blast reaches. It always faces you. Floors, walls and players in front of it hide it.
-  const ringGeo = new THREE.TorusGeometry(0.985, 0.015, 8, 96);
-  function ring(colour, size) {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.3), transparent: true, depthWrite: false }));
-    m.userData.shared = true; m.scale.setScalar(size); m.quaternion.copy(camera.quaternion);
-    return m;
-  }
+  // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
+  const swarm = swarms(); scene.add(swarm.warm);
   function launch(m) {
-    const mesh = m.size ? ring(m.c, m.r || m.size) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
+    const mesh = m.size ? swarm.fly(m.c, m.r || m.size, V(m.v)) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
     mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v: V(m.v), age: m.age || 0, smoke: 0 });
   }
-  // where it goes off, the ring stays a moment around everything the blast reaches
-  function reach(at, colour, size) {
-    const m = ring(colour, size); m.position.set(...at);
-    effect(m, 0.6, (k) => { m.quaternion.copy(camera.quaternion); m.material.opacity = Math.min(1, 2 * (1 - k)); });
+  // where it goes off, everything in reach rushes to the middle, then flashes
+  function implode(at, colour, size, own) {
+    sfx.boom(at, own);
+    const m = swarm.blast(colour, size); m.position.set(...at); let lit = false;
+    effect(m, SWARM_LIFE, (k) => {
+      const t = m.material.uniforms.t.value = k * SWARM_LIFE;
+      if (lit || t < RUSH) return;
+      lit = true; const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 160;
+    });
   }
   for (const r of was.flying || []) launch(r);
   function clearFlying() { for (const r of flying.values()) dispose(r.mesh); flying.clear(); }
@@ -338,6 +332,7 @@ export function start(keep) {
     hi(m) {
       if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
       myId = m.id; joined = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
+      if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
@@ -345,10 +340,11 @@ export function start(keep) {
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
       if (JSON.stringify(m.level) === levelText) return;
-      levelText = JSON.stringify(m.level); S.setLevel(m.level); buildWorld();
+      const other = m.level.id !== keepId; keepId = m.level.id;
+      levelText = JSON.stringify(m.level); S.setLevel(m.level); buildWorld(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level);
       if (alive) me.p = S.unstick(me.p, S.tall(me));
       swap(usable(weapon) ? weapon : starter());
-      if (!quiet) note('Arena updated');
+      if (!quiet && !other) note('Arena updated');
     },
     // Our old fighter is still there. Carry on, unless this page has just been opened.
     resume(m) {
@@ -365,9 +361,9 @@ export function start(keep) {
       // smallest delay seen is the best estimate of the clock difference
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low] of m.ps) {
+      for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds] of m.ps) {
         const w = people.get(id); if (!w) continue;
-        Object.assign(w, { hp: h, frags: fr, deaths: de, paused });
+        Object.assign(w, { hp: h, frags: fr, deaths: de, paused, holds });
         if (w.dead && !dead) w.snaps = [];
         w.dead = !!dead;
         if (id === myId) { hp = h; if (shots) ammo = shots; }
@@ -378,10 +374,10 @@ export function start(keep) {
     spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p, m.s); },
-    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } boom(m.p, m.c, m.r, m.s); if (r?.size) reach(m.p, m.c, m.r); },
+    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
       let a = m.a;
-      if (m.by === myId) a = gun.getWorldPosition(new THREE.Vector3()).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);
+      if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);
       beam(a, m.b, m.c, m.by === myId ? 0.006 : 0.035);
     },
     hit(m) { const now = performance.now(); if (now - hitAt > 40) { hitAt = now; sfx.hit(); } $('mark').style.opacity = 1; },
@@ -407,7 +403,12 @@ export function start(keep) {
       if (m.by !== m.who) bloodDrawn = true;
     },
     over(m) { over = true; announce(m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
-    start() { over = false; bloodDrawn = false; streak = 0; clearFlying(); announce('Fight'); },
+    start(m) { over = false; bloodDrawn = false; streak = 0; clearFlying(); announce(m.level || 'Fight'); },
+    // someone chose another level while people are fighting
+    next(m) {
+      pending = m.id ? `${m.by} chose ${m.name}. A new match starts there in ${Math.ceil(m.ms / 1000)} seconds.` : `${m.by} kept ${m.name}.`;
+      $('choice').textContent = pending; if (!over) big(m.id ? `Next: ${m.name}` : `Staying on ${m.name}`, m.ms || 2000);
+    },
   };
 
   // ---------- input ----------
@@ -415,7 +416,56 @@ export function start(keep) {
   let levelText = JSON.stringify(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   const locked = () => document.pointerLockElement === renderer.domElement;
-  const sens = 0.0022;
+  let sens = 0.0022 * saved('mouse', 1);
+
+  // ---------- menu ----------
+  let { tab = 'levels', wish = null, pending = '' } = was, keepId = keep.level.id; // wish: a level chosen before joining
+  function openTab(to) {
+    tab = to;
+    for (const b of document.querySelectorAll('#menu [data-tab]')) b.toggleAttribute('aria-current', b.dataset.tab === to);
+    for (const p of document.querySelectorAll('#menu [data-page]')) p.hidden = p.dataset.page !== to;
+  }
+  for (const b of document.querySelectorAll('#menu [data-tab]')) b.onclick = () => { openTab(b.dataset.tab); if (b.dataset.tab === 'levels') freshen(); };
+  openTab(tab);
+  // Before joining nothing tells this page that the level has changed, so ask.
+  function freshen() { if (!keep.connected()) fetch('/boot').then((r) => r.json()).then((b) => { if (!signal.aborted && !keep.connected()) { keep.level = b.level; on.level(b, true); } }).catch(() => {}); }
+  // One card for each level, with a plan of it from above. Higher floors are brighter.
+  function drawLevels(l) {
+    const chosen = wish || l.id;
+    $('levels').replaceChildren(...(l.menu || []).map((m) => {
+      const b = document.createElement('button'), c = document.createElement('canvas'), about = document.createElement('small'), tag = document.createElement('i');
+      b.type = 'button'; b.dataset.level = m.id; b.setAttribute('aria-pressed', m.id === chosen);
+      c.width = 520; c.height = 192; const g = c.getContext('2d');
+      const lo = [0, 1].map((i) => Math.min(...m.plan.map((q) => q[i]))), hi = [2, 3].map((i) => Math.max(...m.plan.map((q) => q[i]))), k = Math.min(500 / (hi[0] - lo[0]), 180 / (hi[1] - lo[1]));
+      g.translate(260, 96); g.scale(k, k); g.translate(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2);
+      for (const [x0, z0, x1, z1, top, colour] of m.plan) {
+        g.fillStyle = `#${new THREE.Color(colour).multiplyScalar(Math.min(1, 0.3 + Math.max(0, top) * 0.08)).getHexString()}`; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+      }
+      about.textContent = m.about; tag.textContent = m.id === l.id ? 'Playing now' : m.id === wish ? 'Chosen' : '';
+      b.append(c, tag, m.name, about);
+      b.onclick = () => {
+        if (keep.connected() && joined) { tell({ t: 'choose', id: m.id }); return; }
+        wish = m.id === l.id ? null : m.id; pending = wish ? `Fight starts a new match on ${m.name}.` : ''; drawLevels(l);
+        $('levels').querySelector(`[data-level="${m.id}"]`)?.focus();
+      };
+      return b;
+    }));
+    $('choice').textContent = pending;
+  }
+  drawLevels(keep.level);
+  const store = (k, v) => localStorage.setItem(`arena-${k}`, v);
+  function showSettings() {
+    $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
+    $('set-volume').value = volume; $('set-volume').nextElementSibling.textContent = volume;
+    $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
+  }
+  $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
+  $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
+  $('set-volume').onchange = () => { startAudio(); sfx.item(); };
+  const setMuted = (x) => { muted = x; store('muted', +x); if (x) window.speechSynthesis?.cancel(); showSettings(); };
+  const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
+  $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked);
+  showSettings();
   $('name').value ||= localStorage.getItem('arena-name') || '';
   $('menu').onsubmit = (e) => {
     e.preventDefault(); startAudio(); localStorage.setItem('arena-name', $('name').value);
@@ -450,13 +500,16 @@ export function start(keep) {
   document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; }, { signal });
   document.addEventListener('wheel', () => { if (locked()) swap(); }, { passive: true, signal });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
-  addEventListener('blur', () => { if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
+  // switching away pauses at once, without waiting for the browser to give the mouse back
+  const leave = () => { if (joined && !watching) tell({ t: 'pause', on: true }); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }, { signal });
+  addEventListener('blur', () => { leave(); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
   // guns without ammo are everyone's; the rest have to be found on the map
   const usable = (k) => !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
   const starter = () => Object.keys(S.WEAPONS).find(usable);
   function swap(to) {
     const all = Object.keys(S.WEAPONS).filter((k) => k === weapon || usable(k));
-    weapon = to || all[(all.indexOf(weapon) + 1) % all.length]; glow.color.set(S.WEAPONS[weapon].colour ?? 0xffffff);
+    weapon = to || all[(all.indexOf(weapon) + 1) % all.length];
   }
   swap(usable(weapon) ? weapon : starter());
   document.addEventListener('keydown', (e) => {
@@ -465,7 +518,7 @@ export function start(keep) {
     if (!e.repeat || !keys[e.code]) keys[e.code] = performance.now();
     if (e.repeat) return;
     const pick = e.code.startsWith('Digit') && Object.keys(S.WEAPONS)[e.code[5] - 1]; if (pick) { if (usable(pick)) swap(pick); else big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap();
-    if (e.code === 'KeyB') bloom.enabled = !bloom.enabled; if (e.code === 'KeyM') muted = !muted;
+    if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
   }, { signal });
   document.addEventListener('keyup', (e) => {
     keys[e.code] = false;
@@ -476,7 +529,7 @@ export function start(keep) {
   const held = (...codes) => Math.max(...codes.map((c) => +keys[c] || 0));
   const axis = (a, b) => Math.sign(a - b);
 
-  const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low });
+  const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, w: weapon });
   function shoot() {
     const now = performance.now();
     if (!firing || !alive || over || now < ready) return;
@@ -499,7 +552,8 @@ export function start(keep) {
     $('how').firstElementChild.textContent = w.how ?? 'Left-click to fire.';
     $('how').lastElementChild.textContent = `${ammo[weapon]} shots  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
-  const ranking = () => [...people.values()].sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
+  // whoever has paused or left is off everyone else's scores at once
+  const ranking = () => [...people.values()].filter((w) => !w.paused || w.id === myId).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
   function drawBoard() {
     const show = keys.Tab || over || watching;
     $('board').style.display = show && joined ? 'block' : 'none';
@@ -544,6 +598,7 @@ export function start(keep) {
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
       w.mesh.position.set(...p); w.mesh.rotation.y = turn(a.yaw, b.yaw, k);
+      (u.body || u.held).show(w.holds, S.WEAPONS[w.holds]?.colour);
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
         u.body.update(dt, p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9);
@@ -569,7 +624,7 @@ export function start(keep) {
       if (now - sent > 30) { sent = now; report(); }
     }
     if (watching || !joined) {
-      const a = now / 9000; camera.position.set(Math.cos(a) * 48, 24, Math.sin(a) * 48); camera.lookAt(0, 0, 0);
+      const a = now / 9000; const far = Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); camera.position.set(Math.cos(a) * far, far / 2, Math.sin(a) * far); camera.lookAt(0, 0, 0);
     } else {
       // smooth the camera over stairs
       duck = lerp(duck, me.low ? 1 : 0, 1 - Math.exp(-18 * dt));
@@ -578,9 +633,9 @@ export function start(keep) {
       camera.position.set(me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]);
       camera.rotation.set(pitch, yaw, alive ? 0 : 0.5);
     }
-    kick *= Math.exp(-10 * dt); gun.visible = alive;
+    kick *= Math.exp(-10 * dt); gun.visible = alive; gun.show(weapon, S.WEAPONS[weapon].colour);
     const bob = me.ground ? Math.min(1, Math.hypot(me.v[0], me.v[2]) / 10) : 0;
-    gun.position.set(0.26 + Math.sin(now / 110) * 0.008 * bob, -0.24 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.5 + kick * 0.14);
+    gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     $('reload').firstElementChild.style.width = `${ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
@@ -588,8 +643,8 @@ export function start(keep) {
     drawPeople(dt);
     for (const [id, r] of flying) {
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
-      if (r.size) r.mesh.quaternion.copy(camera.quaternion); else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
-      if ((r.smoke += dt) > 0.035) {
+      if (r.size) r.mesh.material.uniforms.t.value = r.age; else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
+      if (!r.size && (r.smoke += dt) > 0.035) {
         r.smoke = 0; const puff = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: r.c, transparent: true }));
         puff.position.copy(r.mesh.position); effect(puff, 0.4, (k) => { puff.scale.setScalar(1.6 + k * 2); puff.material.opacity = 0.6 * (1 - k); });
       }
@@ -599,12 +654,12 @@ export function start(keep) {
       const e = effects[i]; e.age += dt;
       if (e.age >= e.life) {
         scene.remove(e.obj); e.obj.material.dispose(); e.obj.dispose?.();
-        if (![sparkGeo, ballGeo, ringGeo].includes(e.obj.geometry)) e.obj.geometry.dispose();
+        if (![sparkGeo, ballGeo, swarm.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
         effects.splice(i, 1);
       } else e.step(e.age / e.life, dt);
     }
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
-    itemMeshes.forEach((m, i) => { m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
+    itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     composer.render();
@@ -617,7 +672,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud);
       return { ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready,
-        reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

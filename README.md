@@ -17,19 +17,21 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | File | What it holds | What players notice |
 |---|---|---|
 | `level.js` | map, jump pads, health and gun pickups, spawns, guns, speed, gravity, sky | "Arena updated" |
+| `levels.js` | the other levels in the menu; each can have its own gravity and speed | "Arena updated", if they are on it |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
-| `assets/` | fighter model and surface pictures (`soldier.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
+| `public/guns.js` | gun models: size, where the hand goes, bright strips | "Game updated" |
+| `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
 | `public/main.js` | the page's own swapper | nothing until they refresh |
 
 - `.hot/status.json` says whether the last save went live or was refused, and why. Check it after every edit.
 - A file that does not parse, or a level that fails `checkLevel`, is refused. A version that crashes within seconds is rolled back.
 - If a change needs several files, save them together (within 0.2 s), for example by moving finished copies into place.
 - `sim.js` must keep everything that matters in `st`, as plain data, and `game.js` must return it from `stop()`. Anything else is lost on a swap.
-- A paused player (Esc, or switching window) is out of the arena until they resume, in the same place with the same health.
-- A dropped player's place is kept for 30 seconds, during which they cannot be hit.
+- A paused player (Esc, or switching window) vanishes from the arena and others' scoreboards until they resume, in the same place with the same health.
+- A dropped player vanishes at once. Their place is kept for 10 seconds in case they reconnect.
 
 Players' own computers report their position, so a determined cheater could teleport. Hits, health and scores are decided by the server.

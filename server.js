@@ -29,6 +29,8 @@ const net = {
 // Every version is a frozen copy in .hot/<v>/, so the browser and the server always run
 // matching files even while the originals are half way through being edited.
 let cur = null, prev = null, state = {}, lastV = 0;
+const playing = () => cur.sim.level ?? cur.level; // level.js can hold several levels; the game says which one is on
+const isLevel = (f) => /^levels?\.js$/.test(f);
 const sourceFiles = () => [
   ...fs.readdirSync(here).filter((f) => f.endsWith('.js') && !['server.js', 'test.js', 'hot-test.js'].includes(f)),
   ...fs.readdirSync(path.join(here, 'public')).filter((f) => /\.(js|html|css)$/.test(f)).map((f) => `public/${f}`)];
@@ -36,8 +38,8 @@ const hash = (x) => createHash('sha1').update(x).digest('hex');
 
 async function load() {
   const files = sourceFiles().map((f) => [f, fs.readFileSync(path.join(here, f))]);
-  const code = hash(files.filter(([f]) => f !== 'level.js').map(([f, b]) => f + hash(b)).join());
-  const levelHash = hash(files.find(([f]) => f === 'level.js')[1]);
+  const code = hash(files.filter(([f]) => !isLevel(f)).map(([f, b]) => f + hash(b)).join());
+  const levelHash = hash(files.filter(([f]) => isLevel(f)).map(([f, b]) => f + hash(b)).join());
   if (cur && cur.code === code && cur.levelHash === levelHash) return null;
   const v = lastV = Math.max(Date.now(), lastV + 1), dir = path.join(HOT, String(v));
   fs.mkdirSync(path.join(dir, 'public'), { recursive: true });
@@ -61,8 +63,8 @@ function use(next) {
   state = trial; cur = Object.assign(next, { sim, since: Date.now() });
   if (!old) return;
   prev = Object.assign(old, { state: before });
-  if (old.codeV !== cur.codeV) net.cast({ t: 'code', v: cur.codeV, level: cur.level });
-  else if (old.levelHash !== cur.levelHash) net.cast({ t: 'level', level: cur.level });
+  if (old.codeV !== cur.codeV) net.cast({ t: 'code', v: cur.codeV, level: playing() });
+  else if (old.levelHash !== cur.levelHash) net.cast({ t: 'level', level: playing() });
   for (const d of fs.readdirSync(HOT)) if (/^\d+$/.test(d) && ![cur.v, cur.codeV, prev.v, prev.codeV].includes(+d)) fs.rmSync(path.join(HOT, d), { recursive: true, force: true });
 }
 function report(ok, text) {
@@ -77,7 +79,7 @@ function guard(f) {
       state = JSON.parse(good.state);
       for (const p of Object.values(state.players)) if (!p.bot && !conns.has(p.id)) p.away ||= Date.now() + 30000;
       cur = Object.assign(good, { sim: good.mod.create(state, good.level, net), since: Date.now(), code: bad.code, levelHash: bad.levelHash });
-      net.cast({ t: 'code', v: cur.codeV, level: cur.level });
+      net.cast({ t: 'code', v: cur.codeV, level: playing() });
       report(false, `went back to the last good version after: ${e.stack}`);
     } else if (Date.now() - (guard.said || 0) > 5000) { guard.said = Date.now(); console.error(e); }
   }
@@ -131,7 +133,7 @@ const server = http.createServer(async (req, res) => {
     let url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (url === '/boot') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ v: cur.codeV, level: cur.level }));
+      return res.end(JSON.stringify({ v: cur.codeV, level: playing() }));
     }
     if (url === '/') url = '/index.html';
     const frozen = url.match(/^\/v\/(\d+)(\/.*)$/);
@@ -153,7 +155,7 @@ wss.on('connection', (ws) => {
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    const hi = { t: 'hi', v: cur.codeV, level: cur.level };
+    const hi = { t: 'hi', v: cur.codeV, level: playing() };
     if (id) { if (conns.get(id) === ws) guard(() => cur.sim.message(id, m)); return; }
     if (m.t !== 'join' || watchers.has(ws)) return;
     if (m.watch) { watchers.add(ws); post(ws, JSON.stringify({ ...hi, id: 0 })); guard(() => cur.sim.roster()); return; }

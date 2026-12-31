@@ -8,7 +8,7 @@ import path from 'node:path';
 import WebSocket from 'ws';
 
 const here = import.meta.dirname, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-hot-')), PORT = 3912;
-for (const f of ['server.js', 'sim.js', 'level.js', 'run.sh', 'package.json', 'public']) fs.cpSync(path.join(here, f), path.join(dir, f), { recursive: true });
+for (const f of ['server.js', 'sim.js', 'level.js', 'levels.js', 'run.sh', 'package.json', 'public']) fs.cpSync(path.join(here, f), path.join(dir, f), { recursive: true });
 fs.symlinkSync(path.join(here, 'node_modules'), path.join(dir, 'node_modules'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { const x = f(); if (x) return x; await wait(20); } throw new Error(`timed out: ${what}`); };
@@ -52,6 +52,15 @@ try {
     assert(!a.log.slice(n).some((m) => m.t === 'level' || m.t === 'code'), `players saw a refused ${f}: ${status().text}`);
   }
   console.log('broken edits refused ok');
+
+  // another level chosen from the menu survives edits to the level files, and editing it is a level change
+  a.say({ t: 'choose', id: 'foundry' }); await until(() => a.level.level.id === 'foundry' && a.start.level === 'Foundry', 'level chosen');
+  n = a.log.length; undo = edit('levels.js', "name: 'Foundry'", "name: 'Smithy'"); await until(() => a.level.level.name === 'Smithy', 'edited while playing');
+  assert(!a.log.slice(n).some((m) => m.t === 'code' || m.t === 'spawn'), 'nobody moved'); undo(); await until(() => a.level.level.name === 'Foundry', 'put back');
+  assert.equal((await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.id, 'foundry'); await wait(1100);
+  a.say({ t: 'choose', id: 'orbit' }); await until(() => a.level.level.id === 'orbit', 'back to the first level'); a.stand(spot); await until(() => at(a, spot), 'standing again');
+  a.log = a.log.filter((m) => m.t !== 'spawn').concat({ t: 'spawn' });
+  console.log('level choice ok');
 
   // new rules code, then rules that crash once running
   edit('sim.js', "send(p.id, { t: 'ouch'", "cast({ t: 'fresh' }); send(p.id, { t: 'ouch'");

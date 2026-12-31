@@ -91,12 +91,18 @@ Guns found on the map:
 |---|---|---|---|---|---|
 | Shotgun | under the tower, two side decks | 10 pellets that spread | 9 each | 10 | 0.9 s |
 | Grenades | both balconies | lobbed in an arc, explode on contact, 5.5 m radius | up to 120 | 8 | 0.9 s |
-| Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a hollow ring showing exactly that reach, 18 m across (hidden by any floor, wall or player in front of it), and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
+| Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a bright core with particles spiralling in from exactly that reach, 18 m across; when it goes off they rush to the middle, then scatter (`public/swarm.js`); and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
 
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.
 - Bots run for guns they can see nearby and use them.
+- Each gun has its own model, made with Meshy, with bright strips in the gun's colour
+  (`colour` in `level.js`), so you can tell what anyone is holding. The fighter's own
+  colour stays on the armour. `public/guns.js` places the strips and the hand; a gun
+  without a model gets a plain shape with the same strips.
+- The shotgun is finished: the originator approved it on 2026-12-31 ("Shotgun looks
+  great. We don't need anything new on shotgun"). Leave it as it is unless he asks.
 - `ammo` on a gun in `level.js` is what makes it a pickup, and `G(...)` places one.
 - Picking a gun up shows how to use it (`how` in `level.js`). The panel stays until
   the gun is fired, and for at least 5 seconds.
@@ -123,7 +129,27 @@ back, so a delayed connection can still aim fairly.
   bottom centre, with no dark backdrop. The score stays at the top centre. The
   kill feed is top right.
 
-## The arena
+## Menu and levels
+
+The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
+Settings (mouse speed, volume, sound, glow; remembered by the browser) and Controls.
+
+| Level | What it is |
+|---|---|
+| Orbit | the big one, described below |
+| Foundry | walled in, with catwalks and close fights; nobody can fall |
+| Moonshot | gravity 6 instead of 16, islands far apart joined by jumps and pads |
+| Pocket | one small deck and two ledges, for quick matches |
+
+- Everyone shares one arena, so choosing a level starts a new match there for
+  everyone, with scores at zero. Anyone may choose.
+- It happens at once if no other person is fighting or the match is over. Otherwise
+  everyone gets 5 seconds' notice, and choosing the current level calls it off.
+- The level stays until someone chooses another.
+- Orbit is in `level.js`, the others in `levels.js`. They share the guns. Each can
+  set its own gravity, speed, jump and frag limit. A new entry appears in the menu.
+
+## The arena (Orbit)
 
 Open space: stars, a ringed planet and no walls, so anyone can be blasted off.
 The planet (`public/planet.js`) is a gas giant: slowly turning cloud bands stirred by
@@ -151,7 +177,7 @@ gates and four split spires with a beam rising from each; these are scenery only
 Fall and you lose a frag. If someone hit you in the last 5 s, they get the kill
 instead. Bots stop at edges and jump the gaps. All graphics are
 original and generated in code. So are the sounds, except the shotgun, the
-railgun and the gravity gun (one for the shot, one for the pull), which are recordings made with Stable Audio on Replicate
+railgun and the gravity gun (a plasma shot, part synthesised, and one for the pull), which are recordings made with Stable Audio on Replicate
 (the railgun layers a low metal bolt ring with a small explosion)
 (`public/sounds.js`, originals in `sounds/`); ElevenLabs versions are to be compared
 with them. No Quake maps, models or audio are used.
@@ -164,8 +190,8 @@ with them. No Quake maps, models or audio are used.
   react after about half a second and miss on purpose some of the time.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
-  back in the same place with the same health and score. The scoreboard says
-  "(paused)".
+  back in the same place with the same health and score. You vanish from the
+  arena and from everyone else's scoreboard at once, for as long as you are away.
 - `/?watch` is a circling camera with live scores, for a projector.
 
 ## Live updates
@@ -180,8 +206,8 @@ with them. No Quake maps, models or audio are used.
 Rules that every change must keep:
 
 - **Nobody loses their place.** Position, speed, health, score, held keys and
-  the captured mouse survive. A dropped player's place is kept for 30 s, during
-  which they cannot be hit.
+  the captured mouse survive. Someone who leaves vanishes at once; their place is
+  kept for 10 s in case they reconnect.
 - **Nobody ends up inside a wall.** Anyone caught by new geometry is moved to
   the nearest free spot.
 - **The server decides** hits, health and scores.
