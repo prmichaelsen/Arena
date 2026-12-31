@@ -786,7 +786,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; goals.set(gm?.marks);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; goals.set(gm?.marks, gm?.round);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -822,6 +822,19 @@ export function start(keep) {
     pulse(m) { if (m.w === 'claw') { clawed(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.claw(m.p); return; } pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
     // what happens in a match mode, for everyone to hear of
     relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
+    bomb(m) {
+      const mine = people.get(myId)?.side;
+      if (m.what === 'round') setTimeout(() => { if (!signal.aborted && mine !== undefined) big(people.get(myId)?.side === m.attack ? 'You attack: plant the bomb' : 'You defend A and B', 2600); }, 700);
+      else if (m.what === 'planted') { sfx.speed(); big(`Bomb planted on ${'AB'[m.site]}`, 2200); note(`${nameOf(m.by)} planted the bomb`); }
+      else if (m.what === 'defused') note(`${nameOf(m.by)} defused the bomb`);
+      else big(`${{ boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }[m.what]}: ${m.won === mine ? 'your team takes' : `${TEAMS[m.won].name} takes`} the round`, 4000);
+    },
+    advance(m) {
+      const ours = () => people.get(myId)?.side === m.attack;
+      if (m.what === 'half') setTimeout(() => { if (!signal.aborted && people.get(myId)?.side !== undefined) big(ours() ? 'You attack: take A' : 'You defend A', 2600); }, 700);
+      else if (m.what === 'taken') { sfx.speed(); big(m.on < 2 ? `${'ABC'[m.on]} is taken: ${ours() ? 'on to' : 'fall back to'} ${'ABC'[m.on + 1]}` : `${'ABC'[m.on]} is taken`, 2600); }
+      else big(`${TEAMS[m.attack].name} took ${m.on} of 3. The teams swap`, 4500);
+    },
     titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
     outbreak(m) { if (m.what === 'turned') { if (m.who !== myId) note(`${nameOf(m.by)} infected ${nameOf(m.who)}`); } else if (m.what === 'end') big(m.left ? `${m.left} survived` : 'Everyone is infected', 3500); else setTimeout(() => { if (!signal.aborted) big(sick() ? 'You start infected' : 'Survive', 2600); }, 700); },
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); },
@@ -849,7 +862,7 @@ export function start(keep) {
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
-      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
+      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'BOMB' ? [who, ' was caught by the bomb'] : m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
       if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
       else if (m.by === myId) {
@@ -859,7 +872,7 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; announce(m.team !== undefined ? `${m.name} wins` : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
+    over(m) { over = true; announce(m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? `${m.name} wins` : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
       over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); if (teamsOn(mode)) big(yourTeam(m.level || 'Fight'), 2600); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
@@ -1372,7 +1385,7 @@ export function start(keep) {
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && (!w.paused || w.id === myId)).sort((a, b) => pointsOf(b.id) - pointsOf(a.id) || b.frags - a.frags || a.deaths - b.deaths);
-  const pointsOf = (id) => gm?.pts.find(([k]) => k === id)?.[1] ?? 0; // in a mode that has points
+  const pointsOf = (id) => gm?.pts?.find(([k]) => k === id)?.[1] ?? 0; // in a mode that has points
   const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
   function drawBoard() {
     const show = keys.Tab || hand.scores || over || watching;
@@ -1383,8 +1396,8 @@ export function start(keep) {
     if (score) return $('board').replaceChildren(teamBoard(ranking().map((w) => ({ ...w, name: w.name + tagOf(w) })), score));
     const table = document.createElement('table');
     const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = document.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };
-    row(['Fighter', ...(gm ? ['Points'] : []), 'Frags', 'Deaths'], 'th');
-    for (const w of ranking()) row([w.name + tagOf(w), ...(gm ? [pointsOf(w.id)] : []), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
+    row(['Fighter', ...(gm?.pts ? ['Points'] : []), 'Frags', 'Deaths'], 'th');
+    for (const w of ranking()) row([w.name + tagOf(w), ...(gm?.pts ? [pointsOf(w.id)] : []), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
     $('board').replaceChildren(table);
   }
   if (watching) {
@@ -1403,7 +1416,7 @@ export function start(keep) {
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
     if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
-    else if (mine && gm) put($('score'), [pointsLine(mode, gm, myId, nameOf)]);
+    else if (mine && gm?.pts) put($('score'), [pointsLine(mode, gm, myId, nameOf)]);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
     { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; if ($('goalline').textContent !== text) { $('goalline').textContent = text; document.body.classList.toggle('goalled', !!text); } }
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing

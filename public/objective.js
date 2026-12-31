@@ -2,14 +2,17 @@
 // seen through walls and points the way from the edge of the screen, and the line of text under the score.
 // The server says in every snapshot what there is, as `gm`: { left: ms of the match, pts: [[id, points]], marks: [...] and so on }.
 //   a mark: { k: 'zone', p, r, by, left } or { k: 'relic', p } or { k: 'relic', by } or { k: 'titan', by }
-//   (by: whose it is: a player's id, 0 for nobody, -1 for fought over)
+//   (by: whose it is: a player's id, 0 for nobody, -1 for fought over), or in a team mode
+//   { k: 'zone', name, p, r, team, take, off } or { k: 'bomb', p, take }: team: 0, 1, -1 for neither, -2 for fought over; take: per cent done;
+//   off: not its turn
 import * as THREE from 'three';
-import { BIG, MODES } from './modes.js';
+import { BIG, MODES, TEAMS } from './modes.js';
 
 // Lucide's icons (ISC licence)
 const ICONS = {
   zone: ['M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z', 'M5 21h14'], // crown
   relic: ['M10.5 3 8 9l4 13 4-13-2.5-6', 'M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z', 'M2 9h20'], // gem
+  bomb: ['M20 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95', 'm22 2-1.5 1.5'],
   titan: ['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'], // shield
 };
 const FREE = 0xf4f7ff, MINE = 0xffd21f, FIGHT = 0xff4040, GOLD = 0xffc861;
@@ -21,6 +24,18 @@ export function status(mode, gm, who, mine, side) {
   if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the circle' : m.by > 0 ? `${who(m.by)} holds the circle` : m.by < 0 ? 'The circle is fought over' : 'Nobody is in the circle'}  ·  it moves in ${clockText(m.left)}`;
   if (mode === 'relic' && m) return m.by === mine ? 'You have the relic: stay alive' : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
   if (mode === 'titan') return !m ? 'The next Titan is about to be chosen' : m.by === mine ? 'You are the Titan: every frag is a point' : `${who(m.by)} is the Titan`;
+  // the team modes; `side`: my team
+  if (mode === 'territories') { const n = (t) => gm.marks.filter((z) => z.team === t).length, taken = gm.marks.find((z) => z.take); return `${side === undefined ? `Magenta holds ${n(0)}, cyan ${n(1)}` : `You hold ${n(side)} of ${gm.marks.length}`}${taken ? `  ·  ${taken.name} is being taken: ${taken.take}%` : ''}  ·  ${clockText(gm.left)}`; }
+  const ours = gm.attack === side, team = TEAMS[gm.attack]?.name;
+  if (mode === 'bomb') {
+    if (!gm.round) return 'The teams swap sides';
+    if (gm.planted) return `${side === undefined ? 'The bomb is planted' : ours ? 'Keep them off the bomb' : 'Defuse the bomb: stand by it'}${gm.work ? `  ·  defusing ${gm.work}%` : ''}  ·  ${clockText(gm.round)}`;
+    return `${side === undefined ? `${team} attacks` : ours ? 'Attack: plant the bomb on A or B' : 'Defend A and B'}${gm.work ? `  ·  planting ${gm.work}%` : ''}  ·  ${clockText(gm.round)}`;
+  }
+  if (mode === 'advance') {
+    if (!gm.round) return 'The teams swap sides';
+    const done = gm.marks.find((z) => z.take)?.take; return `${side === undefined ? `${team} attacks ${gm.name}` : `${ours ? 'Attack: take' : 'Defend'} ${gm.name}`}${done ? `  ·  ${done}% taken` : ''}  ·  ${clockText(gm.round)}`;
+  }
   if (mode === 'outbreak') return `${gm.round ? `${side === 'sick' ? 'You are infected: get close and claw' : 'Survive'}  ·  ` : ''}${gm.sick} infected  ·  ${gm.well} ${gm.well === 1 ? 'survivor' : 'survivors'}${gm.round ? `  ·  ${clockText(gm.round)}` : '  ·  next round'}`;
   return '';
 }
@@ -32,7 +47,7 @@ export function pointsLine(mode, gm, mine, who) {
 
 // `layer`: the element the marks go in. at(id): where someone is now, as [x, y, z] of their feet, or null.
 export function objectives(scene, layer, { at, colourOf, mine, camera }) {
-  let marks = [];
+  let marks = [], blink = 0; // blink: ms of one blink of the bomb
   const shown = new Map(); // key -> { group, tag, m }
   const keyOf = (m, i) => `${m.k}${i}`;
   function ring() { // a line on the ground, a low wall of light on it, and a beam that can be seen from afar
@@ -43,6 +58,11 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
     g.add(wall, beam, line); g.userData = { mats: [wall.material, beam.material, line.material], wall, beam, size(r) { wall.scale.set(r, 3.4, r); wall.position.y = 0.5; beam.scale.set(r * 0.12, 60, r * 0.12); beam.position.y = 30; line.scale.set(r, 3, r); line.position.y = 0.06; } };
     return g;
   }
+  function charge() { // the planted bomb: a case with a light that blinks faster as the time runs out
+    const g = new THREE.Group(), lamp = new THREE.MeshBasicMaterial({ color: 0xffa030 });
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.5).translate(0, 0.21, 0), new THREE.MeshPhongMaterial({ color: 0x2b303c, emissive: 0x15181f, shininess: 40 })), new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.07, 0.54).translate(0, 0.3, 0), lamp), new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8).translate(0, 0.5, 0), lamp));
+    g.userData = { lamp, mats: [] }; return g;
+  }
   function gem() {
     const g = new THREE.Group(), stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.3).scale(1, 1.5, 1), new THREE.MeshPhongMaterial({ color: GOLD, emissive: 0xc77b1a, specular: 0xffffff, shininess: 90, flatShading: true }));
     const hoops = [0.5, 0.62].map((r, i) => { const h = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 6, 48), new THREE.MeshBasicMaterial({ color: i ? 0xfff1cf : 0xffd98a })); return h; });
@@ -51,14 +71,14 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
   function tag(k) {
     const d = document.createElement('div'), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), b = document.createElement('b');
     d.className = 'goal'; s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
-    for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
-    d.append(s, b); layer.append(d); return d;
+    if (ICONS[k]) for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
+    d.append(ICONS[k] ? s : document.createElement('i'), b); layer.append(d); return d;
   }
   function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { scene.remove(o.group); o.group.traverse((x) => { x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
-  const tint = (m) => (m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by === mine() ? MINE : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
+  const tint = (m) => (m.team !== undefined ? TEAMS[m.team]?.colour ?? (m.team === -2 ? FIGHT : FREE) : m.k === 'bomb' ? 0xff8a3d : m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by === mine() ? MINE : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
   const v = new THREE.Vector3();
   return {
-    set(list = []) { marks = list; },
+    set(list = [], left = 0) { marks = list; blink = Math.max(140, left / 30); },
     // whether someone is drawn bigger, as the Titan is
     size: (id) => (marks.some((m) => m.k === 'titan' && m.by === id) ? BIG : 1),
     frame(now, on) { // `on`: in a match, so the marks are wanted
@@ -67,12 +87,13 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
       if (!on) return;
       marks.forEach((m, i) => {
         const key = keyOf(m, i); let o = shown.get(key);
-        if (!o) { o = { tag: tag(m.k), group: m.k === 'zone' ? ring() : m.k === 'relic' ? gem() : null }; if (o.group) scene.add(o.group); shown.set(key, o); }
+        if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? charge() : m.k === 'relic' ? gem() : null }; if (o.group) scene.add(o.group); shown.set(key, o); }
         const own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
         if (o.group) {
           o.group.visible = !!p && !own;
-          if (p && m.k === 'zone') { o.group.position.set(...p); o.group.userData.size(m.r); for (const x of o.group.userData.mats) x.color.set(hue); }
+          if (p && m.k === 'zone') { o.group.position.set(...p); o.group.userData.size(m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (m.off) x.color.multiplyScalar(0.3); } }
           if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? 0.14 : 0.5; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
+          if (p && m.k === 'bomb') { o.group.position.set(...p); o.group.userData.lamp.color.set(now % (blink || 900) < (blink || 900) / 2 ? 0xffe2b0 : 0xff5a14); }
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
         }
         const t = o.tag.style; if (!p || own || o.inside) { t.display = 'none'; return; }
@@ -81,7 +102,9 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
         const rim = innerWidth < 700 ? 0.82 : 0.92, k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; }
         t.display = ''; t.color = css; t.transform = `translate(-50%,-50%) translate(${((v.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - v.y) * innerHeight / 2).toFixed(1)}px)`; o.tag.classList.toggle('out', out);
-        const text = `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
+        const text = m.take ? `${m.take}%` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
+        if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
+        o.tag.classList.toggle('rest', !!m.off);
       });
     },
     clear() { for (const key of [...shown.keys()]) gone(key); },

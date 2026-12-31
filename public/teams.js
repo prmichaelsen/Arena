@@ -19,10 +19,10 @@ export function markSvg(team) {
 const teamName = (team, text) => { const s = el('span', undefined, css(TEAMS[team].colour)); s.append(markSvg(team), ` ${text}`); return s; };
 
 // The line at the top: both scores, my own team's first, and what ends it.
-export function scoreLine(mode, score, mine, frags) {
+export function scoreLine(mode, score, mine, frags) { // Advance has no number to reach: each team attacks once
   const order = mine?.team === 1 ? [1, 0] : [0, 1], out = [];
   for (const t of order) out.push(teamName(t, `${TEAMS[t].name.toUpperCase()} ${score[t]}`), '  ·  ');
-  return [...out, `first to ${limitOf(mode, frags)}`];
+  return mode === 'advance' ? out.slice(0, -1) : [...out, `first to ${limitOf(mode, frags)}`];
 }
 // Who the lines are drawn for changes ten times a second, the text seldom: only then is the page touched.
 export function put(node, parts) { const key = parts.map((p) => p.textContent ?? p).join(''); if (node.dataset.said === key) return; node.dataset.said = key; node.replaceChildren(...parts); }

@@ -2,7 +2,7 @@
 // FUSE ms unless a defender stands by it for DEFUSE seconds. Leaving or dying starts either over. No bomb planted in ROUND ms and the
 // defenders win the round. After every round the teams swap.
 import { inside } from './mode-hill.js';
-export const PLANT = 4, DEFUSE = 3, FUSE = 30000, ROUND = 75000, REST = 5000, REACH = 2.5;
+export const PLANT = 4, DEFUSE = 3, FUSE = 30000, ROUND = 90000, REST = 5000, REACH = 2.5;
 export const BOMB = { name: 'BOMB', damage: 400, radius: 14, push: 30, self: 1, colour: 0xffa030 };
 
 export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, explode }) {
