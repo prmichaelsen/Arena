@@ -30,8 +30,9 @@ function lights() { // cells of light with the dark glass between them, brightes
   for (let i = 1; i + 1 < rows.length; i += 2) strip([rows[i], rows[i + 1]]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.setIndex(index); return g;
 }
-const plain = () => (shapes ??= { lights: lights(), box: new THREE.BoxGeometry(0.7, 0.5, 0.5).translate(0, 0.25, 0) });
+const plain = () => (shapes ??= { lights: lights(), box: new THREE.BoxGeometry(0.64, 0.5, 0.4).translate(0, 0.25, 0) });
 
+export const loadBomb = () => fetchModel(MODEL).catch(() => {}); // ahead of the first bomb, so that it is not a plain box for a moment
 export function bombModel() {
   const g = new THREE.Group(), lamp = new THREE.MeshBasicMaterial({ color: 0xffa030, vertexColors: true }), skin = new THREE.MeshPhongMaterial({ color: 0x2b303c, emissive: 0x15181f, specular: 0x20262e, shininess: 35 });
   const add = (geo, material) => { const m = new THREE.Mesh(geo, material); m.userData.shared = true; g.add(m); return m; };

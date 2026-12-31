@@ -34,6 +34,7 @@ import { touchPad } from './touch.js';
 import { controller } from './pad.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
+import { loadBomb } from './bomb-model.js';
 import { chooser, switchLook, struck } from './chooser.js';
 import { MODELS, TRACKS, STOP, track, under, musicPlayer } from './music.js';
 import { circleLook } from './musicfloor.js';
@@ -1018,7 +1019,7 @@ export function start(keep) {
   showDriving();
   // And the match mode: a new one starts a new match for everyone (sim.js).
   let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null, gm = null } = was; // score: of the two teams; gm: how the match mode stands (objective.js)
-  function showMode(id) { if (id) mode = id; $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
+  function showMode(id) { if (id) mode = id; if (mode === 'bomb') loadBomb(); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
   $('set-mode').onchange = (e) => {
     const id = e.target.value; $('modeline').textContent = MODES[id].about;
     if (keep.connected() && joined) { tell({ t: 'mode', id }); return; }

@@ -15,4 +15,5 @@ const size = new THREE.Box3().setFromObject(g), over = Math.max(size.max.x - SIZ
 const sides = new Set(Array.from({ length: p.count }, (_, i) => p.getY(i) < 0.3 && Math.round(Math.atan2(p.getX(i), p.getZ(i)) / (Math.PI / 4)))); for (let k = -3; k <= 4; k++) assert(sides.has(k), 'the band of light does not go all the way round');
 const other = bombModel(); assert(other.children[1].geometry === lights.geometry && other.userData.lamp !== g.userData.lamp, 'two bombs blink as one, or each has its own geometry');
 assert(/bombModel\(\)/.test(fs.readFileSync('public/objective.js', 'utf8') + (fs.existsSync('public/bomb.js') ? fs.readFileSync('public/bomb.js', 'utf8') : '')), 'the page does not draw it');
+assert(/mode === 'bomb'\) loadBomb\(\)/.test(fs.readFileSync('public/game.js', 'utf8')), 'the first bomb of a match is a plain box until its file is here');
 console.log(`the bomb ok: ${n} triangles, ${Math.round(file.byteLength / 1000)} kB`);

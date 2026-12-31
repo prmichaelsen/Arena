@@ -35,6 +35,7 @@ on 0. It is 0.74 m wide, 0.6 m tall and 0.54 m deep, as the plain case was.
   pixels, 387 kB. The dark glass on it never shines.
 - **The lights** are made in the code: 44 cells on the glass band and ribs on
   the dome. Set the colour of `userData.lamp` to make them blink.
+- **The file is loaded** as soon as the match mode is Bomb (`loadBomb()`).
 - **Without the file** a plain box with the same lights stands there.
 - **A new model** needs a new file name and new numbers in `GLASS` and `DOME`,
   which say where its glass is.
