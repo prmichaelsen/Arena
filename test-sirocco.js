@@ -1,9 +1,8 @@
 // Sirocco, the desert level: its size, that both sides are the same, that every place that matters can be reached and left on
-// foot, that every vehicle can be got into and driven, that bots get about, and the gusts of sand (public/gust.js).
+// foot, that every vehicle can be got into and driven, that bots get about, and that the air stays clear.
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import * as V from './public/vehicles.js';
-import { gust, reach, botSight, checkGust } from './public/gust.js';
 import { RAMPS, HALF_X, HALF_Z, inset } from './sirocco-ground.js';
 import { graph } from './paths.js';
 import { create } from './sim.js';
@@ -67,14 +66,9 @@ try {
       if (mode === 'deathmatch') assert(west > n * 0.2 && west < n * 0.8, `${west} of ${n} start in the west`);
     }
   }
-  { // the gusts: clear, then a few metres, then clear again, for people and for bots alike
-    const q = l.fog.gust, at = (s) => gust(q, s * 1000); assert.equal(at(0), 0); assert.equal(at(q.every - q.rise - q.hold - q.fall - 1), 0); assert.equal(at(q.every - q.fall - q.hold / 2), 1); assert(at(q.every - 0.01) < 0.01);
-    assert(Math.abs(reach(q, 1, l.fog.far) - 15) < 1e-9 && Math.abs(reach(q, 0, l.fog.far) - l.fog.far) < 1e-6); assert.equal(botSight(q, 0), Infinity); assert(botSight(q, 1) < 15);
-    for (let k = 0.05; k <= 1; k += 0.05) assert(botSight(q, k) < reach(q, k, l.fog.far), 'a bot sees further than a person'); assert.equal(gust(undefined, 1), 0);
-    assert.throws(() => checkGust({ ...q, hold: 90 }), /clear air/); assert.throws(() => S.checkLevel({ ...l, fog: { ...l.fog, gust: {} } }), /gust/);
-  }
-  { // the Sandbox has a box that brings a gust, for whoever shoots it
-    const box = S.allLevels(level).find((x) => x.id === 'sandbox').switches.filter((s) => s.menu === 'sand'); assert.equal(box.length, 1);
+  { // the air is clear at all times: no dust storm, and no box that brings one in the Sandbox
+    assert.deepEqual(Object.keys(l.fog).sort(), ['colour', 'far', 'near']); assert(l.fog.far >= 600 && !S.murk && S.SIGHT === Infinity);
+    assert(!S.allLevels(level).some((x) => x.fog?.gust || x.switches?.some((s) => s.menu === 'sand')));
   }
   { // eight minutes of bots alone, in which matches are played to the end
     let overs = 0, idle = 0, kills = 0, longest = 0, stuck = 0, lived = 0, where = null, drove = 0, far = 0; const st = { level: 'sirocco', bots: 10 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') kills++; if (m.t === 'over') overs++; }, send() {} }), since = {}, was = {}, halves = [0, 0];

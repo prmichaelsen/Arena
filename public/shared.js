@@ -1,6 +1,5 @@
 // Movement, ray tests and level checks. The browser and the server both run this
 // file, so a player and a bot obey exactly the same physics. Units are metres.
-import { checkGust } from './gust.js';
 import { terrain, checkGround, CLIMB } from './terrain.js';
 import { checkVehicles } from './vehicles.js';
 import { CLAW } from './modes.js';
@@ -51,7 +50,6 @@ export let GRID = null, LAND = null; // the ground as the level lists it, and it
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
 // nothing can be seen, the sky included (game.js), and bots see nobody further off than `sight` (sim.js).
-// A `gust` in it brings thick fog now and then (gust.js).
 export const THICK = 80;
 export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 // Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
@@ -185,7 +183,6 @@ export function checkLevel(l) {
   });
   need(l.fog === undefined || (['colour', 'near', 'far'].every((k) => num(l.fog?.[k])) && l.fog.near >= 0 && l.fog.far > l.fog.near && (l.fog.far >= THICK || l.fog.sight > 0)), 'fog needs a colour and a near below its far, and thick fog a sight above 0');
   need(l.bogs === undefined || (Array.isArray(l.bogs) && l.bogs.length <= 40 && l.bogs.every((b) => ['x', 'z', 'r', 'y'].every((k) => num(b?.[k])) && b.r > 0)), 'bogs must be at most 40 pools, each with x, z, r and y');
-  if (l.fog?.gust) checkGust(l.fog.gust);
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
     need(vec(s), `spawn ${i} is malformed`);

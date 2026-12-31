@@ -6,24 +6,23 @@ weight: 0.8
 summary: >
   Sirocco, ArenaCraft's desert level: as large as Sunder, natural sloped
   ground, two sides that match exactly, one buggy and two hover bikes at
-  each base, and gusts of sand that drop sight to 15 m for a few seconds.
-  Has the layout, why the map is turned and not mirrored, what stands on
-  each side, how the sides serve the team modes, and how gusts work. Also:
-  Sandstorm, Mirror Match, dunes, wadi, the Cut, mesas, gullies, side A,
-  side B, sides, magenta base, cyan base, vehicles always on, gust.js,
-  storm.js, sirocco-ground.js, level-sirocco.js, test-sirocco.js.
+  each base, and clear air at all times. Has the layout, why the map is
+  turned and not mirrored, what stands on each side and how the sides serve
+  the team modes. Also: Mirror Match, dunes, wadi, the Cut, mesas, gullies,
+  side A, side B, sides, magenta base, cyan base, vehicles always on, no
+  weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sirocco", "desert", "topic:vehicles", "vehicles", "topic:fog", "fog", "topic:teams", "teams"]
 rationale: >
   The ground is worked out from lists of shapes, and both halves come from
   one list. Without this a change to one side breaks the match between the
-  two, or a gust shows bots what people cannot see.
+  two, or somebody adds weather that the originator does not want.
 applies: >
-  changing the Sirocco level, giving another level gusts of sand, making a
-  level with a side for each team, placing vehicles on a level
+  changing the Sirocco level, making a level with a side for each team,
+  placing vehicles on a level, adding weather to a level
 seeded_questions:
   - "How large is Sirocco, and what is where on it?"
   - "Why is Sirocco turned half round and not mirrored?"
-  - "How do the gusts of sand work, and how often do they come?"
+  - "Does Sirocco have any weather?"
   - "Which level has a side for each team?"
   - "sirocco desert level layout vehicles"
 extras:
@@ -36,8 +35,12 @@ The originator, on a voice call on 2026-12-31: "I want a level that's
 basically the same size as Sunder, but with more natural terrain. [...] It's
 kind of team-oriented, and there'll be one buggy on each side of the map and
 two hover bikes on each side of the map." He left the look to us, to be taken
-from the level brainstorm. It is that list's Sandstorm, laid out as its Mirror
+from the level brainstorm. It is that list's desert, laid out as its Mirror
 Match. The name, the layout and the numbers below are ours.
+
+The air is clear at all times. The originator does not want dust storms here:
+"Let's just remove those entirely" (2026-12-31). Do not add weather that takes
+the view away.
 
 ![from above](sirocco/from-above.jpg)
 
@@ -115,26 +118,6 @@ near all of its places. Bomb and Advance choose where people start by their own
 rules, and those still go first. On their own, people start on both sides.
 `spawn()` in `sim.js` does it.
 
-## Gusts of sand
-
-A level's `fog` may have `gust: { every, rise, hold, fall, far, sight }`
-(`public/gust.js`). On Sirocco a gust comes every 90 s. The sand takes 6 s to
-come up, is thick for 12 s and settles in 7 s.
-
-- **People** see 15 m at its thickest, and no sky.
-- **Bots** see 13 m then, and always a little less far than people do.
-- **Everyone is in the same gust.** It runs on the server's clock alone, so
-  nothing is sent for it.
-- **The view from above**, before joining and on the big screen, only gets a
-  haze, or it would show nothing.
-- `public/storm.js` draws it, with grains, billows and a curtain before the
-  sky, and makes the sound of the wind.
-
-In the Sandbox a box named Sandstorm brings one when it is shot, for whoever
-shoots it alone.
-
-![a gust at the base](sirocco/storm.jpg)
-
 ## Changing it
 
 - The shape of the ground is in `sirocco-ground.js`, as lists for side A;
@@ -142,5 +125,5 @@ shoots it alone.
   `item`, `gun`, `hp`, `park` and `way` put everything down twice.
 - `test-sirocco.js` checks the size, that both sides match, that every place
   can be reached and left on foot, that each of the six vehicles can be got
-  into and driven off, the sides, the gusts, and eight minutes of bots.
+  into and driven off, the sides, the clear air, and eight minutes of bots.
 - Boulders are strewn by fixed dice and keep off every way listed in `ways`.

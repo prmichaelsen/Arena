@@ -47,7 +47,6 @@ import { muzzleFlashes } from './muzzle.js';
 import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
-import { sandstorm } from './storm.js';
 import { grow } from './forest.js';
 import { MODES, RUN, TEAMS } from './modes.js';
 import { objectives, pointsLine, status } from './objective.js';
@@ -177,13 +176,12 @@ export function start(keep) {
     })));
   }
   // The fog follows the level and, in thick fog, whether this is a player's view or the one from above.
-  let misty = null; const sand = sandstorm(scene, clockU);
+  let misty = null;
   function mist() {
     const open = watching || !joined;
     if (misty !== open) { misty = open; const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); setFog(scene, S.fog, S.murk, open, Math.max(90, wide * 1.3), Math.max(260, wide * 4)); // a big level is clear from end to end
-      camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); sand.fogged(); if (S.fog?.gust) veil(scene, space); }
-    const k = sand.frame(S, serverNow(), camera, open, { ac, master, muted }); // gusts of sand (storm.js)
-    if ((S.murk && !open) || k) veil(scene, space);
+      camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); }
+    if (S.murk && !open) veil(scene, space);
     forest?.update(camera, open || !S.murk ? Infinity : S.fog.far);
   }
   function buildWorld() {
@@ -202,7 +200,6 @@ export function start(keep) {
     const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
-    sand.level(S);
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt);
     forest = S.wood ? grow(S, S.wood, world, clockU) : null;
     padRings = S.pads.map((p) => {
@@ -1168,7 +1165,6 @@ export function start(keep) {
   };
   // The lists that boxes in a level open when shot, by the name in their `menu`.
   const menus = {
-    sand: () => ({ title: 'Sandstorm', about: 'The gusts of Sirocco. Only you see and hear this one.', word: 'Picked', options: [{ id: 'start', name: 'Bring a gust' }, { id: 'stop', name: 'Clear the air' }], pick(id) { sand.order(id === 'start', performance.now()); } }),
     jetpack: () => ({ title: 'Jetpack sound', about: 'Pick one to hear it. Your pick stays until you change it, in the Sandbox only.', options: JETS, current: jetPick(),
       pick(id) { localStorage.setItem('arena-jet-sound', id); if (ac && !muted) jetAudio().hear(id); }, left() { jets?.hush(); } }),
     music: () => ({ title: 'Jukebox', about: 'Pick a track. It plays for you alone, over and over, until you pick another or stop it. The circles behind the start play the same tracks.', word: 'Playing', stop: STOP, current: music?.playing ?? STOP,
@@ -1651,7 +1647,7 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); goals.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); sand.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); goals.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, score, gm, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),

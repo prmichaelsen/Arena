@@ -284,7 +284,7 @@ export function more({ rules, weapons = {} }) {
     [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
     // shooting this box opens the menu of jetpack sounds (public/chooser.js), to try them out; take it out once the originator has chosen
     const switches = [{ p: [-17, 0, 40], menu: 'jetpack', name: 'Jetpack sounds' },
-      { p: [14, 0, 40], menu: 'music', name: 'Jukebox' }, { p: [20, 0, 40], menu: 'sand', name: 'Sandstorm' }]; // every track on the music floor, in a list; both are for choosing the game's music (public/music.js)
+      { p: [14, 0, 40], menu: 'music', name: 'Jukebox' }]; // every track on the music floor, in a list; both are for choosing the game's music (public/music.js)
     for (const { p } of switches) boxes.push(B(...p, 1.6, 1.6, 1.6, CYAN));
     const crane = [-36, 0, -62]; boxes.push(...craneBoxes(crane, GOLD)); // Sunder's crane, in the far corner on the left, its load over the range
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);

@@ -102,7 +102,7 @@ export function planet(picture, clockU, pixelRatio) {
     fragmentShader: 'varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vC * smoothstep(0.5, 0.15, d), 1.0); }' }));
   grains.frustumCulled = false; // its stored positions are orbits, not places
 
-  haze.renderOrder = -0.47; ring.renderOrder = -0.45; grains.renderOrder = -0.4; // over an evening sky (land.js), and behind the sand of a storm (storm.js) and everything in the level
+  haze.renderOrder = -0.47; ring.renderOrder = -0.45; grains.renderOrder = -0.4; // over an evening sky (land.js), and behind everything in the level
   group.add(ball, haze, ring, grains);
   group.place = (x, y, z) => { group.position.set(x, y, z); eye.value.set(-x, -y, -z).applyQuaternion(group.quaternion.clone().invert()).divideScalar(R); return group; };
   return group;

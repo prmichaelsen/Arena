@@ -12,7 +12,6 @@ import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { twoTeams } from './teams.js';
-import { gust, botSight } from './public/gust.js';
 import { matchModes } from './modes.js';
 import { ringPoints } from './hill-places.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
@@ -503,8 +502,7 @@ export function create(st, level, { send, cast }) {
     if (!paths && (must || l.ways)) { S.setCrates(0); paths = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }); paths.free = !l.ways; crates.place(); }
     return must || !paths?.free ? paths : null;
   };
-  const sight = () => Math.min(S.SIGHT, S.fog?.gust ? botSight(S.fog.gust, gust(S.fog.gust, Date.now())) : Infinity); // less in a gust of sand
-  const sees = (a, b) => { const v = sub(b, a), l = len(v); return l <= sight() && S.rayWorld(a, unit(v)) > l - 0.5; }; // a level's fog hides what is further off than its `sight`
+  const sees = (a, b) => { const v = sub(b, a), l = len(v); return l <= S.SIGHT && S.rayWorld(a, unit(v)) > l - 0.5; }; // a level's fog hides what is further off than its `sight`
   const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
   // Thrown from p at v, does a body come down on something, with room to stop?
   function lands(p, v) {

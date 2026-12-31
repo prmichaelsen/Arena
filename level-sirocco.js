@@ -1,5 +1,5 @@
-// Sirocco: a desert of dunes, mesas and gullies, as large as Sunder, with two sides that match and gusts of sand
-// (public/gust.js). The shape of the ground is in sirocco-ground.js. Layout and reasons:
+// Sirocco: a desert of dunes, mesas and gullies, as large as Sunder, with two sides that
+// match. The shape of the ground is in sirocco-ground.js. Layout and reasons:
 // agent/design/design.arena-sirocco-level~2a86799e.md. x runs east, z runs south, metres.
 // Everything is laid out once, for side A in the west, and put down twice: at (x, z) and, turned half round, at (-x, -z).
 import { hash, near } from './canyon-ground.js';
@@ -93,8 +93,8 @@ export function sirocco(rules) {
   // which half is whose: the middle of its base, and where its people start (sim.js uses them in a team mode; team 0 is magenta, side A)
   const sides = [{ name: 'A', base: [bx, by + 0.25, 0], spawns: mine }, { name: 'B', base: [-bx, by + 0.25, 0], spawns: mine.map(turned) }];
 
-  return { id: 'sirocco', name: 'Sirocco', about: 'Open desert with a base at each end, a buggy and two hover bikes at both. Watch for the sand: every minute and a half it takes the view away.', sky: 0x274a63, fill: 10,
-    fog: { colour: 0xb4966c, near: 110, far: 620, gust: { every: 90, rise: 6, hold: 12, fall: 7, far: 15, sight: 13 } },
+  return { id: 'sirocco', name: 'Sirocco', about: 'Open desert with a base at each end, a buggy and two hover bikes at both.', sky: 0x274a63, fill: 10,
+    fog: { colour: 0xb4966c, near: 110, far: 620 },
     land: { floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, track, vehicles, vehiclesAlways: true };
 }
