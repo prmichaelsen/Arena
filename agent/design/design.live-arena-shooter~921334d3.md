@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
+  Vantage V2 (vantage2, look swoop), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -265,6 +265,7 @@ It is each player's own view. Nothing about it is sent, and the server's hit rul
 | Moonshot | gravity 6 instead of 16, islands far apart joined by jumps and pads |
 | Pocket | one small deck and two ledges, for quick matches |
 | Vantage | the largest, 274 m square, three times Orbit's area; made for long shots |
+| Vantage V2 | Vantage's layout as one flowing build, with sunken lounges, rises and a tapering edge; see `mocks/vantage-v2/README.md` |
 | Mirewood | an overgrown forest in fog so thick that nobody can be seen from more than about 30 m, with bogs that slow people; see `design.arena-mirewood-level~8dd7b2da.md` |
 
 - Everyone shares one arena, so choosing a level starts a new match there for

@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *['..'] * 5)); OUT, PORT = sys.argv[1], int(sys.argv[2]); T = f'/tmp/v2-shoot-{PORT}'; os.makedirs(OUT, exist_ok=True)
 LEVELS = sys.argv[3].split(',') if len(sys.argv) > 3 else ['vantage2', 'vantage']; W, H = (int(v) for v in os.environ.get('SIZE', '1440x900').split('x'))
 VIEWS = { # name: where the eye is, what it looks at, field of view
-  'overview': ((150, 95, 175), (0, -8, 10), 60), 'whole': ((250, 40, 260), (0, -25, 0), 60), 'below': ((190, -70, 190), (0, -20, 0), 60), 'bridge': ((34, 1.7, 66), (4, 7, 50), 90), 'walkway': ((72, 12.9, 95), (0, 9, 95), 90), 'square': ((95, 13.4, 84), (95, 11, 40), 90),
+  'overview': ((150, 95, 175), (0, -8, 10), 60), 'whole': ((262, 18, 118), (0, -30, 0), 62), 'below': ((190, -70, 190), (0, -20, 0), 60), 'bridge': ((34, 1.7, 66), (4, 7, 50), 90), 'walkway': ((72, 12.9, 95), (0, 9, 95), 90), 'square': ((95, 13.4, 84), (95, 11, 40), 90),
   'lounge': ((42, 1.7, 80), (57, -1.5, 66), 90), 'lounge2': ((108, 1.7, 131), (88, -1, 116), 90), 'under': ((108, 1.7, 24), (92, 6, -4), 90), 'edge': ((30, 0.8, 134.5), (75, -11, 140), 90), 'edge2': ((132, 1.7, 100), (138, -4, 60), 90), 'corner': ((120, 1.7, 128), (98, 9, 92), 90),
   'claw': ((48.5, 0.8, 135.6), (58.5, -3, 140.5), 95), 'fromclaw': ((56.9, 0.7, 138.7), (36, -9, 140), 95),
   'down': ((60, 0.8, 135.6), (80, -9, 143), 95), 'out': ((96, 14, 60), (150, -12, 90), 80), 'inlounge': ((54, 0.8, 74), (30, 3.5, 60), 90), 'plaza': ((20, 1.7, 16), (60, 6, 6), 90),
