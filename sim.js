@@ -2,7 +2,7 @@
 // people play, so it keeps nothing of its own: everything that must survive lives in
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
-import { graph, route } from './paths.js';
+import { graph, route, walkable } from './paths.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -373,14 +373,17 @@ export function create(st, level, { send, cast }) {
         if (a.foe) a.seen = now;
         else if (now - a.seen > SNIPE.bored) { const high = goals.filter((g) => g[1] > 5 && g[1] > a.perch[1] - 8); if (high.length) a.perch = high[Math.floor(Math.random() * high.length)]; a.seen = now; }
       }
-      const home = camps && near(), stuck = !home && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
+      const home = camps && near();
+      // a few steps from its perch with nothing between: it walks straight back. It may have stood still a moment, but it is not stuck
+      const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
+      const stuck = !home && !back && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p];
       a.jump = stuck || (a.foe && Math.random() < 0.15);
       // someone sniping has somewhere to be: its perch, or the nearest fighter
       let prey = null;
       if (camps && !home) prey = a.perch;
       if (rushes) { const e = st.players[a.foe] ?? all().filter((e) => e !== b && !prop(e) && here(e)).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0]; if (e && drop(...e.p) < 20) prey = [e.p[0], e.p[1] - drop(...e.p), e.p[2]]; }
-      if (home) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
+      if (home || back) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
       else if (prey && !stuck && b.ground) {
         if (!a.goal || now > (a.replan || 0) && len(sub(a.goal, prey)) > 6 || now > a.goalEnd) {
           const map = routes(); a.replan = now + 1500; a.goal = prey; a.path = map ? route(map, b.p, prey) : null; a.goalEnd = now + 15000;
@@ -433,7 +436,12 @@ export function create(st, level, { send, cast }) {
     input.yaw = b.yaw;
     // a far enemy on a level with routes does not stop them going where they were going
     const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || (rushes && Math.abs(foe.p[1] - b.p[1]) > 2)), want = a.want || (on ? step : camps && !near() ? a.perch : null);
-    if (camps && near()) { input.f = 0; input.s = foe ? (a.strafe || 1) * 0.4 : 0; input.jump = false; }
+    if (camps && near()) { // on its perch: it sways slowly from side to side, and turns back before it has left
+      const x = a.perch[0] - b.p[0], z = a.perch[2] - b.p[2], side = Math.cos(b.yaw) * x - Math.sin(b.yaw) * z; // the perch is this far to its right
+      if (Math.abs(side) > 1.2) a.strafe = Math.sign(side);
+      // input gives a direction, not a speed, so slow is letting go of the key above 40% of a run
+      input.f = 0; input.s = foe && Math.hypot(b.v[0], b.v[2]) < S.SPEED * 0.4 ? a.strafe || 1 : 0; input.jump = false;
+    }
     a.to = !a.want && on ? Math.max(0.3, Math.hypot(step[0] - b.p[0], step[2] - b.p[2])) : 0;
     if (want) { // run there while still facing the enemy
       const dx = want[0] - b.p[0], dz = want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;

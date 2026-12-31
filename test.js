@@ -383,20 +383,30 @@ console.log('physics ok');
 { // bots with the sniper: half hold the high place they found it in and shoot from there, half run up close, and both shoot slowly
   const { create } = await import('./sim.js'), real = Date.now, l = S.allLevels(level).find((x) => x.id === 'vantage'); let now = real(); Date.now = () => now;
   try {
-    const shots = [], st = { level: l.id, bots: 6 }, sim = create(st, level, { cast(m) { if (m.t === 'rail' && m.w === 'sniper') shots.push([now, st.players[m.by], len3(m.a, m.b)]); }, send() {} });
+    const shots = [], st = { level: l.id, bots: 6 }, sim = create(st, level, { cast(m) { if (m.t === 'rail' && m.w === 'sniper') { const p = st.players[m.by]; shots.push([now, p, len3(st.players[p.ai.foe].p, p.p)]); } }, send() {} });
     const len3 = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), bots = () => Object.values(st.players).filter((p) => p.bot), tick = () => { now += 1000 / 60; sim.tick(1 / 60, now); };
     for (let i = 0; i < 60 * 12; i++) tick();
     assert.equal(bots().length, 6);
     const nest = l.items.find((i) => i.gun === 'sniper').p; let up = 0, of = 0; const range = { true: 0, false: 0 }, last = new Map();
-    for (const b of bots()) b.ammo = { sniper: 1000 };
-    tick(); assert.equal(bots().filter((b) => b.holds).length, 3, 'not half and half');
-    const b = bots().find((b) => b.holds); Object.assign(b, { p: [...nest], v: [0, 0, 0], ai: {}, dead: false });
-    for (let i = 0; i < 60 * 60; i++) {
-      for (const o of bots()) { o.hp = 100; o.ammo = { sniper: 1000 }; const foe = st.players[o.ai.foe]; if (foe) o.was = len3(foe.p, o.p); }
+    // a dead bot is in neither half until it is back
+    for (let i = 0; i < 60 * 3; i++) { for (const b of bots()) { if (!b.dead) b.hp = 1e6; b.ammo = { sniper: 1000 }; } tick(); }
+    assert.equal(bots().filter((b) => b.holds).length, 3, 'not half and half');
+    const b = bots().find((b) => b.holds); Object.assign(b, { p: [...nest], v: [0, 0, 0], ai: {}, dead: false }); shots.length = 0; // its shots so far were timed by what was just wiped
+    // a minute, or up to three if chance has not yet brought both kinds of shot
+    for (let i = 0; i < 60 * 60 || (i < 60 * 180 && !(range.true > 20 && range.false > 0)); i++) {
+      // the sniper kills in one shot, and a bot shot dead has not walked off: here nobody can die, and nobody gets Overdrive, which halves the wait
+      for (const o of bots()) { o.hp = 1e6; o.has = {}; o.ammo = { sniper: 1000 }; }
       tick(); if (i < 60 * 15) { of++; if (b.p[1] > nest[1] - 2) up++; }
-      for (const [t, who] of shots.splice(0)) { range[who.holds] = Math.max(range[who.holds], who.was); if (last.has(who)) assert(t - last.get(who) >= 3900, `a bot fired the sniper again after ${t - last.get(who)} ms`); last.set(who, t); }
+      for (const [t, who, far] of shots.splice(0)) { range[who.holds] = Math.max(range[who.holds], far); if (last.has(who)) assert(t - last.get(who) >= 3900, `a bot fired the sniper again after ${t - last.get(who)} ms`); last.set(who, t); }
     }
     assert(up > of * 0.95, `the bot left its nest: up there ${up} of ${of}`);
+    // knocked a few steps along its deck, with enemies in sight that hold their fire, it walks back and does not wander off
+    for (const [x, z] of [[3.5, 0], [0, 4], [3, 3.5], [-2.8, 0]]) {
+      Object.assign(b, { p: [nest[0] + x, nest[1] + 0.05, nest[2] + z], v: [0, 0, 0] }); b.ai.perch = [...nest]; b.ai.seen = now;
+      let back = 0; for (let i = 0; i < 90; i++) { for (const o of bots()) { o.hp = 1e6; if (o !== b) o.ready = now + 1000; } tick(); if (Math.hypot(b.p[0] - nest[0], b.p[2] - nest[2]) < 2.5) back++; }
+      assert(back > 45 && b.p[1] > nest[1] - 2, `knocked ${x},${z} off its perch it was back for ${back} of 90, and is at ${b.p}`);
+    }
+    shots.length = 0;
     assert(range.true > 20 && range.false > 0 && range.false < 18, `fired from ${range.true} m and ${range.false} m`);
     console.log(`bots with the sniper ok: from up to ${Math.round(range.true)} m holding, ${Math.round(range.false)} m running`);
   } finally { Date.now = real; S.setLevel(level); }
