@@ -722,13 +722,14 @@ export function start(keep) {
       if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
       if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
       if (assistWish !== null) { tell({ t: 'assist', n: assistWish }); assistWish = null; }
+      if (drivingWish !== null) { tell({ t: 'driving', on: drivingWish }); drivingWish = null; }
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
-      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist);
+      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
       levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
@@ -829,6 +830,7 @@ export function start(keep) {
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
       over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
+    driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
@@ -857,7 +859,7 @@ export function start(keep) {
   let { zooming = 0, zoom = 1 } = was; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
   let { unzoomed = -1e9 } = was; // when a held zoom was last let go
   let { padScope = false } = was; // it is the controller's zoom button that holds the scope open
-  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, host: undefined }); // the bot settings come with the level but do not change the map
+  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, host: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   // Playing means holding the mouse, or on a touch screen having pressed Fight, or having started from a controller.
@@ -945,13 +947,22 @@ export function start(keep) {
     assistWish = n === assist ? null : n;
   };
   showAssist();
-  // Those three are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
+  // And whether there are vehicles, on the levels that have them.
+  let { driving = keep.level.driving ?? false, drivingWish = null } = was;
+  function showDriving(on) { if (on !== undefined) driving = on; $('set-driving').checked = drivingWish ?? driving; }
+  $('set-driving').onchange = (e) => {
+    const on = e.target.checked;
+    if (keep.connected() && joined) { tell({ t: 'driving', on }); return; }
+    drivingWish = on === driving ? null : on;
+  };
+  showDriving();
+  // Those four are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
   // joining they are open only if nobody is in the arena, as whoever is first in becomes the host.
   let { hostId = 0, hostName = keep.level.host || '' } = was;
   function showHost() {
     const mine = joined && hostId ? hostId === myId : !hostName;
-    for (const id of ['set-count', 'set-bots', 'set-assist']) if ($(id).disabled === mine) $(id).disabled = !mine;
-    const text = joined && hostId === myId ? 'You are the host: you set these three for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these three.` : 'The first player in is the host, and sets these three for everyone.';
+    for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving']) if ($(id).disabled === mine) $(id).disabled = !mine;
+    const text = joined && hostId === myId ? 'You are the host: you set these four for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these four.` : 'The first player in is the host, and sets these four for everyone.';
     if ($('hostline').textContent !== text) $('hostline').textContent = text;
   }
   function roster(m) {
@@ -959,6 +970,7 @@ export function start(keep) {
     if (m.set.skill !== skill) showSkill(m.set.skill);
     if (m.set.bots !== bots) showBots(m.set.bots);
     if (m.set.assist !== assist) showAssist(m.set.assist);
+    if (m.set.driving !== driving) showDriving(m.set.driving);
     const before = hostId; hostId = m.host; hostName = m.ps.find((p) => p.id === hostId)?.name ?? '';
     if (joined && before && hostId && before !== hostId) note(hostId === myId ? 'You are now the host' : `${hostName} is now the host`);
     showHost();
@@ -1568,7 +1580,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

@@ -44,6 +44,7 @@ function fly(e, input, dt) {
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], look, bounds;
 export let VEHICLES = []; // where the level's vehicles stand (vehicles.js)
+export let vehiclesAlways = false; // a level that has them whatever the host's Vehicles setting says (the Sandbox)
 export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
@@ -60,7 +61,7 @@ export function setLevel(l) {
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; look = l.look;
   GRID = l.ground ?? null; LAND = l.land ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null;
-  VEHICLES = l.vehicles ?? [];
+  VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   switches = l.switches ?? []; circles = l.circles ?? [];
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }

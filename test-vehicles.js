@@ -23,8 +23,8 @@ assert.throws(() => S.checkLevel({ ...flat, vehicles: [{ kind: 'tank', p: [0, 0,
     go({ ...east, f: -1 }, 1); assert(c.p[0] < 37, `${kind} cannot back away: ${c.p}`);
   }
 }
-function game(over = {}) {
-  const sent = [], st = { bots: 0 }, sim = create(st, { ...flat, ...over }, { cast: (m) => sent.push(m), send: (id, m) => sent.push({ ...m, to: id }) });
+function game(over = {}, set = { driving: true }) { // driving: the host's Vehicles setting
+  const sent = [], st = { bots: 0, ...set }, sim = create(st, { ...flat, ...over }, { cast: (m) => sent.push(m), send: (id, m) => sent.push({ ...m, to: id }) });
   const player = (name) => { const { id } = sim.join(name, `${name}-0123456789abcdef`); sim.enter(id, false); return st.players[id]; };
   const tick = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { now += 1000 / 60; sim.tick(1 / 60, now); } };
   const at = (p, x, z) => { p.p = [x, 0.01, z]; p.v = [0, 0, 0]; }, last = (t, id) => sent.filter((m) => m.t === t && (id === undefined || m.to === id || m.by === id)).at(-1);
@@ -68,7 +68,7 @@ function game(over = {}) {
 { // the Sandbox has one of every kind, on clear floor away from where people start; each can be got into and driven off, and the dummies are not hurt for good
   const box = S.allLevels(level).find((l) => l.id === 'sandbox'); assert.deepEqual(box.vehicles.map((v) => v.kind).sort(), Object.keys(V.KINDS).sort());
   for (const [i, v] of box.vehicles.entries()) {
-    const g = game({ ...box }), ann = g.player('Ann'), K = V.KINDS[v.kind]; g.tick(0.5);
+    const g = game({ ...box }, {}), ann = g.player('Ann'), K = V.KINDS[v.kind]; g.tick(0.5);
     assert(!S.blocked(v.p, K.tall, K.long), `${v.kind} stands in something`); for (const s of box.spawns) assert(Math.hypot(s[0] - v.p[0], s[2] - v.p[2]) > 15, `${v.kind} stands where people start`);
     g.at(ann, v.p[0] + K.wide + 0.8, v.p[2]); g.sim.message(ann.id, { t: 'ride' }); assert.deepEqual(ann.car, { id: i + 1, seat: 0 }, `cannot get into the ${v.kind}`);
     const mine = structuredClone(g.car(i)); let hard = 0; for (let k = 0; k < 250; k++) hard = Math.max(hard, V.drive(mine, { f: 1, s: 0, jump: false, yaw: 0 }, 1 / 125));
@@ -76,10 +76,24 @@ function game(over = {}) {
   }
 }
 for (const l of S.allLevels(level)) if (l.id !== 'sandbox') assert(!l.vehicles, `${l.name} has vehicles`); // only the Sandbox, until the originator has chosen for Gulch
+{ // the host turns them off: riders are put down, none are left, and nobody else can do it; on again, they are back in place
+  const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' }); g.tick(0.1);
+  g.sim.message(bob.id, { t: 'driving', on: false }); assert(ann.car, 'someone who is not the host turned them off');
+  g.sim.message(ann.id, { t: 'driving', on: false }); g.tick(0.1); assert(!ann.car && !ann.dead && g.last('off', ann.id)); assert.deepEqual(g.last('s').cars, []); assert.equal(g.last('driving').by, 'Ann');
+  g.sim.message(ann.id, { t: 'ride' }); assert(!ann.car); assert.equal(g.sim.level.driving, false); assert.equal(g.sim.level.vehicles.length, 2, 'the level lost its list');
+  g.sim.message(ann.id, { t: 'driving', on: true }); g.tick(0.1); assert.equal(g.last('s').cars.length, 2); g.sim.message(ann.id, { t: 'ride' }); assert(ann.car);
+}
+{ // off until the host turns them on; the Sandbox has its own either way, and nobody there is put down by the setting
+  const g = game({}, {}), ann = g.player('Ann'); g.at(ann, -2, 0); g.tick(0.1); assert.equal(g.sim.level.driving, false); assert.deepEqual(g.last('s').cars, []); g.sim.message(ann.id, { t: 'ride' }); assert(!ann.car);
+  g.sim.message(ann.id, { t: 'driving', on: true }); g.tick(0.1); g.sim.message(ann.id, { t: 'ride' }); assert(ann.car, 'the host turned them on and none came');
+  const box = S.allLevels(level).find((l) => l.id === 'sandbox'), s = game({ ...box }, {}), bob = s.player('Bob'), v = box.vehicles[0]; s.at(bob, v.p[0] + V.KINDS[v.kind].wide + 0.8, v.p[2]); s.tick(0.1);
+  assert.equal(s.last('s').cars.length, box.vehicles.length); s.sim.message(bob.id, { t: 'ride' }); assert(bob.car);
+  for (const on of [true, false]) { s.sim.message(bob.id, { t: 'driving', on }); s.tick(0.1); assert(bob.car && s.last('s').cars.length === box.vehicles.length, 'the setting changed the Sandbox'); }
+}
 { // bots drive where a level has vehicles and a track, here the canyon with some put in it: three minutes, with some kills from the wheel, and never under the ground
   const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);
   const vehicles = [['buggy', -97, 32, 2.4], ['buggy', 100, -4, 0.2], ['buggy', 14, 0, -1.6], ['bike', -26, 50, -1.4], ['bike', -82, -56, 0.8], ['bike', 40, 54, 1.6], ['bike', 66, 0, 0], ['bike', -56, 12, 2.2]].map(([kind, x, z, yaw]) => ({ kind, p: [x, S.ground.height(x, z) + 0.05, z], yaw }));
-  const st = { bots: 8 }; let drove = 0, far = 0, byCar = 0; const was = {};
+  const st = { bots: 8, driving: true }; let drove = 0, far = 0, byCar = 0; const was = {};
   const sim = create(st, { ...level, ...gulch, levels: undefined, vehicles }, { cast(m) { if (m.t === 'kill' && ['BUGGY', 'HOVER BIKE', 'BUGGY CANNON', 'BIKE BOLTS', 'WRECK'].includes(m.w)) byCar++; }, send() {} });
   for (let i = 0; i < 60 * 180; i++) {
     now += 1000 / 60; sim.tick(1 / 60, now);

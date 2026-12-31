@@ -12,7 +12,7 @@ const MOWED = 700; // ms before the same vehicle can hurt the same person again
 const len = (a) => Math.hypot(...a);
 
 export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
-  const rows = () => S.VEHICLES;
+  const rows = () => (on() ? S.VEHICLES : []), on = () => S.VEHICLES.length > 0 && (st.driving || S.vehiclesAlways); // none unless the host turned them on, but the Sandbox always has them
   const fresh = () => {
     for (const p of all()) p.car = null;
     st.cars = { level: st.level, list: rows().map((r, i) => ({ id: i + 1, kind: r.kind, home: r, seats: V.KINDS[r.kind].seats.map(() => 0), ...parked(r) })) };
@@ -87,7 +87,9 @@ export function motorPool(st, { all, here, hurt, push, send, cast, explode }) {
   return {
     of, driving, drop, leave, free, enter, strike, up, list, others,
     gunOf: (p) => { const c = of(p), k = c && driving(p) ? V.KINDS[c.kind].gun : null; return k ? [k, V.GUNS[k]] : null; },
-    reset: fresh,
+    reset: fresh, get on() { return !!on(); },
+    // the host turned them on or off: whoever is in one is put down beside it first
+    turned() { if (S.vehiclesAlways) return; for (const p of all()) if (p.car) leave(p); fresh(); },
     ride(p) { if (p.car) return leave(p); const f = free(p); if (f) enter(p, f.c, f.seat); },
     // the nearest vehicle along a ray, apart from the shooter's own: { far, c }
     ray(o, d, mine, grow) { let far = Infinity, c = null; for (const x of list()) if (up(x) && x.id !== mine) { const t = V.rayCar(o, d, x, grow); if (t < far) { far = t; c = x; } } return { far, c }; },

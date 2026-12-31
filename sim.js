@@ -18,6 +18,7 @@ export function create(st, level, { send, cast }) {
   st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0; st.skill ??= 'normal'; st.bots ??= 'auto';
   if (!(Number.isInteger(st.assist) && st.assist >= 0 && st.assist <= 10)) st.assist = 0; // projectile assist, 0 is off
   delete st.aim; // aim assist, which it replaced
+  st.driving ??= false; // vehicles are off until the host turns them on (question 1578)
   const levels = S.allLevels(level);
   // What the page is given: the level being played, and enough about the others to draw the menu.
   // sloped ground as whole metres of height, at most 48 squares along its longer side
@@ -573,7 +574,7 @@ export function create(st, level, { send, cast }) {
       // a bot without a gun from the map runs for one it can see nearby, even in a fight. Whatever it holds, it runs for a
       // jetpack or speed in the same way, unless it still has most of one or is sniping from a perch
       const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (it.gun ? !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000));
-      if (S.VEHICLES.length && !camps && hails(b, now)) return;
+      if (cars.on && !camps && hails(b, now)) return;
       a.want = S.items.filter((it, i) => lure(it) && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
         .map((it) => it.p).sort((p, q) => len(sub(p, b.p)) - len(sub(q, b.p)))[0] || null;
@@ -739,12 +740,16 @@ export function create(st, level, { send, cast }) {
   }
   // ---------- the host ----------
   // The human who has been in the game longest (ids only count up) is the host, and only they change what is set for
-  // everyone: bot difficulty, number of bots and projectile assist. A dropped connection or a reload keeps the place, and so
+  // everyone: bot difficulty, number of bots, projectile assist and whether there are vehicles. A dropped connection or a reload keeps the place, and so
   // the role, for GRACE; then it passes to the next longest.
   const host = () => all().reduce((h, p) => (!p.bot && !(h?.id < p.id) ? p : h), null);
   function setAssist(me, n) {
     if (!Number.isInteger(n) || n < 0 || n > 10 || n === st.assist) return;
     st.assist = n; cast({ t: 'assist', n, by: me.name });
+  }
+  function setVehicles(me, on) {
+    if (typeof on !== 'boolean' || on === st.driving) return;
+    st.driving = on; cars.turned(); cast({ t: 'driving', on, by: me.name });
   }
 
   // ---------- chat ----------
@@ -856,7 +861,7 @@ export function create(st, level, { send, cast }) {
     }
   }
   const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
-    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist } });
+    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving } });
 
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
@@ -864,7 +869,7 @@ export function create(st, level, { send, cast }) {
   const mine = (f) => (...a) => { S.setLevel(now_); crates.place(); return f(...a); };
   const api = {
     tick, roster,
-    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, host: host()?.name ?? '' }; },
+    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, host: host()?.name ?? '' }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);
@@ -895,9 +900,9 @@ export function create(st, level, { send, cast }) {
         return;
       }
       if (m.t === 'choose') return choose(me, m.id);
-      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist') { // the host's to set
+      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving') { // the host's to set
         if (me !== host()) return;
-        return m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : setAssist(me, m.n);
+        return m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
       if (me.paused) return;

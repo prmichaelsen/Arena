@@ -288,7 +288,7 @@ export function more({ rules, weapons = {} }) {
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead
         ...['haste', 'jetpack', 'speed'].map((power, i) => ({ p: [i * 8 - 12, 0, 50], power, wait: 3000 }))],
       // one of each vehicle, past the dummies on the left and the right, with a clear lane ahead: get in and drive ahead. They come back when wrecked or left
-      vehicles: Object.keys(KINDS).map((kind, i) => ({ kind, p: [i % 2 ? 19 : -19, 0.05, 3 - Math.floor(i / 2) * 8], yaw: 0 })),
+      vehicles: Object.keys(KINDS).map((kind, i) => ({ kind, p: [i % 2 ? 19 : -19, 0.05, 3 - Math.floor(i / 2) * 8], yaw: 0 })), vehiclesAlways: true,
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
