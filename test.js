@@ -175,9 +175,9 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
   }
 }
 S.setLevel(level);
-{ // the sniper: one in every Vantage nest, three on Sunder; one shot kills; wide, but never through walls; its own cooldown
+{ // the sniper: one in every Vantage nest, three on Sunder, and Gulch's own; one shot kills; wide, but never through walls; its own cooldown
   const all = S.allLevels(level), has = all.filter((l) => l.id !== 'sandbox').flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
-  assert.deepEqual(has, [['vantage', 100.5, 18, 101], ['vantage', -100.5, 18, -101], ['vantage', -100.5, 14, 101], ['vantage', 100.5, 14, -101], ['sunder', -110, 22, -84], ['sunder', 24, 26, -74], ['sunder', 117, 26, -11]]);
+  assert.deepEqual(has, [['vantage', 100.5, 18, 101], ['vantage', -100.5, 18, -101], ['vantage', -100.5, 14, 101], ['vantage', 100.5, 14, -101], ['sunder', -110, 22, -84], ['sunder', 24, 26, -74], ['sunder', 117, 26, -11], ...level.levels.find((l) => l.id === 'gulch').items.filter((i) => i.gun === 'sniper').map((i) => ['gulch', ...i.p])]);
   const real = Date.now; let now = real(); Date.now = () => now;
   const st = { level: 'vantage' }, sent = [], game = sim.create(st, level, { send() {}, cast: (m) => sent.push(m) });
   const [a, b] = ['a', 'b'].map((n) => { const { id } = game.join(n, n); game.enter(id); return st.players[id]; });

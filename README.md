@@ -75,6 +75,9 @@ Save a file and everyone playing gets it within a second or so, where they stand
 | `level-sunder.js` | Sunder, the large asymmetrical level: areas, walkways, sniper nests, cover | code change, so pages reload the code |
 | `sunder-scenery.js` | Sunder's landmarks; show only, nothing blocks | with `level-sunder.js` |
 | `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `level-sunder.js`); how they carry people is in `shared.js` | "Game updated" |
+| `level-canyon.js` | Gulch, the canyon: its ground is worked out from the lines of the canyon, and handed out as a grid of heights | code change |
+| `public/terrain.js` | sloped ground: heights, slopes and ray tests, for a level with a `ground` grid. Slopes up to 1.15 m a metre can be walked | "Game updated" |
+| `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `crates.js`, `public/crates.js` | exploding crates: damage, reach and return; how they look. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
