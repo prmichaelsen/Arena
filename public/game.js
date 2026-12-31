@@ -19,6 +19,8 @@ import { planet } from './planet.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
 import { SOUNDS } from './sounds.js';
+import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
+import { chooser, switchLook, struck } from './chooser.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
@@ -220,7 +222,7 @@ export function start(keep) {
       }
     }
     belts(world, S.belts, clockU);
-    turnStands = stands(world, S.shows, label);
+    turnStands = stands(world, S.shows, label); switchLook(world, S.switches, label);
     crates = crateLook(world); wrecked = 0;
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
@@ -423,6 +425,14 @@ export function start(keep) {
       },
       stop() { const t = ac.currentTime; g.gain.setTargetAtTime(0, t, 0.03); for (const [o] of notes) o.stop(t + 0.2); setTimeout(() => g.disconnect(), 400); },
     };
+  }
+  // The jetpack's loop (jetsound.js). Where a box in the level offers the list, a pick made there is used and remembered; everywhere else it is JET.
+  let jets = null;
+  const offered = (menu) => S.switches.some((s) => s.menu === menu);
+  const jetPick = () => { const own = offered('jetpack') && localStorage.getItem('arena-jet-sound'); return JETS.some((j) => j.id === own) ? own : JET; };
+  const jetAudio = () => jets ??= jetSounds(ac, master, (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)));
+  function roar(who, at) { // called every frame while they thrust; true once the recording plays
+    return !ac || jetAudio().burn(who, jetPick(), muted ? 0 : jetLoud(at ? camera.position.distanceTo(V(at)) : 0));
   }
   // the rainbow laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
   const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, master) : null);
@@ -757,7 +767,8 @@ export function start(keep) {
   let { loose = false } = was; // resumed with Esc: playing, though the browser has not given the mouse back yet
   let { onPad = false } = was;
   let { wide = false } = was; // full screen was asked for with the menu's button; Fight and Resume go back to it
-  const locked = () => touching || loose || onPad || document.pointerLockElement === renderer.domElement;
+  let picking = false; // the menu of a box in the level is open (chooser.js); the server has you paused meanwhile
+  const locked = () => !picking && (touching || loose || onPad || document.pointerLockElement === renderer.domElement);
   let sens = 0.0022 * saved('mouse', 1);
 
   // ---------- menu ----------
@@ -943,11 +954,11 @@ export function start(keep) {
   function showMenu() {
     showWide();
     if (locked() && !touching) { if (!chatting) catchKeys(); } else typing.blur();
-    $('touch').style.display = touching ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
+    $('touch').style.display = touching && !picking ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
-    $('menu').style.display = locked() || watching ? 'none' : '';
+    $('menu').style.display = locked() || watching || picking ? 'none' : '';
     if (keep.connected()) { $('go').textContent = 'Resume'; $('paused').style.display = ''; }
-    document.body.style.cursor = loose || (onPad && !document.pointerLockElement) ? 'none' : '';
+    document.body.style.cursor = !picking && (loose || (onPad && !document.pointerLockElement)) ? 'none' : '';
   }
   // Esc in the menu resumes at once. Browsers do not let Esc itself capture the mouse, so until the next click
   // or key does, the free mouse aims; it is hidden, and aiming stops where it meets the edge of the screen.
@@ -980,6 +991,22 @@ export function start(keep) {
     showMenu(); tellPause();
     if (!locked()) { closeChat(); unload(); delete me.dash; firing = false; zooming = 0; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   };
+  // The lists that boxes in a level open when shot, by the name in their `menu`.
+  const menus = {
+    jetpack: () => ({ title: 'Jetpack sound', about: 'Pick one to hear it. Your pick stays until you change it, in the Sandbox only.', options: JETS, current: jetPick(),
+      pick(id) { localStorage.setItem('arena-jet-sound', id); if (ac && !muted) jetAudio().hear(id); }, left() { jets?.hush(); } }),
+  };
+  const choice = chooser($('chooser'), signal, () => {
+    picking = false; spot = null; outline(false);
+    if (!touching && !onPad) { loose = true; grab(); } // as Esc in the menu does: playing, whether or not the browser gives the mouse at once
+    changed();
+  });
+  function openChoice(what) {
+    if (!menus[what] || picking) return;
+    const pad = onPad; picking = true; spot = null; choice.show(menus[what]());
+    if (document.pointerLockElement) document.exitPointerLock();
+    onPad = pad; changed();
+  }
   function touchOn() {
     touching = true; document.activeElement?.blur(); changed();
     // Full screen and sideways where the phone allows it; an iPhone does not, and plays in the page.
@@ -996,6 +1023,7 @@ export function start(keep) {
   const hand = controller({
     press(what) {
       if (watching) return;
+      if (picking) { if (what === 'pause' || what === 'back') choice.close(); else if (what === 'select') choose(); return; }
       if (what === 'pause' && locked()) stopPlaying();
       else if (what === 'pause' && !locked()) padOn();
       else if (what === 'select') choose();
@@ -1020,10 +1048,10 @@ export function start(keep) {
   // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
   // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name is left out, as typing needs a keyboard.
   let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
-  const spots = () => [...$('frame').querySelectorAll('button, a, select, input')].filter((e) => e.id !== 'name' && !e.disabled && e.getClientRects().length);
+  const spots = () => [...$(picking ? 'chooser' : 'frame').querySelectorAll('button, a, select, input')].filter((e) => e.id !== 'name' && !e.disabled && e.getClientRects().length);
   function here() {
     if (spot && !spot.isConnected) spot = spot.dataset.level ? $('levels').querySelector(`[data-level="${spot.dataset.level}"]`) : null; // the cards were redrawn
-    if (!spot || !spot.getClientRects().length) spot = $('go');
+    if (!spot || !spot.getClientRects().length) spot = picking ? choice.here() : $('go');
     return spot;
   }
   function outline(on) {
@@ -1054,7 +1082,7 @@ export function start(keep) {
       const far = gap + off * 2 + (tall ? Math.abs(r.left - a.left) : Math.abs(r.top - a.top)) / 100;
       if (far < least) { least = far; best = x; }
     }
-    if (!best && way === 'up') best = $('go'); // above the top setting is the way out
+    if (!best && way === 'up' && !picking) best = $('go'); // above the top setting is the way out
     if (best) { spot = best; outline(true); best.scrollIntoView({ block: 'nearest' }); }
   }
   function menuPad(now) {
@@ -1158,6 +1186,7 @@ export function start(keep) {
     if (w.burst && w.kind === 'beam') muzzles.mine();
     if (w.kind === 'dash') { S.dash(me, w, d); const [x, , z] = me.dash.d, l = Math.hypot(x, z); dashes.start(myId, w, me.dash.d, l > 0.01 ? [-z / l, 0, x / l] : [Math.cos(yaw), 0, -Math.sin(yaw)]); }
     if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
+    const box = S.switches.length && struck(S, [me.p[0], me.p[1] + (me.low ? S.LOW_EYE : S.EYE), me.p[2]], d); if (box) openChoice(box.menu);
   }
 
   // ---------- screen text ----------
@@ -1235,7 +1264,7 @@ export function start(keep) {
       const [jet, boost, thrust, speed] = w.pw || [0, 0, 0];
       feet.step(id, speed > 0, w.mesh.position, dt);
       wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low || 0, performance.now()); haul(guns, w.mesh, w.holds, S.WEAPONS[w.holds]?.colour, u.low || 0);
-      if (thrust && performance.now() - (w.puffed || 0) > 120) { w.puffed = performance.now(); sfx.jet(p); }
+      if (thrust && !roar(id, p) && performance.now() - (w.puffed || 0) > 120) { w.puffed = performance.now(); sfx.jet(p); }
       if (w.dummy && u.said !== 1e6 - w.hp && w.hp > 0) {
         u.said = 1e6 - w.hp;
         for (const x of [...u.tag.children]) { u.tag.remove(x); x.material.map.dispose(); x.material.dispose(); }
@@ -1266,7 +1295,7 @@ export function start(keep) {
     const swift = alive && me.swift && speedEnd > now;
     $('rush').style.display = swift ? 'block' : 'none'; $('swift').style.display = swift ? 'block' : 'none';
     if (swift) { $('swift').textContent = `SPEED · ${left(speedEnd)} s`; $('swift').classList.toggle('ending', speedEnd - now < 4000); }
-    if (alive && me.thrust && !over && locked() && now - puffed > 90) { puffed = now; sfx.jet(); }
+    if (alive && me.thrust && !over && locked() && !roar(myId) && now - puffed > 90) { puffed = now; sfx.jet(); }
   }
   // Wading: a splash with every stride, louder on landing in the water, and a ring that spreads on it. `now` in ms.
   const strides = new Map(), rippleGeo = new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2);
@@ -1347,6 +1376,7 @@ export function start(keep) {
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
 
     drawPeople(dt);
+    jets?.frame();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = S.WEAPONS[weapon];
     if (wide?.kind === 'cone' && alive && !over && joined && !watching) {
@@ -1394,7 +1424,7 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); beams.clear(); glows.clear(); dashes.clear(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),

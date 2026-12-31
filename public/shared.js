@@ -50,12 +50,14 @@ export const THICK = 80;
 export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 // Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
 export let bogs = [];
+export let switches = []; // boxes that open a menu when shot (chooser.js)
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; look = l.look;
   GRID = l.ground ?? null; LAND = l.land ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null;
+  switches = l.switches ?? [];
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
   ground = l.ground ? terrain(l.ground) : null;
@@ -145,6 +147,7 @@ export function checkLevel(l) {
   need(l.flyers === undefined || (Array.isArray(l.flyers) && l.flyers.length <= 6 && l.flyers.every((f) => f.name && typeof f.name === 'string' && Array.isArray(f.path) && f.path.length > 1
     && (f.from === undefined || (Number.isInteger(f.from) && f.from >= 0 && f.from < f.path.length)) && f.path.every((p) => vec(p) && !l.boxes.some((b) => hits(p, b))))), 'flyers must be at most 6, each with a name and a path in the open');
   need(l.shows === undefined || (Array.isArray(l.shows) && l.shows.length <= 12 && l.shows.every((s) => vec(s.p) && /^[\w-]+$/.test(s.model) && s.name && typeof s.name === 'string' && (s.tall === undefined || s.tall > 0))), 'shows must be at most 12 models, each with a place, a file and a name');
+  need(l.switches === undefined || (Array.isArray(l.switches) && l.switches.length <= 8 && l.switches.every((s) => vec(s.p) && /^[\w-]+$/.test(s.menu) && s.name && typeof s.name === 'string')), 'switches must be at most 8 boxes, each with a place, a menu and a name');
   need(l.belts === undefined || (Array.isArray(l.belts) && l.belts.length <= 40), 'belts must be a list of at most 40');
   l.belts?.forEach((b, i) => {
     need(vec(b.min) && vec(b.max) && b.min.every((x, k) => x < b.max[k]) && Array.isArray(b.v) && b.v.length === 2 && b.v.every(num), `belt ${i} is malformed`);
