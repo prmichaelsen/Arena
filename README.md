@@ -85,7 +85,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
 | `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
-| `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
+| `paths.js` | bot routes on a level that lists `ways`; pits they stay out of (`low`) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `modes.js`, `mode-hill.js`, `mode-relic.js`, `mode-titan.js`, `mode-outbreak.js`, `mode-territories.js`, `mode-bomb.js`, `mode-advance.js`, `public/objective.js` | the match modes with something to play for: points and time, one file of rules each, and the circles, marks and texts on the screen. `mode-places.js` says where on each level. The tests are `test-modes.js` and `test-team-modes.js` | "Game updated" |
 | `public/modes.js`, `teams.js`, `public/teams.js` | the match modes and the two teams: their names and colours; who is on which side and what teammates cannot do to each other; score line and scoreboard. The tests are `test-teams.js` | "Game updated" |

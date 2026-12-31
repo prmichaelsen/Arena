@@ -13,7 +13,7 @@ summary: >
   Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
-  bot-jet.js, Newbie bot difficulty below Easy, newbie.js, npm run powers,
+  bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
@@ -295,6 +295,10 @@ from those in to a centre deck.
   Health and guns sit below. The `dig` and `ramp` calls in `levels.js` place them; the ground is built
   around them in solid pieces, so there is no gap to space. Vantage lists `ways`, so bots go down and up.
   The originator asked for this on 2026-12-31.
+- Bots do not linger down there. `low` on the level tells them which floors are pits: they go down for a pickup or a
+  fight and not to pass through (a way through counts double, `DOWN` in `paths.js`), and one that falls in works out
+  its way from where it lands. Every place to stand below the ground must have a route out: `test-pits.js` checks
+  that and how long they stay, and `node test-pits.js --long` prints the numbers. The originator asked for this on 2026-12-31.
 - North and south halves are the same, turned half way round, in different colours.
 - Every gun that is a pickup is somewhere here, at least twice (the originator asked for this on 2026-12-31, which
   lifts his earlier "no new guns on the old maps" for Vantage only). Seismic Pulse: in the trench under each bridge.

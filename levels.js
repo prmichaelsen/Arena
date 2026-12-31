@@ -7,6 +7,7 @@ import { musicFloor } from './public/music.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
+// `low`: floors below this height are pits to bots: they do not go through one to get somewhere else, and one that falls in works out its way from there (paths.js, sim.js).
 // `areas`: what its places are called, [{ name, p }], for tools/where.js.
 // `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
@@ -249,8 +250,18 @@ export function more({ rules, weapons = {} }) {
     way([95, 10, 14], [96.5, 11, 40], [93.5, 11.5, 64], [95, 12, 86]); way([95, 10, -14], [96.5, 9, -36], [93.5, 8.5, -62], [95, 8, -86]);
     way([0, 8, 86], [0, 6, 61], [0, 6, 47], [0, 8, 15]); way([86, 10, 0], [54, 12, 0], [15, 8, 0]);
     way([-16.3, 8, 8.5], [3, 17, 8.5], [3, 17, 3]);
+    // round each court and pit in the middle, so that wherever a bot lands down there it knows the way out: two of the pits' steps
+    // joined nothing, and from a tenth of the floor no route led anywhere (test-pits.js)
+    way([-24, -3, 30], [-28, -3, 28], [-28, -3, 40], [-27.5, -3, 44], [-28, -3, 49], [-11, -3, 49], [-11, -3, 47], [-13.2, -3, 45], [-13.2, -3, 42], [-11, -3, 40], [-9.3, -3, 33], [-9.3, -3, 28]);
+    way([-28, -3, 49], [-28, -3, 54]); way([-11, -3, 49], [-11, -3, 54]);
+    way([-18.5, -6, 44], [-17, -6, 41], [-17, -6, 39.6], [-24, -6, 39.6], [-24, -6, 41]); way([-18.5, -6, 44], [-18.5, -6, 47], [-24, -6, 47]); way([-22.5, -6, 39.6], [-21.7, -6, 36]);
+    way([12, -3, 34], [12, -3, 39], [11.5, -3, 44], [11.5, -3, 55], [26.5, -3, 55], [26.5, -3, 42], [26.5, -3, 39.3], [12, -3, 39]);
+    way([11.5, -3, 55], [13, -3, 60]); way([26.5, -3, 55], [25, -3, 60]); way([25, -3, 39.3], [25, -3, 33]);
+    way([17.5, -6, 42], [15, -6, 42], [15, -6, 47], [23.5, -6, 47], [23.5, -6, 52], [20.5, -6, 52]);
+    // along the strip between the west court and the hill, and up both hills to what lies on them
+    way([-31.5, 0, 24.5], [-31.5, 0, 48], [-31.5, 0, 60]); way([30.5, 0, 30], [30.5, 0, 50]); way([-31.5, 0, 48], [-45, 4.5, 48]); way([50.1, 0, 60.5], [50.1, 2.7, 50], [50.1, 2.7, 41], [50.1, 0, 31.5]);
     way([80, 11.5, 99.5], [86, 12, 101.5], [99, 18, 101.5], [103, 18, 103]); way([-80, 8.4, 99.5], [-86, 8, 101.5], [-99, 14, 101.5], [-103, 14, 103]);
-    return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways };
+    return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways, low: -1 };
   }
 
   // ---------- Sandbox: everything there is, and no bots until someone adds them. A walled range to try it all on ----------

@@ -628,11 +628,18 @@ export function create(st, level, { send, cast }) {
         const open = map ? goals : goals.filter((g) => sees(eye(b), [g[0], g[1] + 1, g[2]]) && len(sub(g, b.p)) > 3);
         const from = open.length && !stuck ? open : goals;
         a.goal = from[Math.floor(Math.random() * from.length)]; a.goalEnd = now + 5000;
-        a.path = map && b.ground ? route(map, b.p, a.goal) : null;
+        a.path = null; a.lost = map && (b.ground || map.pits);
+      }
+      // The way there is worked out on the ground. On a level with pits a goal picked in the air (a jump in a fight, a fall
+      // into a pit) gets its route on landing: without one they walked straight at it, into the wall of the pit
+      if (a.lost && b.ground) {
+        a.lost = false; a.path = route(routes(), b.p, a.goal);
         if (a.path) a.goalEnd = now + 4000 + a.path.reduce((s, p, i) => s + (i ? len(sub(p, a.path[i - 1])) : 0), 0) / S.SPEED * 1600;
       }
       if (Math.random() < 0.25) a.strafe = Math.random() < 0.5 ? -1 : 1;
     }
+    // it has fallen into a pit: the next point may be up a wall now, so it works out the way again
+    if (b.ground) { if (a.path && paths?.pits && a.floor > b.p[1] + 2) a.lost = true; a.floor = b.p[1]; }
     // the next point on the way; a pad's far end counts once they have landed there
     // a point is reached when they are at it. One on a belt is also reached once a belt has carried them past it: they could not run back
     const belt = b.ground ? S.beltAt(b.p)?.v : null, past = ([x, y, z]) => belt && S.beltAt([x, y, z]) && (x - b.p[0]) * belt[0] + (z - b.p[2]) * belt[1] < 0;
@@ -680,8 +687,8 @@ export function create(st, level, { send, cast }) {
     const turn = Math.atan2(Math.sin(face - b.yaw), Math.cos(face - b.yaw));
     b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
-    // a far enemy on a level with routes does not stop them going where they were going
-    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || (rushes && Math.abs(foe.p[1] - b.p[1]) > 2) || (a.duty && !a.there && (a.duty.push || len(sub(foe.p, b.p)) > 18))), strayed = a.duty && a.there && foe && Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) > a.duty.r * 0.7, want = mood?.still ? null : a.want || (strayed ? a.duty.p : null) || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
+    // a far enemy on a level with routes does not stop them going where they were going, nor does one on another floor when they are down in a pit
+    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || ((rushes || b.p[1] < paths?.low) && Math.abs(foe.p[1] - b.p[1]) > 2) || (a.duty && !a.there && (a.duty.push || len(sub(foe.p, b.p)) > 18))), strayed = a.duty && a.there && foe && Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) > a.duty.r * 0.7, want = mood?.still ? null : a.want || (strayed ? a.duty.p : null) || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
     if (camps && near()) { // on its perch: it sways slowly from side to side, and turns back before it has left
       const x = a.perch[0] - b.p[0], z = a.perch[2] - b.p[2], side = Math.cos(b.yaw) * x - Math.sin(b.yaw) * z; // the perch is this far to its right
       if (Math.abs(side) > 1.2) a.strafe = Math.sign(side);

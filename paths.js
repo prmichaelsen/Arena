@@ -65,12 +65,12 @@ export function graph(level) {
   }
   const hop = level.free ? S.SPEED * 2 * S.JUMP / S.GRAVITY * 0.55 : 0; // a bot at a run clears more than that (mindTheGap in sim.js)
   nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) link(i, j); }));
-  return { nodes, links, slow: new Map() };
+  return { nodes, links, slow: new Map(), low: level.low ?? -Infinity, pits: level.low !== undefined };
 }
 
 // The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
 function join(g, p, back) {
-  const close = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, 12);
+  const close = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, g.pits ? 60 : 12);
   const found = close.find(([, i]) => (back ? walkable(g.nodes[i], p) : walkable(p, g.nodes[i])));
   return (found || close[0])[1];
 }
@@ -92,6 +92,8 @@ function wade(g, i, j) {
   return g.slow.get(k);
 }
 const AGAINST = 30;
+// On a level with a `low`, a way over floors below that height counts as this many times longer: they go down there for something, not to pass through.
+const DOWN = 2;
 
 // The shortest way from one place to another as a list of points ending at `to`; null if there is none.
 export function route(g, from, to) {
@@ -107,7 +109,7 @@ export function route(g, from, to) {
     }
     open.delete(at);
     for (const j of g.links[at]) {
-      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k])) * wade(g, at, j);
+      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k])) * wade(g, at, j) * (Math.min(g.nodes[at][1], g.nodes[j][1]) < g.low ? DOWN : 1);
       if (c < cost[j]) { cost[j] = c; came[j] = at; open.add(j); }
     }
   }
