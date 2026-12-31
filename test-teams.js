@@ -1,9 +1,11 @@
 // Team mode: who is on which team, that teammates cannot hurt each other with anything, the score, and that a free-for-all
 // is as it was. `node test-teams.js`. Drives sim.js directly, without a server.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as S from './public/shared.js';
 import { GUNS, KINDS } from './public/vehicles.js';
 import { MODES, TEAMS, limitOf } from './public/modes.js';
+import { lineFile, teamWins } from './public/teams.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -85,6 +87,7 @@ function arena(l, st) {
   me.dead = false; a.st.score[t] = to - 1; frag(me, foe);
   assert.deepEqual(a.log.filter((m) => m.t === 'over'), [{ t: 'over', team: t, name: TEAMS[t].name }]);
   a.run(9.2); assert.deepEqual(a.st.score, [0, 0]); assert.equal(me.frags, 0); assert(a.log.some((m) => m.t === 'start'));
+  for (const [i, { name }] of TEAMS.entries()) { assert.equal(teamWins(i), `Team ${name} wins!`); assert(fs.statSync(new URL(`.${lineFile(teamWins(i))}`, import.meta.url)).size > 5000, 'the announcer has it recorded'); }
   console.log(`the first team to ${to} wins, and a new match starts at 0`);
 }
 { // the host picks the mode; bots fight the other team only

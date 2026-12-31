@@ -40,4 +40,6 @@ export function teamBoard(rows, score) {
 }
 // A line of the kill feed with the names in their colours: `parts` are texts, or people as { name, c }.
 export const feedLine = (parts) => { const d = el('div'); for (const p of parts) d.append(typeof p === 'string' ? p : el('span', p.name, css(p.c))); return d; };
+export const teamWins = (team) => `Team ${TEAMS[team].name} wins!`; // on the screen, and what the announcer says
+export const lineFile = (text) => `/assets/voice/${text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}.mp3`; // the recording of an announcer's line
 export const teamsOn = (mode) => !!MODES[mode]?.teams;

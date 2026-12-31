@@ -51,7 +51,7 @@ import { sandstorm } from './storm.js';
 import { grow } from './forest.js';
 import { MODES, RUN, TEAMS } from './modes.js';
 import { objectives, pointsLine, status } from './objective.js';
-import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn } from './teams.js';
+import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -284,12 +284,12 @@ export function start(keep) {
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
-  const LINES = ['Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
+  const LINES = [...TEAMS.map((_, i) => teamWins(i)), 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
     'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
     ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
   let saying = null;
-  function loadLine(text, url = `/assets/voice/${text.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.mp3`) {
+  function loadLine(text, url = lineFile(text)) {
     if (!ac || voice[text] || asked.has(text)) return;
     asked.add(text);
     fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { voice[text] = c; })
@@ -300,7 +300,7 @@ export function start(keep) {
   function loadVoice() { for (const t of LINES) loadLine(t); for (const w of people.values()) if (!w.bot) loadWin(w.name); }
   // Says a line, or the general one if that one is not here. Nothing waits for a clip.
   function say(text) {
-    const buffer = voice[text] || voice[text.endsWith(' wins') ? 'We have a winner' : 'Fight'];
+    const buffer = voice[text] || voice[/ wins!?$/.test(text) ? 'We have a winner' : 'Fight'];
     if (!ac || muted || !buffer) return;
     hush(); saying = ac.createBufferSource(); saying.buffer = buffer; saying.connect(master); saying.start();
   }
@@ -866,7 +866,7 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; announce(m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? `${m.name} wins` : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
+    over(m) { over = true; announce(m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
       over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.name || 'Fight'); if (teamsOn(mode)) big(yourTeam(m.name || 'Fight'), 2600); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
