@@ -93,6 +93,7 @@ function record(name) {
 // Every version is a frozen copy in .hot/<v>/, so the browser and the server always run
 // matching files even while the originals are half way through being edited.
 let cur = null, prev = null, lastV = 0;
+const made = new Set(); // the copies this process wrote: it clears away only those, as another server started in this folder has its own
 // level.js can hold several levels; the game says which one is on. A room that does not exist yet shows the first.
 const playing = (room) => (room?.sim ?? (cur.blank ??= cur.mod.create({}, cur.level, { send() {}, cast() {} }))).level;
 const isLevel = (f) => /^levels?\.js$/.test(f);
@@ -107,7 +108,7 @@ async function load() {
   const levelHash = hash(files.filter(([f]) => isLevel(f)).map(([f, b]) => f + hash(b)).join());
   if (cur && cur.code === code && cur.levelHash === levelHash) return null;
   const v = lastV = Math.max(Date.now(), lastV + 1), dir = path.join(HOT, String(v));
-  fs.mkdirSync(path.join(dir, 'public'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'public'), { recursive: true }); made.add(String(v));
   for (const [f, b] of files) fs.writeFileSync(path.join(dir, f), b);
   try {
     // the browser files never run here, so at least make sure they parse
@@ -136,7 +137,8 @@ function use(next) {
     if (old.codeV !== cur.codeV) room.net.cast({ t: 'code', v: cur.codeV, level: playing(room) });
     else if (old.levelHash !== cur.levelHash) room.net.cast({ t: 'level', level: playing(room) });
   }
-  for (const d of fs.readdirSync(HOT)) if (/^\d+$/.test(d) && ![cur.v, cur.codeV, prev.v, prev.codeV].includes(+d)) fs.rmSync(path.join(HOT, d), { recursive: true, force: true });
+  const stale = (d) => made.has(d) || Date.now() - d > 7 * 86400000; // or left behind long ago by one that is gone
+  for (const d of fs.readdirSync(HOT)) if (/^\d+$/.test(d) && stale(d) && ![cur.v, cur.codeV, prev.v, prev.codeV].includes(+d)) { fs.rmSync(path.join(HOT, d), { recursive: true, force: true }); made.delete(d); }
 }
 function report(ok, text) {
   console.log(`${new Date().toISOString()} ${ok ? 'live' : 'REFUSED'}: ${text}`);
