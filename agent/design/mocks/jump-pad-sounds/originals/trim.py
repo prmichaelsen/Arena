@@ -1,4 +1,4 @@
-# Cut the lead-in, fade the end and match loudness; writes ../<name>.wav. Uses Chromium to decode mp3.
+# Cut the lead-in, fade the end and match loudness; writes ../<name>.wav for each name given (default: the first five). Uses Chromium to decode mp3.
 import base64, os, sys
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,7 +30,7 @@ JS = r"""async b64 => {
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/root/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell', args=['--no-sandbox'])
     page = b.new_page()
-    for n in ['spring', 'antigrav', 'aircannon', 'electric', 'thoom']:
+    for n in sys.argv[1:] or ['spring', 'antigrav', 'aircannon', 'electric', 'thoom']:
         r = page.evaluate(JS, base64.b64encode(open(os.path.join(HERE, n + '.mp3'), 'rb').read()).decode())
         open(os.path.join(HERE, '..', n + '.wav'), 'wb').write(base64.b64decode(r['wav']))
         print(n, r['stats'])

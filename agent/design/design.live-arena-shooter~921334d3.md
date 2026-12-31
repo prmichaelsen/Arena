@@ -105,7 +105,7 @@ a faster shot.
 
 | Gun | Behaviour | Damage | Reload |
 |---|---|---|---|
-| Rocket | Flies at 30 m/s and explodes, 4 m radius, strong push | up to 100, less with distance | 0.8 s |
+| Rocket | Flies at 45 m/s and explodes, 4 m radius, strong push | up to 100, less with distance | 0.8 s |
 | Rail | Hits instantly at any range, small push; leaves a line of particles with a spiral round it and sparks where it hits (`public/trail.js`) | 90 | 1.5 s |
 
 Guns found on the map:
@@ -113,12 +113,13 @@ Guns found on the map:
 | Gun | Where | Behaviour | Damage | Shots | Reload |
 |---|---|---|---|---|---|
 | Shotgun | under the tower, two side decks | 10 pellets that spread | 9 each | 10 | 0.9 s |
-| Grenades | both balconies | lobbed in an arc, explode on contact, 5.5 m radius | up to 120 | 8 | 0.9 s |
+| Grenades | both balconies | lobbed in an arc that kicks up 5 m/s first (`lift`), so a level shot lands about 22 m away; explode on contact, 7.5 m radius | up to 120 | 8 | 0.9 s |
 | Gravity gun | the other two side decks | its blast pulls people in, 9 m radius; its shot is a bright core with particles spiralling in from exactly that reach, 18 m across; when it goes off they rush to the middle, then scatter (`public/swarm.js`); and goes off when its centre passes within 2 m of anyone; and flies at 45 m/s, so it is easy to land | up to 45, none to yourself | 6 | 1.1 s |
 | Seismic Pulse | on no map yet; a level lists it as a pickup | a blast all round whoever fires it, 8 m reach, that throws people outward; it goes through walls like every other blast, and never hurts or moves the one who fires it | 55 beside you, 22 at the edge | 8 | 0.7 s |
 | Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
 
+- Pickup is always automatic. Whether you also switch to the new gun is a Settings choice for each player, on by default.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
@@ -139,7 +140,8 @@ Guns found on the map:
   the air cannon from the jump pad page at 1.2x speed, together (`sounds/sniper-air-cannon.wav`): 4 shots, any one kills from full health, at any distance. A shot that passes
   within 0.9 m of a fighter still counts, but never through a wall. It cools for 6 s on
   its own timer, so changing gun does not hurry it; the other guns are ready after 0.8 s.
-  The right button opens a 3.5x scope: a round
+  The right button opens a 3.5x scope, with a second level at 7x (`closer` in `level.js`; the originator asked for two
+  levels on 2026-12-31): toggle goes 3.5x, 7x, closed; hold gets 7x when let go and pressed again within 350 ms. It is a round
   sight with crosshairs where the shot goes. Settings chooses hold (default with a mouse or
   controller) or toggle (default on touch screens, which get a SCOPE button). Death, a change
   of gun and the menu close it. Bots do not pick it up. Its code is `public/sniper.js`

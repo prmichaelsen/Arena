@@ -245,20 +245,21 @@ export function start(keep) {
     }
     g.connect(master); src.start(t); src.stop(t + time);
   }
+  let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
     shot: (w, at) => w.kind === 'pulse' ? sfx.pulse(at) : (w.sound && clip(w.sound, 0.7, at)) || (w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     pulse: (at) => { sound({ from: 130, to: 26, time: 0.6, vol: 0.9 }, at); sound({ noise: true, from: 900, to: 60, time: 0.5, vol: 0.7 }, at); sound({ type: 'triangle', from: 520, to: 70, time: 0.22, vol: 0.3 }, at); },
     blast: (at) => { if (clip('shotgun', 0.7, at)) return; sound({ noise: true, from: 5000, to: 300, time: 0.25, vol: 0.55 }, at); sound({ from: 160, to: 50, time: 0.15, vol: 0.4 }, at); },
     rocket: (at, own) => (own && clip(own, 0.7, at)) || sound({ noise: true, from: 1800, to: 200, time: 0.35, vol: 0.4 }, at),
     boom: (at, own) => { if (own && clip(`${own}-hit`, 1, at)) return; sound({ noise: true, from: 1400, to: 50, time: 0.7, vol: 0.9 }, at); sound({ from: 110, to: 30, time: 0.5, vol: 0.7 }, at); },
-    rail: (at) => { if (!clip('rail', 0.35, at)) sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 }, at); },
+    rail: (at) => { const own = at ? 1 : 0.7; if (!clip('rail', 0.35 * own, at)) sound({ type: 'sawtooth', from: 2200, to: 90, time: 0.4, vol: 0.25 * own }, at); }, // your own shot is 30% quieter than other people's
     hit: () => sound({ type: 'square', from: 1200, time: 0.07, vol: 0.12 }),
     crit: () => { sound({ type: 'square', from: 2100, time: 0.09, vol: 0.13 }); sound({ type: 'triangle', from: 3200, time: 0.28, vol: 0.2 }); },
     kill: () => { sound({ type: 'square', from: 700, to: 1400, time: 0.25, vol: 0.15 }); },
     speed: () => sound({ type: 'square', from: 300, to: 1300, time: 0.35, vol: 0.12 }),
     jet: (at) => sound({ type: 'sawtooth', from: 90, to: 60, time: 0.14, vol: 0.08, noise: true }, at),
     jump: () => sound({ type: 'triangle', from: 170, to: 260, time: 0.12, vol: 0.18 }),
-    pad: () => sound({ from: 220, to: 900, time: 0.4, vol: 0.25 }),
+    pad: () => { const t = performance.now(), again = t - threw < 300; threw = t; if (!again && !clip('pad', 0.7)) sound({ from: 220, to: 900, time: 0.4, vol: 0.25 }); },
     ouch: () => sound({ type: 'sawtooth', from: 200, to: 90, time: 0.18, vol: 0.2 }),
     item: () => sound({ from: 600, to: 1200, time: 0.2, vol: 0.2 }),
     empty: () => sound({ type: 'square', from: 420, to: 110, time: 0.18, vol: 0.12 }),
@@ -465,7 +466,7 @@ export function start(keep) {
   function closeChat() {
     if (!chatting) return;
     chatting = false; $('say').style.display = 'none'; $('say').blur(); drawChat();
-    if (locked() && !touching) typing.focus({ preventScroll: true });
+    if (locked() && !touching) catchKeys();
   }
   $('say').onkeydown = (e) => {
     if (e.isComposing) return;
@@ -527,7 +528,7 @@ export function start(keep) {
         if (w.snaps.length > 20) w.snaps.shift();
       }
     },
-    spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p, m.s); },
     boom(m) { const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (S.WEAPONS[r?.w]?.bolt) splash(m.p, m.c); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
@@ -554,11 +555,11 @@ export function start(keep) {
         left[{ jetpack: 0, haste: 1, speed: 3 }[power]] = p.lasts; powered(left);
         if (power === 'jetpack') { me.fuel = 1; me.dry = false; }
         if (power === 'speed') sfx.speed(); else sfx.gun();
-        return big({ jetpack: `JETPACK · hold ${touching ? 'FLY' : 'Space'}`, haste: 'OVERDRIVE · reload twice as fast', speed: 'SPEED · run!' }[power], 2000);
+        return big({ jetpack: `JETPACK · hold ${byPad() ? 'your jump button' : touching ? 'FLY' : 'Space'}`, haste: 'OVERDRIVE · reload twice as fast', speed: 'SPEED · run!' }[power], 2000);
       }
       if (!gun) return sfx.item();
       const had = ammo[gun] > 0; ammo[gun] = (ammo[gun] || 0) + S.WEAPONS[gun].ammo; sfx.gun();
-      if (!had) { swap(gun); big(S.WEAPONS[gun].name, 1100); lesson = { gun, at: performance.now(), fired: false }; }
+      if (!had) { if (autoSwitch) { swap(gun); big(S.WEAPONS[gun].name, 1100); } else note(`Picked up: ${S.WEAPONS[gun].name}`); lesson = { gun, since: 0 }; }
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
@@ -601,7 +602,8 @@ export function start(keep) {
   }
   const coolFor = was.coolFor || {}; // how long each of those cooldowns is, for the bar
   const cool = was.cool || {}; // when each gun that cools on its own is ready again
-  let zooming = false, zoom = 1; // zoomed (for the sniper, looking through its scope); how many times closer things look now
+  let zooming = 0, zoom = 1; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
+  let unzoomed = -1e9; // when a held zoom was last let go
   let padScope = false; // it is the controller's zoom button that holds the scope open
   const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
@@ -670,20 +672,31 @@ export function start(keep) {
   let crouchBy = localStorage.getItem('arena-crouch');
   const crouchToggles = () => (crouchBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
   const crouching = () => !!(crouchToggles() ? keys.low : keys.ShiftLeft || keys.ShiftRight || keys.KeyC); // keys.low: toggled down
+  // Every life starts standing: the toggle is cleared, and a crouch still held counts again once it is let go.
+  let stale = false;
+  function standUp() { keys.low = false; stale = true; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   // The scope likewise: shown while the button is held, or opened by one press and closed by the next.
   let scopeBy = localStorage.getItem('arena-scope');
   const scopeToggles = () => (scopeBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
   const canScope = () => alive && !over && !!S.WEAPONS[weapon]?.zoom && locked(); // a gun with `zoom`
+  // A gun with `closer` has a second level: a toggle goes 1, 2, closed; a hold gets it when pressed again soon after letting go.
   function scopeKey(down) { // the right button, the controller's zoom button or SCOPE on a touch screen
-    if (!canScope()) zooming = false;
-    else if (!scopeToggles()) zooming = down;
-    else if (down) zooming = !zooming;
+    const now = performance.now(), levels = S.WEAPONS[weapon]?.closer ? 2 : 1;
+    if (!canScope()) zooming = 0;
+    else if (scopeToggles()) { if (down) zooming = (zooming + 1) % (levels + 1); }
+    else if (down) zooming = now - unzoomed < 350 ? levels : 1;
+    else { if (zooming) unzoomed = now; zooming = 0; }
   }
+  // Walking over a gun always takes it. This is whether it also comes into your hands. (arena-pickup: this setting's first form)
+  let autoSwitch = (localStorage.getItem('arena-switch') ?? localStorage.getItem('arena-pickup')) !== '0';
+  // The buttons and joystick on a touch screen. Turned off for playing with a controller, only the pause button stays.
+  let overlay = localStorage.getItem('arena-overlay') !== '0';
+  const byPad = () => onPad || (touching && !overlay); // the hints name controller buttons
   const scopeHint = () => {
     const hold = !scopeToggles();
-    if (onPad) return hold ? 'Hold zoom for the scope.' : 'Press zoom to open the scope, again to close it.';
-    if (touching) return hold ? 'Hold SCOPE to look through it.' : 'Tap SCOPE to open the scope, again to close it.';
-    return hold ? 'Hold right-click for the scope.' : 'Right-click to open the scope, again to close it.';
+    if (byPad()) return hold ? 'Hold zoom for the scope; let go and quickly hold again to zoom closer.' : 'Press zoom for the scope, again to zoom closer, again to close it.';
+    if (touching) return hold ? 'Hold SCOPE to look through it; let go and quickly hold again to zoom closer.' : 'Tap SCOPE for the scope, again to zoom closer, again to close it.';
+    return hold ? 'Hold right-click for the scope; let go and quickly hold again to zoom closer.' : 'Right-click for the scope, again to zoom closer, again to close it.';
   };
   function showSettings() {
     $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
@@ -691,11 +704,15 @@ export function start(keep) {
     $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
+    $('set-switch').checked = autoSwitch;
+    $('set-overlay').checked = overlay; $('touch').classList.toggle('bare', !overlay);
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
+  $('set-switch').onchange = (e) => { autoSwitch = e.target.checked; store('switch', +autoSwitch); showSettings(); };
+  $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
@@ -710,15 +727,17 @@ export function start(keep) {
   // some browsers refuse a new lock for a second after Esc; the menu stays up, so just click again
   function grab() { try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* same */ } }
   // Shortcut extensions such as Vimium swallow single letters unless a text box has
-  // focus, so an invisible one is focused while playing.
+  // focus, so an invisible one is focused while playing. inputMode 'none' keeps the on-screen keyboard of a
+  // handheld or tablet shut, and a controller on its own needs no text box at all.
   const typing = document.createElement('input');
-  Object.assign(typing, { autocomplete: 'off', tabIndex: -1 }); typing.setAttribute('aria-hidden', 'true');
+  Object.assign(typing, { autocomplete: 'off', inputMode: 'none', tabIndex: -1 }); typing.setAttribute('aria-hidden', 'true');
   typing.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none';
   document.body.append(typing);
+  const catchKeys = () => { if (loose || document.pointerLockElement) typing.focus({ preventScroll: true }); else document.activeElement?.blur(); };
   // Without the mouse you are paused: the server takes you out of the arena until you return.
   const tellPause = () => { if (joined && !watching) tell({ t: 'pause', on: !locked() }); };
   function showMenu() {
-    if (locked() && !touching) { if (!chatting) typing.focus({ preventScroll: true }); } else typing.blur(); // on a phone it would bring up the keyboard
+    if (locked() && !touching) { if (!chatting) catchKeys(); } else typing.blur();
     $('touch').style.display = touching ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
     $('menu').style.display = locked() || watching ? 'none' : '';
@@ -754,7 +773,7 @@ export function start(keep) {
   });
   const changed = () => {
     showMenu(); tellPause();
-    if (!locked()) { closeChat(); firing = zooming = false; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
+    if (!locked()) { closeChat(); firing = false; zooming = 0; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   };
   function touchOn() {
     touching = true; document.activeElement?.blur(); changed();
@@ -780,15 +799,16 @@ export function start(keep) {
       else if (what === 'zoom' && locked()) { scopeKey(true); padScope = !scopeToggles(); }
       else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
     },
-    gone() { note('Controller disconnected'); if (onPad) stopPlaying(); },
+    gone() { note('Controller disconnected'); if (byPad()) stopPlaying(); },
   });
   $('pad-learn').onclick = () => hand.learn();
   function drawPad() {
+    $('padhint').hidden = !hand.name;
     $('pad-name').textContent = hand.prompt() || (!navigator.getGamepads ? 'This browser does not offer controllers on this address' : !hand.name ? 'None seen yet. Plug it in and press a button.' : hand.known ? hand.name : `${hand.name}. If the buttons are wrong, set them up.`);
     $('pad-learn').textContent = hand.prompt() ? 'Cancel' : 'Set up buttons'; $('pad-learn').disabled = !hand.name;
   }
   // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
-  // Fight. Left and right change a slider or a list. The name is left out, as typing needs a keyboard.
+  // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name is left out, as typing needs a keyboard.
   let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
   const spots = () => [...$('frame').querySelectorAll('button, a, select, input')].filter((e) => e.id !== 'name' && !e.disabled && e.getClientRects().length);
   function here() {
@@ -808,11 +828,11 @@ export function start(keep) {
     else if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; tells(e, 'change'); }
     else if (e.type !== 'range') e.click();
   }
-  function steer(way) {
+  function steer(way, fresh) {
     const e = here(), side = way === 'left' ? -1 : way === 'right' ? 1 : 0;
     if (!outlined) { outline(true); return; } // the first push only shows where you are
     if (side && e.tagName === 'SELECT') { const i = e.selectedIndex + side; if (e.options[i]) { e.selectedIndex = i; tells(e, 'change'); } return; }
-    if (side && e.type === 'range') { const v = e.value, n = Math.max(1, Math.round((e.max - e.min) / e.step / 20)); if (side > 0) e.stepUp(n); else e.stepDown(n); if (e.value !== v) tells(e, 'input', 'change'); return; }
+    if (side && e.type === 'range') { const v = e.value, n = fresh ? 1 : Math.max(1, Math.round((e.max - e.min) / e.step / 20)); if (side > 0) e.stepUp(n); else e.stepDown(n); if (e.value !== v) tells(e, 'input', 'change'); return; }
     // the nearest control that way, where being out of line counts double
     const a = e.getBoundingClientRect(), tall = !side, sign = side || (way === 'down' ? 1 : -1);
     let best = null, least = Infinity;
@@ -824,13 +844,14 @@ export function start(keep) {
       const far = gap + off * 2 + (tall ? Math.abs(r.left - a.left) : Math.abs(r.top - a.top)) / 100;
       if (far < least) { least = far; best = x; }
     }
+    if (!best && way === 'up') best = $('go'); // above the top setting is the way out
     if (best) { spot = best; outline(true); best.scrollIntoView({ block: 'nearest' }); }
   }
   function menuPad(now) {
     const way = Math.max(Math.abs(hand.f), Math.abs(hand.s)) < 0.5 ? '' : Math.abs(hand.f) >= Math.abs(hand.s) ? (hand.f > 0 ? 'up' : 'down') : hand.s > 0 ? 'right' : 'left';
     const fresh = way !== held1; held1 = way;
     if (locked()) { outline(false); return; } // a stick still pushed when the menu opens is not a move
-    if (way && (fresh || now > again)) { again = now + (fresh ? 400 : 130); steer(way); }
+    if (way && (fresh || now > again)) { again = now + (fresh ? 400 : 130); steer(way, fresh); }
     if (outlined) outline(true);
   }
   const TURN = 3.4, TILT = 2.2; // radians a second with the stick pushed fully, at aim speed 1
@@ -869,7 +890,7 @@ export function start(keep) {
   function swap(to) {
     const all = Object.keys(S.WEAPONS).filter((k) => k === weapon || usable(k));
     const next = to || all[(all.indexOf(weapon) + 1) % all.length];
-    if (next !== weapon) zooming = false; // the scope does not stay open through a change of gun
+    if (next !== weapon) { zooming = 0; unzoomed = -1e9; } // the scope does not stay open through a change of gun
     weapon = next;
   }
   swap(usable(weapon) ? weapon : starter());
@@ -909,22 +930,22 @@ export function start(keep) {
     report();
     tell({ t: 'fire', w: weapon, d: S.dir(yaw, pitch), seen: serverNow() - DELAY });
     if (w.kind === 'cone') beams.fire(myId, w, S.dir(yaw, pitch), undefined, hum); else sfx.shot(w);
-    if (lesson?.gun === weapon) lesson.fired = true;
     if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
   }
 
   // ---------- screen text ----------
   let bigEnd = 0;
   function big(text, ms = 2200) { $('big').textContent = text; $('big').style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms; }
-  // How to use a gun just picked up: stays until it has been fired, and for at least 5 s in case fire was already held.
+  // How to use a gun just picked up: bottom right, for 4 s from when that gun is first in hand.
   function drawLesson() {
-    if (lesson && (!usable(lesson.gun) || (lesson.fired && performance.now() - lesson.at > 5000))) lesson = null;
+    if (lesson && (!usable(lesson.gun) || (lesson.since && performance.now() - lesson.since > 4000))) lesson = null;
     const show = lesson && alive && !over && lesson.gun === weapon, w = S.WEAPONS[weapon];
     $('how').style.display = show ? '' : 'none'; if (!show) return;
-    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', onPad ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
+    lesson.since ||= performance.now();
+    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
     const shots = w.burst ? 'Never runs out' : `${ammo[weapon]} shots`;
-    $('how').lastElementChild.textContent = onPad ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
+    $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${Object.keys(S.WEAPONS).indexOf(weapon) + 1} picks this gun  ·  Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.paused || w.id === myId).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
@@ -1016,6 +1037,7 @@ export function start(keep) {
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
+      if (crouchToggles() || !input.crouch) stale = false; else if (stale) input.crouch = false;
       // fixed steps, so jump height and strafe speed do not depend on frame rate
       acc += dt; while (acc >= STEP) { acc -= STEP; const ev = S.move(me, input, STEP); if (ev) sfx[ev](); }
       shoot();
@@ -1045,9 +1067,9 @@ export function start(keep) {
     bar.width = auto ? `${100 * auto.left / S.WEAPONS[weapon].burst}%` : `${cool[weapon] > now ? 100 * (1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload)) : ready > now ? 100 * (now - reloadStart) / (ready - reloadStart) : 100}%`;
     powerHud(now);
     feet.step(myId, alive && !!me.swift && speedEnd > now, { x: me.p[0], y: me.p[1], z: me.p[2] }, dt); feet.update(dt); // my own too: seen on looking back or down
-    if (padScope && !hand.zoom) { zooming = padScope = false; } // the controller's button was let go
-    if (!canScope()) zooming = padScope = false; // death, another gun or the menu closes it, and it stays closed
-    zoom += ((zooming ? S.WEAPONS[weapon].zoom : 1) - zoom) * (1 - Math.exp(-14 * dt));
+    if (padScope && !hand.zoom) { scopeKey(false); padScope = false; } // the controller's button was let go
+    if (!canScope()) { zooming = 0; padScope = false; } // death, another gun or the menu closes it, and it stays closed
+    zoom += ((zooming > 1 ? S.WEAPONS[weapon].closer : zooming ? S.WEAPONS[weapon].zoom : 1) - zoom) * (1 - Math.exp(-14 * dt));
     if (!watching) {
       const wide = Math.min(THREE.MathUtils.degToRad(50), Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect)); // half the view, as resize sets it
       const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(wide) / zoom));
@@ -1056,9 +1078,12 @@ export function start(keep) {
       if (scoped || zoom > 2.2) gun.visible = false; // the sniper is out of the way of the view through its scope
       document.body.classList.toggle('scoped', scoped);
       const button = $('touch').querySelector('[data-do=scope]');
-      button.hidden = !canScope(); button.setAttribute('aria-pressed', zooming);
+      button.hidden = !canScope(); button.setAttribute('aria-pressed', zooming > 0);
       const label = weapon === 'sniper' ? 'SCOPE' : 'ZOOM'; if (button.textContent !== label) button.textContent = label;
-      gun.position.x /= zoom; gun.position.y /= zoom; gun.scale.set(1 / zoom, 1 / zoom, 1); // the gun itself does not look closer
+      // Zooming does not make the gun look closer, but the rail comes up to the eye, so you look along the top of its barrel.
+      const lean = weapon === 'rail' ? Math.min(1, Math.max(0, (zoom - 1) / (S.WEAPONS.rail.zoom - 1))) : 0, size = lerp(1 / zoom, 0.7, lean);
+      gun.position.set(lerp(gun.position.x / zoom, 0, lean), lerp(gun.position.y / zoom, -0.114, lean), gun.position.z - kick * 0.05 * lean);
+      gun.scale.set(size, size, 1);
     }
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }

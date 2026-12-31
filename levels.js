@@ -2,9 +2,10 @@ import { sunder } from './level-sunder.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
+// `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
 // Add one to the list at the bottom and it appears in the game's menu.
-export function more({ rules }) {
+export function more({ rules, weapons = {} }) {
   const B = (x, y, z, w, h, d, c) => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], c });
   const CYAN = 0x00e5ff, PINK = 0xff2bd6, ORANGE = 0xff8a1f, GREEN = 0x7cff4f, VIOLET = 0x9b6bff, GOLD = 0xffc23f, RED = 0xff5a3c, PALE = 0x9fb4e8;
   // Velocity from one place to another, rising `clear` metres above the higher one.
@@ -230,5 +231,25 @@ export function more({ rules }) {
     return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage(), sunder(rules)];
+  // ---------- Sandbox: every gun there is, and no bots until someone adds them. A walled range to try them on ----------
+  // The guns are taken from the list in level.js, so a new one turns up here by itself.
+  function sandbox() {
+    const launch = throwFrom(rules.gravity), boxes = [
+      B(0, -1, 0, 80, 1, 140, 0x2a4a6e),
+      B(-40.5, 0, 0, 1, 10, 142, CYAN), B(40.5, 0, 0, 1, 10, 142, CYAN), B(0, 0, -70.5, 80, 10, 1, VIOLET), B(0, 0, 70.5, 80, 10, 1, VIOLET),
+      B(30, 5, -20, 16, 1, 20, ORANGE), B(-30, 5, -20, 16, 1, 20, PINK),       // two decks, to fire down from
+      B(-12, 0, 8, 6, 1.3, 2, GOLD), B(12, 0, 8, 6, 2.6, 2, GOLD), B(0, 0, -28, 8, 2.6, 2, GOLD), // cover
+    ];
+    for (const s of [-1, 1]) for (const x of [23, 37]) for (const z of [-28, -12]) boxes.push(B(x * s, 0, z, 1.2, 5, 1.2, PALE));
+    for (let i = 0; i < 12; i++) boxes.push(B(30, 0, 2.6 - i * 1.1, 5, 0.5 * (i + 1), 1.1, ORANGE)); // stairs up to the orange deck
+    // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
+    [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
+    const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
+    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes,
+      pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
+      items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24)],
+      spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
+  }
+
+  return [foundry(), moonshot(), pocket(), vantage(), sunder(rules), sandbox()];
 }

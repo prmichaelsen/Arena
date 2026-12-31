@@ -175,9 +175,9 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
   }
 }
 S.setLevel(level);
-{ // the sniper: one in every Vantage nest, two on Sunder; one shot kills; wide, but never through walls; its own cooldown
-  const all = S.allLevels(level), has = all.flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
-  assert.deepEqual(has, [['vantage', 100.5, 18, 101], ['vantage', -100.5, 18, -101], ['vantage', -100.5, 14, 101], ['vantage', 100.5, 14, -101], ['sunder', -110, 22, -84], ['sunder', 24, 26, -74]]);
+{ // the sniper: one in every Vantage nest, three on Sunder; one shot kills; wide, but never through walls; its own cooldown
+  const all = S.allLevels(level), has = all.filter((l) => l.id !== 'sandbox').flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
+  assert.deepEqual(has, [['vantage', 100.5, 18, 101], ['vantage', -100.5, 18, -101], ['vantage', -100.5, 14, 101], ['vantage', 100.5, 14, -101], ['sunder', -110, 22, -84], ['sunder', 24, 26, -74], ['sunder', 117, 26, -11]]);
   const real = Date.now; let now = real(); Date.now = () => now;
   const st = { level: 'vantage' }, sent = [], game = sim.create(st, level, { send() {}, cast: (m) => sent.push(m) });
   const [a, b] = ['a', 'b'].map((n) => { const { id } = game.join(n, n); game.enter(id); return st.players[id]; });
@@ -236,7 +236,7 @@ console.log('physics ok');
     heal(); hold(9000); hold(3000); assert(Math.abs(ticks.length - 3000 / (w.refill / w.burst)) <= 2 && Math.max(...ticks) < 0.2, `empty, it only sputters: ${ticks}`);
     now += 1500; assert(hold(400) >= 3, 'a part-filled bar fires at once');
     ring.ahead.p = [-10, 0.01, -14]; me.p = [-10, 0.01, -4]; heal(); now += 9000; hold(300); assert.equal(ring.ahead.hp, 1e6, 'not through a wall');
-    for (const l of S.allLevels(level)) assert(!l.items.some((i) => i.gun === 'cone'), `cone on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => l.id !== 'sandbox')) assert(!l.items.some((i) => i.gun === 'cone'), `cone on ${l.id}`);
     for (const p of [me, ...others]) p.away = 1; sim.tick(1 / 60, now); // bots use it, in bursts
     st.bots = 6; ticks = []; let frags = 0; for (let i = 0; i < 60 * 60; i++) { now += 1000 / 60; for (const b of Object.values(st.players)) if (i % 600 === 0) b.ammo.cone = 1; sim.tick(1 / 60, now); }
     assert(ticks.length > 50 && ticks.some((k) => k > 0.5), `bots fired it ${ticks.length} times`); console.log(`range beam ok: kills in ${kill} ms, bots fired it ${ticks.length} times`);
@@ -259,7 +259,7 @@ console.log('physics ok');
     const edge = 100 - ring.edge.hp; assert(edge >= w.damage * 0.4 - 1 && edge < near[0], `weaker at the edge: ${edge}`); assert.equal(ring.far.hp, 100, 'out of reach');
     assert(shoves.get(ring.east.id)[0] > 5 && shoves.get(ring.west.id)[0] < -5, 'pushed away');
     go(); assert.equal(pulses, 1, 'cooling down'); now += w.reload; go(); assert.equal(pulses, 2, 'ready again'); assert.equal(me.ammo.pulse, w.ammo - 2);
-    for (const l of S.allLevels(level)) assert(!l.items.some((i) => i.gun === 'pulse'), `pulse on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => l.id !== 'sandbox')) assert(!l.items.some((i) => i.gun === 'pulse'), `pulse on ${l.id}`);
     for (const p of [me, ...Object.values(ring)]) p.away = 1; sim.tick(1 / 60, now); // bots use it without breaking anything
     st.bots = 6; let used = 0; for (let i = 0; i < 60 * 90; i++) { now += 1000 / 60; for (const b of Object.values(st.players)) if (i % 600 === 0) b.ammo.pulse = 8; const was = pulses; sim.tick(1 / 60, now); used += pulses - was; }
     assert(used > 5, `bots fired it ${used} times`); console.log(`seismic pulse ok: ${near[0]} at 3 m, ${edge} at the edge, bots fired it ${used} times`);
@@ -278,7 +278,7 @@ console.log('physics ok');
     hold(8000); const slow = hold(4000); assert(Math.abs(slow - 4000 / each) <= 2, `drained: ${slow} shots in 4 s`); // only as fast as it refills, even for a page that fires early
     now += each * 5; const some = hold(500); assert(some >= 4, `a part refill fires at once: ${some}`);
     assert.equal(p.ammo.plasma, 1, 'never runs out');
-    for (const l of S.allLevels(level)) assert(!l.items.some((i) => i.gun === 'plasma'), `plasma on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => l.id !== 'sandbox')) assert(!l.items.some((i) => i.gun === 'plasma'), `plasma on ${l.id}`);
     const { charge, drain } = S; let c = null, t = 0; for (let i = 0; i < 40; i++) { t += w.reload; if (!charge(w, c, t).dry) c = drain(w, c, t); }
     assert(charge(w, c, t + each).dry === false && charge(w, c, t + each).left < 3, 'ready again after one shot of refill');
   } finally { Date.now = real; S.setLevel(level); }
@@ -298,7 +298,7 @@ console.log('physics ok');
     assert.equal(hold(500), 0, 'still filling up'); now += 1500; assert(hold(300) >= 2, 'fires again once full');
     assert(p.ammo.rifle === 1, 'never runs out'); now += 5000; hold(1500); now += 1300; assert(hold(2500) >= 24, 'refills after letting go early');
     p.ammo.rifle = 1; now += 5000; hold(3100);
-    for (const l of S.allLevels(level)) assert(!l.items.some((i) => i.gun === 'rifle'), `rifle on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => l.id !== 'sandbox')) assert(!l.items.some((i) => i.gun === 'rifle'), `rifle on ${l.id}`);
   } finally { Date.now = real; S.setLevel(level); }
   console.log('assault rifle ok');
 }
@@ -461,10 +461,22 @@ try { // bots fight each other
   console.log(`into space: ${lost.length - fell.length} knocked, ${fell.length} fell`);
   const tally = {}; for (const k of kills) tally[k.w] = (tally[k.w] || 0) + 1; console.log('kills by gun:', tally, 'guns picked up:', w.log.filter((m) => m.t === 'item' && level.items[m.i].gun).length);
   assert(kills.length >= 3, 'bots are too passive'); assert(fell.length <= 3, 'bots keep falling off');
-  for (const l of level.levels) {
+  for (const l of level.levels.filter((l) => !l.noBots)) {
     w.log = []; w.say({ t: 'choose', id: l.id }); await until(() => w.log.some((m) => m.t === 'start'), l.name); await wait(15000);
     const ks = w.log.filter((m) => m.t === 'kill'), off = ks.filter((k) => k.w === 'VOID' && k.by === k.who).length;
     console.log(`${l.name}: ${ks.length} kills, ${off} fell, in 15 s`); assert(ks.length >= 2, `bots are too passive on ${l.name}`); assert(off <= 4, `bots keep falling off ${l.name}`);
+  }
+  { // the sandbox: every gun that is picked up, no bots until a number is asked for, and that number stays there
+    const l = level.levels.find((x) => x.id === 'sandbox'), bots = () => w.log.filter((m) => m.t === 'who').at(-1)?.ps.filter((p) => p.bot).length;
+    for (const [k, g] of Object.entries(level.weapons)) if (g.ammo) assert(l.items.some((i) => i.gun === k), `no ${k} in the sandbox`);
+    w.log = []; w.say({ t: 'choose', id: l.id }); await until(() => w.log.some((m) => m.t === 'start'), l.name); await wait(3000);
+    assert.equal(bots(), 0, 'bots in the sandbox'); assert.equal(w.log.find((m) => m.t === 'level').level.bots, 0, 'the menu is told there are none');
+    w.say({ t: 'bots', n: 4 }); await wait(4000); assert.equal(bots(), 4, 'bots can be added to the sandbox');
+    await wait(20000); const ks = w.log.filter((m) => m.t === 'kill').length; console.log(`sandbox: ${ks} kills by 4 bots`); assert(ks >= 2, 'bots are too passive in the sandbox');
+    w.log = []; w.say({ t: 'choose', id: 'foundry' }); await wait(7000); assert.equal(bots(), 5, 'the usual bots on the next level'); // FILL is 6, with one person
+    assert.equal(w.log.find((m) => m.t === 'level').level.bots, 'auto', 'the usual setting is kept');
+    w.log = []; w.say({ t: 'choose', id: l.id }); await wait(3000); assert.equal(bots(), 0, 'none again the next time');
+    console.log('sandbox ok');
   }
   w.ws.close();
 } finally { srv.kill(); }

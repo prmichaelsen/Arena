@@ -21,6 +21,7 @@ export function touchPad(root, signal, { aim, press }) {
   root.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // no imitation mouse clicks
     const what = e.target.closest('[data-do]')?.dataset.do;
+    if (!what && root.classList.contains('bare')) return; // on-screen controls turned off: only the pause button is left
     const role = what ? 'button' : e.clientX > innerWidth / 2 ? 'stick' : 'aim';
     if (role === 'stick' && [...fingers.values()].some((t) => t.role === 'stick')) return;
     fingers.set(e.pointerId, { role, what, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now() });

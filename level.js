@@ -15,24 +15,25 @@
 // kind 'cone' hits everyone in sight within `range` metres and `angle` radians of the aim. Kept firing for `warm` ms,
 // it works up to `ramp` times its damage, and it cools again within about half a second of letting go.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
-// `zoom`: how many times closer things look while the right button is held.
+// `lift`: a flying shot leaves with this much upward speed on top of where it is aimed, and `drop` pulls it back down.
+// `zoom`: how many times closer things look while the right button is held. `closer`: the same for a second zoom level.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
 // Keys 1 to 9, then 0, pick guns in the order they are listed.
 import { more } from './levels.js'; // the other levels
 
 const weapons = {
-  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 30, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
+  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
   rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff },
   shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.07, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
-  grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, drop: 16, damage: 120, radius: 5.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
-    how: 'Left-click to throw. They drop as they fly, so aim a little high. The blast hurts you too.' },
+  grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, lift: 5, drop: 16, damage: 120, radius: 7.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
+    how: 'Left-click to fire. They kick up, then drop: aim low up close and high far away. The blast hurts you too.' },
   gravity: { name: 'GRAVITY GUN', kind: 'rocket', sound: 'gravity', reload: 1100, speed: 45, size: 2, damage: 45, radius: 9, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
   // One shot kills. `wide`: a shot passing this many metres from someone still hits. `swap`: it cools on its own
   // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
-  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, ammo: 4, bots: false, colour: 0xff1f3d,
+  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, closer: 7, ammo: 4, bots: false, colour: 0xff1f3d,
     how: 'Left-click: one shot kills, at any distance.' },
   pulse: { name: 'SEISMIC PULSE', kind: 'pulse', reload: 700, damage: 55, radius: 8, push: 14, ammo: 8, range: 7, colour: 0xff3d7f,
     how: 'Left-click to blast everyone around you. No need to aim, and it never hurts you. Get close: it reaches 8 metres.' },
@@ -137,4 +138,4 @@ G('shotgun', 43, 0, 0); G('shotgun', -43, 0, 0);       // two of the side decks
 G('gravity', 0, 0, -43); G('gravity', 0, 0, 43);       // the other two
 G('grenade', -27, 4, 9); G('grenade', 27, 4, -9);      // the balconies
 
-export default { id: 'orbit', name: 'Orbit', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, levels: more({ rules }) };
+export default { id: 'orbit', name: 'Orbit', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, levels: more({ rules, weapons }) };

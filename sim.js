@@ -173,7 +173,7 @@ export function create(st, level, { send, cast }) {
     for (let n = 0; n < (w.pellets ?? 1); n++) {
       const d = w.spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * w.spread)) : aim;
       if (w.kind === 'rocket') {
-        const r = { id: st.nextId++, by: p.id, w, p: o, v: d.map((x) => x * w.speed), born: now };
+        const r = { id: st.nextId++, by: p.id, w, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
         st.rockets.push(r);
         cast({ t: 'rocket', id: r.id, by: p.id, w: weapon, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
@@ -313,7 +313,7 @@ export function create(st, level, { send, cast }) {
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; }
       // rockets lead the target and aim at its feet
       const lead = flies ? dist / w.speed : 0, ahead = lead * skill.lead;
-      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2, foe.p[2] + foe.v[2] * ahead];
+      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
@@ -347,9 +347,12 @@ export function create(st, level, { send, cast }) {
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
   // a number is exactly that many however many people there are, and 0 is none.
   if (st.bots !== 'auto' && !(Number.isInteger(st.bots) && st.bots >= 0 && st.bots <= BOT_NAMES.length)) st.bots = 'auto';
+  // A level with `noBots` has a count of its own, which starts at 0 and is forgotten when the level changes.
+  const botCount = () => now_.noBots ? st.botsHere ?? 0 : st.bots;
   function setBots(me, n) {
-    if ((n !== 'auto' && !(Number.isInteger(n) && n >= 0 && n <= BOT_NAMES.length)) || n === st.bots) return;
-    st.bots = n; cast({ t: 'bots', n, by: me.name });
+    if ((n !== 'auto' && !(Number.isInteger(n) && n >= 0 && n <= BOT_NAMES.length)) || n === botCount()) return;
+    if (now_.noBots) st.botsHere = n; else st.bots = n;
+    cast({ t: 'bots', n, by: me.name });
     const bots = all().filter((p) => p.bot); // extra ones go at once; new ones arrive over the next few seconds
     while (n !== 'auto' && bots.length > n) dismiss(bots.pop());
     roster();
@@ -368,7 +371,7 @@ export function create(st, level, { send, cast }) {
   const dismiss = (b) => { delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all(), bots = everyone.filter((p) => p.bot);
-    const want = st.bots !== 'auto' ? st.bots : Math.max(0, (FILL && Math.max(FILL, now_.fill || 0)) - (everyone.length - bots.length));
+    const count = botCount(), want = count !== 'auto' ? count : Math.max(0, (FILL && Math.max(FILL, now_.fill || 0)) - (everyone.length - bots.length));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
       spawn(add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null));
@@ -378,9 +381,10 @@ export function create(st, level, { send, cast }) {
   // ---------- choosing a level ----------
   // Everyone shares one arena, so a new level is a new match for everyone.
   function change(id) {
-    st.level = id; st.next = null; st.overUntil = 0; st.rockets = []; st.itemAt = [];
+    st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.rockets = []; st.itemAt = [];
     now_ = playing(); S.setLevel(now_); goals = places();
-    cast({ t: 'level', level: now_ });
+    if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
+    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount() } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
     for (const p of all()) spawn(p);
     cast({ t: 'start', level: now_.name });
@@ -450,7 +454,7 @@ export function create(st, level, { send, cast }) {
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
   return {
     tick, roster,
-    get level() { return { ...now_, skill: st.skill, bots: st.bots }; },
+    get level() { return { ...now_, skill: st.skill, bots: botCount() }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);

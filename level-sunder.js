@@ -165,6 +165,18 @@ export function sunder(rules) {
   stair([169, 17, -14], [169, 20, -28], 6, ARCH); deck(166, 172, -34, -28, 20, ARCH);
   stair([166, 20, -31], [152, 23, -31], 6, ARCH); deck(146, 152, -34, -28, 23, ARCH);
   stair([149, 23, -28], [149, 26, -14], 6, ARCH); deck(152, 166, -29, -13, 26, ARCH);
+  // a wall along the outer edge of every flight and landing, 1.5 m above whatever step it stands on;
+  // the inner side is open to the decks, and the grav lift comes in over the west one
+  const wall = (x0, x1, z0, z1, floor) => box(x0, x1, floor, floor + 1.5, z0, z1, ARCH);
+  for (let i = 0; i < 4; i++) { // the four steps of each flight, 3.5 m long and 0.75 m high
+    const p = 3.5 * i, q = p + 3.5, up = 0.75 * (i + 1);
+    wall(152 + p, 152 + q, -8.5, -8, 14 + up); wall(171.5, 172, -14 - q, -14 - p, 17 + up);
+    wall(166 - q, 166 - p, -34, -33.5, 20 + up); wall(146, 146.5, -28 + p, -28 + q, 23 + up);
+  }
+  wall(166, 172, -8.5, -8, 17); wall(171.5, 172, -14, -8.5, 17);
+  wall(171.5, 172, -34, -28, 20); wall(166, 171.5, -34, -33.5, 20);
+  wall(146, 152, -34, -33.5, 23); wall(146, 146.5, -33.5, -28, 23);
+  wall(146.5, 152, -14.5, -14, 26); // the end of the last flight
   way([146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 17, -11], [169, 17, -11], [169, 20, -28], [169, 20, -31],
     [166, 20, -31], [152, 23, -31], [149, 23, -31], [149, 23, -28], [149, 26, -15.75], [156, 26, -15.75], [159, 26, -21]);
   // the grav lift in the middle of the map: straight to the top of the pink tower
@@ -195,10 +207,11 @@ export function sunder(rules) {
   at('arch'); hp(100, 133, 0, -22);
   at('shelf'); gun('gravity', -83, 9, -88); spawn(-83, 9, -92);
   at('zig'); gun('grenade', 110, 12, 70);
-  // the two snipers: the top of the Gatehouse and the top of the Spire (the crown)
+  // the three snipers: the tops of the Gatehouse, the Spire (the crown) and the pink tower
   const sniper = (...p) => items.push({ p: move(p), gun: 'sniper', wait: 45000 });
   at('gate'); sniper(-150, 22, -106);
   at('spire'); sniper(32, 26, -98);
+  at('arch'); sniper(159, 26, -21);
   at('open');
   for (const p of [[-92, 0, 6], [-44, 0, -40], [2, 0, -86], [-20, 0, -14], [-18, 0, 36], [44, 0, 10], [118, 0, 36]]) hp(50, ...p);
   gun('grenade', -5, 0, 70);
