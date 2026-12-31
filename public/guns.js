@@ -17,7 +17,7 @@ const MODELS = {
   rifle: { long: 1.05, grip: [0.17, -0.03], strips: [...both(-0.33, 0.03, 0.042, 0.24, 0.026), ...both(0.02, 0.05, 0.044, 0.16, 0.022), [-0.28, 0.1, 0, 0.2, 0.014, 0.024]] },
   sniper: { long: 1.7, grip: [0.27, -0.045], strips: [...both(-0.06, 0.015, 0.033, 0.18, 0.012), ...both(0.17, 0.006, 0.038, 0.13, 0.011), ...both(0.01, 0.068, 0.033, 0.11, 0.012), [-0.27, 0.028, 0, 0.22, 0.008, 0.01]] },
 };
-for (const id in MODELS) MODELS[id].as = MODELS[id].file = `${id}-2`; // these seven were remade with more detail in the same place and size (agent/design/mocks/gun-remakes)
+for (const id in MODELS) MODELS[id].as = MODELS[id].file = `${id}-2`; // these seven were remade with more detail, in the same place and size (agent/design/design.arena-gun-remakes)
 // The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
 // To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
 MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };
@@ -119,11 +119,12 @@ function parts(store, id) {
   if (m?.built && !s.fetched) { s.fetched = s.ready = true; const made = m.built(); s.shape = made.shape; s.sweep = meter(made.strips); }
   if (m && !m.built && !s.fetched) { // renamed from `asked`, so a page whose models were lost to the plain shape gets them back
     s.fetched = true; s.ready = false; s.map = null;
-    new GLTFLoader().load(m.src ?? `/assets/gun-${m.file ?? id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh) { s.map = x.material.map; s.light = m.shine ? x.material.emissiveMap : null; s.shape = m.fit?.(x.geometry) ?? x.geometry; s.ready = true; } }),
+    new GLTFLoader().load(m.src ?? `/assets/gun-${m.file ?? id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh && s.ready) s.far = x.geometry; else if (x.isMesh) { s.map = x.material.map; s.light = m.shine ? x.material.emissiveMap : null; s.shape = m.fit?.(x.geometry) ?? x.geometry; s.ready = true; } }),
       undefined, (e) => console.warn(`no model for ${id}, using a plain shape`, e));
   }
   return s;
 }
+const FAR = 7;
 export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id); };
 
 // Something that holds a gun. show(id, colour) may be called every frame: it only changes
@@ -132,8 +133,9 @@ export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id);
 export function holder(store, scale = 1, onMap = false) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
   const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial();
-  const body = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit);
-  body.userData.shared = strips.userData.shared = true; turned.add(body, strips);
+  // A model may hold a second mesh with fewer triangles (`far`), drawn once the gun is FAR metres off.
+  const near = new THREE.Mesh(undefined, metal), far = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit), body = new THREE.LOD().addLevel(near).addLevel(far, FAR);
+  near.userData.shared = far.userData.shared = strips.userData.shared = true; turned.add(body, strips);
   let now = null;
   g.charge = (v) => { charge.value = v; };
   g.show = (id, colour = 0xffffff) => {
@@ -143,7 +145,7 @@ export function holder(store, scale = 1, onMap = false) {
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
-    body.geometry = s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
+    near.geometry = s.shape; far.geometry = s.far ?? s.shape; strips.geometry = s.sweep; lit.color.set(colour); rainbow.value = +!!MODELS[id]?.rainbow;
     metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(MODELS[id].day ?? 2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark, but for one with a `day` of its own
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.vertexColors = !!s.shape.attributes.color; metal.needsUpdate = true;
     turned.scale.setScalar(long * scale);
