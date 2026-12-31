@@ -10,6 +10,7 @@ import { soldier } from './soldier.js';
 import { holder, fetchGuns } from './guns.js';
 import { planet } from './planet.js';
 import { SOUNDS } from './sounds.js';
+import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -309,9 +310,12 @@ export function start(keep) {
 
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
   const swarm = swarms(); scene.add(swarm.warm);
+  const missile = rockets(keep.rocket ??= {}); scene.add(missile.warm); // rocket.js
   function launch(m) {
-    const mesh = m.size ? swarm.fly(m.c, m.r || m.size, V(m.v)) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
-    mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v: V(m.v), age: m.age || 0, smoke: 0 });
+    const isRocket = !m.size && !m.drop && m.c === S.WEAPONS.rocket?.colour, v = V(m.v), age = m.age || 0;
+    const mesh = m.size ? swarm.fly(m.c, m.r || m.size, v.clone()) : isRocket ? missile.body(m.c) : new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.5, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(m.c).lerp(new THREE.Color(0xffffff), 0.3) }));
+    mesh.position.set(...m.p); scene.add(mesh); flying.set(m.id, { ...m, mesh, v, age, smoke: 0 });
+    if (isRocket) { mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); const trail = flying.get(m.id).trail = missile.trail(V(m.p).addScaledVector(v, -age), v, m.c); trail.material.uniforms.t.value = age; scene.add(trail); }
   }
   // where it goes off, everything in reach rushes to the middle, then flashes
   function implode(at, colour, size, own) {
@@ -324,7 +328,12 @@ export function start(keep) {
     });
   }
   for (const r of was.flying || []) launch(r);
-  function clearFlying() { for (const r of flying.values()) dispose(r.mesh); flying.clear(); }
+  // a rocket's smoke hangs in the air after it goes off
+  function land(r) {
+    dispose(r.mesh); if (!r.trail) return;
+    const u = r.trail.material.uniforms; u.stop.value = r.age; effect(r.trail, SMOKE_LIFE, (k) => { u.t.value = r.age + k * SMOKE_LIFE; });
+  }
+  function clearFlying() { for (const r of flying.values()) land(r); flying.clear(); }
   function note(text) { const d = document.createElement('div'); d.textContent = text; d.style.color = '#7cff4f'; $('feed').append(d); setTimeout(() => d.remove(), 5000); }
   let hitAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
@@ -374,7 +383,7 @@ export function start(keep) {
     spawn(m) { me.p = m.p; me.v = [0, 0, 0]; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; ammo = {}; if (!usable(weapon)) swap(starter()); },
     push(m) { me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) sfx.rocket(m.p, m.s); },
-    boom(m) { const r = flying.get(m.id); if (r) { dispose(r.mesh); flying.delete(m.id); } if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
+    boom(m) { const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
       let a = m.a;
       if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);
@@ -644,17 +653,18 @@ export function start(keep) {
     for (const [id, r] of flying) {
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
       if (r.size) r.mesh.material.uniforms.t.value = r.age; else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
-      if (!r.size && (r.smoke += dt) > 0.035) {
+      if (r.trail) { r.trail.material.uniforms.t.value = r.age; r.mesh.rotateY(r.age * 5); r.mesh.visible = r.mesh.position.distanceToSquared(camera.position) > 2; }
+      else if (!r.size && (r.smoke += dt) > 0.035) {
         r.smoke = 0; const puff = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: r.c, transparent: true }));
         puff.position.copy(r.mesh.position); effect(puff, 0.4, (k) => { puff.scale.setScalar(1.6 + k * 2); puff.material.opacity = 0.6 * (1 - k); });
       }
-      if (r.age > 6.5) { dispose(r.mesh); flying.delete(id); }
+      if (r.age > 6.5) { land(r); flying.delete(id); }
     }
     for (let i = effects.length - 1; i >= 0; i--) {
       const e = effects[i]; e.age += dt;
       if (e.age >= e.life) {
         scene.remove(e.obj); e.obj.material.dispose(); e.obj.dispose?.();
-        if (![sparkGeo, ballGeo, swarm.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
+        if (![sparkGeo, ballGeo, swarm.geo, missile.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
         effects.splice(i, 1);
       } else e.step(e.age / e.life, dt);
     }
@@ -674,7 +684,7 @@ export function start(keep) {
       return { ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready,
         tab, wish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
-        flying: [...flying.values()].map(({ mesh, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
+        flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },
     dispose() { typing.remove(); dispose(scene); composer.dispose(); bloom.dispose(); },
   };

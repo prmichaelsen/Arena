@@ -103,6 +103,8 @@ Guns found on the map:
   without a model gets a plain shape with the same strips.
 - The shotgun is finished: the originator approved it on 2026-12-31 ("Shotgun looks
   great. We don't need anything new on shotgun"). Leave it as it is unless he asks.
+- A rocket in flight is a Meshy model with an engine flame and smoke
+  (`public/rocket.js`, `assets/rocket.glb`). Its nose glows when it comes toward the viewer and not from behind. Grenades keep the plain glowing shape.
 - `ammo` on a gun in `level.js` is what makes it a pickup, and `G(...)` places one.
 - Picking a gun up shows how to use it (`how` in `level.js`). The panel stays until
   the gun is fired, and for at least 5 seconds.
