@@ -62,6 +62,8 @@
   @media (max-width: 600px) { .touch #touch [data-do=crouch] { bottom: calc(200px + env(safe-area-inset-bottom)) } .touch #touch [data-do=gun] { bottom: calc(114px + env(safe-area-inset-bottom)) } }
   /* upright is narrow: health and gun go to the right, clear of JUMP, and the kill feed goes under the score */
   @media (max-width: 600px) { .touch #dash { left: auto; right: calc(16px + env(safe-area-inset-right)); transform: none } .touch #feed { top: calc(40px + env(safe-area-inset-top)) } }
+  /* upright, the score goes to the right, clear of the pause button */
+  @media (max-width: 600px) { .touch #score { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; font-size: 13px } }
   .turn { display: none } @media (orientation: portrait) { .touch .turn { display: block; color: #7cff4f; opacity: 1 } }
 </style>
 <script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
