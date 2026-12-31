@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
 import { build } from './shapes.js';
+import { swoop } from './swoop.js';
 import { landscape } from './land.js';
 import * as VH from './vehicles.js';
 import { garage } from './garage.js';
@@ -191,9 +192,10 @@ export function start(keep) {
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0, !S.murk);
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
+    if (S.look === 'swoop') swoop(world, S.boxes, floorArt);
     forest = S.wood ? grow(S, S.wood, world, clockU) : null;
     padRings = S.pads.map((p) => {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));

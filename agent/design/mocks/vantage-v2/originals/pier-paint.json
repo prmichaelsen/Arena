@@ -1,0 +1,11 @@
+{
+ "id": "01a2cd50-6c02-700a-849b-b2c179c73147",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows one piece of architecture four times: front view, side view, three-quarter view from below, three-quarter view from above, on plain light grey. It is a rough grey clay shape. Redraw the same picture as a finished high-end video game asset. Keep the shape exactly: the same outline, proportions, legs and openings, the same position and size of each of the four views, the same plain light grey background. All four views show the same finished design. Style: a futuristic space platform built as one seamless flowing sculpture. The outer shell is smooth pearl-white composite in long sweeping curves with crisp edges and a few fine curved panel seams that follow the flow. The hollows and undersides show dark graphite ribs that fan out along the curves like the ribs of a leaf, and slim recessed lines of soft pale blue-white light run along the ribs and seams. Elegant, organic, monumental, clean. No bolts, no boxes, no stripes, no text, no logo, no people, no furniture, nothing new sticking out. Even studio light, no cast shadow. It is a pier: one slender trunk that opens like a tulip into a round-cornered deck."
+ }
+}

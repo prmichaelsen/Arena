@@ -123,7 +123,7 @@ export function checkLevel(l) {
     every.forEach((x, i) => need(/^[\w-]{1,32}$/.test(x.id) && x.name && typeof x.name === 'string' && every.findIndex((y) => y.id === x.id) === i, `level ${i} needs a name and an id of its own`));
     for (const x of every.slice(1)) try { checkLevel(x); } catch (e) { throw new Error(`${x.name}: ${e.message}`); }
   }
-  need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
+  need(l.boxes.length && l.boxes.length <= 2500, 'needs 1 to 2500 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
   if (l.vehicles !== undefined) checkVehicles(l.vehicles);

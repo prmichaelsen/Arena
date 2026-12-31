@@ -2,6 +2,7 @@ import { craneBoxes } from './public/crane-plan.js';
 import { sunder } from './level-sunder.js';
 import { canyon } from './level-canyon.js';
 import { forest } from './level-forest.js';
+import { vantage2 } from './level-vantage2.js';
 import { KINDS } from './public/vehicles.js';
 import { PACE } from './sunder-belts.js';
 import { musicFloor } from './public/music.js';
@@ -307,5 +308,5 @@ export function more({ rules, weapons = {} }) {
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage(), sunder(rules), canyon(rules), forest(rules), sandbox()];
+  return [foundry(), moonshot(), pocket(), vantage(), vantage2(vantage()), sunder(rules), canyon(rules), forest(rules), sandbox()];
 }
