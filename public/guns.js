@@ -19,7 +19,7 @@ const MODELS = {
 };
 for (const id in MODELS) MODELS[id].as = MODELS[id].file = `${id}-2`; // these seven were remade with more detail, in the same place and size (agent/design/design.arena-gun-remakes)
 MODELS.gravity.as = MODELS.gravity.file = 'gravity-3'; // its brass turned purple
-MODELS.rocket.lift = 1.6; MODELS.gravity.lift = 1.5; MODELS.sniper.lift = 1.4; // orange, violet and red are dark colours to the bloom: see vivid()
+MODELS.rocket.lift = 1.6; MODELS.gravity.lift = 1.5; MODELS.sniper.lift = 1.48; // orange, violet and red are dark colours to the bloom: see vivid()
 // The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
 // To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
 MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };

@@ -53,8 +53,8 @@ gave back is in `mocks/<gun>-gun/originals/`.
    top and front views. 30 credits.
 4. `pack.py <gun>` scales the model to the old one's size, brings the
    picture to the old brightness and tint, and writes
-   `assets/gun-<gun>-2.glb` (`-3` for the gravity gun). It also prints how far the surface is from
-   each light strip.
+   `assets/gun-<gun>-2.glb` (`-3` for the gravity gun). It also prints how
+   far the surface is from each light strip.
 5. `far.mjs <file>` adds a second mesh of 3,500 triangles over the same
    points. `holder()` in `public/guns.js` draws it from `FAR` metres (7).
 6. `match.py` compares old and new inside the running game.
@@ -99,7 +99,7 @@ and red strips had no glow, while yellow, green, cyan and white had. `lift`
 on a gun in `public/guns.js` takes the strongest part of its colour past 1
 (`vivid()`). The strip looks the same, and the high-pass of the bloom in
 `public/game.js` lets it through. The ring a gun lies on uses the same
-colour. Rocket launcher 1.6, gravity gun 1.5, sniper 1.4.
+colour. Rocket launcher 1.6, gravity gun 1.5, sniper 1.48.
 
 The old files stay in `assets/`: the scripts compare against them, and a
 page opened before the change still asks for them.
