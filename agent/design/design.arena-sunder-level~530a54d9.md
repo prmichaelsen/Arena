@@ -5,10 +5,12 @@ status: active
 weight: 0.8
 summary: >
   Layout of Sunder, Arena's large asymmetrical long-range level: areas, heights,
-  high walkways, sniper nests, spawns, pickups, bot routes, conveyor belts, and the five-wake
+  high walkways, sniper nests, spawns, pickups, bot routes, conveyor belts, its look as a
+  derelict works (textures, crane, orange wall, landmarks), and the five-wake
   build plan with its current position. Also: asymmetric map, snipers nests,
   Halo-style, levels menu, level-sunder.js, wake notes,
-  conveyor belts, belts-test.js, exploding crates, sunder-crates.js.
+  conveyor belts, belts-test.js, exploding crates, sunder-crates.js,
+  industrial look, look: 'works', works.js, works-steel.jpg, lattice crane, Dam pillars, bucket wheel.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
   Five separate wakes build one level; this carries the layout and the build
@@ -20,13 +22,15 @@ seeded_questions:
   - "Which wake of the Sunder build is next?"
   - "Where are the conveyor belts on Sunder and how fast are they?"
   - "Where do Sunder's exploding crates stand?"
+  - "How is Sunder's industrial look drawn, and can another level use it?"
+  - "Which pillars on Sunder's orange wall stop shots?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
 
 # Sunder: a large level with no two places alike
 
-A broken Forerunner site. It is added to the Levels menu beside Vantage, which
+A derelict works, at first a broken Forerunner site (see the last section). It is added to the Levels menu beside Vantage, which
 is not changed. Plan drawing: `sunder/plan.png`, drawn by `sunder/plan.py`
 (north is up; game x is east, z is south).
 
@@ -390,3 +394,41 @@ round (one lap is about 12 s) and is never carried off an edge.
 each in the south middle, the north middle, below the Dam, the middle east and the open edge. `sunder-crates.js`
 lists where each group is wanted, and puts it on the nearest ground that is clear of boxes, routes, spawns, pads
 and pickups. A wall added later therefore moves a group aside. The rules are in the game's design document.
+
+## A derelict works (2026-12-31)
+
+The originator asked for Sunder to look "less Foreruntery and more, like,
+industrious": new textures made with Replicate, a crane that looks like a crane,
+and a big orange wall that is "more interesting", with pillars through it and
+things on top. This replaces the landmarks and the look described above. Each
+picture shows before on the left and after on the right.
+
+![crane from the Yard](sunder/works/crane-yard.jpg)
+![crane from across the map](sunder/works/crane-far.jpg)
+![the wall from the ground](sunder/works/wall-ground.jpg)
+![the wall from across the map](sunder/works/wall-far.jpg)
+![from above](sunder/works/map.jpg)
+
+- A level with `look: 'works'` is drawn by `public/works.js` instead of the
+  Forerunner armour in `shapes.js`: riveted steel, tread plate, corrugated
+  containers, concrete, hazard stripes, and chimneys and tanks outside the map.
+  The pictures are `assets/works-*.jpg`. `worksSkin` in `public/game.js` tints
+  them with each area's colour, so areas stay easy to tell apart. Only Sunder
+  has it.
+- The crane is a yellow lattice with a cab, a counterweight, a hook and a
+  container. Its boxes are `bare` in `level-sunder.js` and drawn by
+  `sunder-scenery.js`. The counter-jib, the counterweight and the cab are new
+  boxes, all at 26 m or higher; the mast, jib and hoist are where they were.
+- The Dam wall has seven pillars, taller than it and unevenly spaced, three
+  tanks and a stack on top, and pipes along it. All seven pillars, the tanks and
+  the stack stop people and shots. The pillars stand 1.2 m out over the ledge.
+  The pipes are only drawn and stick out 0.7 m, above head height on the ledge or
+  under it. The three leaning fins are gone.
+- Landmarks: the Shelf's ring is the bucket wheel of a digger, the Spire's needle
+  a radio mast, the Ridge's stones ore hoppers with striped bands, the Raft's
+  crystal a searchlight, the golden stone a brass hopper, and the broken crown
+  round the Stump has bent bars. What stops people and shots there is unchanged:
+  in `scenery()`, `unseen` keeps the old shape for that. The wheel's spokes and
+  buckets are only drawn.
+- It is lighter to draw: 50,000 triangles, from 136,000. The textures add
+  360 kB, once, and the level's data grew from 47 to 82 kB (compressed).
