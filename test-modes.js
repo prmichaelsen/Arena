@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import { BIG, CLAW, HIDE, MODES, MOST, RUN, TOUGH } from './public/modes.js';
-import { status, pointsLine } from './public/objective.js';
+import { outline, status, pointsLine } from './public/objective.js';
 import { graph, route } from './paths.js';
 import { places } from './mode-places.js';
 import { MOVE } from './mode-hill.js';
@@ -126,5 +126,6 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   assert.match(status('hill', gm([{ k: 'zone', by: 1, left: 9000 }]), who, 1), /^You hold the circle.*0:09$/); assert.match(status('hill', gm([{ k: 'zone', by: -1, left: 9000 }]), who, 1), /fought over/);
   assert.equal(status('relic', gm([{ k: 'relic', by: 2 }]), who, 1), 'P2 has the relic'); assert.equal(status('titan', gm([]), who, 1), 'The next Titan is about to be chosen');
   assert.match(status('outbreak', gm([], { sick: 2, well: 1, round: 5000 }), who, 1, 'sick'), /infected.*2 infected  ·  1 survivor  ·  0:05$/);
-  console.log('the page says how each mode stands');
+  S.setLevel(S.allLevels(level).find((l) => l.id === 'gulch')); for (const { p, r } of places('gulch')) for (const [x, y, z] of outline(p, r)) { near(Math.hypot(x - p[0], z - p[2]), r, 1e-6, 'the circle is round'); const floor = y + 1 - S.rayWorld([x, y + 1, z], [0, -1, 0]); assert(Math.abs(floor - y) < 0.02 || y === p[1], `the circle at ${p} is ${y - floor} m off the ground`); }
+  console.log('the page says how each mode stands, and its circles lie on the ground');
 }
