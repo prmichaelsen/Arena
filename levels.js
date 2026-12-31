@@ -262,8 +262,6 @@ export function more({ rules, weapons = {} }) {
     return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes,
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
-      // three looks for the Seismic Pulse, to pick from (asked for on 2026-12-31); take them out once the originator has chosen
-      shows: [['drum', 'Drum'], ['hammer', 'Hammer'], ['reactor', 'Reactor']].map(([model, name], i) => ({ p: [20 + i * 8, 0, 50], model: `pulse-${model}`, name })),
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead

@@ -21,7 +21,7 @@ const MODELS = {
 // To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
 MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };
 // Seismic Pulse is no gun: a heavy machine worn on the back (`pack`), and in the hand only a trigger on a cable that
-// runs back to it. On the map the machine is what lies there. Both are built here, in metres, with +x to the back.
+// runs back to it. On the map the machine is what lies there. The trigger is built here, in metres, with +x to the back.
 // `as` names the shapes in the store; rename it when they change, as an open page keeps the old ones.
 const upright = (x, y, z, r, h, top = r) => new THREE.CylinderGeometry(top, r, h, 18).translate(x, y, z), across = (x, y, z, r, l) => new THREE.CylinderGeometry(r, r, l, 28).rotateX(Math.PI / 2).translate(x, y, z);
 const hose = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 28, r, 8);
@@ -30,14 +30,12 @@ MODELS.pulse = { as: 'pulse-trigger', pack: 'pulse-pack', long: 1, grip: [0, -0.
     across(0.01, 0.03, -0.045, 0.024, 0.03), hose(0.016, [0.01, 0.03, -0.05], [0.015, 0.025, -0.11], [0.05, -0.07, -0.18], [0.2, -0.26, -0.2], [0.45, -0.3, -0.17], [0.72, -0.14, -0.1])]),
   strips: mergeGeometries([upright(-0.005, 0.063, 0, 0.024, 0.018), box(-0.033, -0.03, 0, 0.016, 0.05, 0.02), ...both(-0.005, 0.03, 0.037, 0.085, 0.018).map((b) => box(...b))]),
 }) };
-MODELS['pulse-pack'] = { long: 1, grip: [0, 0], strips: [], built: () => {
-  const disc = (x, r, l) => new THREE.CylinderGeometry(r, r, l, 32).rotateZ(Math.PI / 2).translate(x, -0.1, 0), rim = (x, r, thick) => new THREE.TorusGeometry(r, thick, 8, 40).rotateY(Math.PI / 2).translate(x, -0.1, 0);
-  const sides = (f) => [f(1), f(-1)].flat(), hoop = (z, r) => new THREE.TorusGeometry(r, 0.012, 8, 36).translate(0.17, -0.1, z);
-  return { shape: mergeGeometries([box(-0.02, 0.02, 0, 0.07, 0.72, 0.4), across(0.17, -0.1, 0, 0.21, 0.5), box(0.14, 0.23, 0, 0.26, 0.22, 0.4), disc(0.36, 0.17, 0.08), disc(0.42, 0.11, 0.06), upright(0.15, -0.38, 0, 0.09, 0.14, 0.16), upright(0.15, -0.47, 0, 0.17, 0.05),
-    ...sides((s) => [across(0.17, -0.1, s * 0.27, 0.24, 0.05), across(0.17, -0.1, s * 0.31, 0.09, 0.05), upright(0.09, 0.45, s * 0.13, 0.045, 0.26), upright(0.09, 0.58, s * 0.13, 0.06, 0.04), upright(0.33, 0.17, s * 0.17, 0.035, 0.36), upright(0.33, 0.36, s * 0.17, 0.05, 0.05),
-      hose(0.026, [0, 0.28, s * 0.14], [-0.14, 0.33, s * 0.15], [-0.34, 0.31, s * 0.15], [-0.47, 0.14, s * 0.14], [-0.47, -0.08, s * 0.15], [-0.3, -0.24, s * 0.2], [0, -0.26, s * 0.18])])]),
-  strips: mergeGeometries([rim(0.4, 0.172, 0.014), rim(0.45, 0.112, 0.012), disc(0.452, 0.05, 0.012), upright(0.15, -0.5, 0, 0.15, 0.015), ...[-0.05, 0.02, 0.09].map((y) => box(0.272, 0.23 + y, 0, 0.014, 0.03, 0.2)),
-    ...sides((s) => [hoop(s * 0.298, 0.2), upright(0.09, 0.602, s * 0.13, 0.04, 0.012), upright(0.33, 0.25, s * 0.17, 0.04, 0.03)])]) };
+// The machine is a Meshy model, the drum. `fit` turns its painted face to the back, makes it 0.85 m high with its middle at 0,0,0,
+// and adds the shoulder straps, which take the colour of one dark spot of its picture.
+MODELS['pulse-pack'] = { as: 'pulse-drum', src: '/assets/pulse-drum.glb', shine: 1.5, long: 1, grip: [0, 0], strips: [], glow: () => [1, -1].map((s) => new THREE.TorusGeometry(0.19, 0.012, 8, 40).translate(0, 0.01, s * 0.52)), fit: (drum) => {
+  const straps = [1, -1].map((s) => hose(0.026, [-0.3, 0.25, s * 0.14], [-0.44, 0.3, s * 0.15], [-0.64, 0.28, s * 0.15], [-0.77, 0.11, s * 0.14], [-0.77, -0.11, s * 0.15], [-0.6, -0.27, s * 0.2], [-0.3, -0.29, s * 0.18]));
+  for (const { attributes: { uv } } of straps) for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.922, 0.133);
+  return mergeGeometries([drum.clone().rotateY(Math.PI / 2).scale(0.85, 0.85, 0.85), ...straps]);
 } };
 // The Range Beam is a wide dish of plates. Its lit parts are round, so `glow` adds them to the strips: a rim and an inner ring in the dish,
 // the lens and spike at its middle, coils on the neck and the battery under it. `as` names its shapes in the store, as for the others.
@@ -101,7 +99,7 @@ function parts(store, id) {
   if (m?.built && !s.fetched) { s.fetched = s.ready = true; const made = m.built(); s.shape = made.shape; s.sweep = meter(made.strips); }
   if (m && !m.built && !s.fetched) { // renamed from `asked`, so a page whose models were lost to the plain shape gets them back
     s.fetched = true; s.ready = false; s.map = null;
-    new GLTFLoader().load(`/assets/gun-${m.file ?? id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh) { s.map = x.material.map; s.light = m.shine ? x.material.emissiveMap : null; s.shape = x.geometry; s.ready = true; } }),
+    new GLTFLoader().load(m.src ?? `/assets/gun-${m.file ?? id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh) { s.map = x.material.map; s.light = m.shine ? x.material.emissiveMap : null; s.shape = m.fit?.(x.geometry) ?? x.geometry; s.ready = true; } }),
       undefined, (e) => console.warn(`no model for ${id}, using a plain shape`, e));
   }
   return s;
@@ -142,7 +140,7 @@ export function haul(store, fighter, id, colour, low) {
   if (pack && !u.rig) { u.rig = holder(store); fighter.add(u.rig); }
   if (!u.rig) return;
   u.rig.visible = !!pack; if (!pack) return;
-  u.rig.show(pack, colour); u.rig.position.set(0, 1.22 - 0.55 * low, 0.24 - 0.2 * low);
-  if (u.pack?.visible) u.pack.position.z += 0.5;
+  u.rig.show(pack, colour); u.rig.position.set(0, 1.22 - 0.55 * low, 0.55 - 0.2 * low);
+  if (u.pack?.visible) u.pack.position.z += 0.7;
 }
 export const oneHanded = (id) => !!MODELS[id]?.pack;
