@@ -8,6 +8,7 @@ import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
 import { KINDS, ahead } from './public/vehicles.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
+import { NEWBIE, newbie } from './newbie.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -457,6 +458,7 @@ export function create(st, level, { send, cast }) {
   // rest: ms they wait between shots after reloading, at least and at most; miss: how far off they aim;
   // lead: how much of a moving target's path they allow for (1 is all of it); turn: how fast they turn.
   const SKILLS = {
+    newbie: NEWBIE, // and habits of its own, in newbie.js
     easy: { react: 1000, rest: [900, 2400], miss: 2.4, lead: 0.4, turn: 5 },
     normal: { react: 450, rest: [300, 1200], miss: 1, lead: 1, turn: 10 },
     hard: { react: 250, rest: [100, 500], miss: 0.55, lead: 1, turn: 14 },
@@ -550,7 +552,7 @@ export function create(st, level, { send, cast }) {
     if (!b.jet || a.fly) return;
     if (b.ground) {
       if (now < (a.nextFly || 0) || only === b.p || a.want) return;
-      a.nextFly = now + 250; a.fly = takeOff(b, now, { places: goals, foe, only, air: manner.air });
+      a.nextFly = now + 250; a.fly = takeOff(b, now, { places: goals, foe, only, ...manner });
     } else if (!a.thrown && b.v[1] < 0 && a.safe && thrustLeft(b, now) > 0.5 && drop(...b.p) > 40) a.fly = { to: a.safe, over: a.safe[1] + 2, steep: true, born: now, air: 0 };
   }
   function think(b, now, dt) {
@@ -583,9 +585,9 @@ export function create(st, level, { send, cast }) {
       const home = camps && near();
       // a few steps from its perch with nothing between: it walks straight back. It may have stood still a moment, but it is not stuck
       const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
-      const stuck = !home && !back && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
-      a.last = [...b.p];
-      a.jump = stuck || (a.foe && !b.swift && Math.random() < 0.15); // with speed a jump goes 34 m, too far to dodge with
+      const stuck = !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
+      a.last = [...b.p]; a.stood = false;
+      a.jump = stuck || (a.foe && !b.swift && Math.random() < (skill.jump ?? 0.15)); // with speed a jump goes 34 m, too far to dodge with
       // someone sniping has somewhere to be: its perch, or the nearest fighter
       let prey = null;
       if (camps && !home) prey = a.perch;
@@ -612,7 +614,10 @@ export function create(st, level, { send, cast }) {
     let face = Math.atan2(b.p[0] - step[0], b.p[2] - step[2]);
     let pitch = 0;
     const target = st.players[a.foe], foe = target && here(target) ? target : null;
-    if (foe) {
+    const mood = skill.mood && newbie(b, now, { free: b.ground && !a.fly && !a.want && !camps, far: foe ? len(sub(foe.p, b.p)) : Infinity });
+    if (mood?.forgets) { a.goal = a.path = null; a.next = 0; } // it thinks of somewhere else at the next step
+    if (mood?.still) face = mood.look;
+    else if (foe) {
       const dist = len(sub(foe.p, b.p));
       // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
       const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (k === 'sniper' ? how.range : S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)).dry));
@@ -641,11 +646,14 @@ export function create(st, level, { send, cast }) {
       }
     }
     else if (camps && near()) face = b.yaw + 0.08; // nobody about: it looks round
+    if (mood?.still) { input.f = input.s = 0; input.jump = false; }
+    else if (mood && foe && !mood.aside) { input.s = 0; if (input.f === 0.2) input.f = 0; } // 0.2 is there to go with a step aside, and is a run by itself
+    if (mood) a.stood ||= !input.f && !input.s; // on purpose, so it is not stuck
     const turn = Math.atan2(Math.sin(face - b.yaw), Math.cos(face - b.yaw));
     b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
     // a far enemy on a level with routes does not stop them going where they were going
-    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || (rushes && Math.abs(foe.p[1] - b.p[1]) > 2)), want = a.want || (on ? step : camps && !near() ? a.perch : null);
+    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || (rushes && Math.abs(foe.p[1] - b.p[1]) > 2)), want = mood?.still ? null : a.want || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
     if (camps && near()) { // on its perch: it sways slowly from side to side, and turns back before it has left
       const x = a.perch[0] - b.p[0], z = a.perch[2] - b.p[2], side = Math.cos(b.yaw) * x - Math.sin(b.yaw) * z; // the perch is this far to its right
       if (Math.abs(side) > 1.2) a.strafe = Math.sign(side);

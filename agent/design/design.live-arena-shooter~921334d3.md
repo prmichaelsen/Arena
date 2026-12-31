@@ -13,7 +13,7 @@ summary: >
   Rainbow Laser (hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
-  bot-jet.js, npm run powers,
+  bot-jet.js, Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED),
   third-person camera (Camera in Settings, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
@@ -346,13 +346,19 @@ with them. No Quake maps, models or audio are used.
   also when everyone has left.
 - Bots use rockets up close and the rail beyond 16 m. They lead moving targets,
   react after about half a second and miss on purpose some of the time.
-- **Bot difficulty** (Settings: Easy, Normal, Hard, Brutal) is one setting for the
-  whole arena. Only the host can change it, it applies at once without
+- **Bot difficulty** (Settings: Newbie, Easy, Normal, Hard, Brutal) is one setting
+  for the whole arena. Only the host can change it, it applies at once without
   a new match, and everyone sees who changed it. It changes reaction time, aim,
   pause between shots, turning and (on Easy) how well they lead a moving target;
   never health or damage. Normal is how bots were before. The numbers are `SKILLS`
   in `sim.js`. It lasts through live updates; after more than a minute offline
   it is Normal again.
+- **Newbie bots** (`newbie.js`) are for people who play for the first time. They
+  aim worse and shoot later than Easy ones, and they also behave like beginners.
+  In a fight they jump about a quarter as often and mostly stand or walk
+  straight. Every 3.5 to 9 s they stop to look round for 0.9 to 2.6 s, unless a
+  hit wakes them, and after that they often go somewhere else or walk on past a
+  fight. They pick up and use everything as other bots do.
 - **The host** is the human who has been in the game longest (`host` in `sim.js`;
   ids only count up). Only the host changes what is set for everyone: bot
   difficulty, number of bots and projectile assist. The server refuses anyone else, and
@@ -429,7 +435,8 @@ so it has no hard edge from any side, and everybody's jets share one shape and o
   or nearly out of fuel, comes down where it is. One that falls off the level flies back.
 - **Difficulty** (`FLYING`) sets how long they stay on the ground between flights (easy 5 to 9 s,
   normal 2 to 5, hard 1 to 2.5, brutal under 1) and how long they stay up to fight (1, 2.5, 3.5
-  and 4.5 s).
+  and 4.5 s). Newbies overuse it: they take off again as soon as the tank allows, stay up 5 s to
+  fight, and with nobody about they fly to any place, not only a high one.
 - **Running with speed** they look further ahead for edges and do not jump about in a fight, as
   such a jump goes 34 m.
 - **Every bot** works out where a jump or a step off an edge will land, and does not take it when

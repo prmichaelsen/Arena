@@ -8,7 +8,10 @@
 import * as S from './public/shared.js';
 
 // How bots of each difficulty fly: ms on the ground between flights, at least and at most, and ms in the air to fight.
+// Newbies cannot leave it alone: they take off with less in the `tank` (0.75 of it for the others) and with nobody about
+// they fly `anywhere`, not only to high places.
 export const FLYING = {
+  newbie: { rest: [0, 200], air: 5000, tank: 0.4, anywhere: true },
   easy: { rest: [5000, 9000], air: 1000 },
   normal: { rest: [2000, 5000], air: 2500 },
   hard: { rest: [1000, 2500], air: 3500 },
@@ -60,11 +63,11 @@ function beside(b, foe) {
 
 // A flight worth making now, or null. It tries one place each time it is asked, so that asking stays cheap.
 // `places`: the level's places to be; `foe`: whoever it sees; `only`: the one place it wants to be.
-export function takeOff(b, now, { places, foe, only, air }) {
-  if (thrustLeft(b, now) < 0.75 * S.JET_BURN) return null;
+export function takeOff(b, now, { places, foe, only, air, tank = 0.75, anywhere }) {
+  if (thrustLeft(b, now) < tank * S.JET_BURN) return null;
   let to = only;
   if (!to) {
-    const high = places.filter((p) => p[1] > b.p[1] + RISE && p[1] < b.p[1] + 25 && flat(p, b.p) > NEAR && flat(p, b.p) < FAR && !(foe && flat(p, foe.p) > 45));
+    const high = places.filter((p) => p[1] > b.p[1] + (anywhere && !foe ? -8 : RISE) && p[1] < b.p[1] + 25 && flat(p, b.p) > NEAR && flat(p, b.p) < FAR && !(foe && flat(p, foe.p) > 45));
     if (high.length && !(foe && Math.random() < 0.25)) to = high[Math.floor(Math.random() * high.length)];
     else if (foe) to = beside(b, foe);
   }

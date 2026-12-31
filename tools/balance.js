@@ -20,7 +20,7 @@ const set = {
   decks: +arg('decks', 6), fighters: +arg('fighters', 5), seconds: +arg('seconds', 60), seed: +arg('seed', 1),
 };
 for (const id of set.levels) if (!all.some((l) => l.id === id)) throw new Error(`no level ${id}: ${all.map((l) => l.id).join(', ')}`);
-for (const s of set.skills) if (!['easy', 'normal', 'hard', 'brutal'].includes(s)) throw new Error(`no skill ${s}`);
+for (const s of set.skills) if (!['newbie', 'easy', 'normal', 'hard', 'brutal'].includes(s)) throw new Error(`no skill ${s}`);
 if (!(set.decks >= 2 && set.fighters >= 2 && set.fighters <= 10 && set.seconds > 0)) throw new Error('needs at least 2 decks, 2 to 10 fighters and some seconds');
 
 // The same seed gives the same luck, so two runs differ only by what was changed.
