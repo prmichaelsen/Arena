@@ -83,8 +83,8 @@ assert.equal(S.ASSIST * 10, 0.5, 'half a metre at 10');
     assert(!hit(0) && hit(10) && !hit(10, 'bot'), `cone at ${p}`); assert(!says(0, p) && says(10, p), `its crosshair at ${p}`);
   }
 }
-{ // the dash beam's wings, which reach furthest at the end of the dash
-  const w = S.WEAPONS.dash, tip = (n, m, by, walls) => shoot({ gun: 'dash', n, by, at: [HALF + 0.25 + w.wing + m, L, -w.range], walls }).lost;
+{ // the dash beam's wings, which reach furthest at the end of the dash, their tips `bow` metres behind the middle
+  const w = S.WEAPONS.dash, tip = (n, m, by, walls) => shoot({ gun: 'dash', n, by, at: [HALF + 0.25 + w.wing + m, L, -w.range + w.bow], walls }).lost;
   assert(tip(0, -0.1) > 0 && tip(0, 0.3) === 0, 'as before at 0'); assert(tip(10, 0.3) > 0 && tip(10, 0.6) === 0, 'half a metre more at 10'); assert.equal(tip(10, 0.3, 'bot'), 0);
   assert.equal(tip(10, 0.3, null, [{ min: [2, 0, -20], max: [2.3, 6, -1], c: 0 }]), 0, 'not through a wall');
 }
