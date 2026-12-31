@@ -7,9 +7,10 @@ tags: ["topic:arena", "arena", "topic:exploding-crate", "exploding-crate", "topi
 summary: >
   The sci-fi model of ArenaCraft's exploding crates: three looks (Chevron,
   Shard, Cradle) drawn with Nano Banana on Replicate and built on Meshy.
-  The levels use Chevron; all three stand in the Sandbox. How a look is
-  made, fitted to the crate's hit box and drawn cheaply, how to switch, and
-  what it cost. Also: crate-model.js, crate-chevron.glb, Forerunner style,
+  Every crate in the game is Cradle, the originator's pick on 2026-12-31;
+  the files of the other two are kept here. How a look is made, fitted to
+  the crate's hit box and drawn cheaply, how to switch, and what it cost.
+  Also: crate-model.js, crate-cradle.glb, question 1614, Forerunner style,
   instanced mesh, far cube, baked sides, level of detail, frame time,
   flame mark, orange crate, monolith, vault, plate.
 rationale: >
@@ -32,15 +33,13 @@ seeded_questions:
 
 From left to right: the old crate, **Chevron**, Shard, Cradle.
 
-The levels use **Chevron**. It has the most slanted plates and the fewest
-bolts, so it comes closest to the Forerunner shapes that were asked for. It is
-also the most orange of the three, and its two V-shaped lights still show from
-16 m. Shard is mostly grey from a distance, like a cover crate. Cradle has a
-ring of eight sides and round corners, which look like any sci-fi crate.
+Every crate in the game is **Cradle**, with dark claws on its corners and an
+eight-sided ring of light. The originator picked it on 2026-12-31. Until then
+the levels used Chevron, and all three stood in the Sandbox to be compared.
 
-- **To switch:** change `LOOK` in `public/crate-model.js`.
-- **In the Sandbox** all three stand to the left of the start. Take them out
-  of `shows` in `levels.js` once one has been chosen.
+- **To switch:** put the look's file from `originals/` into `assets/` and change
+  `LOOK` in `public/crate-model.js`. `crate-chevron.glb` and `crate-shard.glb` are
+  ready to use.
 
 ## How a look is made
 
@@ -67,7 +66,7 @@ Crates out of view are not drawn. The old crates always were, 156 triangles
 each. Both kinds are instanced, so it is two draws at most, as before. Until
 the file has loaded, or if it does not, the old boxes are drawn.
 
-Measured on Sunder with five bots at 1440x900: frozen moments, each drawn with
+Measured with Chevron on Sunder with five bots at 1440x900: frozen moments, each drawn with
 the old crates and with Chevron in turn. The box has no graphics card, so the
 times are software drawing and only their ratio says anything.
 

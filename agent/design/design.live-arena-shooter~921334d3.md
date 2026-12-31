@@ -583,8 +583,8 @@ them in the Yard, and the Sandbox has five to try. The other maps stay without.
 
 A level lists them as `crates: [{ p }]`, at most 30, and `checkLevel` refuses one that is inside
 something or has no floor. The figures and rules are in `crates.js`. The look is in `public/crates.js` and
-`public/crate-model.js`: the sci-fi model Chevron, made on Replicate and Meshy, with two other looks beside it in
-the Sandbox ([how it is made and drawn](mocks/exploding-crate/README.md)). `test-crate-model.js` checks it, and
+`public/crate-model.js`: the sci-fi model Cradle, made on Replicate and Meshy and picked by the originator from three
+([how it is made and drawn](mocks/exploding-crate/README.md)). `test-crate-model.js` checks it, and
 `crates-test.js` checks both the rules and which levels have them. The explosion is in
 `public/explosion.js` ([how it was made](mocks/crate-blast/README.md)), checked by `test-explosion.js`. Standing crates are kept in the
 same squares as the level's boxes (`setCrates` in `public/shared.js`), so people, bots and shots meet them

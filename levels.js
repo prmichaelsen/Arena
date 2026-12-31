@@ -296,8 +296,7 @@ export function more({ rules, weapons = {} }) {
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
-      // three looks for the exploding crate, to pick from: Chevron is the one the levels use (public/crate-model.js)
-      shows: [...['chevron', 'shard', 'cradle'].map((name, i) => ({ p: [-20 - i * 7, 0, 50], model: `crate-${name}`, name: name[0].toUpperCase() + name.slice(1), tall: 1.4 }))],
+      shows: [], // models to be looked at, while the originator picks one of several
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
       // exploding crates past the gold blocks: one alone, and four in a row, each of which sets off the next
       crates: [[-6, 0, 0], [2, 0, 0], [5, 0, 0], [8, 0, 0], [11, 0, 0]].map((p) => ({ p })),

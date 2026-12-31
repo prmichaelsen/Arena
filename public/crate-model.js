@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import * as S from './shared.js';
 import { fetchModel } from './stands.js';
 
-export const LOOKS = ['chevron', 'shard', 'cradle']; // files assets/crate-<look>.glb; all of them stand in the Sandbox
-export const LOOK = 'chevron'; // the one the levels use
+export const LOOK = 'cradle'; // the originator's pick of three; its file is assets/crate-<look>.glb
 const BIG = 0.16; // drawn as `near` from this share of half the screen's height: about 12 m away without zoom
 const ball = new THREE.Sphere(), sight = new THREE.Frustum(), both = new THREE.Matrix4(), m = new THREE.Matrix4();
 
@@ -22,8 +21,8 @@ export function sorted(at, size, camera) {
 }
 
 // Draws the crates whose undersides' middles are `feet`. frame(camera, size) every frame, size being how far each has grown, 0 to 1.
-export async function crateModel(world, feet, look = LOOK) {
-  const gltf = await fetchModel(`crate-${look}`), at = feet.map((p) => new THREE.Vector3(p.x, p.y + S.CRATE / 2, p.z)), kinds = {};
+export async function crateModel(world, feet) {
+  const gltf = await fetchModel(`crate-${LOOK}`), at = feet.map((p) => new THREE.Vector3(p.x, p.y + S.CRATE / 2, p.z)), kinds = {};
   gltf.scene.traverse((x) => {
     if (!x.isMesh) return;
     const k = kinds[x.name] = new THREE.InstancedMesh(x.geometry, new THREE.MeshLambertMaterial({ map: x.material.map, emissiveMap: x.material.emissiveMap, emissive: 0xffffff }), feet.length);
