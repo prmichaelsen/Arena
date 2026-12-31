@@ -1,6 +1,7 @@
-# Shrinks one of Meshy's jetpacks for the game: 1 high, its middle at 0,0,0, one 1024 px picture, and a second picture
-# that lights it: the metal faintly and the cyan parts strongly. Run:
-#   uv run --with pillow --with numpy python3 pack.py <raw.glb> <out.glb>
+# Shrinks one of Meshy's machines for the game: 1 high, its middle at 0,0,0, one 1024 px picture, and a second picture
+# that lights it: the metal faintly and the glowing parts strongly. Run:
+#   uv run --with pillow --with numpy python3 pack.py <raw.glb> <out.glb> [pink]
+# The glowing parts are the cyan ones (the jetpacks), or with `pink` the pink ones (the Seismic Pulse machines).
 import io, json, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -9,7 +10,8 @@ def blob(v): v = j['bufferViews'][v]; o = v.get('byteOffset', 0); return c[o:o +
 mesh = j['meshes'][0]['primitives'][0]; mat = j['materials'][mesh['material']]
 tex = j['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]; im = Image.open(io.BytesIO(blob(j['images'][tex['source']]['bufferView']))).convert('RGB').resize((1024, 1024), Image.LANCZOS)
 a = np.asarray(im).astype(float) / 255; r, g, bl = a[..., 0], a[..., 1], a[..., 2]
-hot = np.clip((np.minimum(g, bl) - r - 0.2) / 0.2, 0, 1) * np.clip((bl - 0.4) / 0.2, 0, 1)
+one, other = (r, g) if sys.argv[3:] == ['pink'] else (g, r)
+hot = np.clip((np.minimum(one, bl) - other - 0.2) / 0.2, 0, 1) * np.clip((bl - 0.4) / 0.2, 0, 1)
 hot = np.asarray(Image.fromarray((hot * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))).astype(float)[..., None] / 255
 print('share of the picture that glows', round(float((hot > 0.5).mean()), 3))
 lit = a * 0.6 * (1 - hot) + np.clip(a * 1.25, 0, 1) * hot
