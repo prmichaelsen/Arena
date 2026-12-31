@@ -257,10 +257,13 @@ export function more({ rules, weapons = {} }) {
     for (let i = 0; i < 12; i++) boxes.push(B(30, 0, 2.6 - i * 1.1, 5, 0.5 * (i + 1), 1.1, ORANGE)); // stairs up to the orange deck
     // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
     [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
+    // shooting this box opens the menu of jetpack sounds (public/chooser.js), to try them out; take it out once the originator has chosen
+    const switches = [{ p: [-20, 0, 50], menu: 'jetpack', name: 'Jetpack sounds' }];
+    for (const { p } of switches) boxes.push(B(...p, 1.6, 1.6, 1.6, CYAN));
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes,
+    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches,
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts

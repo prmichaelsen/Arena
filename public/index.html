@@ -52,8 +52,15 @@
   nav { display: grid; gap: 10px; align-content: start } nav button { text-align: left } nav a { padding: 8px 20px }
   nav button[data-tab], nav #wide, #make-room { background: #0a0d1f; color: #fff } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
-  #frame .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
+  :is(#frame, #chooser) .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
   #pad-learn { flex: none; font-size: 16px; padding: 8px 14px } #pad-learn:disabled { opacity: .4 }
+  /* the menu that a box in the level opens when shot (chooser.js) */
+  #chooser { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #05060d99 } #chooser[hidden] { display: none }
+  #chooser > div { display: grid; gap: 14px; width: min(560px, 100%); padding: 20px; background: #0a0d1ff2; border: 1px solid #00e5ff }
+  #chooser [data-list] { display: grid; gap: 8px } #chooser [data-list] button { background: #05060d; color: #fff; padding: 10px 14px; text-align: left; font-size: 18px; border: 1px solid #fff4 } #chooser [data-list] button:hover, #chooser [data-list] button:focus-visible { border-color: #00e5ff }
+  #chooser button:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px } #chooser [data-list] [aria-pressed=true] { border-color: #7cff4f; box-shadow: 0 0 0 1px #7cff4f }
+  #chooser b { white-space: pre } #chooser small { display: block; font-size: 14px; font-weight: 400; opacity: .85 } #chooser i { float: right; font-style: normal; font-size: 14px; color: #7cff4f; line-height: 24px }
+  @media (max-height: 560px) { #chooser { place-items: start center } #chooser > div { width: min(760px, 100%); padding: 12px; gap: 8px } #chooser [data-list] { grid-template-columns: 1fr 1fr } #chooser [data-list] button { font-size: 16px; padding: 6px 10px } #chooser small { font-size: 13px } #chooser [data-back] { font-size: 16px; padding: 8px } }
   #hostline { margin: 0; opacity: .75 } section select:disabled, section input:disabled { opacity: .45 }
   section label { display: flex; align-items: center; gap: 14px; justify-content: space-between } section label input:not([type=checkbox]) { flex: 0 1 320px; min-width: 0; padding: 8px 14px } section input[type=range] { padding: 0; accent-color: #00e5ff } section input[type=checkbox] { width: 24px; height: 24px; accent-color: #00e5ff } output { width: 4ch; text-align: right }
   #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
@@ -183,6 +190,10 @@
     </section>
   </div>
 </form>
+<div id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooser-title" hidden><div>
+  <h2 id="chooser-title"></h2><p></p><div data-list></div>
+  <button type="button" data-back>Back to the game</button>
+</div></div>
 </div>
 <script type="module" src="/main.js"></script>
 </body>
