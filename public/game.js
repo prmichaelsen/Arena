@@ -130,11 +130,34 @@ export function start(keep) {
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
-  const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
+  // The `works` look (works.js): pictures of steel and concrete, tinted by the area's colour so that areas stay easy to tell apart.
+  const grey = new THREE.Color(0xc4c8d0);
+  let stripes;
+  const hazard = () => { // yellow and black slants, drawn here
+    if (stripes) return stripes;
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d');
+    g.fillStyle = '#e8b417'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#17181c';
+    for (let x = -128; x < 128; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 0); g.lineTo(x + 160, 128); g.lineTo(x + 128, 128); g.fill(); }
+    stripes = new THREE.CanvasTexture(c); stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping; stripes.colorSpace = THREE.SRGBColorSpace; stripes.repeat.set(5, 5);
+    return stripes;
+  };
+  const metal = (name, colour, tint, glow = 0.14) => { const map = picture(name); return new THREE.MeshPhongMaterial({ map, color: colour.clone().lerp(grey, tint), specular: 0x333844, shininess: 22, emissive: colour.clone().multiplyScalar(glow), emissiveMap: map }); };
+  const worksSkin = (colour, kind) => kind === 'crane' ? metal('works-steel', colour, 0.05, 0.35)
+    : kind === 'stripe' ? new THREE.MeshLambertMaterial({ map: hazard(), emissive: 0x3a3a3a, emissiveMap: hazard() })
+    : kind === 'wall' ? metal('works-steel', colour, 0.45)
+    : kind === 'ribs' ? metal('works-ribs', colour, 0.3)
+    : kind === 'conc' ? metal('works-concrete', colour, 0.55, 0.12)
+    : kind === 'floor' ? metal('works-floor', colour, 0.65, 0.22)
+    : kind === 'paint' ? metal('works-concrete', colour, 0.45, 0.1)
+    : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: picture('works-steel'), color: colour.clone().lerp(new THREE.Color(0x5a6070), 0.85).multiplyScalar(0.55) })
+    : kind === 'huge' ? new THREE.MeshLambertMaterial({ map: picture('works-concrete'), color: 0x8a8f9c })
+    : kind === 'far' || kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().multiplyScalar(0.9) })
+    : null;
+  const skin = (colour, kind) => S.look === 'works' && worksSkin(colour, kind) || (SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
     : kind === 'paint' ? new THREE.MeshLambertMaterial({ map: floorArt, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.3) }) // a tinted stretch of ground
     : kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
     : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x5a6684), 0.88).multiplyScalar(0.4) })
-      : live(colour, kind === 'floor' ? floorArt : wallArt, { floor: 1, huge: 0.2, hull: 0.25 }[kind] ?? 0.7);
+      : live(colour, kind === 'floor' ? floorArt : wallArt, { floor: 1, huge: 0.2, hull: 0.25 }[kind] ?? 0.7));
   // A pad with a `path` colour shows its whole flight: a bright core in a wide haze, with pulses running up it.
   // Seen from inside, the haze is not drawn, so it does not blind whoever is riding.
   function flightPath(p) {
@@ -173,7 +196,7 @@ export function start(keep) {
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0, !S.murk);
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0, !S.murk, S.look);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     forest = S.wood ? grow(S, S.wood, world, clockU) : null;

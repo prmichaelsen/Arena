@@ -5,6 +5,7 @@
 // walkable tops drawn here stay within a few centimetres of them, and anything that sticks out
 // further is below a platform's edge, where nobody walks.
 import * as THREE from 'three';
+import { works } from './works.js';
 
 const LIT = 'lit', DARK = 'dark', WALL = 'wall', FLOOR = 'floor', HUGE = 'huge', GLOW = 0x8fe4ff;
 const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lights on the gates and spires, lights below a platform, the hull itself, lights on pillars
@@ -13,17 +14,18 @@ const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lig
 // glowing edge lines as [{ colour, soft, geo }].
 // `extra` are a level's own faces that are only for show (see sunder-scenery.js).
 // `reach`: how far out the level goes, when its boxes do not say. `around`: with the gates and spires outside the arena.
-export function build(boxes, extra = [], reach = 0, around = true) {
+export function build(boxes, extra = [], reach = 0, around = true, look) {
   boxes = boxes.filter((b) => !b.bare); // `bare` boxes stop people and shots, and the level's scenery draws what they look like
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
 
-  if (around) monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`), reach);
+  const into = (colour, kind) => list(parts, `${colour} ${kind}`), old = look !== 'works'; // a level with its own look draws its boxes there
+  if (!old) works(boxes, into); else if (around) monuments(boxes, into, reach);
   for (const { c, kind, pts } of extra) { const out = list(parts, `${c} ${kind}`); for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]); }
 
   // ground cut into pieces (they have a `rim`) gets one hull under the lot, as a single slab would
   const earth = boxes.filter((b) => b.rim), hull = earth.length ? [{ c: earth[0].c, min: [-137, -7.1, -137], max: [137, -7, 137] }] : [];
-  for (const b of [...boxes, ...hull]) {
+  for (const b of old ? [...boxes, ...hull] : []) {
     const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max, w = x1 - x0, h = y1 - y0, d = z1 - z0, thin = Math.min(w, d);
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const put = (kind, ...pts) => { // a flat convex face, corners anticlockwise from outside

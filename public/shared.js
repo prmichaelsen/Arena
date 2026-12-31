@@ -30,7 +30,7 @@ function fly(e, input, dt) {
 
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
-export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], bounds;
+export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], look, bounds;
 export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
@@ -42,7 +42,7 @@ export let bogs = [];
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
-  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? [];
+  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; look = l.look;
   GRID = l.ground ?? null; LAND = l.land ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null;
   const seen = maps.get(boxes);
