@@ -3,3 +3,4 @@ node_modules/
 assets/voice/names/
 .balance/
 .record/
+__pycache__/
