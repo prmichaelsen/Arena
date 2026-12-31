@@ -254,7 +254,9 @@ export function create(st, level, { send, cast }) {
       const power = 1 - d / w.radius;
       const away = unit(sub([p.p[0], p.p[1] + (p.low ? 0.6 : 1.1), p.p[2]], at));
       push(p, away.map((x) => x * power * (w.push ?? 15)));
-      hurt(p, w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name); // a vehicle takes half of it for its riders
+      // a crate leaves nobody alive who is right beside it and in sight of it, riders too; those who cannot die only take the blast
+      const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, S.tall(p));
+      hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name); // a vehicle takes half of it for its riders
     }
     cars.blast(at, w, r);
   }

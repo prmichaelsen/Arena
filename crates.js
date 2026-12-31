@@ -4,8 +4,11 @@
 // returns (0 while it stands), and `lit`, the ones about to go off, as crate number -> { at, by }.
 import * as S from './public/shared.js';
 
-// What a crate does to people, as a gun's blast in level.js: full damage at its middle, none at `radius` metres.
-export const BLAST = { name: 'CRATE', damage: 100, radius: 6, push: 16, self: 0.5, colour: 0xff6a1f };
+// Whoever is this close to a crate's side when it goes, in metres, and in sight of it, dies, whatever their health.
+export const KILL = 2;
+// What it does to people further off, as a gun's blast in level.js: 100 at its middle, less with the distance, none at `radius`
+// metres. `kill` is KILL measured from the middle, as `radius` is.
+export const BLAST = { name: 'CRATE', damage: 100, radius: 6, push: 16, self: 0.5, colour: 0xff6a1f, kill: KILL + S.CRATE / 2 };
 export const BACK = 20000, ROOM = 3; // ms before one returns, and how far off everyone must be, in metres
 const SPREAD = [80, 40]; // ms before a blast sets off another crate: at least, and more for each metre between them
 

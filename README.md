@@ -88,7 +88,8 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `paths.js` | bot routes on a level that lists `ways` (Sunder) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |
 | `public/modes.js`, `teams.js`, `public/teams.js` | the match modes and the two teams: their names and colours; who is on which side and what teammates cannot do to each other; score line and scoreboard. The tests are `test-teams.js` | "Game updated" |
-| `crates.js`, `public/crates.js`, `public/crate-model.js` | exploding crates: damage, reach and return; how they look; their model. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
+| `crates.js`, `public/crates.js`, `public/crate-model.js` | exploding crates: how close kills (`KILL`), damage, reach and return; how they look; their model. Where they stand is a level's `crates` (Sunder's: `sunder-crates.js`) | "Game updated" |
+| `public/explosion.js` | how a crate goes off: a film of fire and smoke (`assets/blast.jpg`), sparks, a ring on the ground and a short light | "Game updated" |
 | `bot-jet.js` | how bots fly with the jetpack | "Game updated" |
 | `public/game.js`, `index.html`, `shared.js` | graphics, sound, controls, movement | "Game updated" |
 | `server.js` | connections and the swapping itself | up to a second of others standing still |

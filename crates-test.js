@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 process.env.FILL = '0'; // no bots
 const S = await import('./public/shared.js'), sim = await import('./sim.js'), { default: level } = await import('./level.js');
-const { BLAST, BACK, ROOM } = await import('./crates.js');
+const { BLAST, BACK, ROOM, KILL } = await import('./crates.js');
 let now = 1e12; Date.now = () => now;
 
-// Only Sunder has them: the originator wants the old maps left as they are.
-for (const l of S.allLevels(level)) assert.equal((l.crates ?? []).length > 0, l.id === 'sunder', `crates on ${l.name}`);
+// Only Sunder has them, and the Sandbox, where everything new can be tried: the originator wants the old maps left as they are.
+for (const l of S.allLevels(level)) assert.equal((l.crates ?? []).length > 0, ['sunder', 'sandbox'].includes(l.id), `crates on ${l.name}`);
 
 const floor = { min: [-100, -1, -100], max: [100, 0, 100], c: 0 }, C = S.CRATE;
 const flat = (...crates) => ({ ...level, id: 'flat', name: 'Flat', levels: [], boxes: [floor], pads: [], items: [], spawns: [[80, 0, 80]], crates: crates.map((p) => ({ p })) });
@@ -45,16 +45,33 @@ const mid = [0, C / 2, 0];
 }
 { // people nearby are hurt, less further off, and not at all outside the radius; the shooter gets the credit
   const t = game(flat([0, 0, 0])), a = t.person('A', [0, 0, 30]);
-  const at = [1.2, 2.5, 4.5, BLAST.radius + S.HALF + 0.1].map((d, i) => t.person(`P${i}`, [d, 0, 0]));
+  const at = [BLAST.kill + S.HALF + 0.1, 4, 5, BLAST.radius + S.HALF + 0.1].map((d, i) => t.person(`P${i}`, [d, 0, 0]));
   t.shoot(a, mid);
-  const lost = at.map((id) => 100 - t.hp(id)); console.log(`damage at 1.2, 2.5, 4.5 and ${BLAST.radius + 0.5} m from its middle: ${lost.join(', ')}`);
+  const lost = at.map((id) => 100 - t.hp(id)); console.log(`damage just outside the kill zone, at 4, 5 and ${BLAST.radius + 0.5} m from its middle: ${lost.join(', ')}`);
   assert(lost[0] > lost[1] && lost[1] > lost[2] && lost[2] > 0 && lost[3] === 0, `damage by distance: ${lost}`);
-  assert(lost[0] < 100, 'one crate alone does not kill someone in full health');
+  assert(lost[0] > 40 && lost[0] < 100, 'just outside the kill zone it hurts a lot, and one crate alone does not kill someone in full health');
   assert(t.told.some((m) => m.t === 'push' && m.id === at[0] && m.v[0] > 5), 'and throws them back');
   t.st.players[at[1]].hp = 5; t.run(BACK + 100); t.put(at[0], [50, 0, 0]); t.put(at[1], [50, 0, 5]); t.put(at[2], [50, 0, 9]); t.run(100); assert.equal(t.gone(), 0);
-  t.put(at[1], [2, 0, 0]); t.shoot(a, mid);
+  t.put(at[1], [4, 0, 0]); t.shoot(a, mid);
   assert.equal(t.st.players[a].frags, 1, 'the shooter gets the kill'); assert(t.heard.some((m) => m.t === 'kill' && m.by === a && m.who === at[1] && m.w === 'CRATE'));
-  t.run(BACK + 100); t.put(a, [2, 0, 0]); t.shoot(a, mid); assert(t.hp(a) < 100 && t.hp(a) > 0, `your own crate hurts you too, less: ${t.hp(a)}`);
+  t.run(BACK + 100); t.put(a, [4, 0, 0]); t.shoot(a, mid); assert(t.hp(a) < 100 && t.hp(a) > 0, `your own crate hurts you too, less: ${t.hp(a)}`);
+}
+{ // the kill zone: KILL metres from its side, in sight of it, whatever their health, bots and the shooter included
+  const beside = C / 2 + KILL + S.HALF, t = game(flat([0, 0, 0])), a = t.person('A', [0, 0, 60]);
+  t.g.message(a, { t: 'bots', n: 1 }); t.run(6000); const bot = Object.values(t.st.players).find((p) => p.bot); assert(bot, 'a bot has joined'); bot.dead = false; bot.hp = 100; // it may have walked off the edge meanwhile
+  t.put(a, [0, 0, 30]); t.put(bot.id, [0, 0, -1.5]); t.st.players[a].hp = 100; t.st.players[a].dead = false;
+  const near = t.person('Near', [beside - 0.1, 0, 0]), strong = t.person('Strong', [1.2, 0, 1.2]), far = t.person('Far', [-beside - 0.1, 0, 0]), top = t.person('Top', [0, C, 0]);
+  t.st.players[strong].hp = 200; t.heard.length = 0; t.st.players[a].frags = 0; t.shoot(a, mid);
+  for (const id of [near, strong, top]) assert(t.st.players[id].dead, `${t.st.players[id].name} should be dead`);
+  assert(bot.dead, 'a bot dies too'); assert(!t.st.players[far].dead && t.hp(far) < 100, `a step further off you live: ${t.hp(far)}`);
+  assert.equal(t.st.players[a].frags, 4, 'the shooter gets every one of them'); assert(t.heard.filter((m) => m.t === 'kill').every((m) => m.by === a && m.w === 'CRATE'));
+  const u = game(flat([0, 0, 0])), b = u.person('B', [2, 0, 0]); u.shoot(b, mid); assert(u.st.players[b].dead, 'your own crate kills you'); assert.equal(u.st.players[b].frags, 0, 'and that is no point for you');
+  // a chain: the second crate kills whoever stands beside it, for whoever shot the first one
+  const c = game(flat([0, 0, 0], [5, 0, 0])), d = c.person('D', [-30, 0, 0]), e = c.person('E', [7.5, 0, 0]); c.st.players[e].hp = 200;
+  c.shoot(d, mid); assert(!c.st.players[e].dead, 'the first one is too far off'); c.run(1000); assert(c.st.players[e].dead); assert.equal(c.st.players[d].frags, 1, 'the kill at the end of the chain');
+  // behind a wall nobody dies outright: they take what the blast does at that distance, as from any other explosion
+  const w = game({ ...flat([0, 0, 0]), boxes: [floor, { min: [1, 0, -4], max: [1.3, 4, 4], c: 0 }] }), f = w.person('F', [-30, 0, 0]), h = w.person('H', [1.9, 0, 0]);
+  w.shoot(f, mid); assert(!w.st.players[h].dead && w.hp(h) < 100, `behind a wall: ${w.hp(h)}`);
 }
 { // a chain: each a moment after the last, each once, and still to the credit of whoever began it
   const t = game(flat([0, 0, 0], [5, 0, 0], [10, 0, 0], [30, 0, 0])), a = t.person('A', [-30, 0, 0]), b = t.person('B', [12, 0, 0]);

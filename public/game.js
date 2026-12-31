@@ -16,6 +16,7 @@ import { stands } from './stands.js';
 import { belts } from './belts.js';
 import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.js';
 import { crateLook, wreck } from './crates.js';
+import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
 import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
@@ -392,6 +393,7 @@ export function start(keep) {
   // a fixed pool of lights: adding lights at run time would recompile every shader
   const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xff8a1f, 0, 16); scene.add(l); return l; });
   let lightAt = 0;
+  const blasts = explosions(scene, art, () => lights[lightAt++ % lights.length], (t) => renderer.initTexture(t)); // explosion.js
   function boom(at, colour = 0xffa030, radius = 4, own) {
     sfx.boom(at, own); burst(at, colour, 26, 11);
     const ball = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2), transparent: true, depthWrite: false }));
@@ -406,8 +408,8 @@ export function start(keep) {
     if (alive) me.p = S.unstick(me.p, S.tall(me));
   }
   function crateBlast(m) {
-    showCrates(wrecked | 1 << m.k); boom(m.p, m.c, m.r);
-    burst(m.p, 0xffe08a, 30, 17); const [plates, fly] = wreck(m.p); effect(plates, 1.4, fly);
+    showCrates(wrecked | 1 << m.k); const [plates, fly] = wreck(m.p); effect(plates, 1.4, fly);
+    if (blasts.ready()) { sfx.boom(m.p); blasts.at([m.p[0], m.p[1] - S.CRATE / 2, m.p[2]], m.r); } else boom(m.p, m.c, m.r);
     sound({ from: 70, to: 24, time: 0.9, vol: 0.8 }, m.p); sound({ noise: true, from: 6000, to: 200, time: 0.3, vol: 0.5 }, m.p);
   }
   // Seismic Pulse: two rings race out along the floor to the edge of its reach, under a faint dome
@@ -1596,6 +1598,7 @@ export function start(keep) {
       const w = people.get(id); return !w?.mesh || w.dead || w.paused ? null : { at: w.mesh.position, up: lerp(1.08, 0.6, w.mesh.userData.low || 0) };
     });
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
+    blasts.frame(dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     turnStands(now); crates.update(dt, camera);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });

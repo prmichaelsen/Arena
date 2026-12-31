@@ -9,7 +9,7 @@ summary: >
   movement, guns, health, scoring, map, bots, big screen view, live updates,
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
-  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js,
+  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
   Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
@@ -30,6 +30,7 @@ seeded_questions:
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
   - "How do exploding crates work, and which levels have them?"
+  - "How close to an exploding crate do you die?"
   - "How does the Energy Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
   - "How does the Energy Laser bend towards a target?"
@@ -477,15 +478,19 @@ so it has no hard edge from any side, and everybody's jets share one shape and o
 
 ## Exploding crates
 
-An orange crate with a flame on each side blows up when it is shot, and hurts whoever is near. The
-originator asked for them on 2026-12-31. Only Sunder has them: 25, in twos and threes, most of them in
-the Yard. The older maps stay without.
+An orange crate with a flame on each side blows up when it is shot, kills whoever is close and hurts
+whoever is near. The originator asked for them on 2026-12-31. Sunder has 25, in twos and threes, most of
+them in the Yard, and the Sandbox has five to try. The other maps stay without.
 
 - Any gun sets one off with one hit, and so does a blast that reaches it. A wall stops a beam but, as
   for people, not a blast.
-- Its blast does up to 100 damage and reaches 6 m, weaker further out. Someone right beside it loses
-  about 87, so one crate alone does not kill a player with full health. It throws people back, and does
-  half its damage to whoever set it off.
+- Whoever is within 2 m of its side (`KILL` in `crates.js`) and in sight of it dies, whatever their
+  health: people, bots, riders in a vehicle, and whoever set it off. The originator: "if you're standing
+  close to one when it blows up, it should kill you."
+- Further out it does damage, about 55 just outside that and none at 6 m, and throws people back. Whoever
+  set it off takes half. This part goes through walls, as every explosion does (question 1589); the certain
+  death does not, so nobody dies outright behind a wall.
+- The dummies and walking figures of the Sandbox cannot die. They take the damage of the distance.
 - One crate sets off others within reach, each about a tenth of a second or more after the last.
 - Whoever fired the first shot gets every kill, through a chain too. The kill feed says CRATE.
 - It comes back after 20 s, once nobody is within 3 m of it. All of them are back at a new match.
@@ -495,7 +500,8 @@ A level lists them as `crates: [{ p }]`, at most 30, and `checkLevel` refuses on
 something or has no floor. The figures and rules are in `crates.js`. The look is in `public/crates.js` and
 `public/crate-model.js`: the sci-fi model Chevron, made on Replicate and Meshy, with two other looks beside it in
 the Sandbox ([how it is made and drawn](mocks/exploding-crate/README.md)). `test-crate-model.js` checks it, and
-`crates-test.js` checks both the rules and which levels have them. Standing crates are kept in the
+`crates-test.js` checks both the rules and which levels have them. The explosion is in
+`public/explosion.js` ([how it was made](mocks/crate-blast/README.md)), checked by `test-explosion.js`. Standing crates are kept in the
 same squares as the level's boxes (`setCrates` in `public/shared.js`), so people, bots and shots meet them
 as they meet a box. The server says which are gone in every update (`cr`, one bit each), which is how
 someone who joins late knows.
