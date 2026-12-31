@@ -40,7 +40,19 @@ MODELS['pulse-pack'] = { as: 'pulse-drum', src: '/assets/pulse-drum.glb', shine:
 } };
 // The Range Beam is a wide dish of plates. Its lit parts are round, so `glow` adds them to the strips: a rim and an inner ring in the dish,
 // the lens and spike at its middle, coils on the neck and the battery under it. `as` names its shapes in the store, as for the others.
-MODELS.cone = { as: 'cone-dish', long: 0.95, grip: [0.3, -0.08], strips: [...both(0.2, 0.062, 0.087, 0.34, 0.018), [0.02, 0.17, 0, 0.16, 0.01, 0.022]], glow: () => {
+// `steady` strips are no part of the meter: they stay lit while it fires. Here, eight of the plates on the back of the dish, the side its
+// holder sees: [from, to] in degrees round it, then how far along the gun each corner is (inner and outer at `from`, inner and outer at `to`).
+const PLATES = [[92, 121, -0.329, -0.358, -0.324, -0.346], [33, 55, -0.309, -0.339, -0.319, -0.350], [351, 366, -0.313, -0.339, -0.311, -0.334], [314, 328, -0.328, -0.350, -0.326, -0.343],
+  [283, 299, -0.331, -0.359, -0.329, -0.354], [236, 256, -0.329, -0.353, -0.331, -0.358], [194, 212, -0.319, -0.342, -0.325, -0.344], [149, 171, -0.319, -0.341, -0.318, -0.342]];
+const plate = ([from, to, a, b, c, d]) => { // a wedge laid just above the dish's own plate, facing +x
+  const g = new THREE.PlaneGeometry(1, 1, 6, 1), { position: p, normal: n } = g.attributes, mix = THREE.MathUtils.lerp;
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getX(i) + 0.5, out = p.getY(i) + 0.5, turn = mix(from, to, t) * Math.PI / 180, r = mix(0.097, 0.2, out);
+    p.setXYZ(i, mix(mix(a, b, out), mix(c, d, out), t), 0.056 + r * Math.sin(turn), r * Math.cos(turn)); n.setXYZ(i, 1, 0, 0);
+  }
+  return g;
+};
+MODELS.cone = { as: 'cone-dish-2', steady: () => PLATES.map(plate), long: 0.95, grip: [0.3, -0.08], strips: [...both(0.2, 0.062, 0.087, 0.34, 0.018), [0.02, 0.17, 0, 0.16, 0.01, 0.022]], glow: () => {
   const Y = 0.056, rim = (x, r, thick) => new THREE.TorusGeometry(r, thick, 8, 40).rotateY(Math.PI / 2).translate(x, Y, 0);
   return [rim(-0.478, 0.216, 0.011), rim(-0.4, 0.12, 0.008), rim(-0.27, 0.088, 0.01), rim(-0.215, 0.082, 0.01), rim(-0.16, 0.078, 0.01),
     new THREE.CylinderGeometry(0.052, 0.052, 0.02, 24).rotateZ(Math.PI / 2).translate(-0.428, Y, 0), new THREE.ConeGeometry(0.03, 0.07, 8).rotateZ(Math.PI / 2).translate(-0.47, Y, 0), new THREE.CylinderGeometry(0.046, 0.046, 0.16, 20).rotateZ(Math.PI / 2).translate(-0.13, -0.188, -0.002)];
@@ -114,6 +126,7 @@ function parts(store, id) {
   if (!s.sweep) { // renamed whenever its contents change, as an open page keeps the old ones
     const { strips, hoop } = m && !m.built ? m : PLAIN;
     s.sweep = meter(mergeGeometries([...strips.map((b) => box(...b)), ...(m?.glow?.() ?? []), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]));
+    if (m?.steady) s.sweep = mergeGeometries([s.sweep, ...m.steady().map((g) => g.setAttribute('along', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)))]); // at 0, the meter never darkens them
     s.shape ??= mergeGeometries([new THREE.CylinderGeometry(0.045, 0.055, 0.55, 12).rotateZ(Math.PI / 2).translate(-0.2, 0.03, 0), box(0.2, 0.01, 0, 0.4, 0.15, 0.11), box(0.14, -0.13, 0, 0.07, 0.16, 0.05)].map((g) => g.toNonIndexed()));
   }
   if (m?.built && !s.fetched) { s.fetched = s.ready = true; const made = m.built(); s.shape = made.shape; s.sweep = meter(made.strips); }
