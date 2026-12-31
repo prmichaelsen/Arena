@@ -529,7 +529,7 @@ export function start(keep) {
     g.lineWidth = 8; g.strokeStyle = '#000'; g.strokeText(text, 256, 55);
     g.fillStyle = colour; if (colour === 'rainbow') { const half = g.measureText(text).width / 2, fade = g.fillStyle = g.createLinearGradient(256 - half, 0, 256 + half, 0); SPARKS.forEach((c, i) => fade.addColorStop(i / (SPARKS.length - 1), `#${c.toString(16)}`)); }
     g.fillText(text, 256, 55);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); // or its clear corners would hide the planet's rings behind it
     s.scale.set(3.2, 0.5, 1); s.position.y = 2.35;
     return s;
   }
