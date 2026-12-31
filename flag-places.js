@@ -26,7 +26,7 @@ const FLAGS = {
   moonshot: [[-36, 0, 27], [36, 0, 27]],
   pocket: both([-14, 0, 14]),
   vantage: both([0, -3, -44]),
-  sirocco: both([-104, 0, 0]),
+  sirocco: both([-161.3, -0.75, 0]), // inside each bunker, where the corridors of its lower floor cross, at the originator's word
   sunder: [[-93, 0, -9], [48, 0, -54]],
   gulch: [[-58, 11, 37], [18, 11, -46]], // on the two unfinished bridges, at the end toward the middle, at the originator's word
   mirewood: [[-45, 0, -24], [54, 0, 12]],

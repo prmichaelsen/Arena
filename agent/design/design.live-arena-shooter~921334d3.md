@@ -514,8 +514,8 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
 - **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, both Vantages and
   Sirocco have two matched halves, and the flags match too. Sunder, Gulch,
   Mirewood and the Sandbox do not, so one team may have it a little easier there.
-  On Sirocco the flag stands in front of the base, 208 m from the other: from base
-  to base bots hardly ever brought one home.
+  On Sirocco they stand inside the bunkers, where the corridors of the lower
+  floor cross, at the originator's word.
 
 ## Players, bots and the big screen
 

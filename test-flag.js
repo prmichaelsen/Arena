@@ -24,6 +24,7 @@ import { lineFile } from './public/teams.js';
 import { graph, route } from './paths.js';
 import { floorAt, ringPoints } from './hill-places.js';
 import { flags } from './flag-places.js';
+import { part } from './sirocco-bunker.js';
 import { LIE } from './mode-flag.js';
 import level from './level.js';
 import { create } from './sim.js';
@@ -52,7 +53,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   for (const l of S.allLevels(level)) {
     S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }), [a, b] = flags(l.id).map((f) => f.p), far = Math.hypot(a[0] - b[0], a[2] - b[2]);
     for (const p of [a, b]) {
-      let ok = 0; for (const r of [1.2, l.id === 'gulch' ? 1.8 : 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && !S.blocked([x, f + 0.05, z]) && !S.beltAt([x, f, z])) ok++; }
+      let ok = 0; for (const r of [1.2, ['gulch', 'sirocco'].includes(l.id) ? 1.8 : 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && !S.blocked([x, f + 0.05, z]) && !S.beltAt([x, f, z])) ok++; }
       assert(ok >= 22 && !S.blocked([p[0], p[1] + 0.05, p[2]]), `${l.id}: no room for a flag at ${p} (${ok} of 24)`); assert(!S.pads.some((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < 4), `${l.id}: a jump pad at the flag`);
     }
     assert(far > 35, `${l.id}: the flags are ${far} m apart`); assert(route(g, [a[0], a[1] + 0.05, a[2]], b) && route(g, [b[0], b[1] + 0.05, b[2]], a), `${l.id}: no way between the flags`); lines.push(`${l.id} ${Math.round(far)}`);
@@ -106,6 +107,10 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
     assert(p[1] - S.ground.height(p[0], p[2]) > 6, `not on the bridge: ${p}`); const out = Math.sign(-p[2]), deck = (d) => p[1] + 1 - S.rayWorld([p[0], p[1] + 1, p[2] + d * out], [0, -1, 0]); assert(Math.abs(deck(4) - p[1]) < 0.1 && deck(7) < p[1] - 1 && Math.abs(deck(-15) - p[1]) < 0.1, 'it is at the open end');
     for (const from of l.spawns) assert(route(g, [from[0], from[1] + 0.05, from[2]], p), `no way from ${from} up to the flag at ${p}`);
   }
+}
+{ // on Sirocco each is inside its team's bunker, on the lower floor, with a way in from every side; magenta's is the west one
+  const l = S.allLevels(level).find((x) => x.id === 'sirocco'); S.setLevel(l); const g = graph(l), two = flags('sirocco').map((f) => f.p); assert(two[0][0] < 0 && two[1][0] > 0);
+  for (const p of two) { assert.equal(part(p), 'lower floor'); for (const from of l.spawns) assert(route(g, [from[0], from[1] + 0.05, from[2]], p), `no way from ${from} into the bunker`); for (const [dx, dz] of [[9, 0], [-9, 0], [0, 9], [0, -9]]) { const y = p[1] + 1, len = Math.hypot(dx, dz); assert(S.rayWorld([p[0], y, p[2]], [dx / len, 0, dz / len]) > 7, 'a wall right beside it'); } }
 }
 { // what the page says: one small line, never anything in the middle of the screen
   const who = (id) => `P${id}`, gm = (...marks) => ({ left: 61000, marks: marks.map((m, team) => ({ ...m, team })) }), at = { home: true }, say = (g, mine, side) => status('flag', g, who, mine, side);
