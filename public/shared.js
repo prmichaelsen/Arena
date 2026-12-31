@@ -31,10 +31,12 @@ function fly(e, input, dt) {
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
 export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], belts = [], bounds;
+export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? [];
+  GRID = l.ground ?? null; LAND = l.land ?? null;
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
   ground = l.ground ? terrain(l.ground) : null;
@@ -96,6 +98,7 @@ export function checkLevel(l) {
   need(l.boxes.length && l.boxes.length <= 2000, 'needs 1 to 2000 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
+  need(l.land === undefined || (num(l.land.floor) && num(l.land.wall)), 'land needs a floor and a wall colour');
   const land = l.ground && terrain(l.ground), over = (p) => land?.over(p[0], p[2]) ? p[1] - land.height(p[0], p[2]) : Infinity;
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
   l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.power !== undefined ? Object.hasOwn(POWERS, p.power) : p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and hp, a gun that has ammo, or a power of ${Object.keys(POWERS).join(' or ')}`));

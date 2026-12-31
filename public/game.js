@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
 import { aimed, pull } from './aim.js';
 import { build } from './shapes.js';
+import { landscape } from './land.js';
 import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
 import { wear, pickup, footTrail } from './powers.js';
@@ -52,7 +53,7 @@ export function start(keep) {
   const camera = new THREE.PerspectiveCamera(100, 1, 0.05, 900);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
-  scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x40305a, 2.2));
+  const air = new THREE.HemisphereLight(0xbfd4ff, 0x40305a, 2.2); scene.add(air);
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(14, 30, 8); scene.add(sun);
 
@@ -124,6 +125,7 @@ export function start(keep) {
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
   let world = null, padRings = [], itemMeshes = [], turnStands = () => {}, crates, wrecked = 0;
+  let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
   const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
@@ -152,8 +154,15 @@ export function start(keep) {
     world = new THREE.Group(); scene.add(world);
     scene.background.set(S.SKY); scene.fog.color.set(S.SKY);
     const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); scene.fog.near = Math.max(90, wide * 1.3); scene.fog.far = Math.max(260, wide * 4); // a big level is clear from end to end
+    if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
+    sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
+    if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
+      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU); world.add(l.group);
+      if (l.sky) { dusk = l.sky; space.add(dusk); }
+      sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
+    }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery);
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : 0);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     padRings = S.pads.map((p) => {
@@ -734,8 +743,15 @@ export function start(keep) {
       const b = document.createElement('button'), c = document.createElement('canvas'), about = document.createElement('small'), tag = document.createElement('i');
       b.type = 'button'; b.dataset.level = m.id; b.setAttribute('aria-pressed', m.id === chosen);
       c.width = 520; c.height = 192; const g = c.getContext('2d');
-      const lo = [0, 1].map((i) => Math.min(...m.plan.map((q) => q[i]))), hi = [2, 3].map((i) => Math.max(...m.plan.map((q) => q[i]))), k = Math.min(500 / (hi[0] - lo[0]), 180 / (hi[1] - lo[1]));
+      const e = m.relief, lo = e ? [e.x, e.z] : [0, 1].map((i) => Math.min(...m.plan.map((q) => q[i]))), hi = e ? [e.x + (e.w - 1) * e.step, e.z + (e.d - 1) * e.step] : [2, 3].map((i) => Math.max(...m.plan.map((q) => q[i]))), k = Math.min(500 / (hi[0] - lo[0]), 180 / (hi[1] - lo[1]));
       g.translate(260, 96); g.scale(k, k); g.translate(-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2);
+      if (m.relief) { // sloped ground: brighter the higher, with the sides that face the light brighter still
+        const { x, z, step, w, d, h, c } = m.relief, base = new THREE.Color(c ?? 0x9a8a78);
+        for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
+          const y = h[j * w + i], side = (h[j * w + Math.max(0, i - 1)] - y + h[Math.max(0, j - 1) * w + i] - y) * -0.03;
+          g.fillStyle = `#${base.clone().multiplyScalar(Math.max(0.12, Math.min(1.5, 0.3 + y * 0.045 + side))).getHexString()}`; g.fillRect(x + (i - 0.5) * step, z + (j - 0.5) * step, step + 0.3, step + 0.3);
+        }
+      }
       for (const [x0, z0, x1, z1, top, colour] of m.plan) {
         g.fillStyle = `#${new THREE.Color(colour).multiplyScalar(Math.min(1, 0.3 + top * (top < 0 ? 0.035 : 0.08))).getHexString()}`; g.fillRect(x0, z0, x1 - x0, z1 - z0);
       }

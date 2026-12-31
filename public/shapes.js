@@ -12,12 +12,13 @@ const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lig
 // Returns [{ colour, kind, geo }] with everything of one colour and kind in one piece, and the
 // glowing edge lines as [{ colour, soft, geo }].
 // `extra` are a level's own faces that are only for show (see sunder-scenery.js).
-export function build(boxes, extra = []) {
+// `reach`: how far out the level goes, when its boxes do not say.
+export function build(boxes, extra = [], reach = 0) {
   boxes = boxes.filter((b) => !b.bare); // `bare` boxes stop people and shots, and the level's scenery draws what they look like
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
 
-  monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`));
+  monuments(boxes, (colour, kind) => list(parts, `${colour} ${kind}`), reach);
   for (const { c, kind, pts } of extra) { const out = list(parts, `${c} ${kind}`); for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]); }
 
   // ground cut into pieces (they have a `rim`) gets one hull under the lot, as a single slab would
@@ -154,8 +155,8 @@ function glyph(cx, y, cz, R, put) {
 
 // The great structures around the arena: a leaning gate behind each side and a split spire
 // beyond each corner, with a beam of light rising from it. Scenery only, far outside any jump.
-function monuments(boxes, list) {
-  const reach = Math.max(...boxes.flatMap((b) => [-b.min[0], b.max[0], -b.min[2], b.max[2]])), STONE = 0x9fb4cc;
+function monuments(boxes, list, least) {
+  const reach = Math.max(least, ...boxes.flatMap((b) => [-b.min[0], b.max[0], -b.min[2], b.max[2]])), STONE = 0x9fb4cc;
   const face = (kind, ...p) => { const out = list(kind === FAR ? GLOW : STONE, kind); for (let i = 2; i < p.length; i++) out.push(...p[0], ...p[i - 1], ...p[i]); };
   // a six-sided blade through [height, sideways, outward, half width, half depth] stages
   const blade = (kind, place, stages) => {
