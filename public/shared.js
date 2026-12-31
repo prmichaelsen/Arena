@@ -100,7 +100,7 @@ export function checkLevel(l) {
   l.pads.forEach((p, i) => need(vec(p.p) && vec(p.v), `pad ${i} is malformed`));
   l.items.forEach((p, i) => need(vec(p.p) && num(p.wait) && (p.power !== undefined ? Object.hasOwn(POWERS, p.power) : p.gun === undefined ? num(p.hp) : l.weapons?.[p.gun]?.ammo > 0), `item ${i} needs a place, a wait, and hp, a gun that has ammo, or a power of ${Object.keys(POWERS).join(' or ')}`));
   const guns = Object.entries(l.weapons || {});
-  need(guns.length > 0 && guns.length < 13, 'needs 1 to 12 weapons');
+  need(guns.length > 0 && guns.length <= 20, 'needs 1 to 20 weapons'); // from the 13th on they have no key of their own (PICKS in game.js)
   for (const [id, w] of guns) {
     need(w.name && ['rocket', 'beam', 'pulse', 'cone', 'dash'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket, beam, pulse, cone or dash`);
     need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);

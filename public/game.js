@@ -1121,8 +1121,9 @@ export function start(keep) {
     lesson.since ||= performance.now();
     $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
+    const pickKey = PICKS[Object.keys(S.WEAPONS).indexOf(weapon)];
     const shots = w.burst ? 'Never runs out' : `${ammo[weapon]} shots`;
-    $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${PICKS[Object.keys(S.WEAPONS).indexOf(weapon)][1]} picks this gun  ·  Q changes gun`;
+    $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${pickKey ? `${pickKey[1]} picks this gun  ·  ` : ''}Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
   const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
