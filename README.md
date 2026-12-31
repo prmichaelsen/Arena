@@ -97,6 +97,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
 | `public/dummy.js` | how a practice dummy looks and tumbles. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |
+| `sim.js`, `wanderers` | the Sandbox figures that walk about, one holding each gun and one wearing each power-up. A new gun or power-up gets one by itself; where they walk is a level's `wanderers` | "Game updated" |
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/rainbow.js` | the Rainbow Laser: the glow and rising sound while it charges, and its beam | "Game updated" |
 | `public/bend.js`, `lockon.js` | a shot that bends towards someone near the crosshair: whom it follows and the curve (the server uses it too), and the three rings that show it. Ring sizes and pulls are `lock` on `weapons.laser` in `level.js` | "Game updated" |

@@ -1264,7 +1264,7 @@ export function start(keep) {
     $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${pickKey ? `${pickKey[1]} picks this gun  ·  ` : ''}Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
-  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
+  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && (!w.paused || w.id === myId)).sort((a, b) => b.frags - a.frags || a.deaths - b.deaths);
   function drawBoard() {
     const show = keys.Tab || hand.scores || over || watching;
     $('board').style.display = show && joined ? 'block' : 'none';
