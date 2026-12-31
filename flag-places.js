@@ -1,0 +1,40 @@
+// @scry.entry
+// id: code.arena-flag-places~86dcb406
+// kind: code
+// status: active
+// weight: 0.5
+// tags: ["topic:arena", "arena", "topic:capture-the-flag", "capture-the-flag", "topic:levels", "levels"]
+// summary: >
+//   Where both flags of Capture the Flag stand on every ArenaCraft level, magenta's first. Also: CTF bases, flag spots, matched halves, turned, mirrored, Sunder, Gulch, Mirewood, Sandbox.
+// applies: >
+//   adding a level, moving a flag
+// seeded_questions:
+//   - "Where are the flags on Vantage?"
+//   - "How do I give a new level its two flags?"
+//   - "ctf flag spots level"
+// @scry.entry.end
+// Where the two flags of Capture the Flag stand on each level: magenta's first, then cyan's. Heights are looked up.
+// On a level whose two halves match, the second is the first one turned or mirrored, so neither team has it easier. Sunder, Gulch,
+// Mirewood and the Sandbox have no such halves: there they stand at two ends. test-flag.js checks room, belts and that bots get there.
+import * as S from './public/shared.js';
+import { places } from './mode-places.js';
+
+const turned = ([x, y, z]) => [-x, y, -z], both = (p) => [p, turned(p)];
+const FLAGS = {
+  orbit: both([-38, 0, 3]),
+  foundry: both([-28, 0, -14]),
+  moonshot: [[-36, 0, 27], [36, 0, 27]],
+  pocket: both([-14, 0, 14]),
+  vantage: both([0, -3, -44]),
+  sirocco: both([-97, 0, -4]),
+  sunder: [[-93, 0, -9], [78, 0, -14]],
+  gulch: [[-46, -1, 50], [54, -1, 54]],
+  mirewood: [[-45, 0, -24], [54, 0, 12]],
+  sandbox: [[-30, 0, -20], [30, 0, -20]],
+};
+FLAGS.vantage2 = FLAGS.vantage; // the same layout
+// for the level in play (S.setLevel): [{ p }, { p }]. A level without a pair uses two of its other places that are far apart
+export function flags(id) {
+  const far = (all) => { const [a] = all; return [a, all.reduce((x, y) => (Math.hypot(y[0] - a[0], y[2] - a[2]) > Math.hypot(x[0] - a[0], x[2] - a[2]) ? y : x))]; };
+  return (FLAGS[id] ?? far(places(id).map((z) => z.p))).map(([x, y, z]) => ({ p: [x, Math.round((y + 1.5 - S.rayWorld([x, y + 1.5, z], [0, -1, 0])) * 100) / 100, z] }));
+}

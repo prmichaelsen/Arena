@@ -50,6 +50,7 @@ import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
 import { MODES, RUN, TEAMS } from './modes.js';
 import { objectives, pointsLine, status } from './objective.js';
+import { flagNews, flagSound } from './flag.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -598,7 +599,7 @@ export function start(keep) {
   const named = (id) => (people.get(id)?.side !== undefined ? people.get(id) : nameOf(id)); // for the kill feed
 
   // the match mode's circles, relic and marks (objective.js)
-  const goals = objectives(scene, $('goals'), { camera, mine: () => myId, colourOf: (id) => people.get(id)?.c ?? 0xffffff, at: (id) => (id === myId ? me.p : people.get(id)?.mesh?.visible ? people.get(id).mesh.position.toArray() : people.get(id)?.snaps.at(-1)?.p ?? null) });
+  const goals = objectives(scene, $('goals'), { camera, mine: () => myId, third: () => third(), facing: (id) => (id === myId ? yaw : people.get(id)?.mesh?.rotation.y ?? 0), colourOf: (id) => people.get(id)?.c ?? 0xffffff, at: (id) => (id === myId ? me.p : people.get(id)?.mesh?.visible ? people.get(id).mesh.position.toArray() : people.get(id)?.snaps.at(-1)?.p ?? null) });
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
   const swarm = swarms(); scene.add(swarm.warm);
   const missile = rockets(keep.rocket ??= {}); scene.add(missile.warm); // rocket.js
@@ -817,6 +818,7 @@ export function start(keep) {
     // what happens in a match mode, for everyone to hear of
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
     relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
+    flag(m) { const n = flagNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.big) big(n.big, 2200); flagSound(sound, n); }, // Capture the Flag (flag.js)
     bomb(m) {
       const mine = people.get(myId)?.side;
       if (m.what === 'round') setTimeout(() => { if (!signal.aborted && mine !== undefined) big(people.get(myId)?.side === m.attack ? 'You attack: plant the bomb' : 'You defend A and B', 2600); }, 700);

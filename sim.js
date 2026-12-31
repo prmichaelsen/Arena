@@ -596,7 +596,7 @@ export function create(st, level, { send, cast }) {
       if (!a.foe) { a.since = 0; b.charging = null; } else a.since ||= now;
       // a bot without a gun from the map runs for one it can see nearby, even in a fight. Whatever it holds, it runs for a
       // jetpack or speed in the same way, unless it still has most of one or is sniping from a perch
-      const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (a.duty?.hold && errand(b, a.duty, a.there, it, armed, a.foe)) ?? (!(a.duty?.push && a.there) && (it.gun ? !b.sick && !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000)));
+      const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (a.duty?.hold && errand(b, a.duty, a.there, it, armed, a.foe)) ?? (!(a.duty?.push && a.there) && !a.duty?.carry && (it.gun ? !b.sick && !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000)));
       if (cars.on && !camps && !duty && hails(b, now)) return;
       a.want = S.items.filter((it, i) => lure(it) && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))

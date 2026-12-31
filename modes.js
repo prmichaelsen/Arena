@@ -13,6 +13,7 @@ import * as S from './public/shared.js';
 import { MODES, limitOf } from './public/modes.js';
 import { places } from './mode-places.js';
 import { hills } from './hill-places.js';
+import { flags } from './flag-places.js';
 import { hill } from './mode-hill.js';
 import { relic } from './mode-relic.js';
 import { titan } from './mode-titan.js';
@@ -20,12 +21,13 @@ import { outbreak } from './mode-outbreak.js';
 import { territories } from './mode-territories.js';
 import { bomb } from './mode-bomb.js';
 import { advance } from './mode-advance.js';
+import { flag } from './mode-flag.js';
 
-const PLAY = { hill, relic, titan, outbreak, territories, bomb, advance };
+const PLAY = { hill, relic, titan, outbreak, territories, bomb, advance, flag };
 
 export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, stop, explode, win(p), winTeam(t) }; in winTeam -1 is a draw
   let play = null, of = null, where = {}, whereOf = null;
-  const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= use === 'hills' ? hills(st.level) : places(st.level, use); };
+  const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= use === 'hills' ? hills(st.level) : use === 'flags' ? flags(st.level) : places(st.level, use); };
   const gain = (team, n) => { st.score[team] += n; };
   const points = (p) => Math.floor(st.m?.pts?.[p.id] ?? 0);
   const add = (p, n) => { st.m.pts[p.id] = (st.m.pts[p.id] ?? 0) + n; };

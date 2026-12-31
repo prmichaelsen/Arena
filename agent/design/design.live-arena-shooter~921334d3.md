@@ -444,7 +444,7 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   just hit them. They leave it for health below 45 and for a gun when they have
   none, if one is near. They come back to life nearer to it than people do.
   `tools/hill-bots.js` measures how well they hold it.
-- **A new level** needs at least three places in `hill-places.js` and three in
+- **A new level** needs two in `flag-places.js`, at least three places in `hill-places.js` and three in
   `mode-places.js`, and says which
   of them the team modes use. Without them
   the modes use places where people start.
@@ -473,6 +473,32 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   last circle they took, defenders behind the next one.
 - **Where Advance is played.** On every level. Gulch suits it best: its circles
   run the length of the canyon, from west to east.
+
+## Capture the Flag
+
+Asked for on 2026-12-31 (question 1632), a team mode like the three above. Each
+team has a flag on a stand at its base. Touching the other team's flag takes it,
+and it scores when it is brought to your own stand while your own flag is there.
+First to 3, or the most after 10 minutes. The rules are in `mode-flag.js`, the
+places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
+`test-flag.js`.
+
+- **Dropping.** A carrier who dies, leaves, pauses or gets into a vehicle drops
+  the flag where they are. Touching your own flag there returns it. Nobody
+  touches it for 30 s, or it falls into space, and it is home again.
+- **Everyone sees both flags**, through walls and with the distance, as with the
+  relic. The line under the score says who has them. Each cloth has its team's
+  mark, for people who cannot tell the two colours apart.
+- **People come back near their own flag**, unless an enemy is there.
+- **Bots.** One in four guards the flag and the others go for the enemy's. On a
+  long way two in three go round by a side. The carrier runs home, and waits there
+  while its own flag is gone. The others stay by the carrier, or go after whoever
+  has their own flag. `tools/flag-bots.js` measures how often they score.
+- **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, both Vantages and
+  Sirocco have two matched halves, and the flags match too. Sunder, Gulch,
+  Mirewood and the Sandbox do not, so one team may have it a little easier there.
+  On Sirocco the flag stands in front of the base, 194 m from the other: from base
+  to base bots hardly ever brought one home.
 
 ## Players, bots and the big screen
 

@@ -1,0 +1,107 @@
+// @scry.entry
+// id: code.arena-flag-test~acae3918
+// kind: code
+// status: active
+// weight: 0.5
+// tags: ["topic:arena", "arena", "topic:capture-the-flag", "capture-the-flag", "topic:tests", "tests"]
+// summary: >
+//   Checks Capture the Flag: rules, a place for both flags on every level, bots, texts. Also: test-flag.js, CTF, flag dropped in a vehicle, no way between the flags.
+// applies: >
+//   changing Capture the Flag, adding a level
+// seeded_questions:
+//   - "What does test-flag.js check?"
+//   - "ctf test"
+// @scry.entry.end
+// Capture the Flag: taking, dropping, returning and scoring, places for the flags on every level (the Sandbox too), that bots play it,
+// and what the page says. `node test-flag.js`. Drives sim.js directly, without a server.
+import assert from 'node:assert/strict';
+import * as S from './public/shared.js';
+import { MODES } from './public/modes.js';
+import { status } from './public/objective.js';
+import { flagNews } from './public/flag.js';
+import { graph, route } from './paths.js';
+import { floorAt, ringPoints } from './hill-places.js';
+import { flags } from './flag-places.js';
+import { LIE } from './mode-flag.js';
+import level from './level.js';
+import { create } from './sim.js';
+
+let now = 1e12; Date.now = () => now;
+// luck of our own, so that every run is the same: SEED=<n> tries another
+let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
+const DT = 1 / 60;
+const flat = { ...level, id: 'sandbox', name: 'Flat', levels: undefined, boxes: [{ min: [-90, -1, -90], max: [90, 0, 90], c: 0 }], pads: [], items: [], crates: [], belts: [], vehicles: [], spawns: [[80, 0, 80], [-80, 0, 80], [80, 0, -80], [-80, 0, -80]] };
+function arena(l, st) {
+  const log = [], game = create(st, l, { send: (to, m) => log.push({ to, ...m }), cast: (m) => log.push(m) });
+  const join = (name) => { const { id } = game.join(name, `key-${name}`); game.enter(id, false); return st.players[id]; };
+  const run = (secs) => { for (let i = 0; i < secs / DT; i++) { now += DT * 1000; game.tick(DT, now); } };
+  return { st, game, log, join, run, said: (t, what) => log.filter((m) => m.t === t && (!what || m.what === what)), marks: () => log.findLast((m) => m.t === 's').gm.marks };
+}
+const put = (p, at, more) => Object.assign(p, { p: [...at], v: [0, 0, 0], hist: [], ready: 0, cool: {}, dead: false, hp: 100, ...more });
+const MID = [0, 0.01, 50], FAR = [0, 0.01, -80];
+function two() { // one on each team, both far from the flags
+  const a = arena(flat, { mode: 'flag', bots: 0 }), x = a.join('X'), y = a.join('Y'), [me, foe] = x.team ? [y, x] : [x, y]; assert.deepEqual([me.team, foe.team], [0, 1]);
+  put(me, MID); put(foe, FAR); a.run(0.1); return { ...a, me, foe, base: a.marks().map((m) => m.base) };
+}
+const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp = 1; a.game.message(by.id, { t: 'fire', w: 'rail', d: S.dir(0, -0.05) }); assert(who.dead, 'the shot missed'); };
+
+{ // a flag at two ends of every level, with room round it, and a way from each to the other
+  const lines = [];
+  for (const l of S.allLevels(level)) {
+    S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }), [a, b] = flags(l.id).map((f) => f.p), far = Math.hypot(a[0] - b[0], a[2] - b[2]);
+    for (const p of [a, b]) {
+      let ok = 0; for (const r of [1.5, 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && !S.blocked([x, f + 0.05, z]) && !S.beltAt([x, f, z])) ok++; }
+      assert(ok >= 22 && !S.blocked([p[0], p[1] + 0.05, p[2]]), `${l.id}: no room for a flag at ${p} (${ok} of 24)`); assert(!S.pads.some((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < 4), `${l.id}: a jump pad at the flag`);
+    }
+    assert(far > 35, `${l.id}: the flags are ${far} m apart`); assert(route(g, [a[0], a[1] + 0.05, a[2]], b) && route(g, [b[0], b[1] + 0.05, b[2]], a), `${l.id}: no way between the flags`); lines.push(`${l.id} ${Math.round(far)}`);
+  }
+  S.setLevel(level); const [a, b] = flags('a new level'); assert(Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) > 20, 'a level nobody has picked places for still has two');
+  console.log(`flags on every level, metres apart: ${lines.join(', ')}`);
+}
+{ // take it, bring it home
+  const a = two(), { me, foe, st, base } = a; assert(a.marks().every((m) => m.k === 'flag' && m.home));
+  put(me, base[0]); a.run(0.3); assert(a.marks()[0].home && !a.said('flag').length, 'your own flag at home is not picked up');
+  put(me, base[1]); a.run(0.1); assert.equal(a.marks()[1].by, me.id); assert.deepEqual(a.said('flag'), [{ t: 'flag', what: 'take', team: 1, by: me.id }]); assert.deepEqual(st.score, [0, 0]);
+  put(me, base[0]); a.run(0.1); assert.deepEqual(st.score, [1, 0], 'home: a point'); assert(a.marks()[1].home); assert.equal(a.said('flag', 'score')[0].by, me.id); assert.equal(me.frags, 0);
+  // both flags out: neither counts
+  put(me, base[1]); put(foe, base[0]); a.run(0.1); assert.deepEqual(a.marks().map((m) => m.by), [foe.id, me.id]);
+  put(me, base[0]); put(foe, base[1]); a.run(1); assert.deepEqual(st.score, [1, 0], 'it does not count while your own is gone');
+  put(foe, FAR); a.run(0.1); shot(a, me, foe); a.run(0.1); assert.equal(a.marks()[0].by, undefined); assert.equal(Math.round(a.marks()[0].p[2]), -80, 'it drops where they died'); assert(a.marks()[0].left > LIE - 500);
+  put(me, base[0]); a.run(0.1); assert.deepEqual(st.score, [1, 0], 'nor while it lies somewhere');
+  put(me, FAR); a.run(0.1); assert(a.marks()[0].home, 'touching your own flag returns it'); assert.equal(a.said('flag', 'return')[0].by, me.id); assert.equal(a.marks()[1].by, me.id, 'with the other one still on your back');
+  put(me, base[0]); a.run(0.1); assert.deepEqual(st.score, [2, 0]);
+  put(me, base[1]); a.run(0.1); put(me, base[0]); a.run(0.1); assert.equal(a.said('over')[0].team, 0, 'three win');
+  a.run(9.5); assert.deepEqual(st.score, [0, 0]); assert(a.marks().every((m) => m.home), 'a new match starts with both at home');
+  console.log('taken, brought home, not while your own is gone, returned by touch, three win');
+}
+{ // how else it is dropped
+  const a = two(), { me, foe, st, base } = a, grab = () => { put(me, base[1]); put(foe, FAR); a.run(0.1); assert.equal(a.marks()[1].by, me.id); };
+  grab(); put(me, MID); a.run(0.1); shot(a, foe, me); a.run(0.1); put(foe, FAR); const at = a.marks()[1].p; a.run(LIE / 1000 - 1); assert.deepEqual(a.marks()[1].p, at); a.run(1.5); assert(a.marks()[1].home, 'left lying it goes home by itself'); assert.equal(a.said('flag', 'back').length, 1);
+  grab(); put(me, [200, -80, 0]); a.run(0.5); a.run(3); assert(a.marks()[1].home, 'lost in space it is home again');
+  grab(); put(me, MID); a.run(0.1); me.paused = now; a.run(0.1); assert(a.marks()[1].p && !a.marks()[1].home, 'pausing drops it'); me.paused = 0; a.run(0.1); assert.equal(a.marks()[1].by, me.id, 'and a teammate, or you, can pick it up where it lies');
+  me.team = 1; a.run(0.1); assert(!a.marks()[1].by, 'whoever changes sides drops it'); me.team = 0;
+  const b = two(), g2 = b.base; put(b.me, g2[1]); b.run(0.1); b.game.away(b.me.id); b.run(0.1); assert(!b.marks()[1].by, 'whoever leaves drops it');
+  // the time ends it: the one ahead, or a draw
+  const c = two(); c.st.score = [1, 2]; c.st.m.ends = now + 100; c.run(0.3); assert.equal(c.said('over')[0].team, 1); const d = two(); d.st.m.ends = now + 100; d.run(0.3); assert.equal(d.said('over')[0].team, -1);
+  console.log('dropped by dying, leaving, pausing and changing sides; it goes home after 30 s');
+}
+{ // no vehicle carries a flag
+  const a = arena(level, { level: 'sandbox', mode: 'flag', botsHere: 0 }), me = a.join('Me'), foe = a.join('Foe'); a.run(0.2); const t = 1 - me.team; put(foe, [0, 0.05, 60]);
+  put(me, a.marks()[t].base); a.run(0.1); assert.equal(a.marks()[t].by, me.id, 'the Sandbox has it too');
+  const car = a.st.cars.list[0]; put(me, [car.p[0] + 2, car.p[1] + 0.05, car.p[2]]); a.run(0.05); a.game.message(me.id, { t: 'ride' }); assert(me.car, 'did not get in'); a.run(0.1); assert(a.marks()[t].p && !a.marks()[t].by, 'getting in drops it'); assert.equal(a.st.score[1 - t], 0);
+  console.log('whoever gets into a vehicle drops it');
+}
+{ // people come back near their own flag, and bots play it everywhere
+  const s = arena(level, { level: 'vantage', mode: 'flag', bots: 8 }); s.run(8); const side = [0, 0], base = s.marks().map((m) => m.base[2]);
+  for (let i = 0; i < 40; i++) { const p = Object.values(s.st.players).filter((q) => q.team === i % 2)[0]; p.dead = true; p.respawn = 0; s.game.tick(DT, now += 17); side[p.team] += Math.sign(p.p[2]) === Math.sign(base[p.team]) ? 1 : 0; } assert(side[0] > 13 && side[1] > 13, `on their own side: ${side} of 20`);
+  let took = 0, home = 0;
+  for (const { id } of S.allLevels(level)) { const a = arena(level, { level: id, mode: 'flag', botsHere: 6 }); a.run(100); took += a.said('flag', 'take').length; home += a.said('flag', 'score').length; assert(a.said('flag', 'take').length, `no flag was taken on ${id}`); }
+  assert(home >= 8, `bots brought home ${home}`); console.log(`bots on every level, 100 s each: ${took} flags taken, ${home} brought home`);
+}
+{ // what the page says
+  const who = (id) => `P${id}`, gm = (...marks) => ({ left: 61000, marks: marks.map((m, team) => ({ ...m, team })) }), at = { home: true }, say = (g, mine, side) => status('flag', g, who, mine, side);
+  assert.equal(say(gm(at, { by: 7 }), 7, 0), 'You have their flag: bring it to yours  ·  1:01'); assert.match(say(gm({ by: 9 }, { by: 7 }), 7, 0), /^You have their flag\. Yours has to be home.*P9 has it/);
+  assert.equal(say(gm(at, { left: 11200 }), 1, 1), 'Your flag: on the ground, back in 12 s  ·  Their flag: at home  ·  1:01'); assert.match(say(gm(at, { by: 7 }), 0, undefined), /^Magenta flag: at home  ·  Cyan flag: P7 has it/);
+  const news = (m, side) => flagNews(m, { mine: 7, side, name: who }); assert.equal(news({ what: 'take', team: 1, by: 7 }, 0).big, 'You have their flag: bring it home'); assert.deepEqual([news({ what: 'take', team: 0, by: 9 }, 0).mood, news({ what: 'score', team: 0, by: 9 }, 0).big, news({ what: 'score', team: 0, by: 9 }, undefined).big], [-1, 'They score', 'Cyan scores']); assert(MODES.flag.teams);
+  console.log('the page says where both flags are');
+}
