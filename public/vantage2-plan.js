@@ -46,6 +46,16 @@ export const ramps = [
 export const rampWide = (r, t) => r.wide + r.foot * (1 - clamp(t * 1.8)) ** 2;
 export const rampHigh = (r, t) => r.a[1] + (r.b[1] - r.a[1]) * ease(t);
 
+// The joints across the walkways, every 7 m or so: middle, which way the walkway runs, half the length of the joint, how steep it is there and how high.
+export function ribs() {
+  const out = [];
+  for (const [x0, x1, z0, z1, , h] of DECK) {
+    if (!Array.isArray(h)) continue; const [along, a, , b] = h, n = Math.round((b - a) / 7.2), mid = along === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, half = Math.min(x1 - x0, z1 - z0) / 2 - 1.75;
+    for (let i = 0; i < n; i++) { const s = a + (b - a) * (i + 0.5) / n, at = (s) => (along === 'x' ? [s, mid] : [mid, s]), [x, z] = at(s); out.push({ x, z, along, half, slope: (deck.y(...at(s + 0.5)) - deck.y(...at(s - 0.5))), y: deck.y(x, z) }); }
+  }
+  return out;
+}
+
 // ---------- the floor: half steps, one inside the other ----------
 // { sd, h, in: [the ones inside it] }. The outermost is the platform's edge, which goes down two half steps before it ends.
 const spot = (cx, cz, hw, hd, r, h, ...inside) => ({ sd: (x, z) => rounded(x, z, cx, cz, hw, hd, r), at: [cx, cz, hw, hd, r], h, in: inside });
@@ -68,7 +78,7 @@ export function floorAt(x, z) { // without the sunken courts, which the level ta
   let s = floor; for (let next = s; next; next = s.in.find((c) => c.sd(x, z) < 0)) s = next; return s.h;
 }
 
-// ---------- the pieces made on Meshy (assets/v2-*.glb), each stretched to `size` around its middle, standing at y ----------
+// ---------- the pieces made on Meshy (assets/v2-*-b.glb), each stretched to `size` around its middle, standing at y ----------
 const P = (piece, x, y, z, w, h, d, more) => ({ piece, at: [x, y, z], size: [w, h, d], turn: 0, ...more }), SKIN = 0.35; // how far under a floor's top they end
 const under = (piece, x, z, w, top, d, more, y = 0) => P(piece, x, y, z, w, top - SKIN - y, d, more);
 const pair = (p) => [p, { ...p, at: [-p.at[0], p.at[1], -p.at[2]], turn: p.turn + Math.PI, slope: p.slope }];
@@ -77,7 +87,7 @@ const spanZ = (z0, y0, z1, y1, x) => P('span', x, (y0 + y1) / 2 - SKIN - DEEP, (
 export const PIECES = [
   under('centre', 0, 0, 33.4, 8, 33.4), P('tower', 0, 8, 0, 11.6, 9 - SKIN, 23.6), ...NESTS.map(([x, z, sx, sz, top]) => under('nest', x, z, 11.6, top + 6, 11.6, { mirror: [sx, sz] }, top)),
   ...pair(under('base', 0, 95, 39.4, 8, 23.4)), ...pair(under('side', 95, 0, 25.4, 10, 33.4)), ...pair(under('corner', 95, 95, 23.4, 12, 23.4)), ...pair(under('corner', -95, 95, 23.4, 8, 23.4)),
-  ...[[54, 95, 10, 15], [-54, 95, 10, 15], [0, 54, 6, 15], [54, 0, 12, 15], [95, 50, 11, 11.4], [95, -50, 9, 11.4], [23.5, 84.75, 8, 8], [-23.5, 84.75, 8, 8], [78.5, 14, 10, 7.6], [78.5, -14, 10, 7.6]].flatMap(([x, z, top, w]) => pair(under('pier', x, z, w, top, w))),
+  ...[[54, 95, 10, 15], [-54, 95, 10, 15], [0, 54, 6, 15], [54, 0, 12, 15], [95, 50, 11, 11.4], [95, -50, 9, 11.4, -3], [23.5, 84.75, 8, 8], [-23.5, 84.75, 8, 8], [78.5, 14, 10, 7.6], [78.5, -14, 10, 7.6]].flatMap(([x, z, top, w, foot]) => pair(under('pier', x, z, w, top, w, {}, foot))), // `foot`: where the floor under it is, when it stands in a sunken court
   ...[spanZ(17, 8, 47, 6, 0), spanZ(61, 6, 83, 8, 0), spanX(17, 8, 47, 12, 0), spanX(61, 12, 82, 10, 0), spanX(20, 8, 47, 10, 95), spanX(61, 10, 83, 12, 95), spanX(-47, 10, -20, 8, 95), spanX(-83, 8, -61, 10, 95),
     spanZ(17, 10, 45, 10.9, 95), spanZ(55, 11.1, 83, 12, 95), spanZ(-45, 9.1, -17, 10, 95), spanZ(-83, 8, -55, 8.9, 95)].flatMap(pair),
 ];

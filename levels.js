@@ -196,7 +196,7 @@ export function more({ rules, weapons = {} }) {
       box(95 * s, top - 1, 95, 24, 1, 24, c);
       for (const x of [86, 104]) for (const z of [86, 104]) leg(x * s, z, top);
       box(103 * s, up - 1, 103, 12, 1, 12, c);
-      for (const [x, z] of [[98.2, 98.2], [107.6, 98.2], [98.2, 108]]) box(x * s, top, z, 1.4, 5, 1.4, GREY);
+      for (const [x, z] of [[98.2, 98.2], [106.2, 98.2], [98.2, 106.2]]) box(x * s, top, z, 1.4, 5, 1.4, GREY); // its posts, all on the platform
       climb(88 * s, top, 101.5, 97 * s, up, 101.5, 5.5, c, true); // from the middle of the platform straight into the nest, facing the walkway
       box(103 * s, up, 97.4, 11, 1.05, 0.8, c); box(97.4 * s, up, 106.6, 0.8, 1.05, 4.6, c); box(107 * s, up, 107, 2.4, 2.4, 2.4, GREY); // walls to crouch behind
       box(87 * s, top, 88, 3, 1.3, 3, GOLD); box(103 * s, top, 90, 2.4, 2.4, 2.4, GOLD);

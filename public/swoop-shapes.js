@@ -64,3 +64,17 @@ export function rounder({ sd, y }, loop, at) {
   loop.forEach((p, i) => { const q = loop[i + 1]; if (!q) return out.push(on(p.x, p.z)); for (const k of [0, 1 / 3, 2 / 3]) if (k === 0 || Math.hypot(q.x - p.x, q.z - p.z) > 0.7) out.push(on(p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k)); });
   return out;
 }
+// An outline without the points it can do without: those that lie within 2 cm of the line between their neighbours, where it does not turn either.
+export function fewer(loop, off = 0.02, turn = Math.cos(0.12)) {
+  const out = [loop[0]]; let from = 0;
+  while (from < loop.length - 1) {
+    let to = from + 1;
+    for (let next = from + 2; next < loop.length && next - from < 40; next++) {
+      const a = loop[from], b = loop[next], v = [b.x - a.x, b.y - a.y, b.z - a.z], n = v[0] ** 2 + v[1] ** 2 + v[2] ** 2; if (n < 1e-6 || a.nx * b.nx + a.nz * b.nz < turn) break;
+      let ok = true; for (let i = from + 1; ok && i < next; i++) { const p = loop[i], w = [p.x - a.x, p.y - a.y, p.z - a.z], t = (w[0] * v[0] + w[1] * v[1] + w[2] * v[2]) / n; ok = Math.hypot(...w.map((c, k) => c - v[k] * t)) < off && a.nx * p.nx + a.nz * p.nz > turn; }
+      if (!ok) break; to = next;
+    }
+    out.push(loop[to]); from = to;
+  }
+  return out;
+}

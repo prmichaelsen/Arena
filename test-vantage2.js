@@ -6,7 +6,7 @@ import * as S from './public/shared.js';
 import level from './level.js';
 import * as sim from './sim.js';
 import { graph, route } from './paths.js';
-import { deck, floorAt, ramps, rampHigh, LOUNGES, PIECES, STEP_UP } from './public/vantage2-plan.js';
+import { deck, floorAt, ramps, rampHigh, LOUNGES, PIECES, STEP_UP, ribs } from './public/vantage2-plan.js';
 S.checkLevel(level);
 const levels = S.allLevels(level), old = levels.find((x) => x.id === 'vantage'), l = levels.find((x) => x.id === 'vantage2'); S.setLevel(l);
 const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 }, bad = [];
@@ -52,7 +52,27 @@ assert(LOUNGES.filter((s) => s.h < 0).length >= 6 && LOUNGES.filter((s) => s.h >
 for (const r of ramps) for (const path of [[r.a, r.b], [r.b, r.a]]) walk(path.map((p) => [...p]), 'ramp');
 for (let x = -130; x <= 130; x += 1.9) for (let z = -130; z <= 130; z += 1.9) if (floorAt(x, z) !== null && S.rayWorld([x, 4, z], [0, -1, 0]) > 10.1) bad.push(`a gap in the floor at ${x}, ${z}`);
 { const e = walk([[0, 0, 125], [0, -STEP_UP, 134], [0, -2 * STEP_UP, 136.2]], 'rim'); assert.equal(e, undefined); assert.equal(floorAt(130, 130), null, 'the corners are not round'); }
-for (const p of PIECES) assert(fs.existsSync(`assets/v2-${p.piece}.glb`), `no model for ${p.piece}`);
+for (const p of PIECES) assert(fs.existsSync(`assets/v2-${p.piece}-b.glb`), `no model for ${p.piece}`);
+
+// ---------- nothing hangs in the air: every leg, pier and block of cover stands on something, on Vantage too (one pier of V2 ended 3 m above a sunken court) ----------
+for (const lev of [old, l]) {
+  const legs = lev === l ? lev.boxes.filter((b) => b.part === 'cover' || (b.part === 'piece' && PIECES.some((p) => Math.abs(p.at[1] - b.min[1]) < 1e-6 && Math.hypot(p.at[0] - (b.min[0] + b.max[0]) / 2, p.at[2] - (b.min[2] + b.max[2]) / 2) < 30))) : lev.boxes.filter((b) => !b.rim && b.max[1] - b.min[1] >= 1.04 && b.max[0] - b.min[0] < 10 && b.max[2] - b.min[2] < 10);
+  assert(legs.length > 100);
+  for (const b of legs) {
+    let on = 0; const at = (k, i) => b.min[k] + (b.max[k] - b.min[k]) * (i + 0.5) / 7, y = b.min[1];
+    for (let i = 0; i < 49; i++) { const x = at(0, i % 7), z = at(2, Math.floor(i / 7)); if (lev.boxes.some((o) => o !== b && x >= o.min[0] && x <= o.max[0] && z >= o.min[2] && z <= o.max[2] && o.min[1] < y + 0.3 && o.max[1] > y - 0.06)) on++; }
+    if (on < 25) bad.push(`${lev.name}: ${on} of 49 parts of the foot of what stands at ${show([at(0, 3), y, at(2, 3)])} have anything under them`);
+  }
+}
+
+// ---------- what it costs to draw: he found that it lagged, and that the undersides of the bridges had more triangles than their tops ----------
+{
+  const size = (piece) => { const b = fs.readFileSync(`assets/v2-${piece}-b.glb`), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)); return Object.fromEntries(j.nodes.map((x) => { const p = j.meshes[x.mesh].primitives[0]; return [x.name, j.accessors[p.indices ?? p.attributes.POSITION].count / 3]; })); };
+  const sum = (k) => PIECES.reduce((n, p) => n + size(p.piece)[k], 0), [near, far] = [sum('near'), sum('far')]; console.log(`under the decks: ${near} triangles, ${far} from afar`); assert(near < 125000 && far < 25000, 'too much is spent under the bridges, where nobody looks');
+  for (const p of ['low', 'tall', 'fin']) assert(size(p).near <= 900 && size(p).far <= 120, `${p} is there many times and must stay simple`);
+  const drawn = fs.readFileSync('public/swoop.js', 'utf8'); assert(/put\(ground, walkway\(art, true\)\)/.test(drawn) && /squares\(out\.walk, walkway\(art\)/.test(drawn), 'the floor and the bridges are not one surface');
+  for (const r of ribs()) if (Math.abs(deck.y(r.x, r.z) - r.y) > 1e-9 || deck.sd(...(r.along === 'x' ? [r.x, r.z + r.half] : [r.x + r.half, r.z])) > -1.6) bad.push(`a joint across the walkway at ${r.x}, ${r.z} runs into its kerb`);
+}
 
 // ---------- bots ----------
 const g = graph(l); for (const s of l.spawns) for (const i of l.items) if (!route(g, s, i.p)) bad.push(`no way from ${s} to ${i.p}`);

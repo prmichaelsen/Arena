@@ -1,16 +1,20 @@
 # Makes the game's files from the raw models: turned the way block.py has them, stretched to 1 by 1 by 1 (x and z around 0, y from 0),
-# in two meshes, `near` and `far`, with one picture of the colours and one of the light. The light runs wherever the white shell
+# in two meshes, `near` and `far`, each with a picture of the colours and one of the light. The light runs wherever the white shell
 # meets the dark graphite. It is found in space, not in the picture, so it goes on across the seams of the picture.
 #   MESHOPT=<folder with node_modules/meshoptimizer> python3 pack.py [piece ...]      needs numpy, scipy and Pillow
-# It writes assets/v2-<piece>.glb and the boxes that stop people and shots, <piece>-solid.json, which solid.py joins into vantage2-solid.js.
+# It writes assets/v2-<piece>-b.glb (a changed model needs a new name: browsers keep the old file for a day) and the boxes that stop people and shots, <piece>-solid.json, which solid.py joins into vantage2-solid.js.
 import io, json, os, struct, subprocess, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 from block import PIECES
+from bake import bake, surface
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE + '/../../../../..'); BAKE = 1024
-FINE = {'low': (1800, 420, 1024), 'tall': (2000, 420, 1024), 'fin': (1600, 220, 1024), 'nest': (6000, 1200, 1024), 'pier': (6000, 900, 2048)} # triangles near and far, width of the picture
+# Triangles near and far, width of the picture. What is seen from below only (spans, piers, canopies) had 6,000 to 8,000 and pictures of 2048 until the
+# originator found on 2026-12-31 that the level lagged and that the undersides had more of the triangles than the tops. The 212 blocks of cover had as many again.
+FINE = {'low': (420, 90, 1024), 'tall': (420, 90, 1024), 'fin': (900, 110, 1024), 'nest': (2200, 320, 1024), 'pier': (1400, 320, 1024), 'span': (1900, 300, 1024), 'tower': (3400, 500, 1024), 'centre': (3600, 1200, 1024)}
+PLAIN = ('low', 'tall', 'pier', 'centre') # near, too, from the joined points with a picture of its own
 def load(piece):
     b = open(f'{HERE}/{piece}-raw.glb', 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20 + n]); c = b[28 + n:]; prim, = j['meshes'][0]['primitives']
     def data(i):
@@ -61,29 +65,38 @@ def solids(piece, P, N, I, size): # boxes for the legs: a square as large as eac
             k = np.sqrt(A / (w * d)); out.append([round(float(v), 3) for v in ((cx - w * k / 2) / size[0], y0, (cz - d * k / 2) / size[2], (cx + w * k / 2) / size[0], y1, (cz + d * k / 2) / size[2])])
     return out
 def pack(piece):
-    P, N, T, I, pic = load(piece); P, N, size = stood(piece, P, N); T = T - np.floor(T.min(0)); near, far, wide = FINE.get(piece, (8000, 1500, 2048))
+    P, N, T, I, pic = load(piece); P, N, size = stood(piece, P, N); T = T - np.floor(T.min(0)); near, far, wide = FINE.get(piece, (2800, 420, 1024))
     at = places(P, T, I); g = light(at, pic, 0.045 if piece in ('low', 'tall') else 0.14); used = ~np.isnan(at[..., 0]); print(piece, 'share lit', round(float(g[used].mean()), 4))
     json.dump(solids(piece, P, N, I, size), open(f'{HERE}/{piece}-solid.json', 'w'))
-    tmp = f'/tmp/v2-fit-{os.getpid()}'; os.makedirs(tmp, exist_ok=True); [open(f'{tmp}/{q}', 'wb').write(np.ascontiguousarray(x).tobytes()) for q, x in (('p', P), ('n', N), ('t', T.astype(np.float32)), ('i', I))]
-    print(subprocess.run(['node', HERE + '/fit.mjs', tmp, str(near), str(far)], capture_output=True, text=True, check=True).stdout.strip())
-    I1, I2, keep = (np.fromfile(f'{tmp}/{q}', np.uint32) for q in ('near', 'far', 'keep')); P, N, T = P[keep], N[keep], T[keep]; assert len(P) < 65536
-    P = P / size; N = N * size; N /= np.linalg.norm(N, axis=1, keepdims=True); out, views, accs = bytearray(), [], []
+    _, first, joined = np.unique((P * 1000).round().astype(int), axis=0, return_index=True, return_inverse=True); W, J = P[first], joined.ravel()[I.reshape(-1, 3)]; J = J[(J[:, 0] != J[:, 1]) & (J[:, 1] != J[:, 2]) & (J[:, 0] != J[:, 2])]
+    tmp = f'/tmp/v2-fit-{os.getpid()}'; os.makedirs(tmp, exist_ok=True); [open(f'{tmp}/{q}', 'wb').write(np.ascontiguousarray(x).tobytes()) for q, x in (('p', P), ('n', N), ('t', T.astype(np.float32)), ('i', I), ('w', W.astype('<f4')), ('j', J.astype('<u4').ravel()))]
+    print(subprocess.run(['node', HERE + '/fit.mjs', tmp, str(near), str(far), *(['plain'] if piece in PLAIN else [])], capture_output=True, text=True, check=True).stdout.strip())
+    a = np.asarray(pic).astype(float) / 255; shell = np.median(a[a.min(-1) > 0.6], 0); a = np.clip(a * np.where(a.min(-1, keepdims=True) > 0.5, np.array([0.86, 0.88, 0.91]) / shell, 1), 0, 1) # the same white on every piece
+    I1, I2 = (np.fromfile(f'{tmp}/{q}', np.uint32) for q in ('near', 'far')); raw = surface(P, N, T, I, a, g); looks = []
+    def own(L, width): p, n, t, c, l = bake(W, L, raw, width); looks.append((p, n, t, None, c, l))
+    if piece in PLAIN: own(I1, wide)
+    else: keep, short = np.unique(I1, return_inverse=True); looks.append((P[keep], N[keep], T[keep], short.ravel(), a, g))
+    own(I2, 256 if piece in ('low', 'tall') else 512)
+    out, views, accs = bytearray(), [], []
     def put(d, target=None, stride=None):
         while len(out) % 4: out.append(0)
         views.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': len(d), **({'target': target} if target else {}), **({'byteStride': stride} if stride else {})}); out.extend(d); return len(views) - 1
     def acc(x, kind, comp, norm=False, stride=None, box=False):
         accs.append({'bufferView': put(x.tobytes(), 34963 if kind == 'SCALAR' else 34962, stride), 'componentType': comp, 'count': len(x), 'type': kind, **({'normalized': True} if norm else {}), **({'min': x[:, :3].min(0).tolist(), 'max': x[:, :3].max(0).tolist()} if box else {})}); return len(accs) - 1
     four = lambda x: np.concatenate([x, np.zeros((len(x), 1), x.dtype)], 1)
-    at = {'POSITION': acc(four((P * 32767).round().astype('<i2')), 'VEC3', 5122, True, 8, True), 'NORMAL': acc(four((N * 127).round().astype('i1')), 'VEC3', 5120, True, 4), 'TEXCOORD_0': acc((T.clip(0, 1) * 65535).round().astype('<u2'), 'VEC2', 5123, True, 4)}
-    meshes = [{'primitives': [{'attributes': at, 'indices': acc(i.astype('<u2'), 'SCALAR', 5123), 'material': 0}]} for i in (I1, I2)]
     def jpg(im, q): s = io.BytesIO(); im.save(s, 'JPEG', quality=q, optimize=True); return s.getvalue()
-    a = np.asarray(pic).astype(float) / 255; shell = np.median(a[a.min(-1) > 0.6], 0); a = np.clip(a * np.where(a.min(-1, keepdims=True) > 0.5, np.array([0.86, 0.88, 0.91]) / shell, 1), 0, 1) # the same white on every piece
-    pics = [jpg(Image.fromarray((a * 255).astype('uint8')).resize((wide, wide), Image.LANCZOS), 82), jpg(Image.fromarray((g * 255).astype('uint8')), 80)]; images = [{'bufferView': put(p), 'mimeType': 'image/jpeg'} for p in pics]
+    meshes, mats, images = [], [], []
+    for k, (p, n, t, i, c, l) in enumerate(looks):
+        p, n = p / size, n * size; n /= np.linalg.norm(n, axis=1, keepdims=True); assert len(p) < 65536
+        at = {'POSITION': acc(four((p * 32767).round().astype('<i2')), 'VEC3', 5122, True, 8, True), 'NORMAL': acc(four((n * 127).round().astype('i1')), 'VEC3', 5120, True, 4), 'TEXCOORD_0': acc((t.clip(0, 1) * 65535).round().astype('<u2'), 'VEC2', 5123, True, 4)}
+        meshes.append({'primitives': [{'attributes': at, **({'indices': acc(i.astype('<u2'), 'SCALAR', 5123)} if i is not None else {}), 'material': k}]}); w = c.shape[0] if i is None else wide
+        for x, q in ((Image.fromarray((c * 255).astype('uint8')).resize((w, w), Image.LANCZOS), 82), (Image.fromarray((l * 255).astype('uint8')), 80)): images.append({'bufferView': put(jpg(x, q)), 'mimeType': 'image/jpeg'})
+        mats.append({'pbrMetallicRoughness': {'baseColorTexture': {'index': 2 * k}, 'metallicFactor': 0}, 'emissiveTexture': {'index': 2 * k + 1}, 'emissiveFactor': [1, 1, 1]})
     J = {'asset': {'version': '2.0'}, 'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': [0, 1]}], 'nodes': [{'mesh': 0, 'name': 'near'}, {'mesh': 1, 'name': 'far'}], 'meshes': meshes,
-      'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0}, 'emissiveTexture': {'index': 1}, 'emissiveFactor': [1, 1, 1]}], 'textures': [{'source': 0}, {'source': 1}], 'images': images, 'accessors': accs, 'bufferViews': views}
+      'materials': mats, 'textures': [{'source': i} for i in range(4)], 'images': images, 'accessors': accs, 'bufferViews': views}
     while len(out) % 4: out.append(0)
-    J['buffers'] = [{'byteLength': len(out)}]; s = json.dumps(J, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4); to = f'{ROOT}/assets/v2-{piece}.glb'
-    open(to, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(out)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(out), b'BIN\0') + out); print(to.split('/')[-1], 'points', len(P), 'bytes', os.path.getsize(to), flush=True)
+    J['buffers'] = [{'byteLength': len(out)}]; s = json.dumps(J, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4); to = f'{ROOT}/assets/v2-{piece}-b.glb'
+    open(to, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(out)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(out), b'BIN\0') + out); print(to.split('/')[-1], 'triangles', [len(x[3] if x[3] is not None else x[0]) // 3 for x in looks], 'bytes', os.path.getsize(to), flush=True)
 if __name__ == '__main__':
     if sys.argv[1:2] == ['solids']: # only the boxes
         for piece in PIECES: P, N, T, I, _ = load(piece); P, N, size = stood(piece, P, N); json.dump(solids(piece, P, N, I, size), open(f'{HERE}/{piece}-solid.json', 'w'))

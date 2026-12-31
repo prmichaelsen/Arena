@@ -4,40 +4,55 @@
 // (agent/design/mocks/vantage-v2/); until they have loaded, or if they do not, plain blocks stand in their place.
 import * as THREE from 'three';
 import { fetchModel } from './stands.js';
-import { deck, uppers, ramps, rampWide, rampHigh, floor, rounded, lightAt, PIECES, CLAWS, HALF_SIZE, CORNER } from './vantage2-plan.js';
-import { outline, flat, wall, loops, field, rounder } from './swoop-shapes.js';
+import { deck, uppers, ramps, rampWide, rampHigh, floor, rounded, lightAt, ribs, PIECES, CLAWS, HALF_SIZE, CORNER } from './vantage2-plan.js';
+import { outline, flat, wall, loops, field, rounder, fewer } from './swoop-shapes.js';
 
-const PEARL = 0x9ba3b0, WALK = 0x5d6b84, GRAPHITE = 0x3a4352, WARM = [0.85, 0.46, 0.14], COOL = [0.36, 0.56, 0.75];
-const FLOOR = { plain: 0x3a4f74, rim: 0x44587c, step: 0x4d5470, lounge: 0x6d5560, rise: 0x52699a, court: 0x2c3a56 }; // the floor's colours: warm down in the lounges, paler up on the rises
-const FAR = { pier: 45, nest: 45, span: 55 }, VEC = new THREE.Vector3();
+const PLATE = 0.045, PEARL = 0x9ba3b0, WALK = 0x5d6b84, GRAPHITE = 0x3a4352, WARM = [0.85, 0.46, 0.14], COOL = [0.36, 0.56, 0.75];
+// The floor is the same surface as the top of the bridges. These are how much of its red, green and blue each part keeps: warm down in the lounges, brighter in the courts and pits.
+const FLOOR = { plain: [1, 1, 1], rim: [1.04, 1.04, 1.05], step: [1.08, 1.02, 0.98], lounge: [1.28, 1.04, 0.92], rise: [1.1, 1.11, 1.12], court: [1.12, 1.12, 1.12], pit: [1.32, 1.3, 1.26] };
+const FAR = { pier: 38, nest: 38, span: 42 }, FAR_ELSE = 55, VEC = new THREE.Vector3();
 // The rim of every deck, from its top inwards and down: metres outside its edge, metres below its top, what it is made of from there on.
-const RIM = [[-0.6, 0.008, 'shell'], [-0.12, -0.05, 'shell'], [0, -0.2, 'shell'], [0, -0.34, 'light'], [0, -0.46, 'shell'], [-0.2, -0.72, 'shell'], [-0.9, -0.98, 'dark'], [-1.6, -1.04, 'dark']];
+const RIM = [[-0.45, 0.055, 'shell'], [-0.12, -0.02, 'shell'], [0, -0.2, 'shell'], [0, -0.34, 'light'], [0, -0.46, 'shell'], [-0.2, -0.72, 'shell'], [-0.9, -0.98, 'dark'], [-1.6, -1.04, 'dark']];
 
-export function swoop(world, boxes, art) {
-  const out = { shell: [], light: [], dark: [], walk: [], floor: [] }, tint = { light: [], floor: [] }, inside = [];
-  const lay = (pts, hex) => { const c = new THREE.Color(hex); out.floor.push(...pts); for (let i = 0; i < pts.length; i += 3) tint.floor.push(c.r, c.g, c.b); };
+// The top of every deck, from its rim inwards: a kerb with a line of light sunk in it, a pale margin, a groove, and the raised plate people walk on. Inside its edge, above the deck.
+const KERB = [[-0.25, -0.02, 'shell'], [-0.45, 0.05, 'shell'], [-0.62, 0.06, 'dark'], [-0.65, 0.022, 'light'], [-0.77, 0.022, 'dark'], [-0.8, 0.06, 'shell'], [-0.98, 0.05, 'shell'], [-1.06, 0.006, 'shell'], [-1.42, 0.006, 'dark'], [-1.52, 0.006, 'shell'], [-1.62, PLATE, 'shell'], [-1.76, PLATE - 0.006, 'shell']];
+
+export function swoop(world, boxes, art, ready) {
+  const out = { shell: [], light: [], dark: [], walk: [], floor: [], pit: [] }, tint = { light: [], floor: [] }, inside = [];
+  const lay = (pts, c) => { out.floor.push(...pts); for (let i = 0; i < pts.length; i += 3) tint.floor.push(...c); };
   const add = (kind, pts, colour) => { out[kind].push(...pts); if (kind === 'light') for (let i = 0; i < pts.length; i += 3) tint.light.push(...(colour ?? lightAt(pts[i], pts[i + 2]))); };
 
   // ---------- decks: a flat top, and the rim round it ----------
+  // where people walk onto a deck from a ramp or from the floor its kerb lies down, so that the way in is level: middle, and half its size along x and z
+  const bridges = boxes.filter((x) => x.part === 'bridge').map((b) => ({ b, x: (b.min[0] + b.max[0]) / 2, z: (b.min[2] + b.max[2]) / 2, w: b.max[0] - b.min[0], d: b.max[2] - b.min[2] })); // over the trenches
+  const mouths = [...ramps.map((r) => [r.b[0], r.a[2], 0.6, r.wide / 2 - 0.7]), ...bridges.flatMap(({ x, z, w, d }) => [z - d / 2, z + d / 2].map((at) => [x, at, w / 2 - 0.9, 0.6]))];
+  const level = (x, z) => { let k = 1; for (const [mx, mz, hx, hz] of mouths) k = Math.min(k, Math.max(Math.abs(x - mx) - hx, Math.abs(z - mz) - hz, 0) / 0.8); return k; };
   const plate = (l, thick = 1) => {
-    const f = field(l, 2, RIM[0][0] + 0.15); for (const [p, d] of f.top) { out.walk.push(...p); inside.push(d); }
-    for (const [p] of f.top.toReversed()) out.dark.push(p[0], p[1] - 1.02 * thick, p[2]); // its underside
-    for (const loop of f.edges.map((e) => rounder(l, e, RIM[0][0]))) for (let r = 1; r < RIM.length; r++) add(RIM[r - 1][2], wall(loop.map((q) => [RIM[r - 1], RIM[r]].map(([o, y]) => [q.x + q.nx * (o - RIM[0][0]), q.y + y * thick, q.z + q.nz * (o - RIM[0][0])]))));
+    const inner = field(l, 2, -1.7); for (const [p, d] of inner.top) { out.walk.push(p[0], p[1] + PLATE * level(p[0], p[2]), p[2]); inside.push(d); }
+    for (const [p] of field(l, 4, RIM.at(-1)[0] + 0.2).top.toReversed()) out.dark.push(p[0], p[1] - 1.02 * thick, p[2]); // its underside
+    const strips = (rows, loop, from) => { for (let r = 1; r < rows.length; r++) add(rows[r - 1][2], wall(loop.map((q) => { const k = level(q.x, q.z); return [rows[r - 1], rows[r]].map(([o, y]) => [q.x + q.nx * (o - from), q.y + (y > 0 ? y * k : y * thick), q.z + q.nz * (o - from)]); }), rows === KERB)); };
+    for (const e of field(l, 2, RIM[0][0]).edges) strips(RIM, fewer(rounder(l, e, RIM[0][0])), RIM[0][0]);
+    for (const e of inner.edges) strips(KERB, fewer(rounder(l, e, -1.1)), -1.1);
   };
   plate(deck); uppers.forEach((l) => plate(l));
-  for (const b of boxes.filter((x) => x.part === 'bridge')) { // over the trenches
-    const [cx, cz, w, d] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, b.max[0] - b.min[0], b.max[2] - b.min[2]];
-    plate({ sd: (x, z) => rounded(x, z, cx, cz, w / 2, d / 2, 0.6), y: () => b.max[1] + 0.02, area: [b.min[0] - 2, b.max[0] + 2, b.min[2] - 2, b.max[2] + 2] }, 0.6);
-  }
+  for (const { b, x: cx, z: cz, w, d } of bridges) plate({ sd: (x, z) => rounded(x, z, cx, cz, w / 2, d / 2, 0.6), y: () => b.max[1] + 0.02, area: [b.min[0] - 2, b.max[0] + 2, b.min[2] - 2, b.max[2] + 2] }, 0.6);
   for (const r of ramps) { // ribbons
-    const n = 26, at = (t, side, o, y) => { const half = rampWide(r, t) / 2 + o; return [r.a[0] + (r.b[0] - r.a[0]) * t, rampHigh(r, t) + 0.02 + y, r.a[2] + side * half]; }, way = Math.sign(r.b[0] - r.a[0]);
+    const n = 14, at = (t, side, o, y) => { const half = rampWide(r, t) / 2 + o; return [r.a[0] + (r.b[0] - r.a[0]) * t, rampHigh(r, t) + 0.02 + y, r.a[2] + side * half]; }, way = Math.sign(r.b[0] - r.a[0]);
     for (let i = 0; i < n; i++) {
       const t = i / n, u = (i + 1) / n;
       const quad = (kind, a, b, c, d) => { const p = [a, b, c, a, c, d]; add(kind, p.flat()); return p; };
-      for (const s of [way, -way]) for (let k = 1; k < RIM.length; k++) { const [o, y, kind] = RIM[k - 1], [p, q] = RIM[k], e = [at(t, s, o, y), at(u, s, o, y), at(u, s, p, q), at(t, s, p, q)]; quad(kind, ...(s === way ? e.reverse() : e)); }
-      const o = RIM[0][0], top = [at(t, way, o, 0), at(u, way, o, 0), at(u, -way, o, 0), at(t, -way, o, 0)]; quad('walk', ...top); for (let k = 0; k < 6; k++) inside.push(-9);
+      const up = (y, t) => (y > 0 ? y * Math.min(1, t * 9, (1 - t) * 9) : y); // the kerb and the plate grow out of the floor, and go down again at the top
+      for (const rows of [RIM, KERB]) for (const s of [way, -way]) for (let k = 1; k < rows.length; k++) { const [o, y, kind] = rows[k - 1], [p, q] = rows[k], e = [at(t, s, o, up(y, t)), at(u, s, o, up(y, u)), at(u, s, p, up(q, u)), at(t, s, p, up(q, t))]; quad(kind, ...((s === way) === (rows === RIM) ? e.reverse() : e)); }
+      const o = -1.7, top = [at(t, way, o, up(PLATE, t)), at(u, way, o, up(PLATE, u)), at(u, -way, o, up(PLATE, u)), at(t, -way, o, up(PLATE, t))]; quad('walk', ...top); for (let k = 0; k < 6; k++) inside.push(-9);
       const [io, iy] = RIM.at(-1); quad('dark', at(t, -way, io, iy), at(u, -way, io, iy), at(u, way, io, iy), at(t, way, io, iy));
     }
+  }
+
+  // joints across the walkways: a bevelled bar every few metres, with a stud of light at each end
+  for (const { x, z, along, half, slope, y } of ribs()) {
+    const at = (a, b, h) => (along === 'x' ? [x + a, y + a * slope + h, z + b] : [x - b, y + a * slope + h, z + a]), quad = (kind, a, b, c, d) => add(kind, [a, b, c, a, c, d].flat());
+    const [w, v, h0, h1] = [0.2, 0.13, PLATE - 0.005, PLATE + 0.03]; quad('shell', at(-w, half, h0), at(-v, half, h1), at(-v, -half, h1), at(-w, -half, h0)); quad('shell', at(-v, half, h1), at(v, half, h1), at(v, -half, h1), at(-v, -half, h1)); quad('shell', at(v, half, h1), at(w, half, h0), at(w, -half, h0), at(v, -half, h1));
+    for (const s of [1, -1]) { const b = s * (half - 0.32); quad('light', at(-0.08, b + 0.22, h1 + 0.004), at(0.08, b + 0.22, h1 + 0.004), at(0.08, b - 0.22, h1 + 0.004), at(-0.08, b - 0.22, h1 + 0.004)); }
   }
 
   // ---------- the floor ----------
@@ -53,15 +68,21 @@ export function swoop(world, boxes, art) {
       spread(c, lounge || base, rises);
     }
   })(floor, false, false);
+  // The courts and the pits in them are lined with pale panels, with a band of light under every edge that shines on them: they were too dark to see into.
+  const glow = (x, z, k) => lightAt(x, z).map((v, i) => (v * 0.55 + [0.62, 0.8, 0.95][i] * 0.45) * k);
   for (const loop of loops(courts)) { // the walls of the courts, down from the floor
-    add('dark', wall(loop.map((q) => [[q.x, 0, q.z], [q.x, -7, q.z]]), true)); add('light', wall(loop.map((q) => [[q.x - q.nx * 0.01, -0.12, q.z - q.nz * 0.01], [q.x - q.nx * 0.01, -0.2, q.z - q.nz * 0.01]]), true));
+    const strip = (kind, o0, y0, o1, y1, colour) => add(kind, wall(loop.map((q) => [[q.x - q.nx * o0, y0, q.z - q.nz * o0], [q.x - q.nx * o1, y1, q.z - q.nz * o1]]), true), colour);
+    strip('shell', 0, 0, 0.02, -0.14); strip('light', 0.02, -0.14, 0.02, -0.24, glow(loop[0].x, loop[0].z, 1)); strip('pit', 0, -0.24, 0, -7);
     add('shell', wall(loop.map((q) => [[q.x + q.nx * 0.3, 0.012, q.z + q.nz * 0.3], [q.x, 0.012, q.z]]), true));
   }
   for (const b of courts) {
     const [x0, , z0] = b.min, [x1, y, z1] = b.max, c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
-    lay([0, 1, 2, 0, 2, 3].flatMap((i) => [c[i][0], y, c[i][1]]), FLOOR.court);
-    add('dark', wall([...c, c[0]].map(([x, z]) => [[x, y, z], [x, -7, z]])));
-    for (const [ax, az, bx, bz] of b.rim ?? []) { const across = ax === bx ? [0.06, 0] : [0, 0.06]; const p = [[ax - across[0], az - across[1]], [ax + across[0], az + across[1]], [bx + across[0], bz + across[1]], [bx - across[0], bz - across[1]]], q = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]; add('light', q.flatMap((i) => [p[i][0], y + 0.015, p[i][1]]), COOL.map((v) => v * 0.6)); }
+    lay([0, 1, 2, 0, 2, 3].flatMap((i) => [c[i][0], y, c[i][1]]), y < -3 ? FLOOR.pit : FLOOR.court);
+    if (b.rim?.length) add('pit', wall([...c, c[0]].map(([x, z]) => [[x, y, z], [x, -7, z]])));
+    for (const [ax, az, bx, bz] of b.rim ?? []) { // its edges over a lower floor: pale on top, and a band of light on the side
+      const t = ax === bx, across = t ? [0.09, 0] : [0, 0.09], p = [[ax - across[0], az - across[1]], [ax + across[0], az + across[1]], [bx + across[0], bz + across[1]], [bx - across[0], bz - across[1]]], q = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]; add('shell', q.flatMap((i) => [p[i][0], y + 0.015, p[i][1]]));
+      for (const s of [1, -1]) { const o = 0.015 * s, w = [[ax + (t ? o : 0), az + (t ? 0 : o)], [bx + (t ? o : 0), bz + (t ? 0 : o)]].map(([x, z]) => [[x, y - 0.07, z], [x, y - 0.13, z]]), c = glow(ax, az, 0.85); add('light', wall(w), c); add('light', wall(w, true), c); }
+    }
   }
 
   // ---------- the hull: a lip, a dark seam with light in it, then long curves in and down to a point ----------
@@ -85,13 +106,18 @@ export function swoop(world, boxes, art) {
 
   // ---------- into the world ----------
   const geometry = (pos) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
-  const mapped = (g, per) => { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / per; uv[i * 2 + 1] = p.getZ(i) / per; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; };
+  const mapped = (g, per, up /* for walls */) => { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) + (up ? p.getZ(i) : 0)) / per; uv[i * 2 + 1] = (up ? p.getY(i) : p.getZ(i)) / per; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; };
   const put = (g, m) => { const x = new THREE.Mesh(g, m); world.add(x); return x; };
-  const shell = geometry(out.shell); shell.computeVertexNormals(); put(shell, new THREE.MeshLambertMaterial({ color: PEARL }));
-  const dark = geometry(out.dark); dark.computeVertexNormals(); put(dark, new THREE.MeshLambertMaterial({ color: GRAPHITE }));
-  const lit = geometry(out.light); lit.setAttribute('color', new THREE.Float32BufferAttribute(tint.light, 3)); put(lit, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(0.85) }));
-  const ground = mapped(geometry(out.floor), 6); ground.computeVertexNormals(); ground.setAttribute('color', new THREE.Float32BufferAttribute(tint.floor, 3)); put(ground, new THREE.MeshLambertMaterial({ vertexColors: true, map: art, emissive: FLOOR.plain, emissiveMap: art, emissiveIntensity: 0.1 }));
-  const walk = mapped(geometry(out.walk), 6); walk.computeVertexNormals(); walk.setAttribute('inside', new THREE.Float32BufferAttribute(inside, 1)); put(walk, walkway(art));
+  // In nine squares of the map, so that those out of view are not drawn. `more`: other values that belong to the points, { name: [list, how many for each] }
+  const squares = (pos, m, more = {}, done = (g) => g) => {
+    const part = new Map(); for (let i = 0; i < pos.length; i += 9) { const k = [0, 2].map((a) => Math.max(-1, Math.min(1, Math.round((pos[i + a] + pos[i + 3 + a] + pos[i + 6 + a]) / 3 / 75)))).join(' '); if (!part.has(k)) part.set(k, []); part.get(k).push(i); }
+    for (const list of part.values()) { const take = (l, n) => { const x = new Float32Array(list.length * 3 * n); list.forEach((i, j) => { for (let c = 0; c < 3 * n; c++) x[j * 3 * n + c] = l[i / 3 * n + c]; }); return new THREE.BufferAttribute(x, n); }, g = new THREE.BufferGeometry(); g.setAttribute('position', take(pos, 3)); for (const [k, [l, n]] of Object.entries(more)) g.setAttribute(k, take(l, n)); g.computeVertexNormals(); put(done(g), m); }
+  };
+  squares(out.shell, new THREE.MeshLambertMaterial({ color: PEARL })); squares(out.dark, new THREE.MeshLambertMaterial({ color: GRAPHITE }));
+  squares(out.light, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(0.85) }), { color: [tint.light, 3] });
+  squares(out.walk, walkway(art), { inside: [inside, 1] }, (g) => mapped(g, 6));
+  const ground = mapped(geometry(out.floor), 6); ground.computeVertexNormals(); ground.setAttribute('color', new THREE.Float32BufferAttribute(tint.floor, 3)); ground.setAttribute('inside', new THREE.Float32BufferAttribute(new Float32Array(out.floor.length / 3).fill(-9), 1)); put(ground, walkway(art, true)); // -9: no margin and no seams
+  const lining = mapped(geometry(out.pit), 6, true); lining.computeVertexNormals(); put(lining, new THREE.MeshLambertMaterial({ color: 0xa3abbb, map: art, emissive: 0x6f86a8, emissiveMap: art, emissiveIntensity: 0.26 }));
 
   // ---------- the models ----------
   const plain = new THREE.Group(); world.add(plain);
@@ -99,29 +125,30 @@ export function swoop(world, boxes, art) {
   const stand = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: PEARL }), blocks.length); stand.frustumCulled = false;
   blocks.forEach((b, i) => { const s = b.max.map((v, k) => v - b.min[k]); stand.setMatrixAt(i, new THREE.Matrix4().makeScale(...s).setPosition(...b.min.map((v, k) => v + s[k] / 2))); }); plain.add(stand);
   const cover = blocks.filter((b) => b.part === 'cover').flatMap(pods), fins = CLAWS.map(({ x, z, nx, nz }) => placed({ at: [x - nx * 4.2, -28.6, z - nz * 4.2], size: [16, 26.6, 3.4], turn: Math.atan2(-nz, nx) })), names = [...new Set(PIECES.map((p) => p.piece)), 'low', 'tall', 'fin'];
-  Promise.all(names.map((n) => fetchModel(`v2-${n}`))).then((all) => {
+  Promise.all(names.map((n) => fetchModel(`v2-${n}-b`))).then((all) => {
     if (!world.parent) return; // the level has changed meanwhile
     const file = Object.fromEntries(names.map((n, i) => { const m = {}; all[i].scene.traverse((x) => { if (x.isMesh) m[x.name] = x; }); return [n, m]; }));
-    const skin = (n, colour) => new THREE.MeshLambertMaterial({ map: file[n].near.material.map, color: new THREE.Color().setScalar(0.52), emissiveMap: file[n].near.material.emissiveMap, emissive: colour, emissiveIntensity: 0.95 });
+    const skin = (n, k, colour) => new THREE.MeshLambertMaterial({ map: file[n][k].material.map, color: new THREE.Color().setScalar(0.52), emissiveMap: file[n][k].material.emissiveMap, emissive: colour, emissiveIntensity: 0.95 }); // near and far each have a picture of their own
     for (const p of PIECES) {
-      const lod = new THREE.LOD(), m = skin(p.piece, new THREE.Color(...lightAt(p.at[0], p.at[2])).lerp(new THREE.Color(0xffffff), 0.25));
-      lod.addLevel(new THREE.Mesh(file[p.piece].near.geometry, m), 0); lod.addLevel(new THREE.Mesh(file[p.piece].far.geometry, m), FAR[p.piece] ?? 75);
+      const lod = new THREE.LOD(), light = new THREE.Color(...lightAt(p.at[0], p.at[2])).lerp(new THREE.Color(0xffffff), 0.25);
+      for (const [k, from] of [['near', 0], ['far', FAR[p.piece] ?? FAR_ELSE]]) lod.addLevel(new THREE.Mesh(file[p.piece][k].geometry, skin(p.piece, k, light)), from, 0.05);
       lod.matrixAutoUpdate = false; lod.matrix.copy(placed(p)); world.add(lod);
     }
-    const many = (n, list) => { // in groups of those that stand near one another, each drawn coarser from 62 m on, and not at all when out of view
-      const m = skin(n, new THREE.Color(0xbfe4ff));
-      for (const [at, g] of groups(list, 36)) {
-        const lod = new THREE.LOD(); lod.position.copy(at); [['near', 0], ['far', 62]].forEach(([k, from]) => { const x = new THREE.InstancedMesh(file[n][k].geometry, m, g.length); g.forEach((q, i) => x.setMatrixAt(i, q)); x.computeBoundingSphere(); lod.addLevel(x, from); }); world.add(lod);
+    const many = (n, list) => { // in groups of those that stand near one another, each drawn coarser from afar, and not at all when out of view
+      const m = { near: skin(n, 'near', new THREE.Color(0xbfe4ff)), far: skin(n, 'far', new THREE.Color(0xbfe4ff)) };
+      for (const [at, g] of groups(list, 30)) {
+        const lod = new THREE.LOD(); lod.position.copy(at); [['near', 0], ['far', n === 'fin' ? 70 : 44]].forEach(([k, from]) => { const x = new THREE.InstancedMesh(file[n][k].geometry, m[k], g.length); g.forEach((q, i) => x.setMatrixAt(i, q)); x.computeBoundingSphere(); lod.addLevel(x, from, 0.05); }); world.add(lod);
       }
     };
     many('low', cover.filter((c) => c.piece === 'low').map((c) => c.m)); many('tall', cover.filter((c) => c.piece === 'tall').map((c) => c.m)); many('fin', fins);
     stand.dispose(); stand.geometry.dispose(); stand.material.dispose(); world.remove(plain);
+    if (ready) names.flatMap((n) => ['near', 'far'].flatMap((k) => [file[n][k].material.map, file[n][k].material.emissiveMap])).forEach((t, i) => setTimeout(() => world.parent && ready(t), 40 * i)); // sent to the graphics card now, one at a time, and not when a piece first comes into view: that was a jerk in the middle of a fight
   }).catch((e) => console.warn('Vantage V2 stays in plain blocks', e));
 }
 
 // The top of the decks: a darker walk with a pale margin that follows the edge, and thin seams that run along it further in.
-function walkway(art) {
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: art });
+function walkway(art, tinted) {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: art, vertexColors: !!tinted }); // tinted: the floor, which takes on a colour in some places
   m.onBeforeCompile = (s) => {
     s.uniforms.pearl = { value: new THREE.Color(PEARL) }; s.uniforms.walk = { value: new THREE.Color(WALK) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float inside; varying float vIn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = -inside;');
