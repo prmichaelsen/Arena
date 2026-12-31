@@ -24,6 +24,7 @@ import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
 import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
+import { ownLook } from './ownlook.js';
 import { paint as paintReload } from './reloadbar.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
@@ -53,6 +54,7 @@ import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn } from './teams.
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
 export function start(keep) {
+  ownLook();
   const was = keep.data || {}, watching = keep.watching;
   const off = new AbortController(), signal = off.signal; // removes every listener at once
   S.setLevel(keep.level);
