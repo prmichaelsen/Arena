@@ -1,0 +1,11 @@
+{
+ "id": "01a2cd86-0a40-750d-987c-91c373e1270c",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows a black armoured gauntlet holding a small winged device in front of its knuckles, seen straight from above. Draw exactly the same object seen straight from its left side: the blunt closed housing on the left end of the picture, right behind it the closed fist with the back of the hand up and the thumb below, then the wrist with its ring of white light, then the long straight forearm guard to the right, ending in its flat cuff. Everything lies on one straight level line. The housing is about as tall as the fist. The near wing is seen edge-on, a slim level blade shape that starts at the housing and runs back beside the fist, with the white light line along its front edge. The same length and proportions as in the picture from above. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

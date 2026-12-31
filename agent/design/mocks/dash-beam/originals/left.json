@@ -1,0 +1,11 @@
+{
+ "id": "01a2cd84-a191-7471-874b-bb8cb05ae293",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This is one design for a black video game weapon with white light lines. Draw exactly the same weapon again: the same armour plates, the same layered feather plates on the wings, the same light lines, the same materials. The first picture is the weapon seen from above and has the right proportions; the second shows its side and grip. Exact flat orthographic view, no perspective. Seen straight from its left side at eye level: the nose points to the left, the pistol grip points straight down below the back half. The near wing is seen edge-on, as a slim shape along the front half of the body. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no hands, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

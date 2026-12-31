@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { wingAt, wingBack } from './shared.js';
 
-const OWN = 0.13; // how large the beams are on our own weapon, against their true size
+const OWN = 0.13; // how far the wings of our own weapon slide out, against the true reach of the beams
 const DELAY = 0.08; // s: other fighters are drawn this far in the past (game.js), so their beams are too
 const FADE = 0.28, ROWS = 40, TALL = 0.16; // s the beams take to go once the dash is over; how many places the sheet remembers; half the height of a ribbon
 
@@ -57,15 +57,15 @@ export function wings(scene) {
   const warm = make(); warm.beams.forEach((b) => b.scale.setScalar(1e-4)); // stays, unseen, so that the first dash does not wait for the shaders
   const turn = new THREE.Matrix4(), side = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), mid = new THREE.Vector3();
   function end(id) {
-    const c = live.get(id); if (!c) return;
+    const c = live.get(id); if (!c) return; c.open?.(0);
     c.beams.forEach((b) => scene.remove(b)); scene.remove(c.sheet); c.black.dispose(); c.white.dispose(); c.sheet.geometry.dispose(); c.sheet.material.dispose(); live.delete(id);
   }
   return {
     live, end, clear() { for (const id of [...live.keys()]) end(id); },
     // `id` sets off along d with the beams going out along +-across. ms: how long until it ends, for other people's; our own says so itself.
     start(id, w, d, across, ms) { end(id); live.set(id, { ...make(), w, d: new THREE.Vector3(...d), across: new THREE.Vector3(...across), ms, age: ms === undefined ? 0 : -DELAY, k: 0, over: null }); },
-    // where(id): { at, up } the feet and how far up the beams are, or { at, own, k } for our own: the front of the weapon in our hand, how we
-    // are turned, and how much is done (null once it is over); in third person { at, up, k }, at full size. Our own are small and stay on the weapon, so that the whole bow is in sight.
+    // where(id): { at, up } the feet and how far up the beams are, or { open, k } for our own: what slides the
+    // wings of the weapon in our hand out (dash-gun.js) and how much is done (null once it is over); in third person { at, up, k }, at full size.
     frame(dt, where) {
       for (const [id, c] of live) {
         const f = where(id); if (!f) { end(id); continue; }
@@ -75,19 +75,19 @@ export function wings(scene) {
         }
         const gone = c.over === null ? 0 : (c.age - c.over) / FADE; if (gone >= 1) { end(id); continue; }
         const reach = wingAt(c.w, c.k), shown = c.age >= 0;
-        mid.copy(f.at); if (!f.own) mid.y += f.up;
-        if (shown && !f.own && c.d.y < -0.05 && c.from && c.from.y - mid.y < 0.002 && c.from.distanceTo(mid) > 0.05) c.d.setY(0).normalize(); // its dive has met the floor and goes on along it
+        if (f.open) { (c.open = f.open)(reach * OWN * (1 - gone) ** 2); c.sheet.visible = false; for (const b of c.beams) b.visible = false; continue; }
+        mid.copy(f.at); mid.y += f.up;
+        if (shown && c.d.y < -0.05 && c.from && c.from.y - mid.y < 0.002 && c.from.distanceTo(mid) > 0.05) c.d.setY(0).normalize(); // its dive has met the floor and goes on along it
         (c.from ??= new THREE.Vector3()).copy(mid);
-        const size = f.own ? OWN : 1;
         for (const b of c.beams) {
-          b.visible = shown; if (f.own) { side.set(1, 0, 0).applyQuaternion(f.own); ahead.set(0, 0, -1).applyQuaternion(f.own); } else { side.copy(c.across); ahead.copy(c.d); }
+          b.visible = shown; side.copy(c.across); ahead.copy(c.d);
           side.multiplyScalar(b.userData.s); up.crossVectors(ahead, side);
-          b.quaternion.setFromRotationMatrix(turn.makeBasis(side, up, ahead)); b.position.copy(mid).addScaledVector(side, f.own ? 0 : 0.3); b.scale.set(Math.max(0.05, (reach - (f.own ? 0 : 0.3)) * size), 1, 1);
-          b.scale.y = b.scale.z = (f.own ? 0.16 : 1.6) * (1 - 0.7 * gone); // stouter on others, to be seen from afar
-          c.bend.value = wingBack(c.w, reach) * size / b.scale.z;
+          b.quaternion.setFromRotationMatrix(turn.makeBasis(side, up, ahead)); b.position.copy(mid).addScaledVector(side, 0.3); b.scale.set(Math.max(0.05, reach - 0.3), 1, 1);
+          b.scale.y = b.scale.z = 1.6 * (1 - 0.7 * gone); // stout, to be seen from afar
+          c.bend.value = wingBack(c.w, reach) / b.scale.z;
         }
         c.black.opacity = c.white.opacity = 1 - gone * gone;
-        c.sheet.visible = shown && !f.own && c.rows.length > 1; // on our own screen it would only cut across the view
+        c.sheet.visible = shown && c.rows.length > 1;
         const u = c.sheet.material.uniforms; u.t.value = c.age; u.wide.value = Math.max(0.5, reach);
         if (shown && c.over === null) { c.rows.push({ p: mid.clone(), reach, at: c.age }); if (c.rows.length > ROWS) c.rows.shift(); }
         const { position, edge } = c.sheet.geometry.attributes, n = c.rows.length;

@@ -1,0 +1,11 @@
+{
+ "id": "01a2cd85-7011-7507-b5a6-b4ddcbb2f0d3",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows a black armoured gauntlet holding a small winged device in front of its knuckles, seen straight from above. Draw exactly the same object again, unchanged in design, but smaller in the picture, so that the whole of it is visible: the wings at the top, the fist below them, and the complete long forearm guard, which goes on straight down to just before the elbow and ends there in a clean flat open cuff. The forearm behind the wrist ring is as long as the wings are wide. The grip bar inside the fist is short and does not stick out beyond the hand. An empty margin all round, also below the cuff. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

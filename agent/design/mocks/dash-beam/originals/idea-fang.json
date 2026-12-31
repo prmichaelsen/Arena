@@ -1,0 +1,10 @@
+{
+ "id": "01a2cd83-0f89-7520-b399-3228020efd9a",
+ "type": "text-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "prompt": "One single compact one-handed science-fiction weapon for a video game, called the Dash Beam. It is built like a crossbow pistol that has no string, no bolt, no arrow and no barrel. At its very front two strong wings go out to the left and right and curve backwards in one smooth sweep, like the arms of a drawn crossbow, each ending in a sharp tip that points back. Everything is black: matt black armour plates, satin black metal and a little dark graphite, with crisp bevels, panel gaps, screws and vents. One thin continuous line of pure white light runs along the whole front edge of both wings, and thin white light lines run along the edges of the body. The nose between the wings is blunt, flat and closed: no blade, no sword, no spike, no muzzle, nothing sticks out forward in the middle. Black and white only, no other colour. The wings are thick, muscular curved crescents like two horns, segmented by glowing white joints. The body is a compact armoured block with a heavy pistol grip and a round white power core on top of it, set deep behind the wings. Seen in three-quarter view from the front left and above, pointing to the lower left, both wings fully visible. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no hands, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

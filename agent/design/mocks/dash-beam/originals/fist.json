@@ -1,0 +1,11 @@
+{
+ "id": "01a2cd84-a162-718e-aa97-a270b187199d",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "These two pictures show one black video game weapon with white light lines. Draw a new object for the first-person view of the same game: a right forearm and closed fist in a black armoured science-fiction gauntlet, holding in front of its knuckles a short, compact version of this weapon, only its front: the blunt closed housing with the same two curved wings with layered feather plates sweeping out to the left and right and back past the fist, each with one white light line along its whole front edge. The long body behind the housing is gone; the fist closes round a short crossbar right behind the housing. The fist is exactly in the middle between the wings, knuckles forward, back of the hand up, the forearm straight behind it. Overlapping dark graphite plates on the fingers, the back of the hand and the forearm, a thin ring of white light round the wrist. Nothing sticks out forward in the middle: no blade, no barrel. Perfectly symmetrical wings. From wing tip to wing tip it is about as wide as the fist and forearm are long. Seen from above and behind, as the player sees it, the wings at the top of the picture and the forearm coming from the bottom. The object alone, complete and centred with an empty margin all round, on a plain light grey background, soft even studio light, no cast shadow, no ground, no people, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

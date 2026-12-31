@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Vantage V2 (vantage2, look swoop), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
+  Vantage V2 (vantage2, look swoop), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, falcon wings, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -186,7 +186,10 @@ Guns found on the map:
   `level.js`: the name, the lengths and times, the last metre at full damage, the reload (Overdrive halves the wait, not
   the dash), and that bots leave it. Standing on the ground, aiming down goes along the floor. A push while dashing is
   felt when it ends. The dash is part of `move()` in `public/shared.js`; the server makes the same dash itself (`rush` in `sim.js`) and
-  decides the hits from that; the look is `public/dash.js`. Pictures, slowed down: `agent/design/mocks/dash-beam/`.
+  decides the hits from that; the beams others see are `public/dash.js`. The weapon is two Meshy models (`public/dash-gun.js`),
+  asked for on 2026-12-31 because the one built from code did not look designed: a black crossbow pistol with feathered wings for the
+  map and other fighters' hands, and the same wings on a gauntlet for your own view, where they slide out as you dash. Nothing stands
+  between the wings (he had a sword taken out). How they were made: `agent/design/mocks/dash-beam/originals/`. Pictures, slowed down: `agent/design/mocks/dash-beam/`.
 - Each gun has its own model, made with Meshy, with bright strips in the gun's colour
   (`colour` in `level.js`), so you can tell what anyone is holding. The fighter's own
   colour stays on the armour. `public/guns.js` places the strips and the hand; a gun

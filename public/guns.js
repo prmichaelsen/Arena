@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONE } from './cone-gun.js';
+import { DASH_GUN, winged } from './dash-gun.js';
 
 // How each gun looks: a Meshy model (assets/gun-<id>.glb) with bright strips in the gun's own
 // colour, so you can tell what anyone is holding. A gun with no entry here, such as one added
@@ -50,33 +51,7 @@ MODELS.laser = { as: 'laser-manta-2', src: '/assets/laser-manta-2.glb', shine: 1
   fit: (g) => g.clone().scale(1, 1.15, 1.7), // the model is as thin as the picture was flat
   glow: () => [seam(0.0055, [0.24, 0.094, 0], [0.16, 0.1, 0], [0.08, 0.092, 0], [0, 0.066, 0], [-0.12, 0.058, 0], [-0.3, 0.05, 0], [-0.38, 0.064, 0]),
     ...[1, -1].map((s) => seam(0.005, [0.2, 0.026, s * 0.042], [0.1, 0.04, s * 0.04], [0, 0.043, s * 0.03], [-0.15, 0.037, s * 0.024], [-0.3, 0.033, s * 0.024], [-0.42, 0.026, s * 0.042]))] };
-// The Dash Beam: black, with its two beams folded back along its sides and white light along every edge. Built here too.
-MODELS.dash = { as: 'dash-wings-2', long: 1, grip: [0.3, -0.05], tint: 0x2c303c, strips: [], built: () => {
-  const cone = (x, y, z, r, l) => new THREE.CylinderGeometry(0.004, r, l, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2).translate(x, y, z); // a spike, its point at -x
-  const sides = (f) => [f(1), f(-1)].flat();
-  return { shape: mergeGeometries([box(0.1, 0.02, 0, 0.44, 0.11, 0.08), box(0.25, -0.1, 0, 0.065, 0.17, 0.045), box(0.12, -0.06, 0, 0.1, 0.05, 0.03),
-    ...sides((s) => [cone(-0.06, 0.03, s * 0.088, 0.062, 0.84), box(0.33, 0.03, s * 0.06, 0.05, 0.12, 0.09)])]),
-  strips: mergeGeometries([box(0.06, 0.079, 0, 0.34, 0.008, 0.01),
-    ...sides((s) => [[0.045, 0], [-0.045, 0], [0, 0.045], [0, -0.045]].map(([up, out]) => new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0.3, 0.03 + up, s * 0.088 + out), new THREE.Vector3(-0.48, 0.03, s * 0.088)), 1, 0.0042, 5)))]) };
-} };
-// In your own view it is held straight ahead in one fist, in the middle, with its two beams folded back in front of the knuckles. Nothing
-// stands between them: the originator took out a sword that was there.
-MODELS.dash.view = 'dash-fist';
-MODELS['dash-fist'] = { as: 'dash-fist', long: 1, grip: [0, 0], tint: 0x2c303c, strips: [], built: () => {
-  const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; };
-  const arm = (s, r) => { // a folded beam, curved back like the open ones and running out to a point
-    const path = new THREE.CatmullRomCurve3([[-0.1, 0, s * 0.03], [-0.095, 0, s * 0.1], [-0.06, 0, s * 0.17], [0, 0, s * 0.22]].map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(path, 20, r, 8), at = g.attributes.position, v = new THREE.Vector3(), mid = new THREE.Vector3();
-    for (let i = 0; i < at.count; i++) { const k = Math.floor(i / 9) / 20; path.getPointAt(k, mid); v.fromBufferAttribute(at, i).lerp(mid, k ** 2 * 0.97); at.setXYZ(i, v.x, v.y, v.z); }
-    return g;
-  };
-  const shade = (k, g) => { const x = plain(g), n = x.attributes.position.count; x.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(k), 3)); return x; }; // the glove is lighter than the rest, so that it reads as a hand
-  const fingers = [-0.054, -0.018, 0.018, 0.054].map((z) => new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateZ(0.25).translate(-0.012, -0.005, z));
-  const glove = [...fingers, new THREE.CapsuleGeometry(0.02, 0.05, 4, 10).rotateX(1.2).translate(0.02, 0.04, -0.03),
-    box(0.055, 0, 0, 0.09, 0.075, 0.125)];
-  const sleeve = new THREE.CylinderGeometry(0.042, 0.058, 0.6, 14).rotateZ(-Math.PI / 2 - 0.42).translate(0.36, -0.13, 0), cuff = new THREE.TorusGeometry(0.047, 0.005, 6, 24).rotateY(Math.PI / 2).rotateZ(-0.42).translate(0.13, -0.028, 0);
-  return { shape: mergeGeometries([...[arm(1, 0.016), arm(-1, 0.016), box(-0.085, 0, 0, 0.05, 0.05, 0.09), across(0.03, 0, 0, 0.018, 0.16), sleeve].map((g) => shade(1, g)), ...glove.map((g) => shade(3.2, g))]),
-  strips: mergeGeometries([cuff, ...[1, -1].map((s) => arm(s, 0.005).translate(-0.013, 0.006, 0))].map(plain)) };
-} };
+Object.assign(MODELS, DASH_GUN); // the Dash Beam (dash-gun.js)
 // The claws of the infected (Outbreak): three curved blades out of a fist.
 MODELS.claw = { as: 'claw-1', long: 1, grip: [0, 0], tint: 0x24331c, strips: [], built: () => {
   const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; };
@@ -146,12 +121,13 @@ export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id);
 // onMap: it lies there to be picked up, so a gun worn on the back shows as its machine and not its trigger.
 export function holder(store, scale = 1, onMap = false) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
-  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial();
+  const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial(), wings = winged(metal, lit);
   // A model may hold a second mesh with fewer triangles (`far`), drawn once the gun is FAR metres off.
   const near = new THREE.Mesh(undefined, metal), far = new THREE.Mesh(undefined, metal), strips = new THREE.Mesh(undefined, lit), body = new THREE.LOD().addLevel(near).addLevel(far, FAR);
   near.userData.shared = far.userData.shared = strips.userData.shared = true; turned.add(body, strips);
   let now = null;
   g.charge = (v) => { charge.value = v; };
+  g.open = (metres) => { const m = MODELS[now?.split(' ')[0]]; wings(m?.opens ? metres / (m.long * scale) : 0); }; // how far the tips of the Dash Beam's wings are out
   g.show = (id, colour = 0xffffff) => {
     turn.value = performance.now() / 1600 % 1;
     if (onMap) id = MODELS[id]?.pack ?? id;
