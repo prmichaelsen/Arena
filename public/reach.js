@@ -20,29 +20,26 @@ export function reachOf(eye, d, w, others, pad = 0, ray = rayWorld) {
   return far < 300 ? { far, ok: far <= w.range, who: false } : null;
 }
 
-// Its picture: a stencil drawn on Replicate, coloured here. agent/design/mocks/range-reticle keeps the three looks not used.
-// Made here and not in index.html, so that a page already open gets it with the new code.
-const PICTURE = '/assets/reach-circuit.png', FAR = '#ffb0a0';
-export function reachSight() {
+// Its picture: a stencil drawn on Replicate, coloured here, behind the gun (behind.js). agent/design/mocks/range-reticle keeps the three looks not used.
+// The metres are text on the page. Made here and not in index.html, so that a page already open gets it with the new code.
+const PICTURE = '/assets/reach-circuit.png', FAR = '#ffb0a0', EDGE = '#000'; // the dark edge is for bright walls and sky
+export function reachSight(layer) {
   document.getElementById('reach')?.remove();
-  const el = document.createElement('div'), arcs = document.createElement('div'), ink = document.createElement('div'), text = document.createElement('div'); el.id = 'reach'; el.className = 'hud';
+  const el = document.createElement('div'), text = document.createElement('div'), arcs = layer.part(PICTURE, [1, 4, 12]); el.id = 'reach'; el.className = 'hud';
   Object.assign(el.style, { left: '50%', top: '50%', display: 'none', transform: 'translate(-50%,-50%)' });
-  Object.assign(arcs.style, { position: 'absolute', inset: 0 }); // the glow goes round the stencil, so it cannot be on the same element
-  Object.assign(ink.style, { position: 'absolute', inset: 0, webkitMask: `url(${PICTURE}) center / 100% 100%`, mask: `url(${PICTURE}) center / 100% 100%` });
-  Object.assign(text.style, { position: 'absolute', left: '50%', bottom: 'calc(17% + 8px)', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: '16px', fontWeight: 700, textShadow: '0 0 3px #000, 0 1px 4px #000' }); // just above the bottom arc
-  arcs.append(ink); el.append(arcs, text); document.getElementById('cross').after(el);
+  Object.assign(text.style, { position: 'absolute', left: '50%', bottom: 'calc(17% + 8px)', transform: 'translateX(-50%)', whiteSpace: 'pre', textAlign: 'center', fontSize: '16px', fontWeight: 700, textShadow: '0 0 3px #000, 0 1px 4px #000' }); // just above the bottom arc
+  el.append(text); document.getElementById('cross').after(el);
   let was = '';
   return {
-    hide() { if (was !== '') { was = ''; el.style.display = 'none'; } },
-    // px: how far from the middle its outer edge is on this screen
-    show(r, px, colour) {
-      const words = !r ? 'nothing in reach' : r.ok ? `${Math.max(1, Math.round(r.far))} m` : `${Math.ceil(r.far)} m · too far`, is = `${words}|${Math.round(px)}|${r?.ok}|${r?.who}`;
+    hide() { arcs.hide(); if (was !== '') { was = ''; el.style.display = 'none'; } },
+    // px: how far from the middle its outer edge is on this screen; narrow: the words on two lines and a little to the right, clear of the gun in third person
+    show(r, px, colour, narrow = false) {
+      const c = r?.ok ? (r.who ? '#fff' : colour) : FAR;
+      arcs.show(px, { ink: c, rims: r?.ok && r.who ? [EDGE, colour, colour] : [EDGE], show: r?.ok ? 1 : 0.5 });
+      const split = narrow ? '\n' : ' · ', words = !r ? `nothing${narrow ? '\n' : ' '}in reach` : r.ok ? `${Math.max(1, Math.round(r.far))} m` : `${Math.ceil(r.far)} m${split}too far`, is = `${words}|${Math.round(px)}|${r?.ok}|${r?.who}`;
       if (is === was) return; was = is;
-      const c = r?.ok ? (r.who ? '#fff' : colour) : FAR, edge = 'drop-shadow(0 0 1px #000)'; // the dark edge is for bright walls and sky
       Object.assign(el.style, { display: 'block', width: `${2 * Math.round(px)}px`, height: `${2 * Math.round(px)}px` });
-      ink.style.background = c; arcs.style.opacity = r?.ok ? 1 : 0.5;
-      arcs.style.filter = r?.ok && r.who ? `${edge} drop-shadow(0 0 4px ${colour}) drop-shadow(0 0 12px ${colour})` : edge;
-      text.style.color = c; text.textContent = words;
+      text.style.color = c; text.textContent = words; text.style.transform = `translateX(${narrow ? -25 : -50}%)`;
     },
   };
 }

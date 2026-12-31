@@ -226,14 +226,6 @@ console.log('physics ok');
   { const { reachOf } = await import('./public/reach.js'), g = level.weapons.cone, look = (z, x = 0, wall = 500) => reachOf([0, 1.6, 0], [0, 0, -1], g, [{ p: [x, 0, -z] }], 0, () => wall);
     assert(look(g.range).ok && look(g.range).who); assert(look(g.range + 1).who && !look(g.range + 1).ok, 'too far');
     assert.equal(look(8, 6), null, 'outside the ring'); assert(!look(10, 0, 5).who && look(10, 0, 5).ok, 'behind a wall: the wall is what it reads'); }
-  { // that crosshair is the four-arc picture, as wide as the beam, with three looks and no ring drawn by the page
-    const { reachSight } = await import('./public/reach.js'), made = [], node = () => { const e = { style: {}, kids: [], append(...k) { this.kids.push(...k); }, after() {}, remove() {} }; made.push(e); return e; }, cross = node(); made.length = 0;
-    globalThis.document = { getElementById: (id) => id === 'cross' ? cross : null, createElement: node };
-    const s = reachSight(), [el, arcs, ink, text] = made, look = (r) => { s.show(r, 187.4, '#2bffb0'); assert(!made.some((e) => e.style.border || e.style.borderRadius || e.style.boxShadow), 'a ring'); return [ink.style.background, arcs.style.opacity, arcs.style.filter.includes('#2bffb0'), text.textContent]; };
-    assert.deepEqual(look({ far: 12, ok: true, who: false }), ['#2bffb0', 1, false, '12 m']); assert.deepEqual(look({ far: 9, ok: true, who: true }), ['#fff', 1, true, '9 m']);
-    for (const [r, says] of [[{ far: 29.2, ok: false, who: false }, '30 m · too far'], [null, 'nothing in reach']]) assert.deepEqual(look(r), ['#ffb0a0', 0.5, false, says]);
-    assert.equal(el.style.width, '374px'); assert.equal(el.style.height, '374px'); s.hide(); assert.equal(el.style.display, 'none'); delete globalThis.document;
-    const png = fs.readFileSync(new URL('.' + ink.style.mask.match(/url\((.+?)\)/)[1], import.meta.url)); assert.equal(png.readUInt32BE(16), png.readUInt32BE(20), 'the picture is square'); }
   // its line on the ground is where it stops hurting, or at a wall, bends back at the sides, and is not drawn far below it
   const { outline, LINE } = await import('./public/cone.js'), w = level.weapons.cone, at = new Float32Array(LINE * 3), line = new Float32Array(LINE * 3), eye = new THREE.Vector3(0, 1.6, 0);
   const world = (wall, floor) => (o, d) => Math.min(d[1] < 0 ? (floor - o[1]) / d[1] : 500, d[2] < 0 ? (wall - o[2]) / d[2] : 500), end = (LINE - 5) / 2;

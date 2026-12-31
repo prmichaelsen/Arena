@@ -23,6 +23,7 @@ import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
 import { drawnBack } from './head.js';
 import { lockSight } from './lockon.js';
+import { sightLayer } from './behind.js';
 import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { ownLook } from './ownlook.js';
@@ -424,8 +425,9 @@ export function start(keep) {
     }
   }
   // the Range Beam (cone.js), and its hum, which climbs as it heats up
-  const sight = reachSight(); // its crosshair (reach.js)
-  const rings = lockSight(); // and the rings of a gun that bends its shot (lockon.js)
+  const behind = sightLayer(renderer, composer, camera); // both are drawn behind the gun
+  const sight = reachSight(behind); // its crosshair (reach.js)
+  const rings = lockSight(behind); // and the rings of a gun that bends its shot (lockon.js)
   const beams = cones(scene, S.rayWorld);
   function hum() {
     if (!ac || muted) return null;
@@ -1602,7 +1604,7 @@ export function start(keep) {
       const { o: eye, d: aim, far } = aimed(); beyond = lerp(beyond, third() ? far / (far + room) : 1, 1 - Math.exp(-12 * dt));
       const px = (angle) => beyond * Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
       if (wide.lock) { sight.hide(); rings.show(wide.lock.rings.map(px), lockOn(wide.lock, eye, aim, others)?.ring ?? -1, charging ? charging.k : null, now); }
-      else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`); }
+      else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`, third()); }
     } else { rings.hide(); sight.hide(); }
     for (const [id, r] of flying) {
       if (r.off && r.age < r.ease) r.mesh.position.addScaledVector(r.off, -Math.min(dt, r.ease - r.age) / r.ease);
@@ -1640,7 +1642,7 @@ export function start(keep) {
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);
-    mist(); composer.render();
+    mist(); behind.render([gun, people.get(myId)?.mesh]);
   }
 
   return {
@@ -1654,6 +1656,6 @@ export function start(keep) {
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },
-    dispose() { typing.remove(); dispose(scene); composer.dispose(); bloom.dispose(); },
+    dispose() { typing.remove(); dispose(scene); behind.dispose(); composer.dispose(); bloom.dispose(); },
   };
 }

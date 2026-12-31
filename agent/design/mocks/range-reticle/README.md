@@ -8,18 +8,21 @@ summary: >
   The Range Beam's sight in Arena: four arcs of an alien ring at the top,
   right, bottom and left, drawn on Replicate. The game uses "circuit";
   glyph, spine and eye are kept here. Model, prompts, cost, how a picture
-  becomes the game's stencil, and how to switch. Also: reach sight, reach.js,
+  becomes the game's stencil, how to switch, and how it and the Energy
+  Laser's rings are drawn behind the gun (behind.js). Also: reach sight, reach.js,
   reach-circuit.png, dashed circle replaced, nano-banana reticle, white
-  crosshair, #cross, black outline.
+  crosshair, #cross, black outline, gun covers the sight, sightLayer.
 rationale: >
   Keeps the looks that were not picked, so that one of them can be put in
   the game without paying for it again.
 applies: >
   changing the Range Beam's sight, picking another reticle, drawing a new
-  reticle on Replicate, changing the plain crosshair
+  reticle on Replicate, changing the plain crosshair, changing how a sight is
+  drawn over or behind the gun
 seeded_questions:
   - "Which reticle does the Range Beam use and what were the others?"
   - "How do I put another reticle on the Range Beam?"
+  - "How is a sight drawn behind the gun you hold?"
   - "range beam reticle candidates replicate prompt cost"
 @scry.entry.end -->
 
@@ -48,6 +51,22 @@ the glyphs run together, and its etched grooves show from desktop size up.
   stretches it to the edge, so the outer edge is as wide as the beam.
 - **Colour** is given in the game: the gun's green in reach, white with a
   green glow when a player is in the beam, half see-through red when too far.
+
+## Behind the gun
+
+The sight is drawn behind whatever you hold, and in third person behind your
+own figure (the originator, 2026-12-31: the reticle "should go behind the
+gun"). `public/behind.js` does this for this sight and for the Energy Laser's
+rings (`public/lockon.js`). Both used to be page elements, which are always on
+top of the game's picture.
+
+After the finished picture it draws your gun once more, only as distances,
+and then the sight further off than anything of yours. So the sight does not
+glow with the bloom, and its size and place on the screen are as before. The
+gun covers it only where the gun itself can be seen: a gun that is stuck in a
+wall does not cut a hole in it. The metres are still text on the page. In third
+person they take two lines and stand a little to the right, so that they stay
+clear of the gun.
 
 ## The plain crosshair
 
