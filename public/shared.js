@@ -56,13 +56,14 @@ export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 export let bogs = [];
 export let circles = []; // places on the floor that play music (music.js)
 export let switches = []; // boxes that open a menu when shot (chooser.js)
+export let look; // how a level is drawn, when it has a way of its own: 'swoop' (swoop.js)
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   if (l.weapons && !Object.hasOwn(l.weapons, 'claw')) Object.defineProperty(l.weapons, 'claw', { value: CLAW }); // for the infected of Outbreak; in no list of guns, as it cannot be counted
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
   GRID = l.ground ?? null; LAND = l.land ?? null;
-  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null;
+  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   switches = l.switches ?? []; circles = l.circles ?? [];
   const seen = maps.get(boxes);

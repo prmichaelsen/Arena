@@ -23,6 +23,7 @@ const walk = (path, what) => { // from place to place without jumping
 // ---------- the same as Vantage ----------
 assert.equal(levels.indexOf(l), levels.indexOf(old) + 1, 'not next to Vantage in the menu');
 for (const k of ['items', 'spawns', 'pads', 'fill', 'rules']) assert.deepEqual(l[k], old[k], `${k} are not Vantage's`);
+assert(S.look === 'swoop' && /S\.look === 'swoop'\) swoop\(/.test(fs.readFileSync('public/game.js', 'utf8')), 'the page does not draw it');
 assert(!old.look && old.boxes.every((b) => !b.bare), 'Vantage was changed');
 for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p)]]) for (const s of list) {
   if (S.blocked([s[0], s[1] + 0.05, s[2]])) { bad.push(`${what} ${s} is inside something`); continue; }
