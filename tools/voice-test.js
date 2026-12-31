@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
 
-const here = path.join(import.meta.dirname, '..'), PORT = 3914;
+const here = path.join(import.meta.dirname, '..'), PORT = +(process.env.TEST_PORT ?? 3914);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-voice-'));
 for (const f of ['server.js', 'sim.js', 'paths.js', 'level.js', 'levels.js', 'level-sunder.js', 'sunder-scenery.js', 'package.json', 'public']) fs.cpSync(path.join(here, f), path.join(dir, f), { recursive: true });
 fs.symlinkSync(path.join(here, 'node_modules'), path.join(dir, 'node_modules'));

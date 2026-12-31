@@ -64,7 +64,7 @@ console.log('speed running ok');
 }
 
 // ---- two players against a real server ----
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-jet-')), PORT = 3913;
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-jet-')), PORT = +(process.env.TEST_PORT ?? 3913);
 for (const f of fs.readdirSync(import.meta.dirname)) if (f !== 'node_modules' && f !== '.hot') fs.cpSync(path.join(import.meta.dirname, f), path.join(dir, f), { recursive: true, dereference: f === 'assets' });
 fs.symlinkSync(fs.realpathSync(path.join(import.meta.dirname, 'node_modules')), path.join(dir, 'node_modules'));
 const src = fs.readFileSync(path.join(dir, 'level.js'), 'utf8');

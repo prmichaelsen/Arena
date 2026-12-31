@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
 
-const here = import.meta.dirname, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-hot-')), PORT = 3912;
+const here = import.meta.dirname, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-hot-')), PORT = +(process.env.TEST_PORT ?? 3912);
 for (const f of ['server.js', 'sim.js', 'paths.js', 'level.js', 'levels.js', 'level-sunder.js', 'sunder-scenery.js', 'run.sh', 'package.json', 'public']) fs.cpSync(path.join(here, f), path.join(dir, f), { recursive: true });
 fs.symlinkSync(path.join(here, 'node_modules'), path.join(dir, 'node_modules'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
