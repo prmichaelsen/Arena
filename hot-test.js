@@ -54,7 +54,7 @@ try {
   console.log('broken edits refused ok');
 
   // another level chosen from the menu survives edits to the level files, and editing it is a level change
-  a.say({ t: 'choose', id: 'foundry' }); await until(() => a.level.level.id === 'foundry' && a.start.level === 'Foundry', 'level chosen');
+  a.say({ t: 'choose', id: 'foundry' }); await until(() => a.level.level.id === 'foundry' && a.start.name === 'Foundry', 'level chosen');
   n = a.log.length; undo = edit('levels.js', "name: 'Foundry'", "name: 'Smithy'"); await until(() => a.level.level.name === 'Smithy', 'edited while playing');
   assert(!a.log.slice(n).some((m) => m.t === 'code' || m.t === 'spawn'), 'nobody moved'); undo(); await until(() => a.level.level.name === 'Foundry', 'put back');
   assert.equal((await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.id, 'foundry'); await wait(1100);
