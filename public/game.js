@@ -732,7 +732,7 @@ export function start(keep) {
     },
     off(m) { getOut(); epoch = m.e; me.p = m.p; me.v = m.v; me.ground = me.flung = false; },
     jolt(m) { if (wheel) wheel.v = wheel.v.map((x, i) => x + m.v[i]); },
-    spawn(m) { getOut(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    spawn(m) { getOut(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { if (ride) return; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
@@ -754,6 +754,7 @@ export function start(keep) {
       if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; sfx.hit(); }
       const crit = now - critAt < 40; mark.color = crit ? '#ffd21f' : ''; mark.fontSize = crit ? '72px' : ''; mark.opacity = 1;
     },
+    beamed(m) { me.slowed = m.k; slowEnd = performance.now() + m.ms; }, // caught in a Range Beam
     ouch() { const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
     item(m) {
       if (m.by !== myId) return;
@@ -803,7 +804,7 @@ export function start(keep) {
   // ---------- input ----------
   const keys = was.keys || {}; let { firing = false, weapon = Object.keys(S.WEAPONS)[0], ready = 0, reloadStart = 0, kick = 0, charging = null } = was; // charging: a gun held to charge, as chargeUp in shared.js has it; the server times its own
   // the jetpack and overdrive: when mine run out, by this page's clock
-  let { jetEnd = 0, boostEnd = 0, speedEnd = 0, puffed = 0 } = was;
+  let { jetEnd = 0, boostEnd = 0, speedEnd = 0, slowEnd = 0, puffed = 0 } = was; // slowEnd: until when a Range Beam slows me
   function powered([jet = 0, boost = 0, , speed = 0] = []) {
     const now = performance.now();
     jetEnd = jet > 0 ? now + jet : 0; boostEnd = boost > 0 ? now + boost : 0; speedEnd = speed > 0 ? now + speed : 0;
@@ -1357,6 +1358,7 @@ export function start(keep) {
     const swift = alive && me.swift && speedEnd > now;
     $('rush').style.display = swift ? 'block' : 'none'; $('swift').style.display = swift ? 'block' : 'none';
     if (swift) { $('swift').textContent = `SPEED · ${left(speedEnd)} s`; $('swift').classList.toggle('ending', speedEnd - now < 4000); }
+    $('slowed').classList.toggle('on', alive && !ride && !over && slowEnd > now);
     if (alive && me.thrust && !over && locked() && !roar(myId) && now - puffed > 90) { puffed = now; sfx.jet(); }
   }
   // Wading: a splash with every stride, louder on landing in the water, and a ring that spreads on it. `now` in ms.
@@ -1383,7 +1385,7 @@ export function start(keep) {
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
       if (crouchToggles() || !input.crouch) stale = false; else if (stale) input.crouch = false;
       // fixed steps, so jump height and strafe speed do not depend on frame rate
-      const dashing = !!me.dash;
+      const dashing = !!me.dash; if (now >= slowEnd) me.slowed = 1;
       acc += dt; const bump = wheel && cars.others(ride.id), onFoot = !ride && [...cars.cars.values()];
       while (acc >= STEP) {
         acc -= STEP;
@@ -1505,7 +1507,7 @@ export function start(keep) {
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
+      return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
