@@ -29,6 +29,7 @@ function landing(pad) {
 }
 
 // `free`: the level lists no ways (a bot with an objective wants to get about there too), so more points are tried.
+// `also`: more places to have a point at.
 // Points and one-way links: along every way both ways, across every jump pad, and between near neighbours.
 export function graph(level) {
   if (!level.ways) return null;
@@ -59,6 +60,7 @@ export function graph(level) {
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.beltAt(p) && !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);
     if (p) node(p, 5);
   }
+  for (const p of level.also ?? []) node(p);
   for (const { min, max, v } of S.belts) { // along the middle of every belt
     const k = v[0] ? 0 : 2, long = max[k] - min[k], n = Math.ceil(long / 12);
     for (let i = 0; i < n; i++) { const p = [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2]; p[k] = min[k] + long * (i + 0.5) / n; node(p, 1); }

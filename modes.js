@@ -7,11 +7,12 @@
 //   mates(a, b), side(p), colour(p)     who cannot hurt whom, and what the page is told of it
 //   near(p)              { p, k }: where someone who comes back should be near, and how much each metre counts
 //   view(now)            what the page is shown: { marks, ... }
-//   goal(b, now)         where a bot should be: { p, r: how near will do, push: also past enemies it sees }, or null
+//   goal(b, now)         where a bot should be: { p, r: how near will do, push: also past enemies it sees, hold: a circle to stay in while it fights }, or null
 //   bias(b, e)           how much nearer an enemy counts when a bot picks one: below 1 is sooner
 import * as S from './public/shared.js';
 import { MODES, limitOf } from './public/modes.js';
 import { places } from './mode-places.js';
+import { hills } from './hill-places.js';
 import { hill } from './mode-hill.js';
 import { relic } from './mode-relic.js';
 import { titan } from './mode-titan.js';
@@ -24,7 +25,7 @@ const PLAY = { hill, relic, titan, outbreak, territories, bomb, advance };
 
 export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, stop, explode, win(p), winTeam(t) }; in winTeam -1 is a draw
   let play = null, of = null, where = {}, whereOf = null;
-  const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= places(st.level, use); };
+  const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= use === 'hills' ? hills(st.level) : places(st.level, use); };
   const gain = (team, n) => { st.score[team] += n; };
   const points = (p) => Math.floor(st.m?.pts?.[p.id] ?? 0);
   const add = (p, n) => { st.m.pts[p.id] = (st.m.pts[p.id] ?? 0) + n; };

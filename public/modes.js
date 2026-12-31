@@ -29,4 +29,5 @@ export const BIG = 1.35, TOUGH = 1 / 3, MOST = 100;
 // It is in S.WEAPONS on every level but in no list of guns there (setLevel in shared.js), so nobody finds one or starts with one.
 export const CLAW = { name: 'CLAWS', kind: 'pulse', reload: 450, damage: 100, radius: 3.5, push: 3, colour: 0x8dff2a, how: 'Left-click to claw at everyone right beside you.' };
 export const RUN = 1.3, HIDE = 0.4, SICK = 0x7dff2e, WELL = 0xe6ecff;
-export const HILL_R = 5;
+// how wide the circles are, to each side: those of Territories, Bomb and Advance, and the one of King of the Hill
+export const HILL_R = 5, HILL_WIDE = 12.5;

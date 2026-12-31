@@ -15,6 +15,7 @@ summary: >
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
+  King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, bots stay in the hill), match modes, Teams,
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
@@ -31,6 +32,8 @@ seeded_questions:
   - "How do bots use the jetpack and speed?"
   - "How do exploding crates work, and which levels have them?"
   - "How close to an exploding crate do you die?"
+  - "How wide is the circle in King of the Hill, and where can it be?"
+  - "How do bots hold the hill?"
   - "How does the Energy Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
   - "How does the Energy Laser bend towards a target?"
@@ -411,8 +414,13 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
 | Titan | each frag as the Titan, and killing the Titan | 15 | 8 min |
 | Outbreak | each second as a survivor | 240 | 10 min |
 
-- **King of the Hill.** The circle is 4 to 5 m wide to each side and moves every
-  40 s to one of the nearer places. With two people in it nobody scores.
+- **King of the Hill.** The circle is 12.5 m wide to each side and moves every
+  40 s to one of the nearer places, and the announcer says "Hill moved". With two
+  people in it nobody scores. Whoever holds it alone sees it, as everyone does, in
+  the colour of their own character; red is a fight and white is nobody. Its places
+  are its own, in `hill-places.js`: a whole circle on one floor, with no edge to
+  fall off and no conveyor belt in it. Pocket has room for 10 m and Moonshot's
+  islands for 8.5 m. The test is `test-hill.js`.
 - **Relic.** It floats over whoever holds it, for everyone to see. The holder can
   still shoot. It drops where they die; left for 20 s, or lost in space, it comes
   back at another place.
@@ -427,7 +435,14 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   middle of a round is infected.
 - **Bots** go for the circle, the relic, the Titan or the survivors. On levels
   that list no ways for bots they find routes for this all the same.
-- **A new level** needs at least three places in `mode-places.js`, and says which
+- **Bots on the hill** (`bot-hold.js`). Every bot goes for the circle, each to a
+  place of its own, and turns back before it leaves it. They fight whoever is in
+  the circle first, then whoever is within 12 m of it, within 14 m of them, or has
+  just hit them. They leave it for health below 45 and for a gun when they have
+  none, if one is near. They come back to life nearer to it than people do.
+  `tools/hill-bots.js` measures how well they hold it.
+- **A new level** needs at least three places in `hill-places.js` and three in
+  `mode-places.js`, and says which
   of them the team modes use. Without them
   the modes use places where people start.
 

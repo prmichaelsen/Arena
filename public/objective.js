@@ -16,7 +16,7 @@ const ICONS = {
   bomb: ['M20 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95', 'm22 2-1.5 1.5'],
   titan: ['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'], // shield
 };
-const FREE = 0xf4f7ff, MINE = 0xffd21f, FIGHT = 0xff4040, GOLD = 0xffc861;
+const FREE = 0xf4f7ff, FIGHT = 0xff4040, GOLD = 0xffc861;
 export const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // The line under the score. `who(id)`: a name; `mine`: my id; `side`: mine in Outbreak.
@@ -47,10 +47,12 @@ export function pointsLine(mode, gm, mine, who) {
 }
 
 // The edge of a circle on the ground: points round it, each at the height of the floor there.
-export function outline(p, r, n = 72) {
+export function outline(p, r, n = Math.max(72, Math.round(r * 12))) {
+  const land = (x, z) => (S.ground?.over(x, z) ? S.ground.height(x, z) : null), onLand = land(p[0], p[2]) !== null && p[1] - land(p[0], p[2]) < 1.2;
   return Array.from({ length: n + 1 }, (_, i) => {
-    const a = i / n * 2 * Math.PI, x = p[0] + Math.sin(a) * r, z = p[2] + Math.cos(a) * r, y = p[1] + 2.5 - S.rayWorld([x, p[1] + 2.5, z], [0, -1, 0]);
-    return [x, Math.abs(y - p[1]) < 2.4 ? y : p[1], z]; // over an edge or up a wall: level with the middle
+    const a = i / n * 2 * Math.PI, x = p[0] + Math.sin(a) * r, z = p[2] + Math.cos(a) * r, h = land(x, z), up = Math.max(p[1] + 2.5, h === null ? -Infinity : h + 1.5), y = up - S.rayWorld([x, up, z], [0, -1, 0]);
+    if (onLand && h !== null && y - h > 1.2 && Math.abs(h - p[1]) < 5) return [x, h, z]; // through a rock or a tree, not up over it
+    return [x, Math.abs(y - p[1]) < (S.ground ? 3.9 : 2.4) ? y : p[1], z]; // over an edge or up a wall: level with the middle
   });
 }
 // a strip between two edges: pairs of points, the first of each at the bright end of the picture
@@ -60,6 +62,9 @@ function band(pairs) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pairs.flat(2), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pairs.flatMap(() => [0, 0, 0, 1]), 2)); g.setIndex(index);
   return g;
 }
+
+// What colour a mark has. A circle that someone holds has the colour of their character, also when that is you; red is a fight, white nobody.
+export const tintOf = (m, colourOf) => (m.team !== undefined ? TEAMS[m.team]?.colour ?? (m.team === -2 ? FIGHT : FREE) : m.k === 'bomb' ? 0xff8a3d : m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
 
 // `layer`: the element the marks go in. at(id): where someone is now, as [x, y, z] of their feet, or null.
 export function objectives(scene, layer, { at, colourOf, mine, camera }) {
@@ -78,7 +83,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
       if (laid === `${p} ${r}`) return; laid = `${p} ${r}`;
       const at = outline(p, r); wall.geometry.dispose(); line.geometry.dispose();
       wall.geometry = band(at.map(([x, y, z]) => [[x, y, z], [x, y + 2, z]])); line.geometry = band(at.map(([x, y, z]) => [r - 0.09, r + 0.09].map((q) => [p[0] + (x - p[0]) * q / r, y + 0.05, p[2] + (z - p[2]) * q / r])));
-      beam.scale.set(r * 0.1, 60, r * 0.1); beam.position.set(p[0], p[1] + 30, p[2]);
+      { const w = Math.min(0.7, r * 0.1); beam.scale.set(w, 60, w); } beam.position.set(p[0], p[1] + 30, p[2]);
     } };
     return g;
   }
@@ -99,7 +104,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera }) {
     d.append(ICONS[k] ? s : document.createElement('i'), b); layer.append(d); return d;
   }
   function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { scene.remove(o.group); o.group.traverse((x) => { x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
-  const tint = (m) => (m.team !== undefined ? TEAMS[m.team]?.colour ?? (m.team === -2 ? FIGHT : FREE) : m.k === 'bomb' ? 0xff8a3d : m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by === mine() ? MINE : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
+  const tint = (m) => tintOf(m, colourOf);
   const v = new THREE.Vector3();
   return {
     set(list = [], left = 0) { marks = list; blink = Math.max(140, left / 30); },

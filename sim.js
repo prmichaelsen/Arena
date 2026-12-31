@@ -14,6 +14,8 @@ import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { twoTeams } from './teams.js';
 import { gust, botSight } from './public/gust.js';
 import { matchModes } from './modes.js';
+import { ringPoints } from './hill-places.js';
+import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
 export const checkLevel = S.checkLevel;
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
@@ -498,7 +500,7 @@ export function create(st, level, { send, cast }) {
   // `must`: for a bot that has somewhere to be, also on a level that lists no `ways`, where bots otherwise go by sight
   const routes = (must) => {
     const l = playing(); if (pathsOf !== S.boxes) { pathsOf = S.boxes; paths = null; }
-    if (!paths && (must || l.ways)) { S.setCrates(0); paths = graph(l.ways ? l : { ...l, ways: [], free: true }); paths.free = !l.ways; crates.place(); }
+    if (!paths && (must || l.ways)) { S.setCrates(0); paths = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }); paths.free = !l.ways; crates.place(); }
     return must || !paths?.free ? paths : null;
   };
   const sight = () => Math.min(S.SIGHT, S.fog?.gust ? botSight(S.fog.gust, gust(S.fog.gust, Date.now())) : Infinity); // less in a gust of sand
@@ -590,11 +592,11 @@ export function create(st, level, { send, cast }) {
         const d = len(sub(e.p, b.p)) * (modes.ask('bias', b, e) ?? 1);
         if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
       }
-      a.duty = modes.ask('goal', b, now) ?? null; a.there = !!a.duty && Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) < a.duty.r && Math.abs(a.duty.p[1] - b.p[1]) < 2.5;
+      a.duty = modes.ask('goal', b, now) ?? null; a.there = !!a.duty && (holding(b, a.duty) ?? (Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) < a.duty.r && Math.abs(a.duty.p[1] - b.p[1]) < 2.5));
       if (!a.foe) { a.since = 0; b.charging = null; } else a.since ||= now;
       // a bot without a gun from the map runs for one it can see nearby, even in a fight. Whatever it holds, it runs for a
       // jetpack or speed in the same way, unless it still has most of one or is sniping from a perch
-      const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => !(a.duty?.push && a.there) && (it.gun ? !b.sick && !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000));
+      const armed = Object.values(b.ammo).some((n) => n > 0), lure = (it) => (a.duty?.hold && errand(b, a.duty, a.there, it, armed, a.foe)) ?? (!(a.duty?.push && a.there) && (it.gun ? !b.sick && !armed && S.WEAPONS[it.gun].bots !== false : (it.power === 'jetpack' || it.power === 'speed') && !camps && !has(b, it.power, now + 10000)));
       if (cars.on && !camps && !duty && hails(b, now)) return;
       a.want = S.items.filter((it, i) => lure(it) && now >= (st.itemAt[i] || 0)
         && Math.abs(it.p[1] - b.p[1]) < 1.5 && len(sub(it.p, b.p)) < 22 && sees(eye(b), [it.p[0], it.p[1] + 1, it.p[2]]))
@@ -617,7 +619,7 @@ export function create(st, level, { send, cast }) {
       if (a.duty && !a.there) prey = a.duty.p;
       if (a.duty && a.there) { // it is where it should be: it moves about there
         a.path = null; const at = a.duty.p, turn = Math.random() * 2 * Math.PI, r = a.duty.r * 0.7 * Math.sqrt(Math.random());
-        if (!a.goal || now > a.goalEnd || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 0.8) { a.goal = [at[0] + Math.sin(turn) * r, at[1], at[2] + Math.cos(turn) * r]; a.goalEnd = now + 1500; }
+        if (!a.goal || now > a.goalEnd || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 0.8) { a.goal = a.duty.hold ? elsewhere(b, a.duty.hold) : [at[0] + Math.sin(turn) * r, at[1], at[2] + Math.cos(turn) * r]; a.goalEnd = now + 1500; }
       } else if (home || back) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
       else if (prey && !stuck && b.ground) {
         if (!a.goal || now > (a.replan || 0) && len(sub(a.goal, prey)) > 6 || now > a.goalEnd) {
@@ -645,7 +647,7 @@ export function create(st, level, { send, cast }) {
     const belt = b.ground ? S.beltAt(b.p)?.v : null, past = ([x, y, z]) => belt && S.beltAt([x, y, z]) && (x - b.p[0]) * belt[0] + (z - b.p[2]) * belt[1] < 0;
     while (a.path?.length > 1 && b.ground && Math.abs(a.path[0][1] - b.p[1]) < 1.2 && (Math.hypot(a.path[0][0] - b.p[0], a.path[0][2] - b.p[2]) < 1.3 || past(a.path[0]))) a.path.shift();
     const step = a.fly?.to ?? a.path?.[0] ?? a.goal;
-    let input = { f: 1, s: 0, jump: a.jump && !b.jet, yaw: 0 };
+    let input = { f: 1, s: 0, jump: a.jump && !b.jet && !(a.there && a.duty?.hold && !mayJump(b, a.duty.hold)), yaw: 0 };
     let face = Math.atan2(b.p[0] - step[0], b.p[2] - step[2]);
     let pitch = 0;
     const target = st.players[a.foe], foe = target && here(target) ? target : null;
@@ -688,7 +690,7 @@ export function create(st, level, { send, cast }) {
     b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
     // a far enemy on a level with routes does not stop them going where they were going, nor does one on another floor when they are down in a pit
-    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || ((rushes || b.p[1] < paths?.low) && Math.abs(foe.p[1] - b.p[1]) > 2) || (a.duty && !a.there && (a.duty.push || len(sub(foe.p, b.p)) > 18))), strayed = a.duty && a.there && foe && Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) > a.duty.r * 0.7, want = mood?.still ? null : a.want || (strayed ? a.duty.p : null) || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
+    const on = a.path && (!foe || camps || len(sub(foe.p, b.p)) > 30 || ((rushes || b.p[1] < paths?.low) && Math.abs(foe.p[1] - b.p[1]) > 2) || (a.duty && !a.there && (a.duty.push || len(sub(foe.p, b.p)) > 18))), strayed = a.duty && a.there && foe && (a.duty.hold ? leaving(b, a.duty.hold) : Math.hypot(a.duty.p[0] - b.p[0], a.duty.p[2] - b.p[2]) > a.duty.r * 0.7), want = mood?.still ? null : a.want || (strayed ? a.duty.hold?.p ?? a.duty.p : null) || (on || mood?.strays ? step : camps && !near() ? a.perch : null);
     if (camps && near()) { // on its perch: it sways slowly from side to side, and turns back before it has left
       const x = a.perch[0] - b.p[0], z = a.perch[2] - b.p[2], side = Math.cos(b.yaw) * x - Math.sin(b.yaw) * z; // the perch is this far to its right
       if (Math.abs(side) > 1.2) a.strafe = Math.sign(side);
