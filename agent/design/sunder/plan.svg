@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1065" height="870" font-family="sans-serif" font-size="12"><rect width="100%" height="100%" fill="#061019"/>
+<rect x="30" y="120" width="360" height="600" fill="#2f4468" opacity="1"/>
+<rect x="390" y="30" width="360" height="795" fill="#2f4468" opacity="1"/>
+<rect x="750" y="270" width="285" height="510" fill="#2f4468" opacity="1"/>
+<rect x="180" y="720" width="210" height="120" fill="#2f4468" opacity="1"/>
+<rect x="30" y="150" width="36" height="510" fill="#e0582f" opacity="0.75"/>
+<rect x="30" y="114" width="66" height="54" fill="#ff8a1f" opacity="0.75"/>
+<rect x="150" y="120" width="210" height="66" fill="#9fb4e8" opacity="0.75"/>
+<rect x="195" y="186" width="120" height="42" fill="#9fb4e8" opacity="0.75"/>
+<rect x="564" y="114" width="84" height="84" fill="#9b6bff" opacity="0.75"/>
+<rect x="240" y="300" width="84" height="60" fill="#00a8bb" opacity="0.75"/>
+<rect x="312" y="348" width="84" height="60" fill="#00a8bb" opacity="0.75"/>
+<rect x="438" y="444" width="78" height="60" fill="#00a8bb" opacity="0.75"/>
+<rect x="504" y="492" width="96" height="66" fill="#00a8bb" opacity="0.75"/>
+<rect x="450" y="318" width="60" height="54" fill="#00e5ff" opacity="0.75"/>
+<rect x="195" y="540" width="270" height="225" fill="#7cff4f" opacity="0.75"/>
+<rect x="294" y="636" width="36" height="36" fill="#4fbf2f" opacity="0.75"/>
+<rect x="756" y="540" width="192" height="174" fill="#ffc23f" opacity="0.75"/>
+<rect x="858" y="600" width="36" height="36" fill="#d09000" opacity="0.75"/>
+<rect x="894" y="294" width="30" height="180" fill="#ff2bd6" opacity="0.75"/>
+<rect x="960" y="360" width="60" height="54" fill="#c01090" opacity="0.75"/>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="60,210 150,210 210,210"/>
+<text x="53" y="214" fill="#000">14</text>
+<text x="143" y="214" fill="#000">11</text>
+<text x="203" y="214" fill="#000">9</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="315,156 450,156 564,156"/>
+<text x="308" y="160" fill="#000">9</text>
+<text x="443" y="160" fill="#000">13</text>
+<text x="557" y="160" fill="#000">16</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="648,156 798,156 798,312 894,312"/>
+<text x="641" y="160" fill="#000">16</text>
+<text x="791" y="160" fill="#000">14</text>
+<text x="791" y="316" fill="#000">12</text>
+<text x="887" y="316" fill="#000">12</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="909,474 909,504 822,504 822,540"/>
+<text x="902" y="478" fill="#000">12</text>
+<text x="902" y="508" fill="#000">12</text>
+<text x="815" y="508" fill="#000">12</text>
+<text x="815" y="544" fill="#000">12</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="756,648 630,648 630,726 420,726 420,654 330,654"/>
+<text x="749" y="652" fill="#000">12</text>
+<text x="623" y="652" fill="#000">11</text>
+<text x="623" y="730" fill="#000">11</text>
+<text x="413" y="730" fill="#000">10</text>
+<text x="413" y="658" fill="#000">10</text>
+<text x="323" y="658" fill="#000">10</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="294,654 174,654 174,570 66,570"/>
+<text x="287" y="658" fill="#000">10</text>
+<text x="167" y="658" fill="#000">12</text>
+<text x="167" y="574" fill="#000">14</text>
+<text x="59" y="574" fill="#000">14</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="600,198 600,345 510,345"/>
+<text x="593" y="202" fill="#000">16</text>
+<text x="593" y="349" fill="#000">12</text>
+<text x="503" y="349" fill="#000">12</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="480,372 480,474 366,474 366,600 312,600 312,636"/>
+<text x="473" y="376" fill="#000">12</text>
+<text x="473" y="478" fill="#000">12</text>
+<text x="359" y="478" fill="#000">11</text>
+<text x="359" y="604" fill="#000">10</text>
+<text x="305" y="604" fill="#000">10</text>
+<text x="305" y="640" fill="#000">10</text>
+<polyline fill="none" stroke="#fff" stroke-width="15" opacity=".8" points="960,387 924,387"/>
+<text x="953" y="391" fill="#000">14</text>
+<text x="917" y="391" fill="#000">12</text>
+<text x="32" y="146" fill="#e0582f" font-weight="bold">DAM wall 22 / ledge 14</text>
+<text x="32" y="110" fill="#ff8a1f" font-weight="bold">N1 Gatehouse 22</text>
+<text x="152" y="116" fill="#9fb4e8" font-weight="bold">SHELF terraces 3/6/9</text>
+<text x="197" y="182" fill="#9fb4e8" font-weight="bold"></text>
+<text x="566" y="110" fill="#9b6bff" font-weight="bold">N2 SPIRE 8/16/26</text>
+<text x="242" y="296" fill="#00a8bb" font-weight="bold">RIDGE 3-7</text>
+<text x="314" y="344" fill="#00a8bb" font-weight="bold"></text>
+<text x="440" y="440" fill="#00a8bb" font-weight="bold"></text>
+<text x="506" y="488" fill="#00a8bb" font-weight="bold"></text>
+<text x="452" y="314" fill="#00e5ff" font-weight="bold">RAFT 12</text>
+<text x="197" y="536" fill="#7cff4f" font-weight="bold">YARD crates</text>
+<text x="296" y="632" fill="#4fbf2f" font-weight="bold">N4 Crane 18</text>
+<text x="758" y="536" fill="#ffc23f" font-weight="bold">ZIGGURAT steps to 12</text>
+<text x="860" y="596" fill="#d09000" font-weight="bold">N3 17</text>
+<text x="896" y="290" fill="#ff2bd6" font-weight="bold">AQUEDUCT 12 (broken)</text>
+<text x="962" y="356" fill="#c01090" font-weight="bold">N5 Stump 14</text>
+<text x="10" y="858" fill="#fff">SUNDER plan. North is up. White: high walkways, numbers are heights in metres. East, south-east: open edge.</text></svg>
