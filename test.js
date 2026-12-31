@@ -133,13 +133,55 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
     const e = body([pad.p[0], pad.p[1] + 0.05, pad.p[2]]); S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 9; t += DT) S.move(e, idle, DT);
     assert(e.ground && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) > 3, `${b}: pad ${pad.p} ended at ${e.p}`); run(e, idle, 1); assert(e.ground, `${b}: pad ${pad.p} slid off`);
   }
+  if (l.id === 'vantage') { // every part can be walked to, both ways, without jumping
+    for (const s of [1, -1]) for (const path of [[[44, 0, 86.5], [18, 8, 87.5]], [[-44, 0, 86.5], [-18, 8, 87.5]], [[58, 0, 13.5], [84, 10, 13.5]], [[16, 8, 95], [54, 10, 95], [70, 11, 94], [90, 12, 94]], [[-16, 8, 95], [-54, 10, 95], [-70, 9, 96], [-90, 8, 96]],
+      [[95, 10, 14], [96.5, 11, 40], [93.5, 11.5, 64], [95, 12, 86]], [[95, 10, -14], [96.5, 9, -36], [93.5, 8.5, -62], [95, 8, -86]], [[0, 8, 86], [0, 6, 61], [0, 6, 47], [0, 8, 15]], [[86, 10, 0], [54, 12, 0], [15, 8, 0]],
+      [[-16.3, 8, 7.8], [-1, 17, 7.8], [-1, 17, 3]], [[84.1, 12, 103], [84.1, 12, 106.6], [98, 18, 106.6], [102, 18, 103]], [[-84.1, 8, 103], [-84.1, 8, 106.6], [-98, 14, 106.6], [-102, 14, 103]]]) for (const way of [path, [...path].reverse()]) {
+      const e = run(body([way[0][0] * s, way[0][1] + 0.05, way[0][2] * s]), idle, 0.3);
+      for (const q of way.slice(1)) {
+        const x = q[0] * s, z = q[2] * s; let t = 0;
+        for (; t < 14 && Math.hypot(e.p[0] - x, e.p[2] - z) > 0.7; t += DT) S.move(e, { ...idle, f: 1, yaw: Math.atan2(e.p[0] - x, e.p[2] - z) }, DT);
+        assert(t < 14 && Math.abs(e.p[1] - q[1]) < 1.01, `vantage walk to ${q} (${s}) ended at ${e.p}`);
+      }
+    }
+    assert(S.rayWorld([104, 19.6, 100], [-1, 0, 0]) > 200, 'a long shot reaches across vantage');
+  }
   if (l.id === 'foundry') { // closed in, and the stairs work
     for (const x of [-1, 1]) for (const z of [-1, 1]) { const e = run(body([31 * x, 0.51, 21.5 * z]), { ...idle, f: 1, yaw: x * Math.PI / 2 }, 1.2); assert(e.p[1] > 3.9, `foundry stairs ended at ${e.p}`); }
     for (let k = 0; k < 100; k++) { const e = run(body([0, 0.01, 14]), { ...idle, f: 1, jump: true, yaw: k }, 4); assert(e.p[1] > -0.1, `left the foundry at ${e.p}`); }
+    // blasted from anywhere, in any direction, far harder than any gun can: still inside
+    const floor = [...S.spawns, ...S.items.map((i) => i.p), [-30, 4, 21.5], [30, 4, -21.5], [-9, 5.5, 0], [9, 5.5, 0]];
+    for (const s of floor) for (let k = 0; k < 24; k++) for (const up of [10, 25, 50]) {
+      const e = body([s[0], s[1] + 0.05, s[2]]), out = k * Math.PI / 12; e.v = [Math.sin(out) * 60, up, Math.cos(out) * 60];
+      for (let t = 0; t < 3; t += DT) {
+        if (Math.abs(t - 0.4) < DT / 2) e.v = [Math.sin(out) * 60, up, Math.cos(out) * 60]; // and again in mid-air
+        S.move(e, idle, DT);
+        assert(Math.abs(e.p[0]) < 32 && Math.abs(e.p[2]) < 24 && e.p[1] > -0.1 && e.p[1] < 14, `blasted out of the foundry from ${s} to ${e.p}`);
+      }
+    }
   }
 }
 S.setLevel(level);
 console.log('physics ok');
+{ // harder bots hurt more: one runner dodging four bots, on a clock of our own so it takes no real time
+  const { create } = await import('./sim.js'), real = Date.now, hurt = {}; let now = real();
+  Date.now = () => now;
+  try {
+    for (const id of ['easy', 'normal', 'hard', 'brutal']) {
+      const st = { skill: id }; let total = 0, me = 0, e = 0;
+      const sim = create(st, level, { cast() {}, send(to, m) { if (to === me && m.t === 'spawn') e = m.e; } });
+      me = sim.join('Runner', 'k').id; sim.enter(me, false);
+      for (let i = 0; i < 60 * 120; i++) {
+        now += 1000 / 60; const p = st.players[me];
+        if (!p.dead) { const v = 8 * Math.sign(Math.sin(i / 50)); sim.message(me, { t: 'm', e, p: [v * Math.abs((i % 157) - 78) / 78, 0, 24], v: [v, 0, 0], yaw: 0, pitch: 0 }); }
+        const before = p.hp; sim.tick(1 / 60, now); if (p.hp < before) total += before - p.hp; if (p.hp < 40 && !p.dead) p.hp = 100;
+      }
+      hurt[id] = Math.round(total / 2);
+    }
+  } finally { Date.now = real; S.setLevel(level); }
+  console.log('damage a minute to a runner, by bot difficulty:', hurt);
+  assert(hurt.easy < hurt.normal && hurt.normal < hurt.brutal && hurt.easy < hurt.hard, 'difficulty makes no difference');
+}
 
 // run a copy, so a game being played from this folder is left alone
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-test-'));
@@ -224,6 +266,18 @@ try {
   await until(() => b.log.some((m) => m.t === 'start' && m.level === 'Foundry') && b.spawn.e > was, 'new level'); await until(() => b.row(a.id)[7] === 0 && b.row(b.id)[8] === 0, 'scores start again');
   b.say({ t: 'pause', on: true }); await wait(1100); a.say({ t: 'choose', id: 'pocket' }); await until(() => a.log.some((m) => m.t === 'start' && m.level === 'Pocket'), 'at once', 1000);
   console.log('choosing a level ok');
+  // number of bots: anyone sets it for everyone, whatever the number of people; none means none, and nonsense is ignored
+  const count = () => a.log.filter((m) => m.t === 'who').at(-1).ps.filter((p) => p.bot).length;
+  for (const n of ['3', -1, 1.5, 99, null, [2]]) a.say({ t: 'bots', n }); a.say({ t: 'bots', n: 3 });
+  await until(() => count() === 3, 'three bots'); await wait(1200); assert.equal(count(), 3, 'exactly three');
+  assert.deepEqual(b.log.filter((m) => m.t === 'bots').map((m) => [m.n, m.by]), [[3, 'Ann']], 'shown to others, nonsense ignored');
+  assert.equal((await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.bots, 3, 'newcomers are told');
+  a.say({ t: 'bots', n: 0 }); await until(() => count() === 0, 'bots off', 300); await wait(1200); assert.equal(count(), 0, 'bots stay off');
+  // bot difficulty: anyone sets it for everyone, nonsense is ignored, and newcomers are told
+  const boot = async () => (await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.skill;
+  assert.equal(await boot(), 'normal'); for (const id of ['nonsense', 'toString', null, ['hard']]) a.say({ t: 'skill', id }); a.say({ t: 'skill', id: 'hard' });
+  await until(() => b.log.some((m) => m.t === 'skill' && m.id === 'hard' && m.by === 'Ann'), 'difficulty shown to others');
+  assert.equal(b.log.filter((m) => m.t === 'skill').length, 1, 'nonsense difficulties ignored'); assert.equal(await boot(), 'hard');
   a.ws.close(); await until(() => b.row(a.id)[9] === 1 && b.row(a.id)[10] === 1, 'someone who leaves is gone from the fight and the scores');
   b.ws.close();
   console.log('multiplayer ok');

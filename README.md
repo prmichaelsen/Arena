@@ -7,7 +7,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
     npm start          # http://127.0.0.1:3000, this machine only
     npm test           # physics, multiplayer, bots and live updates (about 45 s)
 
-`HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to.
+`HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
 `/?watch` is the big screen view.
 
 ## Changing it live

@@ -12,6 +12,7 @@ import { planet } from './planet.js';
 import { SOUNDS } from './sounds.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
+import { trails, TRAIL_LIFE } from './trail.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -60,7 +61,8 @@ export function start(keep) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.75);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.4);
+  bloom.highPassUniforms.smoothWidth.value = 0.36; // glow fades in with brightness: none at 0.4, a fifth at 0.5, half at 0.58, full at 0.76
   bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom); composer.addPass(new OutputPass());
   function resize() {
     camera.aspect = innerWidth / innerHeight;
@@ -104,17 +106,21 @@ export function start(keep) {
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
   let world = null, padRings = [], itemMeshes = [];
-  const skin = (colour, kind) => kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
+  const SOFT = { far: 0.51, under: 0.47, post: 0.57 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
+  const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.4 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
+  const skin = (colour, kind) => SOFT[kind] ? new THREE.MeshBasicMaterial({ color: soft(colour, SOFT[kind]) })
+    : kind === 'lit' ? new THREE.MeshBasicMaterial({ color: colour.clone().lerp(new THREE.Color(0xffffff), 0.25) })
     : kind === 'dark' ? new THREE.MeshLambertMaterial({ map: wallArt, color: colour.clone().lerp(new THREE.Color(0x5a6684), 0.88).multiplyScalar(0.4) })
-      : live(colour, kind === 'floor' ? floorArt : wallArt, kind === 'floor' ? 1 : 0.7);
+      : live(colour, kind === 'floor' ? floorArt : wallArt, { floor: 1, huge: 0.2, hull: 0.25 }[kind] ?? 0.7);
   function buildWorld() {
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
     scene.background.set(S.SKY); scene.fog.color.set(S.SKY);
+    const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); scene.fog.near = Math.max(90, wide * 1.3); scene.fog.far = Math.max(260, wide * 4); // a big level is clear from end to end
     // the boxes, drawn as armoured pieces (shapes.js)
     const { parts, lines } = build(S.boxes);
     for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
-    for (const { colour, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(1.3) })));
+    for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     padRings = S.pads.map((p) => {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: 0x1c6b2c }));
       base.position.set(...p.p); world.add(base);
@@ -244,13 +250,20 @@ export function start(keep) {
     effect(ball, 0.35, (k) => { ball.scale.setScalar(0.3 + 0.47 * radius * Math.sqrt(k)); ball.material.opacity = 0.4 * (1 - k) ** 2; });
     const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(colour); l.intensity = 160;
   }
-  function beam(a, b, colour, r = 0.035) {
+  // the railgun: a thin flash, then particles (trail.js)
+  const trail = trails(); scene.add(trail.warm);
+  function railShot(a, b, colour, r) {
+    beam(a, b, colour, r, 0.18);
+    const m = trail.make(V(a), V(b), colour);
+    effect(m, TRAIL_LIFE, (k) => { m.material.uniforms.t.value = k * TRAIL_LIFE; });
+  }
+  function beam(a, b, colour, r = 0.035, life = 0.7) {
     const from = V(a), to = V(b), l = from.distanceTo(to);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, r, l, 6, 1, true), new THREE.MeshBasicMaterial({ color: colour, transparent: true }));
     m.position.copy(from).lerp(to, 0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
-    effect(m, 0.7, (k) => { m.material.opacity = 1 - k; m.scale.x = m.scale.z = 1 + k * 1.5; });
-    burst(b, colour, 10, 5);
+    effect(m, life, (k) => { m.material.opacity = 1 - k; m.scale.x = m.scale.z = 1 + k * 1.5; });
+    if (life > 0.5) burst(b, colour, 10, 5);
   }
 
   // ---------- other fighters ----------
@@ -342,15 +355,18 @@ export function start(keep) {
       if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
       myId = m.id; joined = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
       if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
+      if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
+      if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
-      if (JSON.stringify(m.level) === levelText) return;
+      showSkill(m.level.skill); showBots(m.level.bots);
+      if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
-      levelText = JSON.stringify(m.level); S.setLevel(m.level); buildWorld(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level);
+      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level);
       if (alive) me.p = S.unstick(me.p, S.tall(me));
       swap(usable(weapon) ? weapon : starter());
       if (!quiet && !other) note('Arena updated');
@@ -387,7 +403,7 @@ export function start(keep) {
     rail(m) {
       let a = m.a;
       if (m.by === myId) a = gun.localToWorld(new THREE.Vector3(0, 0.03, gun.userData.muzzle)).toArray(); else if (!m.n) sfx.shot(S.WEAPONS[m.w] ?? { kind: 'beam' }, a);
-      beam(a, m.b, m.c, m.by === myId ? 0.006 : 0.035);
+      (S.WEAPONS[m.w]?.pellets > 1 ? beam : railShot)(a, m.b, m.c, m.by === myId ? 0.006 : 0.035);
     },
     hit(m) { const now = performance.now(); if (now - hitAt > 40) { hitAt = now; sfx.hit(); } $('mark').style.opacity = 1; },
     ouch() { const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
@@ -413,6 +429,8 @@ export function start(keep) {
     },
     over(m) { over = true; announce(m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
     start(m) { over = false; bloodDrawn = false; streak = 0; clearFlying(); announce(m.level || 'Fight'); },
+    bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
+    skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     // someone chose another level while people are fighting
     next(m) {
       pending = m.id ? `${m.by} chose ${m.name}. A new match starts there in ${Math.ceil(m.ms / 1000)} seconds.` : `${m.by} kept ${m.name}.`;
@@ -422,7 +440,8 @@ export function start(keep) {
 
   // ---------- input ----------
   const keys = was.keys || {}; let { firing = false, weapon = Object.keys(S.WEAPONS)[0], ready = 0, reloadStart = 0, kick = 0 } = was;
-  let levelText = JSON.stringify(keep.level);
+  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
+  let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   const locked = () => document.pointerLockElement === renderer.domElement;
   let sens = 0.0022 * saved('mouse', 1);
@@ -462,6 +481,23 @@ export function start(keep) {
     $('choice').textContent = pending;
   }
   drawLevels(keep.level);
+  // Bot difficulty belongs to the arena, not to this browser. Chosen before joining, it is sent on joining.
+  let { skill = keep.level.skill || 'normal', skillWish = null } = was;
+  function showSkill(id) { if (id) skill = id; $('set-bots').value = skillWish || skill; }
+  $('set-bots').onchange = (e) => {
+    if (keep.connected() && joined) { tell({ t: 'skill', id: e.target.value }); return; }
+    skillWish = e.target.value === skill ? null : e.target.value;
+  };
+  showSkill();
+  // So does the number of bots: 'auto', or exactly how many.
+  let { bots = keep.level.bots ?? 'auto', botsWish = null } = was;
+  function showBots(n) { if (n !== undefined) bots = n; $('set-count').value = botsWish ?? bots; }
+  $('set-count').onchange = (e) => {
+    const n = e.target.value === 'auto' ? 'auto' : +e.target.value;
+    if (keep.connected() && joined) { tell({ t: 'bots', n }); return; }
+    botsWish = n === bots ? null : n;
+  };
+  showBots();
   const store = (k, v) => localStorage.setItem(`arena-${k}`, v);
   function showSettings() {
     $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
@@ -633,7 +669,10 @@ export function start(keep) {
       if (now - sent > 30) { sent = now; report(); }
     }
     if (watching || !joined) {
-      const a = now / 9000; const far = Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); camera.position.set(Math.cos(a) * far, far / 2, Math.sin(a) * far); camera.lookAt(0, 0, 0);
+      const a = now / 9000; const far = S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
+      if (roof) camera.position.set(Math.cos(a) * (roof.max[0] - 5), roof.min[1] - 3, Math.sin(a) * (roof.max[2] - 5)); // closed in: circle inside
+      else camera.position.set(Math.cos(a) * far, far / 2, Math.sin(a) * far);
+      camera.lookAt(0, 0, 0);
     } else {
       // smooth the camera over stairs
       duck = lerp(duck, me.low ? 1 : 0, 1 - Math.exp(-18 * dt));
@@ -664,7 +703,7 @@ export function start(keep) {
       const e = effects[i]; e.age += dt;
       if (e.age >= e.life) {
         scene.remove(e.obj); e.obj.material.dispose(); e.obj.dispose?.();
-        if (![sparkGeo, ballGeo, swarm.geo, missile.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
+        if (![sparkGeo, ballGeo, swarm.geo, trail.geo, missile.geo].includes(e.obj.geometry)) e.obj.geometry.dispose();
         effects.splice(i, 1);
       } else e.step(e.age / e.life, dt);
     }
@@ -682,7 +721,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud);
       return { ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, yaw, pitch, hp, lostAt, ammo, lesson, me, keys, firing, weapon, ready,
-        tab, wish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wish, skill, skillWish, bots, botsWish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

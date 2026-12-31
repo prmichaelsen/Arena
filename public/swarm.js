@@ -52,7 +52,8 @@ export function swarms() {
     m.onBeforeRender = (r) => { mat.uniforms.tall.value = r.domElement.height; };
     return m;
   };
-  // One stays in the scene, too small to see, so the first shot does not wait for the shader to compile.
-  const warm = make(0, 0, new THREE.Vector3(), false);
+  // One stays in the scene, unseen, so the first shot does not wait for the shader to compile. It is a blast long
+  // burnt out: every speck has faded to nothing. (One in flight glowed as a ball in the middle of every level.)
+  const warm = make(0, 0, new THREE.Vector3(), true); warm.material.uniforms.t.value = 99;
   return { geo, warm, fly: (colour, reach, v) => make(colour, reach, v, false), blast: (colour, reach) => make(colour, reach, new THREE.Vector3(), true) };
 }

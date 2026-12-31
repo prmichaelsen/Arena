@@ -15,7 +15,23 @@ export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns;
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
+  // sort the boxes into squares of the map, so that a big level costs little more than a small one
+  gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
+  gw = Math.floor(bounds.max[0] / CELL) - gx + 1; gd = Math.floor(bounds.max[2] / CELL) - gz + 1;
+  grid = Array.from({ length: gw * gd }, () => []);
+  const span = (lo, hi, from, n) => [Math.max(0, Math.floor((lo - 1) / CELL) - from), Math.min(n - 1, Math.floor((hi + 1) / CELL) - from)];
+  for (const b of boxes) {
+    const [x0, x1] = span(b.min[0], b.max[0], gx, gw), [z0, z1] = span(b.min[2], b.max[2], gz, gd);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) grid[z * gw + x].push(b);
+  }
 }
+const CELL = 12;
+let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
+// The boxes within a metre of a place, and a few more. Off the map there is no square, so all of them.
+const around = (p) => {
+  const x = Math.floor(p[0] / CELL) - gx, z = Math.floor(p[2] / CELL) - gz;
+  return x >= 0 && z >= 0 && x < gw && z < gd ? grid[z * gw + x] : boxes;
+};
 // Every level in the file, each complete: the first is the file itself, the rest share its guns and,
 // unless they say otherwise, its rules and sky.
 export const allLevels = ({ levels = [], ...first }) => [{ id: 'arena', name: 'Arena', about: '', ...first },
@@ -27,6 +43,7 @@ export function checkLevel(l) {
   for (const k of ['boxes', 'pads', 'items', 'spawns']) need(Array.isArray(l[k]), `${k} must be a list`);
   for (const k of ['speed', 'gravity', 'jump', 'fragLimit']) need(num(l.rules?.[k]) && l.rules[k] > 0, `rules.${k} must be above 0`);
   need(num(l.sky), 'sky must be a colour');
+  need(l.fill === undefined || (num(l.fill) && l.fill >= 0 && l.fill <= 16), 'fill must be 0 to 16');
   if (l.levels !== undefined) {
     need(Array.isArray(l.levels), 'levels must be a list');
     const every = allLevels(l);
@@ -64,7 +81,7 @@ const hits = (p, b, h = HEIGHT) =>
   p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] &&
   p[1] + h > b.min[1] && p[1] < b.max[1] &&
   p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2];
-export const blocked = (p, h) => boxes.some((b) => hits(p, b, h));
+export const blocked = (p, h) => around(p).some((b) => hits(p, b, h));
 
 // If a changed level put a box where someone stands, move them to the nearest free spot.
 export function unstick(p, h) {
@@ -82,7 +99,7 @@ function slide(e, axis, amount) {
   if (!amount) return false;
   e.p[axis] += amount;
   let hit = false;
-  for (const b of boxes) {
+  for (const b of around(e.p)) {
     if (!hits(e.p, b, tall(e))) continue;
     hit = true;
     const lo = axis === 1 ? tall(e) : HALF, hi = axis === 1 ? 0 : HALF;
@@ -94,7 +111,7 @@ function slide(e, axis, amount) {
 // The top of whatever is under someone's feet, no more than one step down, or null.
 function footing(p) {
   let top = null;
-  for (const b of boxes) {
+  for (const b of around(p)) {
     const y = b.max[1];
     if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top) &&
       p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] && p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2]) top = y;
@@ -194,6 +211,18 @@ export function rayBox(o, d, min, max) {
   }
   return t0;
 }
-export const rayWorld = (o, d) => boxes.reduce((m, b) => Math.min(m, rayBox(o, d, b.min, b.max)), 200);
+// How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit.
+export function rayWorld(o, d) {
+  let far = 500, x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
+  if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
+  const sx = d[0] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1, flat = (v) => Math.abs(v) < 1e-9;
+  let tx = flat(d[0]) ? Infinity : ((x + gx + (sx > 0 ? 1 : 0)) * CELL - o[0]) / d[0], tz = flat(d[2]) ? Infinity : ((z + gz + (sz > 0 ? 1 : 0)) * CELL - o[2]) / d[2];
+  while (x >= 0 && z >= 0 && x < gw && z < gd) {
+    for (const b of grid[z * gw + x]) { const t = rayBox(o, d, b.min, b.max); if (t < far) far = t; }
+    const out = Math.min(tx, tz); if (far <= out) break;
+    if (tx < tz) { x += sx; tx += CELL / Math.abs(d[0]); } else { z += sz; tz += CELL / Math.abs(d[2]); }
+  }
+  return far;
+}
 export const rayPlayer = (o, d, p, h = HEIGHT, pad = 0.1) => rayBox(o, d,
   [p[0] - HALF - pad, p[1] - (pad > 0.1 ? pad : 0), p[2] - HALF - pad], [p[0] + HALF + pad, p[1] + h + pad, p[2] + HALF + pad]);

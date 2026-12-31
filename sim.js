@@ -8,11 +8,11 @@ const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fig
 const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is kept, ms (nobody sees them meanwhile)
 
 export function create(st, level, { send, cast }) {
-  st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0;
+  st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0; st.skill ??= 'normal'; st.bots ??= 'auto';
   const levels = S.allLevels(level);
   // What the page is given: the level being played, and enough about the others to draw the menu.
   const menu = levels.map(({ id, name, about, boxes }) => ({ id, name, about,
-    plan: [...boxes].sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
+    plan: boxes.filter((b) => !b.roof).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const playing = () => ({ ...(levels.find((l) => l.id === st.level) || levels[0]), menu });
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const all = () => Object.values(st.players);
@@ -21,7 +21,7 @@ export function create(st, level, { send, cast }) {
   for (const p of all()) { if (!p.dead) p.p = S.unstick(p.p, S.tall(p)); p.ai = {}; p.ammo ??= {}; }
 
   const COLOURS = [0x00e5ff, 0xff2bd6, 0xff8a1f, 0x7cff4f, 0xffe94f, 0x9b6bff, 0xff5a5a, 0x4f9bff];
-  const BOT_NAMES = ['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault'];
+  const BOT_NAMES = ['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'];
 
   const eye = (p) => [p.p[0], p.p[1] + S.eyeUp(p), p.p[2]];
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -121,6 +121,20 @@ export function create(st, level, { send, cast }) {
   }
 
   // ---------- bots ----------
+  // How good the bots are, for everyone in the arena. react: ms before they shoot at someone they have just seen;
+  // rest: ms they wait between shots after reloading, at least and at most; miss: how far off they aim;
+  // lead: how much of a moving target's path they allow for (1 is all of it); turn: how fast they turn.
+  const SKILLS = {
+    easy: { react: 1000, rest: [900, 2400], miss: 2.4, lead: 0.4, turn: 5 },
+    normal: { react: 450, rest: [300, 1200], miss: 1, lead: 1, turn: 10 },
+    hard: { react: 250, rest: [100, 500], miss: 0.55, lead: 1, turn: 14 },
+    brutal: { react: 120, rest: [0, 150], miss: 0.25, lead: 1, turn: 20 },
+  };
+  if (!Object.hasOwn(SKILLS, st.skill)) st.skill = 'normal';
+  function setSkill(me, id) {
+    if (typeof id !== 'string' || !Object.hasOwn(SKILLS, id) || id === st.skill) return;
+    st.skill = id; cast({ t: 'skill', id, by: me.name });
+  }
   const places = () => [...S.spawns, ...S.items.map((i) => i.p), ...S.pads.map((i) => i.p)];
   let goals = places();
   const sees = (a, b) => { const v = sub(b, a), l = len(v); return S.rayWorld(a, unit(v)) > l - 0.5; };
@@ -167,7 +181,7 @@ export function create(st, level, { send, cast }) {
     steer(-dx, -dz); a.goalEnd = 0; a.strafe = -(a.strafe || 1);
   }
   function think(b, now, dt) {
-    const a = b.ai;
+    const a = b.ai, skill = SKILLS[st.skill];
     if (!a.next || now > a.next) { // reconsider a few times a second
       a.next = now + 250;
       let best = Infinity; a.foe = 0;
@@ -203,19 +217,19 @@ export function create(st, level, { send, cast }) {
       const weapon = guns[(b.id + b.deaths) % guns.length] || Object.keys(S.WEAPONS).find((k) => loaded(b, k)), w = S.WEAPONS[weapon], flies = w.kind === 'rocket';
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; }
       // rockets lead the target and aim at its feet
-      const lead = flies ? dist / w.speed : 0;
-      const aim = [foe.p[0] + foe.v[0] * lead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2, foe.p[2] + foe.v[2] * lead];
+      const lead = flies ? dist / w.speed : 0, ahead = lead * skill.lead;
+      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : foe.low ? 0.6 : 1.1) + (w.drop || 0) * lead * lead / 2, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = dist > 12 ? 1 : dist < 5 ? -1 : 0.2; input.s = a.strafe || 1;
-      if (now - a.since > 450 && now > (a.shoot || 0) && now >= b.ready) {
-        a.shoot = now + w.reload + 300 + Math.random() * 900;
-        const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09);
+      if (now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready) {
+        a.shoot = now + w.reload + skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]);
+        const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * skill.miss;
         fire(b, weapon, S.dir(face + miss(), pitch + miss()));
       }
     }
     const turn = Math.atan2(Math.sin(face - b.yaw), Math.cos(face - b.yaw));
-    b.yaw += turn * Math.min(1, dt * 10); b.pitch = pitch;
+    b.yaw += turn * Math.min(1, dt * skill.turn); b.pitch = pitch;
     input.yaw = b.yaw;
     if (a.want) { // run there while still facing the enemy
       const dx = a.want[0] - b.p[0], dz = a.want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
@@ -232,13 +246,24 @@ export function create(st, level, { send, cast }) {
     }
     if (S.move(b, input, dt) === 'pad') b.ai.thrown = true;
   }
+  // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
+  // a number is exactly that many however many people there are, and 0 is none.
+  if (st.bots !== 'auto' && !(Number.isInteger(st.bots) && st.bots >= 0 && st.bots <= BOT_NAMES.length)) st.bots = 'auto';
+  function setBots(me, n) {
+    if ((n !== 'auto' && !(Number.isInteger(n) && n >= 0 && n <= BOT_NAMES.length)) || n === st.bots) return;
+    st.bots = n; cast({ t: 'bots', n, by: me.name });
+    const bots = all().filter((p) => p.bot); // extra ones go at once; new ones arrive over the next few seconds
+    while (n !== 'auto' && bots.length > n) dismiss(bots.pop());
+    roster();
+  }
+  const dismiss = (b) => { delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all(), bots = everyone.filter((p) => p.bot);
-    const want = Math.max(0, FILL - (everyone.length - bots.length));
+    const want = st.bots !== 'auto' ? st.bots : Math.max(0, (FILL && Math.max(FILL, now_.fill || 0)) - (everyone.length - bots.length));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
       spawn(add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null));
-    } else if (bots.length > want) { const b = bots.pop(); delete st.players[b.id]; cast({ t: 'left', id: b.id }); }
+    } else if (bots.length > want) dismiss(bots.pop());
   }
 
   // ---------- choosing a level ----------
@@ -315,7 +340,7 @@ export function create(st, level, { send, cast }) {
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
   return {
     tick, roster,
-    get level() { return now_; },
+    get level() { return { ...now_, skill: st.skill, bots: st.bots }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);
@@ -345,6 +370,8 @@ export function create(st, level, { send, cast }) {
         return;
       }
       if (m.t === 'choose') return choose(me, m.id);
+      if (m.t === 'skill') return setSkill(me, m.id);
+      if (m.t === 'bots') return setBots(me, m.n);
       if (me.paused) return;
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
         const { min, max } = S.bounds;

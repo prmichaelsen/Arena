@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 
 const LIT = 'lit', DARK = 'dark', WALL = 'wall', FLOOR = 'floor', HUGE = 'huge', GLOW = 0x8fe4ff;
+const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lights on the gates and spires, lights below a platform, the hull itself, lights on pillars
 
 // Returns [{ colour, kind, geo }] with everything of one colour and kind in one piece, and the
-// glowing edge lines as [{ colour, geo }].
+// glowing edge lines as [{ colour, soft, geo }].
 export function build(boxes) {
   const parts = new Map(), lines = new Map();
   const list = (map, k) => { if (!map.has(k)) map.set(k, []); return map.get(k); };
@@ -20,8 +21,8 @@ export function build(boxes) {
     const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max, w = x1 - x0, h = y1 - y0, d = z1 - z0, thin = Math.min(w, d);
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const put = (kind, ...pts) => { // a flat convex face, corners anticlockwise from outside
-      const dull = Math.max(b.c >> 16, (b.c >> 8) & 255, b.c & 255) < 140; // plain grey pieces get pale blue light
-      const out = list(parts, `${dull && kind === LIT ? GLOW : b.c} ${kind}`);
+      const dull = Math.max(b.c >> 16, (b.c >> 8) & 255, b.c & 255) < 140, light = kind === LIT || kind === UNDER || kind === POST; // plain grey pieces get pale blue light
+      const out = list(parts, `${dull && light ? GLOW : b.c} ${kind}`);
       for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]);
     };
     // the box's outline at height y, pulled in by `inset`, with its corners cut off
@@ -31,10 +32,10 @@ export function build(boxes) {
     };
     const band = (kind, low, high) => low.forEach((p, i) => { const j = (i + 1) % 8; put(kind, p, low[j], high[j], high[i]); });
     const top = (kind, r) => put(kind, ...r), under = (kind, r) => put(kind, ...[...r].reverse());
-    const edge = (r) => r.forEach((p, i) => list(lines, b.c).push(...p, ...r[(i + 1) % 8]));
+    const edge = (r, soft) => r.forEach((p, i) => list(lines, `${b.c} ${soft ? UNDER : LIT}`).push(...p, ...r[(i + 1) % 8]));
     const solid = (stages) => { // [height, inset, cut, what the band above it is made of]
       const rings = stages.map(([y, inset, cut]) => ring(y, inset, cut));
-      under(WALL, rings[0]); top(FLOOR, rings.at(-1));
+      under(stages[0][3] ?? WALL, rings[0]); top(FLOOR, rings.at(-1));
       for (let i = 1; i < rings.length; i++) band(stages[i - 1][3] ?? WALL, rings[i - 1], rings[i]);
       return rings;
     };
@@ -56,9 +57,9 @@ export function build(boxes) {
         const small = below < Infinity, step = Math.min(thin * 0.07, 2);
         const r = solid(small
           ? [[y0 - deep, thin * 0.3, cut * 2], [y0, 0.35, cut, DARK], [y0 + 0.12, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]
-          : [[y0 - deep * 2.1, thin * 0.49, thin * 0.005], [y0 - deep * 1.05, thin * 0.42, thin * 0.04], [y0 - deep, thin * 0.41, thin * 0.05, LIT], [y0 - deep * 0.62, thin * 0.3, thin * 0.12], [y0 - deep * 0.56, thin * 0.24, thin * 0.12, DARK], [y0 - deep * 0.2, step * 1.5, cut * 2.4],
-            [y0 - deep * 0.13, step, cut * 2, LIT], [y0 - deep * 0.09, step, cut * 2, DARK], [y0, 0.3, cut, DARK], [y0 + 0.15, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]);
-        edge(r.at(-1)); edge(r[small ? 1 : 5]);
+          : [[y0 - deep * 2.1, thin * 0.49, thin * 0.005, HULL], [y0 - deep * 1.05, thin * 0.42, thin * 0.04, HULL], [y0 - deep, thin * 0.41, thin * 0.05, UNDER], [y0 - deep * 0.62, thin * 0.3, thin * 0.12, HULL], [y0 - deep * 0.56, thin * 0.24, thin * 0.12, DARK], [y0 - deep * 0.2, step * 1.5, cut * 2.4, HULL],
+            [y0 - deep * 0.13, step, cut * 2, UNDER], [y0 - deep * 0.09, step, cut * 2, DARK], [y0, 0.3, cut, DARK], [y0 + 0.15, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]);
+        edge(r.at(-1)); edge(r[small ? 1 : 5], true);
         // ribs that grip the edge and run down the hull
         const n = (len) => Math.max(1, Math.round(len / 7));
         for (const side of sides) for (let i = 0, k = n(side.len); i < k; i++) {
@@ -69,7 +70,7 @@ export function build(boxes) {
           const a = line.map(([o, y]) => side.at(s - t, o, y)), c = line.map(([o, y]) => side.at(s + t, o, y));
           put(WALL, ...[...a].reverse()); put(WALL, ...c);
           for (let q = 0; q < 4; q++) put(q === 1 ? DARK : WALL, c[q], a[q], a[q + 1], c[q + 1]);
-          put(LIT, ...[[-t * 0.35, y1 - 0.5], [-t * 0.35, y0 - 0.05], [t * 0.35, y0 - 0.05], [t * 0.35, y1 - 0.5]].map(([q, y]) => side.at(s + q, out + 0.015, y)));
+          put(UNDER, ...[[-t * 0.35, y1 - 0.5], [-t * 0.35, y0 - 0.05], [t * 0.35, y0 - 0.05], [t * 0.35, y1 - 0.5]].map(([q, y]) => side.at(s + q, out + 0.015, y)));
         }
       }
       // a dark walkway line with a thin light inside it, set into the floor
@@ -84,7 +85,7 @@ export function build(boxes) {
       edge(r[1]); edge(r[4]); edge(r[6]);
       for (const side of sides) {
         plate(side, DARK, 0, thin * 0.24, y0 + h * 0.22, y0 + h * 0.76, -waist + 0.03, thin * 0.09);
-        plate(side, LIT, 0, thin * 0.045, y0 + h * 0.28, y0 + h * 0.7, -waist + 0.045, thin * 0.03);
+        plate(side, POST, 0, thin * 0.045, y0 + h * 0.28, y0 + h * 0.7, -waist + 0.045, thin * 0.03);
       }
     } else if (thin < 1.3) { // ---------- a stair ----------
       edge(solid([[y0, 0, 0.05], [y1 - 0.07, 0, 0.05], [y1, 0.07, 0.05]])[2]);
@@ -117,7 +118,7 @@ export function build(boxes) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       return { colour: +c, kind, geo };
     }),
-    lines: [...lines].map(([c, pos]) => ({ colour: c, geo: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)) })),
+    lines: [...lines].map(([k, pos]) => ({ colour: +k.split(' ')[0], soft: k.endsWith(UNDER), geo: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)) })),
   };
 }
 
@@ -146,7 +147,7 @@ function glyph(cx, y, cz, R, put) {
 // beyond each corner, with a beam of light rising from it. Scenery only, far outside any jump.
 function monuments(boxes, list) {
   const reach = Math.max(...boxes.flatMap((b) => [-b.min[0], b.max[0], -b.min[2], b.max[2]])), STONE = 0x9fb4cc;
-  const face = (kind, ...p) => { const out = list(kind === LIT ? GLOW : STONE, kind); for (let i = 2; i < p.length; i++) out.push(...p[0], ...p[i - 1], ...p[i]); };
+  const face = (kind, ...p) => { const out = list(kind === FAR ? GLOW : STONE, kind); for (let i = 2; i < p.length; i++) out.push(...p[0], ...p[i - 1], ...p[i]); };
   // a six-sided blade through [height, sideways, outward, half width, half depth] stages
   const blade = (kind, place, stages) => {
     const rings = stages.map(([y, u, v, a, b]) => [[-a, 0], [-a * 0.45, -b], [a * 0.45, -b], [a, 0], [a * 0.45, b], [-a * 0.45, b]].map(([p, q]) => place(u + p, y, v + q)));
@@ -158,17 +159,17 @@ function monuments(boxes, list) {
     const place = (u, y, v) => [ox * (far + v) - oz * u, y, oz * (far + v) + ox * u];
     if (i % 2) { // spire: two blades with light between them, a needle below and a cap floating above
       for (const k of [-1, 1]) blade(HUGE, place, [[-34, k * 1.6, 0, 0.9, 1], [-12, k * 6, 0, 4.6, 6], [2, k * 6.6, 0, 5, 7], [6, k * 5.6, 0, 3.9, 5], [58, k * 2.9, -7, 1.9, 2.6], [74, k * 1.5, -10, 0.5, 0.6]]);
-      blade(LIT, place, [[-26, 0, 0, 0.5, 0.5], [2, 0, 0, 1.3, 1.6], [60, 0, -7.2, 0.8, 0.9]]);
+      blade(FAR, place, [[-26, 0, 0, 0.5, 0.5], [2, 0, 0, 1.3, 1.6], [60, 0, -7.2, 0.8, 0.9]]);
       blade(HUGE, place, [[-58, 0, 0, 0.1, 0.1], [-42, 0, 0, 2.6, 2.6], [-38, 0, 0, 1.6, 1.6]]);
       blade(HUGE, place, [[80, 0, -10, 0.8, 0.8], [84, 0, -10, 2.4, 2.4], [100, 0, -10, 0.1, 0.1]]);
-      blade(LIT, place, [[100, 0, -10, 0.22, 0.22], [420, 0, -10, 0.22, 0.22]]);
+      blade(FAR, place, [[100, 0, -10, 0.22, 0.22], [420, 0, -10, 0.22, 0.22]]);
     } else { // gate: two pylons leaning together, a keystone hanging between their tips
       for (const k of [-1, 1]) {
         blade(HUGE, place, [[-30, k * 40, 6, 0.4, 0.4], [-8, k * 36, 3, 5, 4.5], [0, k * 34, 2, 5.6, 5], [4, k * 32.6, 1.5, 4.2, 3.8], [36, k * 17, -3, 2.8, 2.8], [44, k * 11, -4, 1, 1.2]]);
-        blade(LIT, place, [[5, k * 32.2 - k * 3.6, 1.4, 0.7, 0.7], [35, k * 17.4 - k * 2.6, -2.9, 0.4, 0.4]]);
+        blade(FAR, place, [[5, k * 32.2 - k * 3.6, 1.4, 0.7, 0.7], [35, k * 17.4 - k * 2.6, -2.9, 0.4, 0.4]]);
       }
       blade(HUGE, place, [[30, 0, -4, 0.2, 0.2], [42, 0, -4, 5.5, 2.4], [46, 0, -4, 6.5, 2.8], [52, 0, -4, 3, 1.4]]);
-      blade(LIT, place, [[43, 0, -4, 6.2, 2.7], [43.8, 0, -4, 6.4, 2.85]]);
+      blade(FAR, place, [[43, 0, -4, 6.2, 2.7], [43.8, 0, -4, 6.4, 2.85]]);
     }
   }
 }

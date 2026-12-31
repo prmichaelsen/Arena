@@ -83,7 +83,7 @@ a faster shot.
 | Gun | Behaviour | Damage | Reload |
 |---|---|---|---|
 | Rocket | Flies at 30 m/s and explodes, 4 m radius, strong push | up to 100, less with distance | 0.8 s |
-| Rail | Hits instantly at any range, small push | 90 | 1.5 s |
+| Rail | Hits instantly at any range, small push; leaves a line of particles with a spiral round it and sparks where it hits (`public/trail.js`) | 90 | 1.5 s |
 
 Guns found on the map:
 
@@ -134,14 +134,16 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (mouse speed, volume, sound, glow; remembered by the browser) and Controls.
+Settings (bot difficulty, shared by everyone; mouse speed, volume, sound, glow,
+remembered by the browser) and Controls.
 
 | Level | What it is |
 |---|---|
 | Orbit | the big one, described below |
-| Foundry | walled in, with catwalks and close fights; nobody can fall |
+| Foundry | closed in by 14 m walls and a solid roof, with catwalks and close fights; nobody can fall or be blasted out |
 | Moonshot | gravity 6 instead of 16, islands far apart joined by jumps and pads |
 | Pocket | one small deck and two ledges, for quick matches |
+| Vantage | the largest, 274 m square, three times Orbit's area; made for long shots |
 
 - Everyone shares one arena, so choosing a level starts a new match there for
   everyone, with scores at zero. Anyone may choose.
@@ -150,6 +152,21 @@ Settings (mouse speed, volume, sound, glow; remembered by the browser) and Contr
 - The level stays until someone chooses another.
 - Orbit is in `level.js`, the others in `levels.js`. They share the guns. Each can
   set its own gravity, speed, jump and frag limit. A new entry appears in the menu.
+
+## Vantage
+
+Built so that long-range play pays off. One open ground with a ring of walkways 8 to
+12 m above it, joining two bases, two side platforms and four corners, and four spans
+from those in to a centre deck.
+
+- A sniper's nest stands above each corner, at 14 or 18 m, reached by stairs, with low
+  walls to crouch behind. Two opposite corners are higher than the other two.
+- The centre tower is at 17 m. It has the large pickup, and everyone can see it.
+- Everything can be walked to without jumping. Jump pads from the ground are quicker.
+- Crates and walls from 1.3 to 5 m, and two stepped hills, give cover on the ground.
+- North and south halves are the same, turned half way round, in different colours.
+- Bots top it up to 10 fighters instead of 5 (`fill` in `levels.js`).
+- Haze starts further away on large levels, and beams reach 500 m on every level.
 
 ## The arena (Orbit)
 
@@ -175,6 +192,8 @@ the larger floors, and ribbed hulls ending in a needle under everything that flo
 Any box added to the level gets this by itself. Each area keeps its colour in its
 lights and edges, with a tint in the metal. Around the arena, out of reach, stand four leaning
 gates and four split spires with a beam rising from each; these are scenery only.
+Their lights, and those under the platforms and on the pillars, have a gentle glow, much weaker than that of the other lights (`SOFT` in
+`public/game.js`).
 
 Fall and you lose a frag. If someone hit you in the last 5 s, they get the kill
 instead. Bots stop at edges and jump the gaps. All graphics are
@@ -188,8 +207,19 @@ with them. No Quake maps, models or audio are used.
 
 - Up to 24 people. Bots top the arena up to five fighters and leave as people
   join.
+- **Number of bots** (menu, Settings) belongs to the arena, so anyone sets it for
+  everyone: Automatic is the topping up above, None leaves only people, and 1 to 10
+  is exactly that many however many people play. It stays until someone changes it,
+  also when everyone has left.
 - Bots use rockets up close and the rail beyond 16 m. They lead moving targets,
   react after about half a second and miss on purpose some of the time.
+- **Bot difficulty** (Settings: Easy, Normal, Hard, Brutal) is one setting for the
+  whole arena, like the level. Anyone can change it, it applies at once without
+  a new match, and everyone sees who changed it. It changes reaction time, aim,
+  pause between shots, turning and (on Easy) how well they lead a moving target;
+  never health or damage. Normal is how bots were before. The numbers are `SKILLS`
+  in `sim.js`. It lasts through live updates; after more than a minute offline
+  it is Normal again.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
   back in the same place with the same health and score. You vanish from the

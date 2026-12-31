@@ -1,6 +1,7 @@
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
-// only what it names, so a level can have its own gravity. All of them share the guns.
+// only what it names, so a level can have its own gravity.
+// `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
 // Add one to the list at the bottom and it appears in the game's menu.
 export function more({ rules }) {
   const B = (x, y, z, w, h, d, c) => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], c });
@@ -12,11 +13,12 @@ export function more({ rules }) {
   };
   const hp = (n, ...p) => ({ p, hp: n, wait: n > 50 ? 30000 : 15000 }), gun = (k, ...p) => ({ p, gun: k, wait: 20000 });
 
-  // ---------- Foundry: walls all round, so nobody falls. Corners, catwalks and close fights ----------
+  // ---------- Foundry: walls all round and a roof, so nobody falls or is blasted out. Corners, catwalks and close fights ----------
   function foundry() {
     const launch = throwFrom(rules.gravity), boxes = [
       B(0, -1, 0, 66, 1, 50, 0x6b3a2a),
-      B(-32.5, 0, 0, 1, 9, 50, RED), B(32.5, 0, 0, 1, 9, 50, RED), B(0, 0, -24.5, 64, 9, 1, ORANGE), B(0, 0, 24.5, 64, 9, 1, ORANGE),
+      B(-32.5, 0, 0, 1, 14, 50, RED), B(32.5, 0, 0, 1, 14, 50, RED), B(0, 0, -24.5, 64, 14, 1, ORANGE), B(0, 0, 24.5, 64, 14, 1, ORANGE),
+      { ...B(0, 14, 0, 66, 1, 50, ORANGE), roof: true },                       // `roof`: left off the menu's plan, and the big screen's camera stays under it
       B(0, 3.5, -21.5, 50, 0.5, 5, GOLD), B(0, 3.5, 21.5, 50, 0.5, 5, GOLD), // catwalks
       B(0, 3.5, 0, 4, 0.5, 38, GOLD),                                         // the bridge between them
       B(-9, 0, 0, 6, 5.5, 10, RED), B(9, 0, 0, 6, 5.5, 10, RED),               // furnaces
@@ -25,7 +27,7 @@ export function more({ rules }) {
       B(-12, 0, 13, 4, 1.4, 4, GOLD), B(12, 0, -13, 4, 1.4, 4, GOLD), B(-11, 0, -13, 2, 2.8, 5, GOLD), B(11, 0, 13, 2, 2.8, 5, GOLD),
     ];
     for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 8; i++) boxes.push(B(x * (30.625 - i * 0.75), 0, z * 21.5, 0.75, 0.5 * (i + 1), 5, GOLD));
-    return { id: 'foundry', name: 'Foundry', about: 'Walled in. Close fights and catwalks, and nobody falls off.', sky: 0x140604, boxes,
+    return { id: 'foundry', name: 'Foundry', about: 'Closed in, roof and all. Close fights and catwalks, and no way out.', sky: 0x140604, boxes,
       pads: [launch([-16, 0, 0], [-9, 5.5, 0], 2), launch([16, 0, 0], [9, 5.5, 0], 2)],
       items: [hp(100, 0, 4, 0), hp(50, -28, 0, 0), hp(50, 28, 0, 0), hp(50, 0, 0, -16), hp(50, 0, 0, 16),
         gun('shotgun', 0, 0, 0), gun('shotgun', -26, 0, 12), gun('shotgun', 26, 0, -12), gun('grenade', -9, 5.5, 3), gun('grenade', 9, 5.5, -3), gun('gravity', 0, 4, -21.5), gun('gravity', 0, 4, 21.5)],
@@ -64,5 +66,96 @@ export function more({ rules }) {
       spawns: [[-15, 0, -15], [15, 0, 15], [15, 0, -12], [-15, 0, 12], [-27, 3, 2], [27, 3, -2], [0, 0, -7], [0, 0, 7]] };
   }
 
-  return [foundry(), moonshot(), pocket()];
+  // ---------- Vantage: three times Orbit's area, for long shots. High walkways join everything ----------
+  // The south half is laid out here and turned half way round to make the north half, in its own colours.
+  //   a ring of walkways, 8 to 12 m up: base - corner - side platform - corner - base
+  //   four spans from the bases and side platforms in to the centre, whose tower is the highest ground
+  //   a sniper's nest above each corner; stairs or a jump pad up from the ground to every part
+  function vantage() {
+    const launch = throwFrom(rules.gravity), boxes = [], pads = [], items = [], spawns = [];
+    const TURNED = new Map([[ORANGE, CYAN], [GOLD, GREEN], [PINK, VIOLET]]), GREY = 0x55617c;
+    const box = (x, y, z, w, h, d, c) => boxes.push(B(x, y, z, w, h, d, c), B(-x, y, -z, w, h, d, TURNED.get(c) ?? c));
+    const mid = (...b) => boxes.push(B(...b)); // on the centre line, so there is only one
+    const pad = (from, to, clear) => { for (const s of [1, -1]) pads.push(launch([from[0] * s, from[1], from[2] * s], [to[0] * s, to[1], to[2] * s], clear)); };
+    const item = (it) => items.push(it, { ...it, p: [-it.p[0], it.p[1], -it.p[2]] });
+    const spawn = (x, y, z) => spawns.push([x, y, z], [-x, y, -z]);
+    // Slabs from one height to another along x or z, none more than a step above the last.
+    const climb = (x0, y0, z0, x1, y1, z1, wide, c, steep) => {
+      const along = Math.abs(x1 - x0) + Math.abs(z1 - z0), n = Math.max(1, Math.ceil(Math.abs(y1 - y0) / (steep ? 0.6 : 0.8)), steep ? 0 : Math.ceil(along / 24)), deep = along / n;
+      for (let i = 0; i < n; i++) {
+        const k = (i + 0.5) / n, top = y0 + (y1 - y0) * (n > 1 ? (i + (steep ? 1 : 0.5)) / n : 1);
+        box(x0 + (x1 - x0) * k, top - 1, z0 + (z1 - z0) * k, x0 === x1 ? wide : deep, 1, x0 === x1 ? deep : wide, c);
+      }
+    };
+    const leg = (x, z, top, w = 2.6) => box(x, 0, z, w, top - 1, w, GREY);
+
+    mid(0, -1, 0, 274, 1, 274, 0x2f4468); // the ground
+
+    // centre: a wide deck, and a tower on it that sees everything and is seen by everyone
+    mid(0, 7, 0, 34, 1, 34, PALE); mid(0, 8, 0, 4, 8, 4, PALE); mid(0, 16, 0, 12, 1, 12, PALE);
+    leg(13, 13, 8); leg(-13, 13, 8); mid(0, 0, 0, 6, 7, 6, GREY);
+    climb(-15, 8, 7.8, 0, 17, 7.8, 3.6, GOLD, true);
+    box(3.5, 17, 5.2, 5, 1.3, 1.4, PALE); box(-14.5, 8, 14, 2.6, 1.3, 4, GOLD); box(9, 8, 15.4, 6, 1.3, 1.4, GOLD); box(13.6, 8, 12.4, 2.6, 2.4, 2.6, GOLD);
+
+    // bases
+    box(0, 7, 95, 40, 1, 24, ORANGE);
+    for (const x of [-18, 18]) for (const z of [85, 105]) leg(x, z, 8);
+    box(0, 0, 106, 33, 7, 1.6, ORANGE); box(-11, 0, 85, 9, 7, 1.6, ORANGE); box(11, 0, 85, 9, 7, 1.6, ORANGE);
+    climb(41, 0, 86.5, 20, 8, 86.5, 5, ORANGE, true); climb(-41, 0, 86.5, -20, 8, 86.5, 5, ORANGE, true);
+    box(-10, 8, 84.5, 9, 1.3, 1.4, ORANGE); box(10, 8, 84.5, 9, 1.3, 1.4, ORANGE); box(-8, 8, 101, 4, 2.4, 4, GOLD); box(8, 8, 102, 3, 1.4, 3, GOLD); box(0, 0, 97, 5, 2.4, 3, GOLD);
+
+    // side platforms
+    box(95, 9, 0, 26, 1, 34, PINK);
+    for (const x of [85, 105]) for (const z of [-14, 14]) leg(x, z, 10);
+    climb(61, 0, 13.5, 82, 10, 13.5, 5, PINK, true); climb(61, 0, -13.5, 82, 10, -13.5, 5, PINK, true);
+    box(83, 10, 6.5, 1.4, 1.3, 6, PINK); box(83, 10, -6.5, 1.4, 1.3, 6, PINK); box(101, 10, 8, 4, 2.4, 4, GOLD); box(102, 10, -9, 3, 3.4, 3, GOLD); box(95, 0, 0, 8, 3, 8, GOLD);
+
+    // corners, each with a nest above it; the south-east one and its opposite stand higher
+    for (const [s, top] of [[1, 12], [-1, 8]]) {
+      const c = s > 0 ? PINK : ORANGE, up = top + 6;
+      box(95 * s, top - 1, 95, 24, 1, 24, c);
+      for (const x of [86, 104]) for (const z of [86, 104]) leg(x * s, z, top);
+      box(103 * s, up - 1, 103, 12, 1, 12, c);
+      for (const [x, z] of [[98.2, 98.2], [107.6, 98.2], [98.2, 108]]) box(x * s, top, z, 1.4, 5, 1.4, GREY);
+      climb(84 * s, top, 106.6, 97 * s, up, 106.6, 4, c, true);
+      box(103 * s, up, 97.4, 11, 1.05, 0.8, c); box(97.4 * s, up, 101.1, 0.8, 1.05, 5.6, c); box(107 * s, up, 107, 2.4, 2.4, 2.4, GREY); // walls to crouch behind
+      box(87 * s, top, 88, 3, 1.3, 3, GOLD); box(103 * s, top, 90, 2.4, 2.4, 2.4, GOLD);
+      pad([74 * s, 0, 74], [91 * s, top, 91], 3);
+      item(hp(100, 104 * s, up, 102)); item(gun(s > 0 ? 'gravity' : 'grenade', 93 * s, top, 95));
+      spawn(125 * s, 0, 122); spawn(90 * s, top, 100);
+    }
+
+    // walkways, with somewhere to hide every so often
+    climb(20, 8, 95, 48, 10, 95, 6, ORANGE); box(54, 9, 95, 12, 1, 12, GOLD); climb(60, 10, 95, 83, 12, 95, 6, PINK);
+    climb(-20, 8, 95, -48, 10, 95, 6, ORANGE); box(-54, 9, 95, 12, 1, 12, GOLD); climb(-60, 10, 95, -83, 8, 95, 6, ORANGE);
+    climb(95, 10, 17, 95, 12, 83, 6, PINK); climb(95, 10, -17, 95, 8, -83, 6, PINK);
+    climb(0, 8, 83, 0, 6, 61, 6, ORANGE); box(0, 5, 54, 14, 1, 14, GOLD); climb(0, 6, 47, 0, 8, 17, 6, ORANGE);
+    climb(82, 10, 0, 61, 12, 0, 6, PINK); box(54, 11, 0, 14, 1, 14, GOLD); climb(47, 12, 0, 17, 8, 0, 6, PINK);
+    for (const [x, z, top] of [[54, 95, 10], [-54, 95, 10], [0, 54, 6], [54, 0, 12], [95, 50, 11], [95, -50, 9]]) leg(x, z, top);
+    box(51, 10, 91.5, 4, 1.3, 1.4, GOLD); box(-51, 10, 91.5, 4, 1.3, 1.4, GOLD); box(4.8, 6, 50, 3, 2.4, 3, GOLD); box(-5.2, 6, 57, 1.4, 1.3, 5, GOLD); box(50, 12, 5, 3, 1.3, 3, GOLD); box(58, 12, -5, 3, 2.4, 3, GOLD);
+    for (const [x, y, z] of [[72, 11, 97.1], [-72, 9, 92.9], [92.9, 11, 40], [97.1, 11, 64], [92.9, 9, -36], [97.1, 8.5, -62]]) box(x, y - 0.6, z, 1.6, 1.9, 1.6, GOLD);
+
+    // hills, in steps low enough to walk up
+    for (let i = 0; i < 3; i++) box(49, 0, 46, 32 - i * 6, 0.9 * (i + 1), 26 - i * 6, GREY);
+    for (let i = 0; i < 5; i++) box(-50, 0, 48, 34 - i * 5, 0.9 * (i + 1), 34 - i * 5, GREY);
+    box(46, 2.7, 46, 5, 2.4, 3, GOLD); box(53, 2.7, 43, 2.4, 1.3, 2.4, GOLD); box(-50, 4.5, 48, 3, 1.3, 6, GOLD);
+
+    // crates: x, z, width, depth, height, and what is stacked on top
+    for (const [x, z, w, d, h, more] of [
+      [22, 34, 5, 3, 1.3], [27, 37, 3, 3, 2.6, 1.3], [-20, 30, 3, 6, 2.4], [-24, 36, 3, 3, 1.3], [16, 66, 4, 4, 2.4, 2], [21, 68, 3, 3, 1.3], [-16, 70, 6, 3, 3.2], [-22, 66, 3, 3, 1.6],
+      [36, 14, 3, 6, 2.4], [40, 21, 3, 3, 1.3], [-34, 12, 4, 4, 3.4, 1.4], [-39, 16, 3, 3, 1.6], [-70, 24, 5, 5, 2.4, 2.4], [-75, 29, 3, 3, 1.3], [-66, 20, 3, 3, 1.3], [72, 32, 6, 3, 2.4], [77, 36, 3, 3, 1.3],
+      [70, 62, 3, 6, 2.4], [-74, 58, 6, 3, 2.4], [-80, 62, 3, 3, 1.3], [36, 72, 8, 2, 4.5], [-38, 74, 8, 2, 4.5], [30, 118, 6, 3, 2.4], [36, 121, 3, 3, 1.3], [-32, 120, 3, 6, 3.2, 1.6], [-37, 116, 3, 3, 1.4], [70, 116, 4, 4, 2.4, 2.4], [-72, 118, 8, 2, 4.5],
+      [118, 24, 3, 6, 2.4], [122, 30, 3, 3, 1.3], [120, 66, 2, 8, 4.5], [116, 92, 4, 4, 2.4], [-118, 28, 4, 4, 2.4, 2], [-123, 34, 3, 3, 1.3], [-120, 70, 3, 6, 3.2], [-116, 94, 3, 3, 1.4], [12, 22, 2, 5, 2.4], [-10, 44, 5, 2, 1.3], [30, 56, 2, 5, 3.2],
+    ]) { box(x, 0, z, w, h, d, GOLD); if (more) box(x - 0.3, h, z + 0.2, w * 0.6, more, d * 0.6, GOLD); }
+
+    // up to the centre, over the hills and from the ground beside it
+    pad([24, 0, 24], [11, 8, 9], 3); pad([-14, 0, 78], [-9, 8, 10], 9);
+    items.push(hp(100, 3.5, 17, 0), gun('grenade', -9, 8, 0), gun('grenade', 9, 8, 0));
+    item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
+    item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));
+    spawn(0, 0, 118); spawn(14, 8, 95); spawn(-60, 0, 108); spawn(124, 0, 10); spawn(66, 0, 48); spawn(-28, 0, 60); spawn(95, 10, 12); spawn(40, 0, 32);
+    return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns };
+  }
+
+  return [foundry(), moonshot(), pocket(), vantage()];
 }
