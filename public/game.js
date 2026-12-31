@@ -348,7 +348,7 @@ export function start(keep) {
   const sfx = {
     dash: (at) => { sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
     shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
-    // the rainbow laser: a bright fall in pitch, longer, louder and with more weight under it the longer it was charged
+    // the energy laser: a bright fall in pitch, longer, louder and with more weight under it the longer it was charged
     laser: (k, at) => { sound({ type: 'sawtooth', from: 1500 + 1500 * k, to: 130, time: 0.18 + 0.5 * k, vol: 0.12 + 0.13 * k }, at); sound({ from: 2400, to: 420, time: 0.22 + 0.4 * k, vol: 0.12 + 0.1 * k }, at); if (k > 0.3) { sound({ from: 150, to: 32, time: 0.7 * k, vol: 0.75 * k }, at); sound({ noise: true, from: 5200, to: 200, time: 0.55 * k, vol: 0.4 * k }, at); } },
     pulse: (at) => { sound({ from: 130, to: 26, time: 0.6, vol: 0.9 }, at); sound({ noise: true, from: 900, to: 60, time: 0.5, vol: 0.7 }, at); sound({ type: 'triangle', from: 520, to: 70, time: 0.22, vol: 0.3 }, at); },
     blast: (at) => { if (clip('shotgun', 0.7, at)) return; sound({ noise: true, from: 5000, to: 300, time: 0.25, vol: 0.55 }, at); sound({ from: 160, to: 50, time: 0.15, vol: 0.4 }, at); },
@@ -458,7 +458,7 @@ export function start(keep) {
     const on = under(S.circles, me.p)?.play; if (on === onCircle) return;
     onCircle = on; if (on) playMusic(on);
   }
-  // the rainbow laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
+  // the energy laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
   const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, master) : null);
   // `way`: the corners of a shot that bent (bend.js). They run from the shooter's eye, so they are shifted to start at the muzzle.
   function rainbowShot(a, m0, k, own) {

@@ -42,7 +42,7 @@ MODELS['pulse-pack'] = { as: 'pulse-drum', src: '/assets/pulse-drum.glb', shine:
   return mergeGeometries([drum.clone().rotateY(Math.PI / 2).scale(0.85, 0.85, 0.85), ...straps]);
 } };
 MODELS.cone = CONE; // the Range Beam (cone-gun.js)
-// The rainbow laser: an alien thing, grown rather than built, from Meshy. `rainbow` makes its strips run through every colour, and while
+// The energy laser: an alien thing, grown rather than built, from Meshy. `rainbow` makes its strips run through every colour, and while
 // it charges they fill from the back to the front: a seam along its back and one down each flank. The other two looks are kept
 // as assets/laser-beetle.glb and laser-nautilus.glb.
 const seam = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 40, r, 6);

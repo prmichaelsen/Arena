@@ -1,4 +1,4 @@
-// The rainbow laser, a gun that is held to charge: the glow that grows at its muzzle, the sound that climbs with it, and
+// The energy laser, a gun that is held to charge: the glow that grows at its muzzle, the sound that climbs with it, and
 // the beam. Everyone sees and hears the charge, so that they know a shot is coming. How far along it is comes from sim.js.
 import * as THREE from 'three';
 

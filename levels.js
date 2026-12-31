@@ -237,7 +237,7 @@ export function more({ rules, weapons = {} }) {
     // power-ups (asked for on 2026-12-31): on the four long walkways at the sides, a jetpack on two and speed on two, and one Overdrive on top of the centre tower
     item({ p: [95, 11, 50], power: 'jetpack', wait: 30000 }); item({ p: [95, 9, -50], power: 'speed', wait: 30000 });
     items.push({ p: [-3.5, 17, 0], power: 'haste', wait: 30000 });
-    // the Rainbow Laser and the dash beam (asked for on 2026-12-31); last, so the other pickups keep their numbers
+    // the Energy Laser and the dash beam (asked for on 2026-12-31); last, so the other pickups keep their numbers
     item(gun('laser', 3, 17, 9)); // at the top of each stair up the centre tower: the longest views outside the nests, and everyone sees you charge
     item(gun('dash', 4, 6, 57)); // on the square half way along each centre span: dash along it, up to the decks or down into the courts
     // the ways up, for bots
@@ -277,7 +277,7 @@ export function more({ rules, weapons = {} }) {
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
-      // three looks for the Rainbow Laser, to pick from (asked for on 2026-12-31); take them out once the originator has chosen
+      // three looks for the Energy Laser, to pick from (asked for on 2026-12-31); take them out once the originator has chosen
       shows: ['manta', 'beetle', 'nautilus'].map((name, i) => ({ p: [20 + i * 8, 0, 50], model: `laser-${name}`, name: name[0].toUpperCase() + name.slice(1), tall: 2.4 })),
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
       wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the posts

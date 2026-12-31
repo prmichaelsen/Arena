@@ -1,4 +1,4 @@
-// The rainbow laser, a gun held to charge and fired by letting go: `node charge-test.js`. Drives sim.js on its own clock.
+// The energy laser, a gun held to charge and fired by letting go: `node charge-test.js`. Drives sim.js on its own clock.
 import assert from 'node:assert/strict';
 import level from './level.js';
 import * as sim from './sim.js';

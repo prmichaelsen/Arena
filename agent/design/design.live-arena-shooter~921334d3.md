@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js,
-  Rainbow Laser (hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
+  Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle), dash beam, dash weapon, wing beams, dash.js,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -30,9 +30,9 @@ seeded_questions:
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
   - "How do exploding crates work, and which levels have them?"
-  - "How does the Rainbow Laser charge, and what cancels it?"
+  - "How does the Energy Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
-  - "How does the Rainbow Laser bend towards a target?"
+  - "How does the Energy Laser bend towards a target?"
   - "How does the dash beam work, and what did the originator choose?"
   - "What does projectile assist do, and who gets it?"
   - "How much does the Range Beam slow people, and for how long?"
@@ -137,14 +137,14 @@ Guns found on the map:
 | Range Beam | on no map yet; a level lists it as a pickup | hold to sweep a cone 14 m long and 17 degrees either side of the aim (`public/cone.js`); it hits everyone in it who is in sight, and works up from 3 to 12 a hit over two seconds of firing, turning white and rising in pitch. It slows whoever it hits, people and bots, to 70% of their speed until 0.3 s after the last hit (`slow` and `slowFor` in `level.js`; the originator asked for "a little bit" on 2026-12-31); two beams slow no more than one. A jump already in the air when the beam catches someone lands where it would have, the next one starts slowed, and people in vehicles are not slowed. The slowed player sees cold blue light at both sides of the screen and the word SLOWED. A curved line on the ground marks where it stops hurting: at 14 m or at a wall. The line is true in the middle; its sides bend back towards the eye so that it looks round, though the cone hurts to 14 m there too. Its crosshair (`public/reach.js`) is four arcs of an alien ring, at the top, right, bottom and left, as wide as the cone ("only has the left, right, top, and bottom portions of the circle with a pattern", 2026-12-31), with the metres to whoever is in it, or to the surface aimed at: green in reach, white and glowing with a player in it, dim red and "too far" out of it. The picture and three others are in `agent/design/mocks/range-reticle`. Its bar lasts about three seconds and refills in six, like the plasma gun's: no need to wait for it to fill | 3 rising to 12, ten times a second | never runs out | 0.1 s |
 | Dash Beam | Sandbox only, for the originator to try | throws you 18 m in 0.42 s in a straight line wherever you aim, up and down too; walls stop you. Two black beams with white glowing edges slide out to your left and right, from 0.5 m at the start to 5 m at the end, curved back like the arms of a crossbow so that the tips trail 2 m behind you, and hit everyone they meet once | 20 at the start, climbing to 100 from 17 m on | 10 | 0.9 s |
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
-| Rainbow Laser | the Sandbox only, for now | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 4 | 1.4 s |
+| Energy Laser | the Sandbox only, for now | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 4 | 1.4 s |
 
 - Pickup is always automatic. Whether you also switch to the new gun is a Settings choice for each player, on by default.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
   Its shot plays at 0.42 of its volume, with copies of itself one and two octaves down (`clip` in `public/game.js`).
-- **The Rainbow Laser** is the originator's idea ("rainbow color, and the longer you hold to charge it up, the more
+- **The Energy Laser** is the originator's idea ("rainbow color, and the longer you hold to charge it up, the more
   damage it does. Basically, kind of like the Spartan laser", 2026-12-31). He settled that a full charge holds until
   you let go and never fires by itself (question 13). `charge` and `tap` in `level.js` do this for any beam. The
   server times the charge, so a page cannot claim one. Up to 0.2 s counts as a quick tap.
@@ -289,7 +289,7 @@ from those in to a centre deck.
   lifts his earlier "no new guns on the old maps" for Vantage only). Seismic Pulse: in the trench under each bridge.
   Assault rifle: on each base. Plasma gun: on each side platform. Range beam: on the centre
   deck, where the walkway from each base comes in (moved there on 2026-12-31, because hardly anyone found it in the courts).
-  Rainbow Laser: on the landing at the top of each stair up the centre tower, which has the longest views outside the
+  Energy Laser: on the landing at the top of each stair up the centre tower, which has the longest views outside the
   nests. Dash beam: on the square half way along each centre span, with the courts below on both sides. The originator
   asked for these two on Vantage on 2026-12-31. Bots leave the dash beam where it lies (`bots: false`).
 - The four pits beside the Seismic Pulse trenches each hold a blue health (100, back after 30 s), as a reward for the
