@@ -456,7 +456,7 @@ export function start(keep) {
   for (const b of document.querySelectorAll('#menu [data-tab]')) b.onclick = () => { openTab(b.dataset.tab); if (b.dataset.tab === 'levels') freshen(); };
   openTab(tab);
   // Before joining nothing tells this page that the level has changed, so ask.
-  function freshen() { if (!keep.connected()) fetch('/boot').then((r) => r.json()).then((b) => { if (!signal.aborted && !keep.connected()) { keep.level = b.level; on.level(b, true); } }).catch(() => {}); }
+  function freshen() { if (!keep.connected()) fetch(`/boot?room=${keep.room || ''}`).then((r) => r.json()).then((b) => { if (!signal.aborted && !keep.connected()) { keep.level = b.level; on.level(b, true); } }).catch(() => {}); }
   // One card for each level, with a plan of it from above. Higher floors are brighter.
   function drawLevels(l) {
     const chosen = wish || l.id;
@@ -481,6 +481,13 @@ export function start(keep) {
     $('choice').textContent = pending;
   }
   drawLevels(keep.level);
+  // A private room is just a link with a code in it; the server makes the room when someone opens it.
+  if (location.pathname.startsWith('/r/') && keep.room) {
+    $('room-code').textContent = keep.room; $('room-link').value = `${location.origin}/r/${keep.room}`;
+    $('private').hidden = false; $('make-room').hidden = true;
+    $('copy-link').onclick = () => navigator.clipboard.writeText($('room-link').value).then(() => { $('copy-link').textContent = 'Copied'; }, () => $('room-link').select());
+  }
+  $('make-room').onclick = () => { location.href = `/r/${[...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('')}`; };
   // Bot difficulty belongs to the arena, not to this browser. Chosen before joining, it is sent on joining.
   let { skill = keep.level.skill || 'normal', skillWish = null } = was;
   function showSkill(id) { if (id) skill = id; $('set-bots').value = skillWish || skill; }

@@ -1,7 +1,10 @@
 // The part of the page that stays put. It holds the connection and the canvas, and
 // swaps game.js underneath the player: position, speed, held keys and the captured
 // mouse all carry over. If a new version fails, the old one is put back.
-const keep = { watching: new URLSearchParams(location.search).has('watch'), data: null, renderer: null, level: null };
+const query = new URLSearchParams(location.search);
+// the room in the link, /r/<code>; without one the server picks a public room. ?watch=<code> watches that room.
+const room = location.pathname.match(/^\/r\/([a-z0-9]{4,16})\/?$/)?.[1] || query.get('watch') || null;
+const keep = { watching: query.has('watch'), room, data: null, renderer: null, level: null };
 let key = sessionStorage.getItem('arena-key');
 if (!key) { key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('arena-key', key); }
 
@@ -13,7 +16,7 @@ keep.connected = () => !!ws;
 keep.connect = (name) => {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
   let full = false;
-  ws.onopen = () => keep.tell({ t: 'join', name, key, watch: keep.watching });
+  ws.onopen = () => keep.tell({ t: 'join', name, key, watch: keep.watching, room: keep.room });
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.level) keep.level = m.level;
@@ -68,7 +71,7 @@ function frame(now) {
   // keep the replaced version until the new one has proved itself
   if (old && now - swappedAt > 5000) { old.dispose(); old = null; }
 }
-const boot = await (await fetch('/boot')).json();
+const boot = await (await fetch(`/boot?room=${keep.room || ''}`)).json();
 v = wanted = boot.v; keep.level = boot.level;
 mod = await import(`/v/${v}/game.js`);
 game = mod.start(keep);

@@ -4,7 +4,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,22 +17,58 @@ const HOT = path.join(here, '.hot'), STATE = path.join(HOT, 'state.json');
 fs.mkdirSync(HOT, { recursive: true });
 fs.writeFileSync(path.join(HOT, 'package.json'), '{"type":"module"}');
 
-// ---------- connections ----------
-const conns = new Map(), watchers = new Set(); // player id -> socket; spectator sockets
+// ---------- rooms ----------
+// Each room is a match of its own: its players, bots, scores, level and settings. Nothing
+// sent in one room reaches another. Public rooms are filled by matchmaking; a private room
+// is made by the first person to open its link, /r/<code>, and matchmaking never uses it.
+const rooms = new Map(); // code -> room
+const MAX_ROOMS = +(process.env.MAX_ROOMS || 20), RESERVED = 2; // private rooms cannot take the last places kept for the public game
+const IDLE = +(process.env.ROOM_IDLE || 120000); // how long a room with nobody in it is kept, ms
+const MAX_PLAYERS = 24; // as in sim.js
+const CODE = /^[a-z0-9]{4,16}$/;
 const post = (ws, s) => { if (ws?.readyState === 1) ws.send(s); };
-const net = {
-  send: (id, m) => post(conns.get(id), JSON.stringify(m)),
-  cast: (m) => { const s = JSON.stringify(m); for (const w of conns.values()) post(w, s); for (const w of watchers) post(w, s); },
-};
+function open(code, priv, state = {}) {
+  const room = { code, private: priv, state, sim: null, conns: new Map(), watchers: new Set(), since: Date.now() };
+  room.net = {
+    send: (id, m) => post(room.conns.get(id), JSON.stringify(m)),
+    cast: (m) => { const s = JSON.stringify(m); for (const w of room.conns.values()) post(w, s); for (const w of room.watchers) post(w, s); },
+  };
+  rooms.set(code, room);
+  return room;
+}
+const people = (room) => Object.values(room.state.players || {}).filter((p) => !p.bot);
+// the public room with the most people that still has a place, so a few players stay together
+function busiest(space) {
+  let best = null, most = -1;
+  for (const r of rooms.values()) {
+    const n = people(r).length;
+    if (!r.private && n > most && (!space || n < MAX_PLAYERS)) { best = r; most = n; }
+  }
+  return best;
+}
+function start(code, priv) {
+  if (rooms.size >= MAX_ROOMS || (priv && [...rooms.values()].filter((r) => r.private).length >= MAX_ROOMS - RESERVED)) return null;
+  const room = open(code, priv);
+  room.sim = cur.mod.create(room.state, cur.level, room.net);
+  return room;
+}
+const freshCode = () => { let c; do c = randomBytes(4).toString('hex'); while (rooms.has(c)); return c; };
+// The room for someone arriving: the one in their link, else the one holding their place, else matchmaking.
+function find(code, key, watch) {
+  if (code) return rooms.get(code) || start(code, true);
+  if (key) for (const r of rooms.values()) if (!r.private && people(r).some((p) => p.key === key)) return r;
+  return busiest(!watch) || start(freshCode(), false);
+}
 
 // ---------- versions ----------
 // Every version is a frozen copy in .hot/<v>/, so the browser and the server always run
 // matching files even while the originals are half way through being edited.
-let cur = null, prev = null, state = {}, lastV = 0;
-const playing = () => cur.sim.level ?? cur.level; // level.js can hold several levels; the game says which one is on
+let cur = null, prev = null, lastV = 0;
+// level.js can hold several levels; the game says which one is on. A room that does not exist yet shows the first.
+const playing = (room) => (room?.sim ?? (cur.blank ??= cur.mod.create({}, cur.level, { send() {}, cast() {} }))).level;
 const isLevel = (f) => /^levels?\.js$/.test(f);
 const sourceFiles = () => [
-  ...fs.readdirSync(here).filter((f) => f.endsWith('.js') && !['server.js', 'test.js', 'hot-test.js'].includes(f)),
+  ...fs.readdirSync(here).filter((f) => f.endsWith('.js') && !['server.js', 'test.js', 'hot-test.js', 'rooms-test.js'].includes(f)),
   ...fs.readdirSync(path.join(here, 'public')).filter((f) => /\.(js|html|css)$/.test(f)).map((f) => `public/${f}`)];
 const hash = (x) => createHash('sha1').update(x).digest('hex');
 
@@ -56,15 +92,21 @@ async function load() {
   } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
 }
 function use(next) {
-  const before = JSON.stringify(state);
-  const trial = JSON.parse(before);
-  const sim = next.mod.create(trial, next.level, net); // throws before anything is replaced
+  // try every room on copies first: it throws before anything is replaced
+  const trials = [...rooms.values()].map((room) => {
+    const before = JSON.stringify(room.state), state = JSON.parse(before);
+    return { room, before, state, sim: next.mod.create(state, next.level, room.net) };
+  });
+  if (!trials.length) next.mod.create({}, next.level, { send() {}, cast() {} });
   const old = cur;
-  state = trial; cur = Object.assign(next, { sim, since: Date.now() });
+  for (const t of trials) Object.assign(t.room, { state: t.state, sim: t.sim });
+  cur = Object.assign(next, { since: Date.now() });
   if (!old) return;
-  prev = Object.assign(old, { state: before });
-  if (old.codeV !== cur.codeV) net.cast({ t: 'code', v: cur.codeV, level: playing() });
-  else if (old.levelHash !== cur.levelHash) net.cast({ t: 'level', level: playing() });
+  prev = Object.assign(old, { states: new Map(trials.map((t) => [t.room.code, t.before])) });
+  for (const room of rooms.values()) {
+    if (old.codeV !== cur.codeV) room.net.cast({ t: 'code', v: cur.codeV, level: playing(room) });
+    else if (old.levelHash !== cur.levelHash) room.net.cast({ t: 'level', level: playing(room) });
+  }
   for (const d of fs.readdirSync(HOT)) if (/^\d+$/.test(d) && ![cur.v, cur.codeV, prev.v, prev.codeV].includes(+d)) fs.rmSync(path.join(HOT, d), { recursive: true, force: true });
 }
 function report(ok, text) {
@@ -75,11 +117,14 @@ function report(ok, text) {
 function guard(f) {
   try { return f(); } catch (e) {
     if (prev && Date.now() - cur.since < 15000) {
-      const bad = cur, good = prev; cur = bad; prev = null;
-      state = JSON.parse(good.state);
-      for (const p of Object.values(state.players)) if (!p.bot && !conns.has(p.id)) p.away ||= Date.now() + 30000;
-      cur = Object.assign(good, { sim: good.mod.create(state, good.level, net), since: Date.now(), code: bad.code, levelHash: bad.levelHash });
-      net.cast({ t: 'code', v: cur.codeV, level: playing() });
+      const bad = cur, good = prev; prev = null;
+      cur = Object.assign(good, { since: Date.now(), code: bad.code, levelHash: bad.levelHash });
+      for (const room of rooms.values()) {
+        room.state = JSON.parse(good.states.get(room.code) || '{}');
+        for (const p of Object.values(room.state.players || {})) if (!p.bot && !room.conns.has(p.id)) p.away ||= Date.now() + 30000;
+        room.sim = good.mod.create(room.state, good.level, room.net);
+        room.net.cast({ t: 'code', v: cur.codeV, level: playing(room) });
+      }
       report(false, `went back to the last good version after: ${e.stack}`);
     } else if (Date.now() - (guard.said || 0) > 5000) { guard.said = Date.now(); console.error(e); }
   }
@@ -109,7 +154,7 @@ async function changed(file) {
 }
 
 // ---------- surviving a restart ----------
-const packed = () => JSON.stringify({ at: Date.now(), state });
+const packed = () => JSON.stringify({ at: Date.now(), rooms: [...rooms.values()].map((r) => ({ code: r.code, private: r.private, state: r.state })) });
 let saving = false;
 setInterval(() => {
   if (saving || !cur) return;
@@ -121,8 +166,11 @@ process.on('SIGTERM', quit); process.on('SIGINT', quit);
 try {
   const old = JSON.parse(fs.readFileSync(STATE, 'utf8'));
   if (Date.now() - old.at < 60000) {
-    state = old.state;
-    for (const p of Object.values(state.players)) if (!p.bot) p.away = Date.now() + 30000;
+    // a match saved before there were rooms becomes a public one
+    for (const r of old.rooms || [{ code: randomBytes(4).toString('hex'), private: false, state: old.state }]) {
+      for (const p of Object.values(r.state.players || {})) if (!p.bot) p.away = Date.now() + 30000;
+      open(r.code, r.private, r.state);
+    }
   }
 } catch { /* first run */ }
 
@@ -136,10 +184,11 @@ const server = http.createServer(async (req, res) => {
       return res.end('ok');
     }
     if (url === '/boot') {
+      const code = new URL(req.url, 'http://x').searchParams.get('room');
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ v: cur.codeV, level: playing() }));
+      return res.end(JSON.stringify({ v: cur.codeV, level: playing(code ? rooms.get(code) : busiest(true)) }));
     }
-    if (url === '/') url = '/index.html';
+    if (url === '/' || /^\/r\/[a-z0-9]{4,16}\/?$/.test(url)) url = '/index.html';
     const frozen = url.match(/^\/v\/(\d+)(\/.*)$/);
     const [root, rest] = url.startsWith('/three/') ? [path.join(here, 'node_modules/three/'), url.slice(7)]
       : url.startsWith('/assets/') ? [path.join(here, 'assets/'), url.slice(8)]
@@ -154,35 +203,49 @@ const server = http.createServer(async (req, res) => {
 });
 const wss = new WebSocketServer({ server, maxPayload: 2048 });
 wss.on('connection', (ws) => {
-  let id = 0;
+  let id = 0, room = null;
   ws.on('error', () => {});
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    const hi = { t: 'hi', v: cur.codeV, level: playing() };
-    if (id) { if (conns.get(id) === ws) guard(() => cur.sim.message(id, m)); return; }
-    if (m.t !== 'join' || watchers.has(ws)) return;
-    if (m.watch) { watchers.add(ws); post(ws, JSON.stringify({ ...hi, id: 0 })); guard(() => cur.sim.roster()); return; }
-    if (typeof m.key !== 'string' || !/^[\w-]{16,64}$/.test(m.key)) return ws.close();
-    const got = guard(() => cur.sim.join(m.name, m.key));
+    if (id) { if (room.conns.get(id) === ws) guard(() => room.sim.message(id, m)); return; }
+    if (m.t !== 'join' || room) return;
+    if (m.room != null && !(typeof m.room === 'string' && CODE.test(m.room))) return ws.close();
+    if (!m.watch && (typeof m.key !== 'string' || !/^[\w-]{16,64}$/.test(m.key))) return ws.close();
+    const there = guard(() => find(m.room, m.watch ? null : m.key, m.watch));
+    if (!there) return post(ws, '{"t":"full"}');
+    const hi = { t: 'hi', v: cur.codeV, level: playing(there), room: there.code };
+    if (m.watch) { room = there; room.watchers.add(ws); post(ws, JSON.stringify({ ...hi, id: 0 })); guard(() => room.sim.roster()); return; }
+    const got = guard(() => there.sim.join(m.name, m.key));
     if (!got) return post(ws, '{"t":"full"}');
-    id = got.id;
-    const older = conns.get(id); conns.set(id, ws);
+    room = there; id = got.id;
+    const older = room.conns.get(id); room.conns.set(id, ws);
     older?.close(4000, 'opened elsewhere');
     post(ws, JSON.stringify({ ...hi, id, resumed: got.resumed }));
-    guard(() => cur.sim.enter(id, got.resumed));
+    guard(() => room.sim.enter(id, got.resumed));
   });
   ws.on('close', () => {
-    watchers.delete(ws);
-    if (id && conns.get(id) === ws) { conns.delete(id); guard(() => cur.sim.away(id)); }
+    room?.watchers.delete(ws);
+    if (id && room.conns.get(id) === ws) { room.conns.delete(id); guard(() => room.sim.away(id)); }
   });
 });
 
-use(await load());
+const first = await load();
+for (const room of rooms.values()) room.sim = first.mod.create(room.state, first.level, room.net); // rooms saved before a restart
+cur = Object.assign(first, { since: Date.now() });
 let last = performance.now();
 setInterval(() => {
   const t = performance.now(), dt = Math.min(0.05, (t - last) / 1000); last = t;
-  guard(() => cur.sim.tick(dt, Date.now()));
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    // a room with nobody in it stands still, and goes after a while
+    if (!room.conns.size && !room.watchers.size && !people(room).length) {
+      if (now - room.since > IDLE) rooms.delete(room.code);
+      continue;
+    }
+    room.since = now;
+    guard(() => room.sim.tick(dt, now));
+  }
 }, 1000 / 60);
 for (const d of [here, path.join(here, 'public')]) fs.watch(d, (_, f) => { if (f && /\.(js|html|css)$/.test(f)) changed(d === here ? f : `public/${f}`); });
 server.listen(PORT, HOST, () => { report(true, 'started'); console.log(`arena on http://${HOST}:${PORT}`); });
