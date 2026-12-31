@@ -1,14 +1,14 @@
 // The jetpack's sound: one steady loop for as long as it fires. It spools up as the thrust starts, and spools down and fades
 // when it stops. The loops are in assets/jet/, all brought to the same loudness; how each was made is in sounds.js.
 export const JETS = [
+  { id: 'rocket', name: 'Rocket roar', about: 'Low and heavy, with a rumble under it' },
   { id: 'torch', name: 'Blowtorch', about: 'A focused rush of burning gas' },
   { id: 'plasma', name: 'Plasma hiss', about: 'Hot gas with a bright, crackling edge' },
-  { id: 'rocket', name: 'Rocket roar', about: 'Low and heavy, with a rumble under it' },
   { id: 'turbine', name: 'Turbine whine', about: 'A high spinning whistle over rushing air' },
   { id: 'hum', name: 'Hover hum', about: 'Soft, low and electric' },
   { id: 'pulse', name: 'Pulsejet', about: 'A fast, raspy buzz' },
 ];
-export const JET = 'torch'; // what everyone hears, but for a pick made in the Sandbox
+export const JET = 'rocket'; // what everyone hears, but for a pick made in the Sandbox
 export const jetFile = (id) => `/assets/jet/${id}.wav`;
 const LOUD = 0.2, HERE = 7; // how loud your own is; the metres within which someone else's is as loud
 export const jetLoud = (far) => LOUD * Math.min(1, HERE / (1 + far)); // the same falloff as every other sound

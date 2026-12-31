@@ -14,8 +14,8 @@
 // loop is 3 s, its end faded into its start, filtered, and set to the same loudness (-20 dB, A-weighted). Every prompt ended with
 // "continuous, steady, constant level, seamless loop, close up, dry, no music", and the negative prompt was "music, melody, drums, voice,
 // speech, fade out, silence, reverb, birds, wind, crowd".
-// torch (the default): torch-2, "Large gas blowtorch burner, roaring blue flame, focused rushing fire jet".
-// rocket: rocket-2, "Deep rocket engine roar, heavy low rumble with crackling flame, powerful thrust", with torch-4 above 500 Hz at -9 dB.
+// torch: torch-2, "Large gas blowtorch burner, roaring blue flame, focused rushing fire jet".
+// rocket (the default, the originator's pick of 2026-12-31): rocket-2, "Deep rocket engine roar, heavy low rumble with crackling flame, powerful thrust", with torch-4 above 500 Hz at -9 dB.
 // plasma: plasma-4, "Sci-fi plasma thruster hiss, hot pressurised gas jet, bright crackling electric hiss", with rocket-4 at -5 dB for body.
 // turbine: turbine-3, "Small jet turbine whine at full power, high pitched spinning whistle over rushing air", with torch-2 at -3 dB.
 // hum: drone-2, "Anti-gravity hover engine, warm electric synth-like whirr with rich mid harmonics, humming spaceship drive".
