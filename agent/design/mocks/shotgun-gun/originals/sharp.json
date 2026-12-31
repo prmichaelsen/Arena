@@ -1,0 +1,11 @@
+{
+ "id": "01a2cc90-d098-77c5-a29b-3e7a8e0b20a1",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows one sci-fi video game gun twice: its left side above and its right side below, in exact flat side view. Redraw the same picture as a finished high-end game asset. Keep the design exactly: the same outline, the same proportions, the same parts in the same places, the same position and size in the picture, both views, the same plain light grey background. Add what the rough original lacks: crisp hard-surface detail, clean bevels, panel lines, screws, vents and knurling, machined and brushed metal, fine wear on the edges, clear contrast between the different materials. Even studio light, no cast shadow, no text, no logo, no hands, nothing new sticking out. It is a heavy double-barrelled shotgun: grey steel body, a boxy front with a ribbed dark fore-grip, a black top rail, a black pistol grip, a black shoulder stock with a triangular opening."
+ }
+}

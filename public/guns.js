@@ -14,9 +14,10 @@ const MODELS = {
   shotgun: { long: 1.0, grip: [0.15, 0], strips: [...both(-0.31, 0.085, 0.066, 0.32, 0.024), [-0.29, 0.13, 0, 0.36, 0.016, 0.022]] },
   grenade: { long: 0.75, grip: [0.28, 0.02], strips: [...both(-0.2, 0.08, 0.108, 0.28, 0.034), [-0.2, 0.2, 0, 0.28, 0.018, 0.034]] },
   gravity: { long: 0.95, grip: [0.31, -0.04], strips: [...both(0.29, 0.05, 0.072, 0.3, 0.026), ...both(-0.32, 0.05, 0.088, 0.2, 0.026), [0.02, 0.21, 0, 0.12, 0.014, 0.03]], hoop: [-0.03, 0.045, 0.1, 0.14] },
-  rifle: { long: 1.05, grip: [0.17, -0.03], strips: [...both(-0.33, 0.03, 0.05, 0.24, 0.026), ...both(0.02, 0.05, 0.052, 0.16, 0.022), [-0.28, 0.1, 0, 0.2, 0.014, 0.024]] },
-  sniper: { long: 1.7, grip: [0.27, -0.045], strips: [...both(-0.06, 0.015, 0.033, 0.18, 0.012), ...both(0.17, 0.006, 0.038, 0.13, 0.011), ...both(0.01, 0.068, 0.027, 0.11, 0.012), [-0.27, 0.028, 0, 0.22, 0.008, 0.01]] },
+  rifle: { long: 1.05, grip: [0.17, -0.03], strips: [...both(-0.33, 0.03, 0.042, 0.24, 0.026), ...both(0.02, 0.05, 0.044, 0.16, 0.022), [-0.28, 0.1, 0, 0.2, 0.014, 0.024]] },
+  sniper: { long: 1.7, grip: [0.27, -0.045], strips: [...both(-0.06, 0.015, 0.033, 0.18, 0.012), ...both(0.17, 0.006, 0.038, 0.13, 0.011), ...both(0.01, 0.068, 0.033, 0.11, 0.012), [-0.27, 0.028, 0, 0.22, 0.008, 0.01]] },
 };
+for (const id in MODELS) MODELS[id].as = MODELS[id].file = `${id}-2`; // these seven were remade with more detail in the same place and size (agent/design/mocks/gun-remakes)
 // The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
 // To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
 MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };

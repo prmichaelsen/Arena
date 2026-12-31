@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { holder } from '/public/guns.js';
+import { holder as before } from '/old/guns.js';
+// One canvas; view() draws one model from one side and returns the picture. The muzzle is at -x.
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); document.body.append(gl.domElement);
+const SIDES = { left: [0, 0, 1], right: [0, 0, -1], top: [0, 1, 0.0001], bottom: [0, -1, 0.0001], front: [-1, 0, 0], back: [1, 0, 0], quarter: [-0.62, 0.38, 0.8], rear: [0.7, 0.45, 0.75] };
+const kept = {};
+async function load(url) { return kept[url] ??= new Promise((ok, no) => new GLTFLoader().load(url, (g) => { let m; g.scene.traverse((x) => { if (x.isMesh) m = x; }); ok(m); }, undefined, no)); }
+function light(scene) { scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 2.2)); for (const [p, i] of [[[-1, 2, 2], 1.6], [[1, 1.5, -2], 1.6]]) { const d = new THREE.DirectionalLight(0xffffff, i); d.position.set(...p); scene.add(d); } }
+function draw(scene, side, w, h, span, bg, at = [0, 0, 0]) {
+  const c = new THREE.OrthographicCamera(-span / 2, span / 2, span / 2 * h / w, -span / 2 * h / w, 0.01, 50), d = new THREE.Vector3(...SIDES[side]).normalize();
+  c.position.copy(d).multiplyScalar(5).add(new THREE.Vector3(...at)); c.lookAt(...at); gl.setSize(w, h); gl.setPixelRatio(1); scene.background = bg == null ? null : new THREE.Color(bg); gl.render(scene, c); return gl.domElement.toDataURL('image/png');
+}
+window.view = async ({ url, side, w = 1600, h = 900, span = 1.06, bg = 0xd8dade, bright = 1.9, plain = false }) => {
+  const m = await load(url), s = new THREE.Scene(); light(s);
+  s.add(new THREE.Mesh(m.geometry, plain ? new THREE.MeshLambertMaterial({ color: 0xb8bcc6 }) : new THREE.MeshLambertMaterial({ map: m.material.map, color: new THREE.Color().setScalar(bright), emissive: 0xffffff, emissiveMap: m.material.map, emissiveIntensity: 0.25 }))); return draw(s, side, w, h, span, bg);
+};
+// As the game draws it, light strips and all.
+const store = {}, was = {};
+window.held = async ({ old = false, id, colour, side, w = 1600, h = 900, span = 1.8, bg = 0x2a3040, spin = Math.PI / 2 }) => {
+  const g = old ? before(was) : holder(store); for (let i = 0; i < 400; i++) { g.show(id, colour); if (g.children[0].children[0].material.map) break; await new Promise((r) => setTimeout(r, 25)); }
+  const s = new THREE.Scene(); light(s); const o = new THREE.Group(); o.rotation.y = spin; o.add(g); s.add(o); return draw(s, side, w, h, span, bg);
+};
+window.stats = async (url) => { const { geometry: g } = await load(url); g.computeBoundingBox(); return { tris: g.index ? g.index.count / 3 : g.attributes.position.count / 3, min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray() }; };
+window.ready = true;
+</script>
