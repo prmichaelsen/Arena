@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONE } from './cone-gun.js';
 import { DASH_GUN, winged } from './dash-gun.js';
+import { TRIGGER } from './pulse-gun.js';
 
 // How each gun looks: a Meshy model (assets/gun-<id>.glb) with bright strips in the gun's own
 // colour, so you can tell what anyone is holding. A gun with no entry here, such as one added
@@ -25,16 +26,11 @@ MODELS.rocket.lift = 1.6; MODELS.gravity.lift = 1.5; MODELS.sniper.lift = 1.48; 
 // The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
 // To change a model, give it a new file name: browsers keep assets/ for a day, and an open page keeps what it has.
 MODELS.plasma = { as: 'plasma-2', file: 'plasma-2', shine: 1.5, long: 1, grip: [0.2, -0.035], strips: both(0.115, 0.052, 0.046, 0.07, 0.012) };
-// Seismic Pulse is no gun: a heavy machine worn on the back (`pack`), and in the hand only a trigger on a cable that
-// runs back to it. On the map the machine is what lies there. The trigger is built here, in metres, with +x to the back.
+// Seismic Pulse is no gun: a heavy machine worn on the back (`pack`), and in the hand only a trigger on a hose that runs back to it
+// (pulse-gun.js). On the map the machine is what lies there.
 // `as` names the shapes in the store; rename it when they change, as an open page keeps the old ones.
-const upright = (x, y, z, r, h, top = r) => new THREE.CylinderGeometry(top, r, h, 18).translate(x, y, z), across = (x, y, z, r, l) => new THREE.CylinderGeometry(r, r, l, 28).rotateX(Math.PI / 2).translate(x, y, z);
 const hose = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 28, r, 8);
-MODELS.pulse = { as: 'pulse-trigger', pack: 'pulse-pack', long: 1, grip: [0, -0.05], strips: [], built: () => ({
-  shape: mergeGeometries([upright(0.005, -0.06, 0, 0.026, 0.15, 0.03), box(-0.005, 0.03, 0, 0.1, 0.05, 0.07), box(-0.062, -0.055, 0, 0.012, 0.13, 0.02), box(-0.03, -0.125, 0, 0.07, 0.012, 0.02),
-    across(0.01, 0.03, -0.045, 0.024, 0.03), hose(0.016, [0.01, 0.03, -0.05], [0.015, 0.025, -0.11], [0.05, -0.07, -0.18], [0.2, -0.26, -0.2], [0.45, -0.3, -0.17], [0.72, -0.14, -0.1])]),
-  strips: mergeGeometries([upright(-0.005, 0.063, 0, 0.024, 0.018), box(-0.033, -0.03, 0, 0.016, 0.05, 0.02), ...both(-0.005, 0.03, 0.037, 0.085, 0.018).map((b) => box(...b))]),
-}) };
+MODELS.pulse = TRIGGER;
 // The machine is a Meshy model, the drum. `fit` turns its painted face to the back, makes it 0.85 m high with its middle at 0,0,0,
 // and adds the shoulder straps, which take the colour of one dark spot of its picture.
 MODELS['pulse-pack'] = { as: 'pulse-drum', src: '/assets/pulse-drum.glb', shine: 1.5, long: 1, grip: [0, 0], strips: [], glow: () => [1, -1].map((s) => new THREE.TorusGeometry(0.19, 0.012, 8, 40).translate(0, 0.01, s * 0.52)), fit: (drum) => {

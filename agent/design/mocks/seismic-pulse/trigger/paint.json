@@ -1,0 +1,11 @@
+{
+ "id": "01a2cd85-368c-736d-87ad-801d938d7d78",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture shows one hand-held video game device four times, in exact flat orthographic view: top left its left side, top right its right side, bottom left its back, bottom right from above. It is a rough block model. Redraw the same picture, all four views, as a finished high-end game asset that belongs to the machine in the second picture: the same matte black and dark gunmetal armour plates with fine panel lines, bolts, clamps, machined edges, light scratches and brushed steel wear, and the same vivid hot pink neon glow in concentric rings. Keep the design exactly: the same outline, the same proportions, the same parts in the same places, the same position and size of each view in the picture, the same plain light grey background. The parts: an upright pistol grip, now black ribbed rubber with finger grooves, steel end cap and bolts; on top of it a compact armoured housing of bevelled bolted plates; on top of the housing a round thumb button, a glowing hot pink disc of concentric rings set in a knurled steel collar; a recessed glowing pink light bar behind a steel frame along each side of the housing; in front of the grip a glowing pink trigger blade and a slim steel guard bar that joins the housing above and the grip below; out of the right side of the housing a round steel coupling with bolts, and out of it a straight thick black hydraulic hose with evenly spaced identical ribs all along it, cut off square. The four views agree with each other in every part. Even studio light, no cast shadow, no text, no logo, no hand. Nothing else sticks out."
+ }
+}
