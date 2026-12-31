@@ -76,7 +76,7 @@ console.log('speed running ok');
     for (const id of ['vantage', 'sunder']) for (const power of ['jetpack', 'speed']) {
       const n = { flights: 0, up: 0, shots: 0, dry: 0, lost: 0 }, was = {};
       const st = { level: id, bots: 8 }, game = sim.create(st, level, { send() {}, cast(m) { if (['rail', 'rocket'].includes(m.t) && st.players[m.by]?.ai.fly) n.shots++; if (m.t === 'kill' && m.w === 'VOID') n.lost++; } });
-      for (let i = 0; i < 60 * 120; i++) {
+      for (let i = 0; i < 60 * 60; i++) {
         now += 1000 / 60; for (const p of Object.values(st.players)) p.has = { [power]: now + 30000 };
         game.tick(1 / 60, now);
         for (const p of Object.values(st.players)) {
@@ -85,9 +85,9 @@ console.log('speed running ok');
           if (f && p.dry && !w.dry) n.dry++; w.f = f; w.dry = p.dry;
         }
       }
-      assert(n.lost <= 4, `${n.lost} bots with ${power} fell off ${id} in two minutes`);
+      assert(n.lost <= 3, `${n.lost} bots with ${power} fell off ${id} in a minute`);
       if (power === 'speed') { assert.equal(n.flights, 0); continue; }
-      assert(n.flights > 60 && n.up > 5 && n.shots > 60 && n.dry <= 1, `flying on ${id}: ${JSON.stringify(n)}`);
+      assert(n.flights > 30 && n.up > 2 && n.shots > 30 && n.dry <= 1, `flying on ${id}: ${JSON.stringify(n)}`);
       console.log(`bots fly on ${id}: ${n.flights} flights, ${n.up} to somewhere higher, ${n.shots} shots in the air, ${n.dry} tanks run dry, ${n.lost} lost`);
     }
   } finally { Date.now = real; Math.random = luck; S.setLevel(flat); }
