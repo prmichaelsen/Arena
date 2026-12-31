@@ -42,6 +42,12 @@ S.setLevel({ ...flat, boxes: [floor, box([-20, 0, -8], [20, 10, -7]), box([30, 0
   for (const pitch of [0, -0.6, 0.2]) { const e = { p: [-3, 1e-3, 0], v: [0, 0, 0], ground: true }; S.dash(e, w, S.dir(-Math.PI / 2, pitch)); for (let i = 0; i < 60; i++) { S.move(e, idle, 1 / 125); assert(e.p[1] >= S.ground.height(e.p[0], e.p[2]) - 0.01, `under the ground at ${e.p}`); } assert(!e.dash && e.p[0] > 9 && e.p[1] > 4, `up the slope: ${e.p}`); }
 }
 { // on the real levels, the longest dashes from every start, every way: never inside anything, nor under the ground
+  // A dash slides round the corner of a cliff in small pieces, so the straight line from tick to tick cuts that corner:
+  // by how many metres into the slope. Infinity when what the line met is not the ground
+  const cut = (o, d, k) => {
+    const at = (i) => o.map((x, a) => x + d[a] * i), [x, y, z] = at(k); if (!S.ground?.over(x, z) || Math.abs(S.ground.height(x, z) - y) > 0.01) return Infinity;
+    return Math.max(...Array.from({ length: 21 }, (_, i) => { const p = at(i / 20); return (S.ground.height(p[0], p[2]) - p[1]) / Math.max(1, Math.hypot(...S.ground.slope(p[0], p[2]))); }));
+  };
   let n = 0;
   for (const id of ['sunder', 'vantage', 'gulch', 'sandbox']) {
     const l = S.allLevels(level).find((x) => x.id === id); S.setLevel(l);
@@ -52,7 +58,10 @@ S.setLevel({ ...flat, boxes: [floor, box([-20, 0, -8], [20, 10, -7]), box([30, 0
         const was = [...e.p]; S.move(e, idle, 1 / 60);
         assert(!S.blocked(e.p), `inside something on ${id} at ${e.p}`); assert(!S.ground?.over(e.p[0], e.p[2]) || e.p[1] > S.ground.height(e.p[0], e.p[2]) - 0.05, `under the ground on ${id} at ${e.p}`);
         for (const k of [0, 2]) assert(e.p[k] > S.bounds.min[k] && e.p[k] < S.bounds.max[k], `out of ${id} at ${e.p}`);
-        if (e.p.some((x, k) => Math.abs(x - was[k]) > 1e-6) && !e.ground) { const d = e.p.map((x, k) => x - was[k]), m = Math.hypot(...d); assert(pitch !== 0.3 || S.rayWorld([was[0], was[1] + 0.9, was[2]], d.map((x) => x / m)) > m - 0.5 || e.p[1] - was[1] > 0.5, `through a wall on ${id}, ${was} to ${e.p}`); }
+        if (e.p.some((x, k) => Math.abs(x - was[k]) > 1e-6) && !e.ground) {
+          const d = e.p.map((x, k) => x - was[k]), m = Math.hypot(...d), chest = [was[0], was[1] + 0.9, was[2]], met = S.rayWorld(chest, d.map((x) => x / m));
+          assert(pitch !== 0.3 || met > m - 0.5 || e.p[1] - was[1] > 0.5 || cut(chest, d, met / m) < S.HALF, `through a wall on ${id}, ${was} to ${e.p}`);
+        }
       }
     }
     if (id === 'gulch') assert(S.ground, 'the canyon has its ground');
