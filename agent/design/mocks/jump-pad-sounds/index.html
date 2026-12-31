@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arena jump pad sounds: pick one</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#111418;color:#e8ebef;max-width:1100px;margin:0 auto;padding:24px 16px}h1{font-size:24px;margin:0 0 4px}p{margin:0 0 16px;color:#b4bcc6}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}section{display:flex;flex-direction:column;border:1px solid #2c333c;border-radius:10px;padding:14px}
+h2{font-size:18px;margin:0}small{color:#7fd4ff}section p{margin:8px 0 12px;font-size:14px;flex:1}
+button{font:600 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12px;background:#2f7de1;color:#fff;cursor:pointer}button.on{background:#21b073}button:disabled{opacity:.5}.now{margin-top:20px}.now button{background:#333b46}
+a{color:#7fd4ff;font-size:13px;margin-top:8px}</style>
+<h1>Arena jump pad sounds</h1><p>Five candidates. Press a button, or the keys 1 to 5. None of them is in the game yet.</p><main></main>
+<p class="now"><button id="now">Play what the game does now</button> &nbsp;A short synthesised rising tone, for comparison.</p>
+<p>All five: Stable Audio 2.5 on Replicate, lead-in trimmed, cut to 1.5 s or less, loudness matched roughly. ElevenLabs made none: its key is not allowed to make sound effects.</p>
+<script>
+const T=[['spring','Spring piston','A hard clunk and a metallic spring release. The shortest.'],
+['antigrav','Anti-gravity riser','A whoosh that sweeps from low to high.'],
+['aircannon','Air cannon','A low thump with a rush of compressed air.'],
+['electric','Electric zap','A buzzing electric tone that dips and climbs, with crackle.'],
+['thoom','Bass bounce','A deep hit with a glassy shimmer rising out of it.']];
+let ac, playing;
+const buffers={}, buttons=[];
+const context=()=>(ac=ac||new AudioContext(),ac.resume(),ac);
+function stop(){if(playing){playing.src.onended=null;playing.src.stop();playing.button.classList.remove('on');playing=null}}
+async function play(id,button){
+  const c=context();stop();
+  buffers[id]=buffers[id]||fetch(id+'.wav').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>c.decodeAudioData(b));
+  const buffer=await buffers[id];stop();
+  const src=c.createBufferSource();src.buffer=buffer;src.connect(c.destination);src.start();
+  playing={src,button};button.classList.add('on');button.dataset.played=buffer.duration.toFixed(2);
+  src.onended=()=>{button.classList.remove('on');playing=null};
+}
+T.forEach(([id,name,text],i)=>{
+  const s=document.createElement('section');
+  s.innerHTML=`<h2>${i+1}. ${name}</h2><small>Replicate</small><p>${text}</p><button>▶ Play</button><a href="${id}.wav" download>Download</a>`;
+  const b=s.querySelector('button');b.onclick=()=>play(id,b);buttons.push(b);
+  document.querySelector('main').append(s);
+});
+addEventListener('keydown',e=>{const b=buttons[e.key-1];if(b&&!e.repeat)b.click()});
+document.getElementById('now').onclick=()=>{
+  const c=context(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();stop();
+  o.type='sine';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(900,t+.4);
+  g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+.4);
+};
+</script></html>
