@@ -10,7 +10,7 @@ export const JETS = [
 ];
 export const JET = 'torch'; // what everyone hears, but for a pick made in the Sandbox
 export const jetFile = (id) => `/assets/jet/${id}.wav`;
-const LOUD = 0.25, HERE = 7; // how loud your own is; the metres within which someone else's is as loud
+const LOUD = 0.2, HERE = 7; // how loud your own is; the metres within which someone else's is as loud
 export const jetLoud = (far) => LOUD * Math.min(1, HERE / (1 + far)); // the same falloff as every other sound
 
 // ctx, out: the audio and where it goes. get(url): a promise of the file, decoded.
