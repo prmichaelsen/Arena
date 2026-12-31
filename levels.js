@@ -4,6 +4,8 @@ import { sunder } from './level-sunder.js';
 // only what it names, so a level can have its own gravity.
 // `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
+// `shows`: models that stand there to be looked at (public/stands.js).
+// `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
 // `dummies`: where practice dummies stand. They can be hit and knocked about, but never die or score (sim.js).
 // Add one to the list at the bottom and it appears in the game's menu.
 export function more({ rules, weapons = {} }) {
@@ -151,8 +153,8 @@ export function more({ rules, weapons = {} }) {
       }
     }
     box(0, -0.6, 44, 6, 0.6, 8, PALE); // a bridge over the trench, with room to walk beneath
-    // something to go down for, and cover once there
-    item(hp(50, -20, -6, 41)); item(gun('grenade', 19, -6, 47)); item(gun('shotgun', 97, -6, 35)); item(hp(50, -98, -6, 40)); item(hp(50, 54, -3, 126)); item(hp(50, -54, -3, 126));
+    // something to go down for, and cover once there; all the health down here is blue, as the reward for going down (asked for on 2026-12-31)
+    item(hp(100, -20, -6, 41)); item(hp(100, 19, -6, 47)); item(gun('shotgun', 97, -6, 35)); item(hp(100, -98, -6, 40)); item(hp(100, 54, -3, 126)); item(hp(100, -54, -3, 126));
     for (const [x, z, w, d] of [[-20, 38, 2.4, 1.4], [19, 44, 2.4, 1.4], [101, 35, 1.4, 2.4], [-102, 40, 1.4, 2.4], [-101, 55, 4, 2], [23, 36, 2, 3], [86, 27, 3, 2], [54, 113, 4, 2], [-54, 113, 4, 2]]) box(x, floorAt(x, z), z, w, 1.3, d, GOLD);
 
     // centre: a wide deck, and a tower on it that sees everything and is seen by everyone
@@ -220,6 +222,13 @@ export function more({ rules, weapons = {} }) {
     item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
     item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));
     spawn(0, 0, 118); spawn(14, 8, 95); spawn(-60, 0, 108); spawn(124, 0, 10); spawn(66, 0, 48); spawn(-28, 0, 60); spawn(95, 10, 12); spawn(40, 0, 32);
+    // the newer guns, so that every gun is somewhere here (asked for on 2026-12-31); last, so the other pickups keep their numbers
+    item(gun('pulse', 0, -3, 44)); // in the trench, under the bridge
+    item(gun('rifle', -13, 8, 95)); item(gun('plasma', 95, 10, 7)); // on the bases and the side platforms
+    item(gun('cone', 0, 8, 13)); // on the centre deck, where the walkway from each base comes in (moved on 2026-12-31: hardly anyone found it in the courts behind the bases)
+    // power-ups (asked for on 2026-12-31): on the four long walkways at the sides, a jetpack on two and speed on two, and one Overdrive on top of the centre tower
+    item({ p: [95, 11, 50], power: 'jetpack', wait: 30000 }); item({ p: [95, 9, -50], power: 'speed', wait: 30000 });
+    items.push({ p: [-3.5, 17, 0], power: 'haste', wait: 30000 });
     // the ways up, for bots
     for (const x of [1, -1]) {
       way([51 * x, 0, 86.5], [18 * x, 8, 87.5]); way([51 * x, 0, 13.5], [84 * x, 10, 13.5]);
@@ -246,8 +255,11 @@ export function more({ rules, weapons = {} }) {
     // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
     [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
+    // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
+    const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
     return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, dummies to knock about, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes,
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
+      flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead

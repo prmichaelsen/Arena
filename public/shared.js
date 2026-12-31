@@ -29,10 +29,10 @@ function fly(e, input, dt) {
 
 // The current level. setLevel replaces it in place, while the game runs.
 export let SPEED, GRAVITY, JUMP, FRAG_LIMIT, WEAPONS = {}, SKY = 0;
-export let boxes = [], pads = [], items = [], spawns = [], scenery = [], bounds;
+export let boxes = [], pads = [], items = [], spawns = [], scenery = [], shows = [], bounds;
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
-  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? [];
+  WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? [];
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
   // sort the boxes into squares of the map, so that a big level costs little more than a small one
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
@@ -44,7 +44,7 @@ export function setLevel(l) {
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) grid[z * gw + x].push(b);
   }
 }
-const CELL = 12;
+const CELL = 5;
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
 // The boxes within a metre of a place, and a few more. Off the map there is no square, so all of them.
 const around = (p) => {
@@ -92,6 +92,9 @@ export function checkLevel(l) {
   }
   need(guns.some(([, w]) => !w.ammo), 'needs a weapon without ammo, for people to start with');
   need(l.dummies === undefined || (Array.isArray(l.dummies) && l.dummies.length <= 12 && l.dummies.every((d) => vec(d) && !l.boxes.some((b) => hits([d[0], d[1] + 0.05, d[2]], b)))), 'dummies must be at most 12 places in the open');
+  need(l.flyers === undefined || (Array.isArray(l.flyers) && l.flyers.length <= 6 && l.flyers.every((f) => f.name && typeof f.name === 'string' && Array.isArray(f.path) && f.path.length > 1
+    && (f.from === undefined || (Number.isInteger(f.from) && f.from >= 0 && f.from < f.path.length)) && f.path.every((p) => vec(p) && !l.boxes.some((b) => hits(p, b))))), 'flyers must be at most 6, each with a name and a path in the open');
+  need(l.shows === undefined || (Array.isArray(l.shows) && l.shows.length <= 12 && l.shows.every((s) => vec(s.p) && /^[\w-]+$/.test(s.model) && s.name && typeof s.name === 'string' && (s.tall === undefined || s.tall > 0))), 'shows must be at most 12 models, each with a place, a file and a name');
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
     need(vec(s), `spawn ${i} is malformed`);

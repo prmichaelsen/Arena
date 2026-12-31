@@ -1,30 +1,42 @@
 // How the jetpack, overdrive (half reload times) and speed power-ups look: on the map and on whoever has them.
 // Picture only; what they do is in shared.js (flying, running) and sim.js (pickups and reloads).
 import * as THREE from 'three';
+import { fetchModel } from './stands.js';
 
 const GOLD = 0xffc21f;
+// A jet flame hanging down from its nozzle, given as rings of [metres down, radius, colour]; the colours blend between rings.
+function flame(rings) {
+  const g = new THREE.LatheGeometry(rings.map(([y, r]) => new THREE.Vector2(r, -y)), 12), c = rings.map((r) => new THREE.Color(r[2])), at = g.attributes.position;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => c[i % rings.length].toArray()).flat(), 3)); // a lathe lists its points ring by ring, one slice after another
+  return g;
+}
 const geo = {
-  tank: new THREE.CylinderGeometry(0.12, 0.12, 0.56, 12), cap: new THREE.SphereGeometry(0.12, 12, 8),
-  band: new THREE.TorusGeometry(0.122, 0.018, 6, 20).rotateX(Math.PI / 2), nozzle: new THREE.CylinderGeometry(0.06, 0.1, 0.12, 10),
-  spine: new THREE.BoxGeometry(0.16, 0.34, 0.1), flame: new THREE.ConeGeometry(0.1, 0.8, 10).rotateX(Math.PI).translate(0, -0.4, 0),
+  // cyan out of the nozzle, turning orange half way down, round a short pale cyan core
+  flame: flame([[0, 0.09, 0x19d8ff], [0.16, 0.125, 0x14c4ff], [0.36, 0.115, 0x1a9dff], [0.46, 0.1, 0xff7a12], [0.66, 0.065, 0xff7a12], [0.92, 0, 0xff4a00]]),
+  core: flame([[0, 0.05, 0xd8fbff], [0.14, 0.06, 0x9af2ff], [0.4, 0, 0x37e0ff]]),
   ring: new THREE.TorusGeometry(0.78, 0.055, 8, 40).rotateX(Math.PI / 2),
   halo: new THREE.CylinderGeometry(0.8, 0.8, 0.3, 48, 1, true), rim: new THREE.TorusGeometry(0.8, 0.016, 6, 64).rotateX(Math.PI / 2),
 };
 const mat = {
-  metal: new THREE.MeshLambertMaterial({ color: 0xc9d2e6, emissive: 0x39415f }), lit: new THREE.MeshBasicMaterial({ color: 0x37e0ff }),
-  flame: new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
-  core: new THREE.MeshBasicMaterial({ color: 0xfff2b0 }), gold: new THREE.MeshBasicMaterial({ color: GOLD }),
+  flame: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), // not added light: that would turn cyan and orange white
+  core: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), gold: new THREE.MeshBasicMaterial({ color: GOLD }),
 };
 const part = (to, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.userData.shared = true; to.add(o); return o; };
 
-function backpack() {
-  const g = new THREE.Group(), flames = [];
-  part(g, geo.spine, mat.metal);
-  for (const x of [-0.17, 0.17]) {
-    part(g, geo.tank, mat.metal, x, 0, 0.04); part(g, geo.cap, mat.lit, x, 0.28, 0.04);
-    part(g, geo.band, mat.lit, x, 0.08, 0.04); part(g, geo.nozzle, mat.metal, x, -0.34, 0.04);
-    const f = new THREE.Group(); f.position.set(x, -0.4, 0.04); g.add(f); flames.push(f);
-    part(f, geo.flame, mat.flame); part(f, geo.flame, mat.core).scale.set(0.45, 0.55, 0.45);
+// The jetpack is a model: its file in assets/, how tall it is worn, how far behind the back its middle is, and where its
+// two nozzles are. The two looks not chosen are kept for another use: agent/design/mocks/jetpack/set-aside.md.
+const JET = { file: 'jetpack-turbine', tall: 0.85, back: 0.1, side: 0.27 };
+let jetMetal = null; // one material for everybody's
+function jetpack() {
+  const { file, tall, back, side } = JET, g = new THREE.Group(), flames = [];
+  fetchModel(file).then((gltf) => gltf.scene.traverse((x) => {
+    if (!x.isMesh) return;
+    jetMetal ??= new THREE.MeshLambertMaterial({ map: x.material.map, emissiveMap: x.material.emissiveMap, emissive: 0xffffff });
+    part(g, x.geometry, jetMetal, 0, 0, back).scale.setScalar(tall);
+  })).catch((e) => console.warn(`no model ${file}`, e));
+  for (const s of [-1, 1]) {
+    const f = new THREE.Group(); f.position.set(s * side * tall, -0.48 * tall, back); g.add(f); flames.push(f);
+    part(f, geo.flame, mat.flame); part(f, geo.core, mat.core);
   }
   g.userData.flames = flames;
   return g;
@@ -69,7 +81,7 @@ function runeBand() {
 // Put on a fighter what they have. Call every frame; low is 0 standing to 1 crouched, t in ms.
 export function wear(fighter, jet, thrust, haste, low, t) {
   const u = fighter.userData;
-  if (jet && !u.pack) { u.pack = backpack(); fighter.add(u.pack); }
+  if (jet && !u.pack) { u.pack = jetpack(); fighter.add(u.pack); }
   if (u.pack) {
     u.pack.visible = jet; u.pack.position.set(0, 1.22 - 0.55 * low, 0.3 - 0.25 * low);
     u.pack.userData.flames.forEach((f, i) => { f.visible = thrust; f.scale.y = 0.85 + Math.sin(t / 23 + i * 2) * 0.2 + Math.random() * 0.25; });
@@ -140,7 +152,7 @@ export function footTrail() {
 export function pickup(power) {
   const g = new THREE.Group();
   if (power === 'speed') { const sign = chevrons(); sign.scale.set(1.5, 0.95, 1); g.add(sign); return g; }
-  if (power === 'jetpack') { const p = backpack(); p.scale.setScalar(1.5); p.userData.flames.forEach((f) => { f.visible = false; }); g.add(p); return g; }
+  if (power === 'jetpack') { const p = jetpack(); p.scale.setScalar(1.4); p.position.z = -1.4 * JET.back; p.userData.flames.forEach((f) => { f.visible = false; }); g.add(p); return g; }
   for (const [y, s] of [[0.28, 0.6], [-0.28, 0.6]]) part(g, geo.ring, mat.gold, 0, y, 0).scale.setScalar(s);
   const sign = twice(); sign.scale.set(1.1, 0.7, 1); g.add(sign);
   return g;

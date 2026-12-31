@@ -221,6 +221,16 @@ from those in to a centre deck.
   around them in solid pieces, so there is no gap to space. Vantage lists `ways`, so bots go down and up.
   The originator asked for this on 2026-12-31.
 - North and south halves are the same, turned half way round, in different colours.
+- Every gun that is a pickup is somewhere here, at least twice (the originator asked for this on 2026-12-31, which
+  lifts his earlier "no new guns on the old maps" for Vantage only). Seismic Pulse: in the trench under each bridge.
+  Assault rifle: on each base. Plasma gun: on each side platform. Range beam: on the centre
+  deck, where the walkway from each base comes in (moved there on 2026-12-31, because hardly anyone found it in the courts).
+- The four pits beside the Seismic Pulse trenches each hold a blue health (100, back after 30 s), as a reward for the
+  risk of going down (the originator asked for this on 2026-12-31). Two of them held grenades and two a green health.
+- Every other health below ground on Vantage is blue too (asked for on 2026-12-31: "any pit where we have a health bar"):
+  the two pits by the side platforms that hold health, and the four sunken courts behind the bases.
+- Power-ups (the originator asked for them on 2026-12-31): two jetpacks and two speeds, one in the middle of each of the
+  four long side walkways, and one Overdrive on top of the centre tower. Each is back 30 s after it is taken.
 - Bots top it up to 10 fighters instead of 5 (`fill` in `levels.js`).
 - Haze starts further away on large levels, and beams reach 500 m on every level.
 
@@ -328,7 +338,7 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 | `speed` | runs 1.5 times as fast, with sparks behind the feet | 40 s |
 
 Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
-Ziggurat's 17 m deck). `haste` is on no level until the originator says where. `jet-test.js` holds the list and checks it. Bots pick up
+Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it. Bots pick up
 overdrive but not the jetpack or speed, as their path following does not know either.
 
 ## Known limits

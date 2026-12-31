@@ -36,8 +36,8 @@ const weapons = {
   gravity: { name: 'GRAVITY GUN', kind: 'rocket', sound: 'gravity', reload: 1100, speed: 45, size: 2, damage: 45, radius: 9, push: -22, self: 0, ammo: 6, range: 25, colour: 0xb14dff,
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
   // One shot kills. `wide`: a shot passing this many metres from someone still hits. `swap`: it cools on its own
-  // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
-  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 3000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, closer: 7, ammo: 8, bots: false, colour: 0xff1f3d,
+  // (`reload`), and other guns are ready this long after firing it. How bots use it: SNIPE in sim.js. (`bots: false` on a gun: bots leave it where it lies.)
+  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 3000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, closer: 7, ammo: 8, colour: 0xff1f3d,
     how: 'Left-click: one shot kills, at any distance.' },
   pulse: { name: 'SEISMIC PULSE', kind: 'pulse', reload: 700, damage: 55, radius: 8, push: 14, ammo: 10, range: 7, colour: 0xff3d7f,
     how: 'Left-click to blast everyone around you. No need to aim, and it never hurts you. Get close: it reaches 8 metres.' },
