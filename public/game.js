@@ -1212,6 +1212,12 @@ export function start(keep) {
   let { last = performance.now(), sent = 0, acc = 0, duck = 0 } = was; const STEP = 1 / 125;
   const lerp = (a, b, k) => a + (b - a) * k;
   const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+  // The name over someone's head would give them away behind a low wall: while they crouch it shows only if their head does.
+  function shown(p, low) {
+    if (low < 0.5) return true;
+    const o = camera.position.toArray(), d = [p[0] - o[0], p[1] + 0.94 - o[1], p[2] - o[2]], far = Math.hypot(...d);
+    return far < 0.5 || S.rayWorld(o, d.map((v) => v / far)) > far - 0.05;
+  }
   function drawPeople(dt) {
     const t = serverNow() - DELAY;
     for (const [id, w] of people) {
@@ -1238,14 +1244,14 @@ export function start(keep) {
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
         u.body.update(dt, p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9);
-        u.tag.position.y = lerp(2.35, 1.55, c); continue;
+        u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = shown(p, c); continue;
       }
       u.head.rotation.x = u.arm.rotation.x = lerp(a.pitch, b.pitch, k);
       u.walk += Math.min(sp, 14) * dt * 1.6; const swing = Math.sin(u.walk) * Math.min(1, sp / 5) * 0.8;
       // crouched: hips down, one leg forward and one back, everything within the lower hit box
       const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
       u.torso.position.y = lerp(1.08, 0.57, c); u.torso.scale.y = lerp(1, 0.7, c);
-      u.head.position.y = lerp(1.6, 0.83, c); u.arm.position.y = lerp(1.2, 0.62, c); u.tag.position.y = lerp(2.35, 1.55, c);
+      u.head.position.y = lerp(1.6, 0.83, c); u.arm.position.y = lerp(1.2, 0.62, c); u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = shown(p, c);
       u.legs.forEach((l, j) => { const way = j ? -1 : 1; l.position.y = lerp(0.76, 0.35, c); l.rotation.x = way * lerp(swing, 1.08 + swing * 0.25, c); });
     }
   }

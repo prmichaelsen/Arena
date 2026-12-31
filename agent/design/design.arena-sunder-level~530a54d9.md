@@ -335,6 +335,9 @@ you would be hidden".
 - The south side of the deck beyond that corner is still open.
 - From the rifle itself, 16 m behind the wall, the ground is out of sight. Step
   up to the wall to shoot down.
+- The name over a crouched player's head is drawn only when their head can be
+  seen (`shown` in `public/game.js`, on every level); it used to float above the
+  wall and give them away.
 - Bots aim at the head when a low wall hides the chest (`think` in `sim.js`).
 - `test-sunder.js` checks the wall, the lift rides and the cover.
 
