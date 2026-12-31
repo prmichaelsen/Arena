@@ -12,14 +12,15 @@ export function trails() {
     seed.set([Math.random(), Math.random(), i < SPRAY ? 2 : Math.random()], i * 3); // z: 2 spark, under 0.6 spiral, else the line itself
   }
   geo.setAttribute('position', new THREE.BufferAttribute(dir, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
-  const make = (from, to, colour) => {
+  // tight: under 1, a narrower and fainter one, for several shots side by side
+  const make = (from, to, colour, tight = 1) => {
     const way = to.clone().sub(from), len = way.length() || 1; way.divideScalar(len);
     const side = new THREE.Vector3(0, 1, 0).cross(way); if (side.lengthSq() < 0.01) side.set(1, 0, 0).cross(way); side.normalize();
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { t: { value: 0 }, from: { value: from }, way: { value: way }, side: { value: side }, len: { value: len }, tall: { value: 800 }, colour: { value: new THREE.Color(colour) } },
+      uniforms: { tight: { value: tight }, t: { value: 0 }, from: { value: from }, way: { value: way }, side: { value: side }, len: { value: len }, tall: { value: 800 }, colour: { value: new THREE.Color(colour) } },
       vertexShader: `
-        attribute vec3 seed; uniform float t, len, tall; uniform vec3 from, way, side; varying float glow, white;
+        attribute vec3 seed; uniform float t, len, tall, tight; uniform vec3 from, way, side; varying float glow, white;
         void main() {
           float d = seed.x * len, size = mix(0.05, 0.13, seed.y * seed.y), out1 = 1.0 - exp(-3.5 * t); vec3 p = from + way * d;
           if (seed.z > 1.5) {
@@ -27,14 +28,14 @@ export function trails() {
             glow = 1.0 - t / mix(0.25, 0.8, seed.y); white = 0.5 * glow; size *= 1.2;
           } else if (seed.z < 0.6) {
             float a = d * 2.6 + t * 3.0; vec3 up = cross(way, side);
-            p += (side * cos(a) + up * sin(a)) * (0.14 + 0.3 * out1) + position * (0.01 + 0.14 * out1 * seed.y);
+            p += (side * cos(a) + up * sin(a)) * (0.14 + 0.3 * out1) * tight + position * (0.01 + 0.14 * out1 * seed.y) * tight;
             glow = 0.9 * (1.0 - t / mix(0.5, ${TRAIL_LIFE.toFixed(1)}, seed.y)); white = 0.1;
           } else {
-            p += position * (0.02 + 0.3 * out1 * seed.y);
+            p += position * (0.02 + 0.3 * out1 * seed.y) * tight;
             glow = 1.0 - t / mix(0.2, 0.7, seed.y); white = 0.6 * glow;
           }
           vec4 at = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * at;
-          glow = max(0.0, glow) * smoothstep(0.4, 1.8, -at.z); // never in your face
+          size *= mix(0.45, 1.0, tight); glow = max(0.0, glow) * mix(0.4, 1.0, tight) * smoothstep(0.4, 1.8, -at.z); // never in your face
           // looking along the shot, the specks pile up into a glare over the target, so they are dimmer from there
           glow *= mix(1.0, seed.z > 1.5 ? 0.45 : 0.16, smoothstep(0.85, 0.995, abs(dot(normalize(at.xyz), mat3(modelViewMatrix) * way))));
           gl_PointSize = clamp(size * tall * projectionMatrix[1][1] * 0.5 / max(0.1, -at.z), 1.5, 16.0);

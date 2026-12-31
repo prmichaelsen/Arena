@@ -497,6 +497,8 @@ export function start(keep) {
     const m = trail.make(V(a), V(b), colour);
     effect(m, TRAIL_LIFE, (k) => { m.material.uniforms.t.value = k * TRAIL_LIFE; });
   }
+  // one beam of the buggy's volley: a clear line, with its particles close round it, so that six of them side by side can be counted
+  function volleyShot(a, b, colour) { beam(a, b, colour, 0.035, 0.45); const m = trail.make(V(a), V(b), colour, 0.2); effect(m, TRAIL_LIFE, (k) => { m.material.uniforms.t.value = k * TRAIL_LIFE; }); }
   // the sniper: a brief hard line, then its own particles (sniper.js)
   const sniper = sniperShots(); scene.add(sniper.warm);
   // which way the surface a shot struck faces: from just short of it, the one straight ahead along x, y or z
@@ -809,7 +811,7 @@ export function start(keep) {
       if (roof) a = roof;
       if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, near);
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
-      (w.burst ? tracer : w.pellets > 1 && !w.grid ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
+      (w.burst ? tracer : w.grid ? volleyShot : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { if (m.w === 'claw') { clawed(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.claw(m.p); return; } pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
     // what happens in a match mode, for everyone to hear of

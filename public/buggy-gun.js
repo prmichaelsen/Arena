@@ -29,7 +29,7 @@ function flashes() { // one glow at every mouth, all in one draw
   const u = { k: { value: 1 }, tall: { value: 800 }, colour: { value: new THREE.Color(gun.colour) } };
   const m = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `uniform float k, tall; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = k < 1.0 ? projectionMatrix * p : vec4(2.0, 2.0, 2.0, 1.0);
-      gl_PointSize = min(160.0, (0.45 + 0.5 * k) * tall * projectionMatrix[1][1] * 0.5 / max(0.1, -p.z)); }`,
+      gl_PointSize = min(160.0, (0.28 + 0.25 * k) * tall * projectionMatrix[1][1] * 0.5 / max(0.1, -p.z)); }`,
     fragmentShader: `uniform float k; uniform vec3 colour; void main() { vec2 q = 2.0 * gl_PointCoord - 1.0; float r = length(q), star = 0.12 / (0.12 + abs(q.x * q.y) * 14.0);
       float a = max(0.0, 1.0 - r) * (0.45 + star) * (1.0 - k * k); if (a <= 0.01) discard; gl_FragColor = vec4(mix(colour, vec3(1.0), smoothstep(0.35, 0.9, a)) * 1.5, a); }` }));
   m.frustumCulled = false; m.onBeforeRender = (r) => { u.tall.value = r.domElement.height; };
