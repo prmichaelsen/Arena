@@ -1,0 +1,11 @@
+{
+ "id": "01a2ccfb-01ca-725f-ae9f-674c630025b1",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "The first picture shows one sci-fi video game gun in exact flat view from the back. Redraw the first picture as a finished high-end game asset, with the same outline, proportions, parts, position and size in the picture, and the same plain light grey background. The second picture shows the same gun from its sides, already finished: use exactly its materials, colours, wear and level of detail. It is a futuristic heat beam gun: dark blue-grey gunmetal, a wide round dish of overlapping armoured plates as its muzzle, a ribbed heat-sink neck behind the dish, a fat round body with a cap at the back, a top rail, a box and a green steel cylinder slung under the barrel, a green pistol grip. Make it as detailed as a hero weapon in a modern shooter: bare brushed and machined steel edges against dark painted armour, bevelled panel lines, rows of small bolts and rivets, vent slots, knurled rings, heat-tinted metal near the dish, fine scratches and worn paint on the edges, each plate of the dish with its own panel line, rivets and brushed radial grain. Keep the dark blue-grey and green colours. No glowing parts, no letters. One gun only, even studio light, no cast shadow, no text."
+ }
+}

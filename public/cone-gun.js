@@ -50,6 +50,7 @@ const rim = (x, r, thick) => new THREE.TorusGeometry(r, thick, 8, 40).rotateY(Ma
 const clamp = (v) => Math.min(1, Math.max(0, v));
 export const CONE = {
   as: 'cone-dish-3', // the name of its shapes in the store; rename it when they change
+  file: 'cone-2', // assets/gun-cone-2.glb; made by the scripts in agent/design/mocks/cone-gun/originals
   long: 0.95, grip: [0.3, -0.08],
   strips: [[0.2, 0.062, 0.087, 0.34, 0.018, 0.014], [0.2, 0.062, -0.087, 0.34, 0.018, 0.014], [0.02, 0.17, 0, 0.16, 0.01, 0.022]],
   // the round lights: a rim and an inner ring in the dish, coils on the neck, the lens and spike in the middle, the battery

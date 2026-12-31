@@ -1,0 +1,11 @@
+{
+ "id": "01a2ccfa-41ed-7454-952e-58472ca18867",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows one sci-fi video game gun twice: its left side above and its right side below, in exact flat side view. Redraw the same picture as a finished high-end game asset. Keep the design exactly: the same outline, the same proportions, the same parts in the same places, the same position and size in the picture, both views, the same plain light grey background. Add what the rough original lacks: crisp hard-surface detail, clean bevels, panel lines, screws, vents and knurling, machined and brushed metal, fine wear on the edges, clear contrast between the different materials. Even studio light, no cast shadow, no text, no logo, no hands, nothing new sticking out. It is a futuristic heat beam gun: dark blue-grey gunmetal, a wide round dish of overlapping armoured plates as its muzzle, a ribbed heat-sink neck behind the dish, a fat round body with a cap at the back, a top rail, a box and a green steel cylinder slung under the barrel, a green pistol grip. Make it as detailed as a hero weapon in a modern shooter: bare brushed and machined steel edges against dark painted armour, bevelled panel lines, rows of small bolts and rivets, vent slots, knurled rings, heat-tinted metal near the dish, fine scratches and worn paint on the edges, each plate of the dish with its own panel line, rivets and brushed radial grain. Keep the dark blue-grey and green colours. No glowing parts, no letters. "
+ }
+}
