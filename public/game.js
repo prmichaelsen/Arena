@@ -14,7 +14,7 @@ import { dummy } from './dummy.js';
 import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
-import { views, stand, under, shot, FOOT, SEAT, NEAR } from './third.js';
+import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.js';
 import { crateLook, wreck } from './crates.js';
 import { lockOn } from './bend.js';
 import { lockSight } from './lockon.js';
@@ -698,7 +698,7 @@ export function start(keep) {
     const o = [me.p[0], me.p[1] + S.eyeUp(me), me.p[2]]; if (!third()) return { o, d: S.dir(yaw, pitch) };
     const { from, d } = stood(Math.abs(eyeAt[1] - o[1]) < 1.3 ? [o[0], eyeAt[1], o[2]] : o), others = [], w = S.WEAPONS[weapon];
     for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
-    const t = under(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
+    const t = sighted(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
     return { o, ...shot(o, from.map((x, i) => x + d[i] * t)), curved: !!w.drop || w.kind === 'pulse' };
   }
   function shootCar(now) {
