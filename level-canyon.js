@@ -86,7 +86,7 @@ export function canyon(rules) {
   if (shelf.length > 1) ways.push(shelf);
 
   // hover bikes only, and only while the host has Vehicles on (question 1578)
-  const vehicles = [['bike', -26, 50, -1.4], ['bike', -82, -56, 0.8], ['bike', 40, 54, 1.6], ['bike', 66, 0, 0], ['bike', -56, 12, 2.2]]
+  const vehicles = [['bike', -29, 46, -0.8], ['bike', -82, -56, -1.2], ['bike', 40, 54, 1.6], ['bike', 66, 0, 3.1], ['bike', -56, 12, 2.2]]
     .map(([kind, x, z, yaw]) => ({ kind, p: on(x, z, 0.05), yaw }));
 
   return { id: 'gulch', name: 'Gulch', about: 'A winding canyon with mesas, bridges and a dry river bed. Sloped ground everywhere, and hover bikes when the host turns Vehicles on.', sky: 0x1c0d1f, fill: 8,

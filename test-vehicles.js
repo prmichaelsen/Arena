@@ -77,6 +77,13 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
 }
 for (const l of S.allLevels(level)) if (!['sandbox', 'gulch'].includes(l.id)) assert(!l.vehicles, `${l.name} has vehicles`);
 assert.deepEqual([...new Set(S.allLevels(level).find((l) => l.id === 'gulch').vehicles.map((v) => v.kind))], ['bike']); // the originator's choice: no buggies on Gulch
+{ // each of them stands free, on the ground, and can ride off the way it points
+  const gulch = S.allLevels(level).find((l) => l.id === 'gulch'); S.setLevel(gulch);
+  for (const v of gulch.vehicles) {
+    const K = V.KINDS[v.kind], c = { kind: v.kind, p: [...v.p], v: [0, 0, 0], yaw: v.yaw }; assert(!S.blocked(v.p, K.tall, K.long), `the ${v.kind} at ${v.p} stands in something`);
+    let hard = 0; for (let i = 0; i < 125; i++) hard = Math.max(hard, V.drive(c, { f: 1, s: 0, jump: false, yaw: v.yaw }, 1 / 125)); assert(Math.hypot(c.p[0] - v.p[0], c.p[2] - v.p[2]) > 6 && !hard, `the ${v.kind} at ${v.p} has no way ahead: ${c.p}, ${hard}`);
+  }
+}
 { // the host turns them off: riders are put down, none are left, and nobody else can do it; on again, they are back in place
   const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' }); g.tick(0.1);
   g.sim.message(bob.id, { t: 'driving', on: false }); assert(ann.car, 'someone who is not the host turned them off');
