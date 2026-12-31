@@ -165,8 +165,10 @@ Guns found on the map:
     All six numbers are `lock` in `level.js`; the rule is `public/bend.js`, which the server decides with.
   - It hits up to 0.5 m beside the beam, reloads in 1.4 s, and the beam is drawn as wide as it hits.
   - The rings are the "talon" look, made from pictures drawn on Replicate; the ring someone is in lights up, and its
-    light runs round it with the charge. The gun is the "manta", from Meshy. The two other reticles and the beetle and
-    nautilus guns are in `agent/design/mocks/rainbow-laser` and, for the guns, on stands in the Sandbox to pick from.
+    light runs round it with the charge. The gun is the "manta", from Meshy, which the originator chose on 2026-12-31. Its
+    stock was a fish's tail and is now a plain rifle stock in the same shell, and its grip has a round bottom, because he
+    asked for hilts "a little less like a fishtail" (`originals/stock.py` made both; `stock.jpg` shows before and after).
+    The two other reticles and the beetle and nautilus guns are in `agent/design/mocks/rainbow-laser`.
 - Walk over one to take it. You switch to it, unless you already had one, in which
   case it refills. It returns to the map after 20 s.
 - You lose found guns when you die. An empty one drops you back to the rocket.

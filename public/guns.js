@@ -43,10 +43,10 @@ MODELS['pulse-pack'] = { as: 'pulse-drum', src: '/assets/pulse-drum.glb', shine:
 } };
 MODELS.cone = CONE; // the Range Beam (cone-gun.js)
 // The energy laser: an alien thing, grown rather than built, from Meshy. `rainbow` makes its strips run through every colour, and while
-// it charges they fill from the back to the front: a seam along its back and one down each flank. The other two looks are kept
-// as assets/laser-beetle.glb and laser-nautilus.glb.
+// it charges they fill from the back to the front: a seam along its back and one down each flank. Its first stock was a fish's tail:
+// agent/design/mocks/rainbow-laser/originals/stock.py put this one in its place. The two looks not chosen are kept there too.
 const seam = (r, ...points) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 40, r, 6);
-MODELS.laser = { as: 'laser-manta', src: '/assets/laser-manta.glb', shine: 1, day: 1, rainbow: true, long: 1.35, grip: [0.27, -0.04], strips: [],
+MODELS.laser = { as: 'laser-manta-2', src: '/assets/laser-manta-2.glb', shine: 1, day: 1, rainbow: true, long: 1.35, grip: [0.27, -0.04], strips: [],
   fit: (g) => g.clone().scale(1, 1.15, 1.7), // the model is as thin as the picture was flat
   glow: () => [seam(0.0055, [0.24, 0.094, 0], [0.16, 0.1, 0], [0.08, 0.092, 0], [0, 0.066, 0], [-0.12, 0.058, 0], [-0.3, 0.05, 0], [-0.38, 0.064, 0]),
     ...[1, -1].map((s) => seam(0.005, [0.2, 0.026, s * 0.042], [0.1, 0.04, s * 0.04], [0, 0.043, s * 0.03], [-0.15, 0.037, s * 0.024], [-0.3, 0.033, s * 0.024], [-0.42, 0.026, s * 0.042]))] };
