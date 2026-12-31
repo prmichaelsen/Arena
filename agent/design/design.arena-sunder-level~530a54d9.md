@@ -262,3 +262,19 @@ east edge so that a rider who holds a key in flight, or slides on landing,
 stays on it. Any platform added later must stay out of the throw: it passes
 about (146..152, 27..29, -21) on the way down and peaks at 30 m near the middle
 of the flight. Pictures: `sunder/shots/`.
+
+## Smaller Sunder (2026-12-31)
+
+The originator found Sunder too big and chose "about a quarter shorter each
+way, roughly 250 by 200 metres" (question 5). The ground went from 335 by
+270 m to 250 by 200 m. This section replaces the sizes and positions above.
+
+- Each area keeps its own shape and moves as one piece. The offsets are `AT`
+  in `sunder-scenery.js`; `at('name')` in `level-sunder.js` says which area the
+  following lines belong to. Widths of walkways (10 m), stairs and landings are
+  unchanged, and so are all heights.
+- What shrank is the open ground and the walkways between areas. The Dam wall
+  is shorter too, and the Ridge moves as two halves.
+- Fewer cover crates, to match the smaller ground.
+- `test-sunder.js` checks the 250 by 200 m size and the nest sight lines
+  (78 to 174 m).

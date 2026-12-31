@@ -2,15 +2,22 @@
 // can tell where they are from far off. Only the picture: nothing here stops a move or a shot,
 // so everything is high overhead, outside the walkable ground, flat on it, or under a deck.
 // Each entry is { c: colour, kind: how shapes.js draws it, pts: a flat convex face }.
-export function scenery() {
+// How far each area of level-sunder.js is moved from the coordinates it is written in, [east, south].
+// To pull an area closer or push it away, change its line: its walkways' ends move with it by hand.
+export const AT = { open: [0, 0], dam: [40, 0], damS: [40, -12], gate: [40, 22], shelf: [34, 24], spire: [-8, 24], raft: [0, 6],
+  ridgeW: [14, 20], ridgeE: [6, 4], yard: [30, -24], zig: [-36, -6], arch: [-42, 10] };
+
+export function scenery(lift, gravity) {
   const out = [];
+  let o = AT.open;
+  const at = (k) => { o = AT[k]; };
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const mid = (ps) => [0, 1, 2].map((i) => ps.reduce((s, p) => s + p[i], 0) / ps.length);
   // a face that looks away from `from`
   const face = (c, kind, pts, from) => {
     const u = sub(pts[1], pts[0]), v = sub(pts[2], pts[0]), d = sub(mid(pts), from);
     const n = (u[1] * v[2] - u[2] * v[1]) * d[0] + (u[2] * v[0] - u[0] * v[2]) * d[1] + (u[0] * v[1] - u[1] * v[0]) * d[2];
-    out.push({ c, kind, pts: (n < 0 ? [...pts].reverse() : pts).map((p) => p.map((x) => Math.round(x * 100) / 100)) });
+    out.push({ c, kind, pts: (n < 0 ? [...pts].reverse() : pts).map(([x, y, z]) => [x + o[0], y, z + o[1]].map((v) => Math.round(v * 100) / 100)) });
   };
   // a solid between two four-cornered ends
   const block = (c, kind, a, b) => {
@@ -33,6 +40,7 @@ export function scenery() {
   const DAM = 0xff5a3c, SHELF = 0x9fb4e8, SPIRE = 0x9b6bff, RIDGE = 0x00a8bb, RAFT = 0x00e5ff, YARD = 0x7cff4f, ZIG = 0xffc23f, ARCH = 0xff2bd6;
 
   // ---------- Dam: three fins of unequal height on the wall, and drain lights down its face ----------
+  at('dam');
   for (const [z, top, lean] of [[-70, 58, -5], [-44, 46, -3], [22, 38, 4]]) {
     block(DAM, 'wall', rect(-157, 26, z, 5, 9), rect(-157, top, z + lean, 2, 2.4));
     spike(DAM, 'lit', rect(-157, top, z + lean, 2, 2.4), [-157, top + 7, z + lean * 1.4]);
@@ -40,11 +48,13 @@ export function scenery() {
   for (const z of [-75, -45, -15, 15, 45]) face(DAM, 'lit', [[-153.95, 15.5, z - 0.35], [-153.95, 24.5, z - 0.35], [-153.95, 24.5, z + 0.35], [-153.95, 15.5, z + 0.35]], [-160, 20, z]);
 
   // ---------- Shelf: a great standing ring behind the top terrace ----------
+  at('shelf');
   ring(SHELF, 'wall', [-83, 26, -116], 13, 3, 2.5, false, 32);
   ring(SHELF, 'lit', [-83, 26, -116], 12.4, 0.35, 2.8, false, 32);
   for (const x of [-96, -70]) block(SHELF, 'wall', rect(x, -6, -116, 3, 3), rect(x + (x < -83 ? 1 : -1), 17, -116, 2, 2));
 
   // ---------- Spire: a needle with two halos ----------
+  at('spire');
   spike(SPIRE, 'lit', rect(32, 33, -98, 1.6, 1.6), [32, 78, -98]);
   spike(SPIRE, 'wall', rect(32, 33, -98, 1.6, 1.6), [32, 27.5, -98]);
   ring(SPIRE, 'lit', [32, 38, -98], 9, 0.8, 0.5, true, 32);
@@ -52,27 +62,32 @@ export function scenery() {
 
   // ---------- Ridge: broken rock hanging over it ----------
   for (const [x, y, z, w, up, down] of [[-76, 24, -44, 3, 3, 7], [-64, 30, -34, 4.5, 4, 10], [-50, 22, -26, 2, 2, 5], [-12, 27, 6, 4, 5, 9], [0, 21, 17, 2.2, 2, 5], [15, 31, 26, 3.5, 3, 8], [27, 23, 33, 1.8, 2, 4]]) {
+    at(x < -40 ? 'ridgeW' : 'ridgeE');
     gem(RIDGE, 'wall', x, y, z, w, up, down);
     gem(RIDGE, 'lit', x, y + up + 1.2, z, w * 0.18, 0.8, 0.8);
   }
 
   // ---------- Raft: a keel under it and a beam of light above ----------
+  at('raft');
   spike(RAFT, 'wall', rect(-10, 10.9, -35, 7, 7), [-10, 6.5, -35]);
   block(RAFT, 'lit', rect(-10, 24, -35, 0.5, 0.5), rect(-10, 140, -35, 0.5, 0.5));
   gem(RAFT, 'lit', -10, 22, -35, 1.6, 2.4, 2.4);
 
   // ---------- Yard: a load hanging from the crane ----------
+  at('yard');
   block(YARD, 'dark', rect(-62, 26, 57.5, 0.2, 0.2), rect(-62, 30, 57.5, 0.2, 0.2));
   block(YARD, 'wall', rect(-62, 22.5, 57.5, 6, 3), rect(-62, 26, 57.5, 6, 3));
   for (const y of [23, 25.3]) block(YARD, 'lit', rect(-62, y, 57.5, 6.2, 3.2), rect(-62, y + 0.2, 57.5, 6.2, 3.2));
   gem(YARD, 'lit', -88.5, 34, 57.5, 1.8, 2.6, 2.6);
 
   // ---------- Ziggurat: a golden stone floating over the shrine ----------
+  at('zig');
   gem(ZIG, 'wall', 122, 38, 58, 5, 9, 9);
   ring(ZIG, 'lit', [122, 38, 58], 7.5, 0.5, 0.4, true, 32);
   ring(ZIG, 'lit', [122, 38, 58], 9.5, 0.5, 0.4, false, 32);
 
   // ---------- Aqueduct: the arches under it, and a broken crown round the Stump ----------
+  at('arch');
   for (const [za, zb] of [[-52, -36], [-32, -12], [-8, 4]]) {
     const n = 12, at = (i) => { const t = Math.PI * i / n; return [za + (zb - za) * (1 - Math.cos(t)) / 2, 5 + 5 * Math.sin(t)]; };
     for (const x of [131.4, 134.6]) for (let i = 0; i < n; i++) {
@@ -87,8 +102,9 @@ export function scenery() {
   }
 
   // the grav lift in the middle: pink rings up the first part of its throw, toward the pink tower
+  at('open');
   for (const [t, r] of [[0.12, 3.6], [0.24, 3.2], [0.36, 2.8], [0.48, 2.4]]) {
-    const x = 8 + 55.5 * t, y = 31 * t - 8 * t * t, z = -8 - 4.9 * t;
+    const [x, y, z] = [0, 1, 2].map((i) => lift.p[i] + lift.v[i] * t - (i === 1 ? gravity * t * t / 2 : 0));
     for (let i = 0; i < 20; i++) {
       const [a, b] = [i, i + 1].map((k) => k / 20 * Math.PI * 2);
       const end = (u) => [[r, 0], [r + 0.3, 0], [r + 0.3, 0.3], [r, 0.3]].map(([q, h]) => [x + h, y + Math.sin(u) * q, z + Math.cos(u) * q]);
@@ -109,13 +125,21 @@ export function scenery() {
       flat(c, 'lit', [[q, a], [q + wide, a], [q + wide, b], [q, b]].map(([s, t]) => [x + Math.cos(t) * s, 0.04, z + Math.sin(t) * s]));
     }
   };
-  patch(DAM, -153, -124, -96, 66); sign(DAM, -138, -15, 9, 3);
+  at('dam');
+  patch(DAM, -153, -124, -70, 54); sign(DAM, -138, -15, 9, 3);
+  at('shelf');
   patch(SHELF, -122, -44, -66, -52); sign(SHELF, -70, -59, 5, 24);
+  at('spire');
   patch(SPIRE, -2, 66, -134, -76); sign(SPIRE, 12, -88, 9, 5, -Math.PI / 2);
-  patch(YARD, -108, -44, 30, 116); sign(YARD, -82, 72, 13, 4, Math.PI / 4);
-  patch(ZIG, 72, 154, 22, 100); sign(ZIG, 138, 88, 8, 4);
+  at('yard');
+  patch(YARD, -108, -44, 30, 110); sign(YARD, -82, 72, 13, 4, Math.PI / 4);
+  at('zig');
+  patch(ZIG, 72, 154, 22, 96); sign(ZIG, 138, 88, 8, 4);
+  at('arch');
   patch(ARCH, 112, 172, -56, 14); sign(ARCH, 150, 2, 9, 8);
+  at('raft');
   sign(RAFT, -10, -35, 12, 6);
+  at('ridgeW');
   sign(RIDGE, -28, -8, 6, 3, Math.PI);
   return out;
 }

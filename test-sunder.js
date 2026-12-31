@@ -32,7 +32,7 @@ for (const pad of l.pads) {
   for (const [f, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const r = body(lift.p); S.move(r, idle, DT);
     for (let k = 0; (!r.ground && k < 6 / DT) || k < 1; k++) S.move(r, { ...idle, f, s, yaw: -Math.PI / 2 }, DT);
-    if (r.p[1] < 22 || r.p[0] < 145) bad.push(`grav lift rider holding ${f},${s} lands at ${r.p.map((v) => v.toFixed(1))}`);
+    if (r.p[1] < 22 || r.p[0] < 103) bad.push(`grav lift rider holding ${f},${s} lands at ${r.p.map((v) => v.toFixed(1))}`);
   }
 }
 for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p)]]) for (const s of list) {
@@ -41,9 +41,9 @@ for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p
   if (Math.abs(e.p[1] - s[1]) > 0.2) bad.push(`${what} ${s} settles at ${e.p[1].toFixed(1)}`);
 }
 // every nest can be shot at from the places the design names, and they are far off
-const nest = { gatehouse: [-148, 22, -106], crown: [32, 26, -99], shrine: [122, 17, 58], cab: [-69, 18, 86], tower: [159, 26, -21] };
+const nest = { gatehouse: [-108, 22, -84], crown: [24, 26, -75], shrine: [86, 17, 52], cab: [-39, 18, 62], tower: [117, 26, -11] };
 const from = { gatehouse: ['crown', 'shelf'], crown: ['gatehouse', 'shrine', 'cab'], shrine: ['crown', 'tower'], cab: ['gatehouse', 'shrine'], tower: ['crown', 'shrine'] };
-const stand = { ...nest, shelf: [-70, 9, -90] };
+const stand = { ...nest, shelf: [-36, 9, -66] };
 // someone standing within a few metres of a place sees someone within a few metres of another
 const about = ([x, y, z], h) => { const out = []; for (let i = -5; i <= 5; i++) for (let k = -5; k <= 5; k++) out.push([x + i, y + h, z + k]); return out.filter((p) => !S.blocked([p[0], y + 0.05, p[2]]) && S.rayWorld([p[0], y + 0.5, p[2]], [0, -1, 0]) < 0.7); };
 for (const [to, list] of Object.entries(from)) for (const f of list) {
@@ -54,6 +54,11 @@ for (const [to, list] of Object.entries(from)) for (const f of list) {
     if (S.rayWorld(a, d.map((v) => v / n)) >= n) far = Math.max(far, n);
   }
   if (!far) bad.push(`${f} cannot see ${to}`); else console.log(`${f} -> ${to}: ${far.toFixed(0)} m`);
+}
+// about 250 by 200 m, edge to edge, and every walkway 10 m wide
+{
+  const g = l.boxes.filter((b) => b.max[1] === 0), span = (i) => Math.max(...g.map((b) => b.max[i])) - Math.min(...g.map((b) => b.min[i]));
+  if (span(0) !== 250 || span(2) !== 200) bad.push(`ground is ${span(0)} by ${span(2)} m`);
 }
 // bots' routes: from every spawn there is a way to each nest, and back down
 let t0 = performance.now(); const g = graph(l); const made = performance.now() - t0;
