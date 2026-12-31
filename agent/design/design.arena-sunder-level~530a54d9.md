@@ -234,3 +234,14 @@ Balance, two 300 s bot matches before going live:
   60 m; the Shrine sees the most. No layout change was made.
 - The bot route graph takes 0.2 to 0.4 s, once per level load.
 - Live server with Sunder and nine bots: 62 ticks a second, 8% of one core.
+
+## Wider walkways and stairs (2026-12-31)
+
+The originator asked for this on Sunder: wider stairs, a larger platform where
+they meet the deck above, and the skinny platforms twice as wide.
+
+- Walkways are 10 m wide (`W` in `level-sunder.js`), from 5. Stairs are 6 to 8 m,
+  from 4 or 5, with landings added at the top where the deck was tight.
+- The Aqueduct stair moved 7 m west and the Crane cab deck grew 4 m south to make room.
+- Low cover on the walkways moved out to the new edges. Scattered ground cover
+  can differ a little, since it avoids the stairs.

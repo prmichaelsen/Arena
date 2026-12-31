@@ -49,10 +49,10 @@ function parts(store, id) {
   if (!s.sweep) { // renamed whenever its contents change, as an open page keeps the old ones
     const { strips, hoop } = m || PLAIN;
     s.sweep = meter(mergeGeometries([...strips.map((b) => box(...b)), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]));
-    s.shape = mergeGeometries([new THREE.CylinderGeometry(0.045, 0.055, 0.55, 12).rotateZ(Math.PI / 2).translate(-0.2, 0.03, 0), box(0.2, 0.01, 0, 0.4, 0.15, 0.11), box(0.14, -0.13, 0, 0.07, 0.16, 0.05)].map((g) => g.toNonIndexed()));
+    s.shape ??= mergeGeometries([new THREE.CylinderGeometry(0.045, 0.055, 0.55, 12).rotateZ(Math.PI / 2).translate(-0.2, 0.03, 0), box(0.2, 0.01, 0, 0.4, 0.15, 0.11), box(0.14, -0.13, 0, 0.07, 0.16, 0.05)].map((g) => g.toNonIndexed()));
   }
-  if (m && !s.asked) {
-    s.asked = true;
+  if (m && !s.fetched) { // renamed from `asked`, so a page whose models were lost to the plain shape gets them back
+    s.fetched = true; s.ready = false; s.map = null;
     new GLTFLoader().load(`/assets/gun-${id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh) { s.map = x.material.map; s.shape = x.geometry; s.ready = true; } }),
       undefined, (e) => console.warn(`no model for ${id}, using a plain shape`, e));
   }

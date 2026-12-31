@@ -135,9 +135,9 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
     assert(e.ground && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) > 3, `${b}: pad ${pad.p} ended at ${e.p}`); run(e, idle, 1); assert(e.ground, `${b}: pad ${pad.p} slid off`);
   }
   if (l.id === 'vantage') { // every part can be walked to, both ways, without jumping
-    for (const s of [1, -1]) for (const path of [[[44, 0, 86.5], [18, 8, 87.5]], [[-44, 0, 86.5], [-18, 8, 87.5]], [[58, 0, 13.5], [84, 10, 13.5]], [[16, 8, 95], [54, 10, 95], [70, 11, 94], [90, 12, 94]], [[-16, 8, 95], [-54, 10, 95], [-70, 9, 96], [-90, 8, 96]],
+    for (const s of [1, -1]) for (const path of [[[51, 0, 86.5], [18, 8, 87.5]], [[-51, 0, 86.5], [-18, 8, 87.5]], [[51, 0, 13.5], [84, 10, 13.5]], [[51, 0, -13.5], [84, 10, -13.5]], [[16, 8, 95], [54, 10, 95], [70, 11, 94], [90, 12, 94]], [[-16, 8, 95], [-54, 10, 95], [-70, 9, 96], [-90, 8, 96]],
       [[95, 10, 14], [96.5, 11, 40], [93.5, 11.5, 64], [95, 12, 86]], [[95, 10, -14], [96.5, 9, -36], [93.5, 8.5, -62], [95, 8, -86]], [[0, 8, 86], [0, 6, 61], [0, 6, 47], [0, 8, 15]], [[86, 10, 0], [54, 12, 0], [15, 8, 0]],
-      [[-16.3, 8, 7.8], [-1, 17, 7.8], [-1, 17, 3]], [[84.1, 12, 103], [84.1, 12, 106.6], [98, 18, 106.6], [102, 18, 103]], [[-84.1, 8, 103], [-84.1, 8, 106.6], [-98, 14, 106.6], [-102, 14, 103]]]) for (const way of [path, [...path].reverse()]) {
+      [[-16.3, 8, 8.5], [3, 17, 8.5], [3, 17, 3]], [[80, 11.5, 99.5], [86, 12, 101.5], [99, 18, 101.5], [103, 18, 103]], [[-80, 8.4, 99.5], [-86, 8, 101.5], [-99, 14, 101.5], [-103, 14, 103]]]) for (const way of [path, [...path].reverse()]) {
       const e = run(body([way[0][0] * s, way[0][1] + 0.05, way[0][2] * s]), idle, 0.3);
       for (const q of way.slice(1)) {
         const x = q[0] * s, z = q[2] * s; let t = 0;
@@ -163,9 +163,9 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
   }
 }
 S.setLevel(level);
-{ // the sniper on Vantage: one, in one nest; one shot kills; wide, but never through walls; its own cooldown
+{ // the sniper on Vantage: one in every nest; one shot kills; wide, but never through walls; its own cooldown
   const all = S.allLevels(level), has = all.flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
-  assert.deepEqual(has, [['vantage', 100.5, 18, 101]]);
+  assert.deepEqual(has, [['vantage', 100.5, 18, 101], ['vantage', -100.5, 18, -101], ['vantage', -100.5, 14, 101], ['vantage', 100.5, 14, -101]]);
   const real = Date.now; let now = real(); Date.now = () => now;
   const st = { level: 'vantage' }, sent = [], game = sim.create(st, level, { send() {}, cast: (m) => sent.push(m) });
   const [a, b] = ['a', 'b'].map((n) => { const { id } = game.join(n, n); game.enter(id); return st.players[id]; });

@@ -8,6 +8,7 @@
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
 // shots and is lost on death; finding another adds its shots to yours. A gun without `ammo` is everyone's from the start and never runs out.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
+// `zoom`: how many times closer things look while the right button is held.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
 // Keys 1 to 9 pick guns in the order they are listed.
@@ -15,7 +16,7 @@ import { more } from './levels.js'; // the other levels
 
 const weapons = {
   rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 30, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f },
-  rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, colour: 0x00e5ff },
+  rail: { name: 'RAIL', kind: 'beam', reload: 1500, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff },
   shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.07, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
   grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, drop: 16, damage: 120, radius: 5.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,
@@ -24,7 +25,7 @@ const weapons = {
     how: 'Left-click to fire. The blast drags people in, so use it to pull them off an edge.' },
   // One shot kills. `wide`: a shot passing this many metres from someone still hits. `swap`: it cools on its own
   // (`reload`), and other guns are ready this long after firing it. `bots: false`: bots leave it where it lies.
-  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, ammo: 4, bots: false, colour: 0xff1f3d,
+  sniper: { name: 'SNIPER', kind: 'beam', sound: 'sniper', reload: 6000, swap: 800, damage: 1000, wide: 0.9, push: 8, zoom: 3.5, ammo: 4, bots: false, colour: 0xff1f3d,
     how: 'Left-click: one shot kills, at any distance. Hold right-click to zoom.' },
 };
 const rules = { fragLimit: 20, speed: 18, gravity: 16, jump: 10 };
