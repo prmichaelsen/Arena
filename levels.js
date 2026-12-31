@@ -239,7 +239,7 @@ export function more({ rules, weapons = {} }) {
     item({ p: [95, 11, 50], power: 'jetpack', wait: 30000 }); item({ p: [95, 9, -50], power: 'speed', wait: 30000 });
     items.push({ p: [-3.5, 17, 0], power: 'haste', wait: 30000 });
     // the Energy Laser and the dash beam (asked for on 2026-12-31); last, so the other pickups keep their numbers
-    item(gun('laser', 3, 17, 9)); // at the top of each stair up the centre tower: the longest views outside the nests, and everyone sees you charge
+    item({ p: [3, 17, 9], gun: 'laser', wait: 90000 }); // at the top of each stair up the centre tower: the longest views outside the nests, and everyone sees you charge; back as late as the sniper
     item(gun('dash', 4, 6, 57)); // on the square half way along each centre span: dash along it, up to the decks or down into the courts
     // the ways up, for bots
     for (const x of [1, -1]) {
