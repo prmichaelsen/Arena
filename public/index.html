@@ -54,6 +54,7 @@
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
   #frame .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
   #pad-learn { flex: none; font-size: 16px; padding: 8px 14px } #pad-learn:disabled { opacity: .4 }
+  #hostline { margin: 0; opacity: .75 } section select:disabled, section input:disabled { opacity: .45 }
   section label { display: flex; align-items: center; gap: 14px; justify-content: space-between } section label input:not([type=checkbox]) { flex: 0 1 320px; min-width: 0; padding: 8px 14px } section input[type=range] { padding: 0; accent-color: #00e5ff } section input[type=checkbox] { width: 24px; height: 24px; accent-color: #00e5ff } output { width: 4ch; text-align: right }
   #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
   #levels button { background: #05060d; color: #fff; padding: 10px; text-align: left; font-size: 18px; border: 1px solid #fff4 } #levels button:hover, #levels button:focus-visible { border-color: #00e5ff } #levels button[aria-pressed=true] { border-color: #7cff4f; box-shadow: 0 0 0 1px #7cff4f }
@@ -134,8 +135,10 @@
       <p id="choice" role="status"></p>
     </section>
     <section data-page="settings" hidden>
+      <p id="hostline"></p>
       <label><span>Number of bots <small>(for everyone in the arena)</small></span> <select id="set-count"><option value="auto" selected>Automatic</option><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
       <label><span>Bot difficulty <small>(for everyone in the arena)</small></span> <select id="set-bots"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label>
+      <label><span>Aim assist <small>(for everyone in the arena, 0 is off)</small></span> <input id="set-aim" type="range" min="0" max="10" step="1" value="0"><output></output></label>
       <label>Aim speed <input id="set-mouse" type="range" min="0.2" max="3" step="0.05"><output></output></label>
       <label>Crouch <select id="set-crouch"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
       <label><span>Scope <small>(and rail zoom)</small></span> <select id="set-scope"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>

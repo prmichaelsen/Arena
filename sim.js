@@ -10,6 +10,7 @@ const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is k
 
 export function create(st, level, { send, cast }) {
   st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0; st.skill ??= 'normal'; st.bots ??= 'auto';
+  if (!(Number.isInteger(st.aim) && st.aim >= 0 && st.aim <= 10)) st.aim = 0; // aim assist for human players, 0 is off
   const levels = S.allLevels(level);
   // What the page is given: the level being played, and enough about the others to draw the menu.
   const menu = levels.map(({ id, name, about, boxes }) => ({ id, name, about,
@@ -357,6 +358,16 @@ export function create(st, level, { send, cast }) {
     while (n !== 'auto' && bots.length > n) dismiss(bots.pop());
     roster();
   }
+  // ---------- the host ----------
+  // The human who has been in the game longest (ids only count up) is the host, and only they change what is set for
+  // everyone: bot difficulty, number of bots and aim assist. A dropped connection or a reload keeps the place, and so
+  // the role, for GRACE; then it passes to the next longest.
+  const host = () => all().reduce((h, p) => (!p.bot && !(h?.id < p.id) ? p : h), null);
+  function setAim(me, n) {
+    if (!Number.isInteger(n) || n < 0 || n > 10 || n === st.aim) return;
+    st.aim = n; cast({ t: 'aim', n, by: me.name });
+  }
+
   // ---------- chat ----------
   // Goes to everyone, big screen included. A few lines at a time each, so nobody can flood it.
   function talk(me, text) {
@@ -448,13 +459,14 @@ export function create(st, level, { send, cast }) {
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now)]]) });
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot })) });
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: p.colour, bot: p.bot })),
+    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), aim: st.aim } });
 
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
   return {
     tick, roster,
-    get level() { return { ...now_, skill: st.skill, bots: botCount() }; },
+    get level() { return { ...now_, skill: st.skill, bots: botCount(), aim: st.aim, host: host()?.name ?? '' }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);
@@ -485,8 +497,10 @@ export function create(st, level, { send, cast }) {
         return;
       }
       if (m.t === 'choose') return choose(me, m.id);
-      if (m.t === 'skill') return setSkill(me, m.id);
-      if (m.t === 'bots') return setBots(me, m.n);
+      if (m.t === 'skill' || m.t === 'bots' || m.t === 'aim') { // the host's to set
+        if (me !== host()) return;
+        return m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : setAim(me, m.n);
+      }
       if (m.t === 'chat') return talk(me, m.text);
       if (me.paused) return;
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {

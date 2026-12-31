@@ -175,7 +175,7 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (bot difficulty, shared by everyone; mouse speed, volume, sound, glow,
+Settings (bot difficulty and aim assist, shared by everyone and set by the host; mouse speed, volume, sound, glow,
 remembered by the browser) and Controls.
 
 | Level | What it is |
@@ -257,19 +257,33 @@ with them. No Quake maps, models or audio are used.
 
 - Up to 24 people. Bots top the arena up to five fighters and leave as people
   join.
-- **Number of bots** (menu, Settings) belongs to the arena, so anyone sets it for
+- **Number of bots** (menu, Settings) belongs to the arena, so the host sets it for
   everyone: Automatic is the topping up above, None leaves only people, and 1 to 10
-  is exactly that many however many people play. It stays until someone changes it,
+  is exactly that many however many people play. It stays until the host changes it,
   also when everyone has left.
 - Bots use rockets up close and the rail beyond 16 m. They lead moving targets,
   react after about half a second and miss on purpose some of the time.
 - **Bot difficulty** (Settings: Easy, Normal, Hard, Brutal) is one setting for the
-  whole arena, like the level. Anyone can change it, it applies at once without
+  whole arena. Only the host can change it, it applies at once without
   a new match, and everyone sees who changed it. It changes reaction time, aim,
   pause between shots, turning and (on Easy) how well they lead a moving target;
   never health or damage. Normal is how bots were before. The numbers are `SKILLS`
   in `sim.js`. It lasts through live updates; after more than a minute offline
   it is Normal again.
+- **The host** is the human who has been in the game longest (`host` in `sim.js`;
+  ids only count up). Only the host changes what is set for everyone: bot
+  difficulty, number of bots and aim assist. The server refuses anyone else, and
+  their controls are disabled, with a line saying who the host is. A dropped
+  connection or a reload keeps the role for 10 s; then it passes to the next
+  longest. Bots and `/?watch` screens are never host. A choice made before
+  joining counts only if that player is the host. Levels stay open to everyone.
+- **Aim assist** (Settings, 0 to 10, starts at 0) is one level for the arena and
+  helps humans only; bots aim as before. It draws the view towards the enemy
+  nearest the crosshair and bends a shot that would just miss (`public/aim.js`),
+  never through walls, and not for the Seismic Pulse. It is kept in the server's
+  state, so it survives live updates; a value in a browser's storage is ignored.
+  It runs in the page, so like the rest of aiming it is not proof against a
+  modified client.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
   back in the same place with the same health and score. You vanish from the

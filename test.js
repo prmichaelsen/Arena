@@ -427,14 +427,14 @@ try {
   await until(() => b.log.some((m) => m.t === 'start' && m.level === 'Foundry') && b.spawn.e > was, 'new level'); await until(() => b.row(a.id)[7] === 0 && b.row(b.id)[8] === 0, 'scores start again');
   b.say({ t: 'pause', on: true }); await wait(1100); a.say({ t: 'choose', id: 'pocket' }); await until(() => a.log.some((m) => m.t === 'start' && m.level === 'Pocket'), 'at once', 1000);
   console.log('choosing a level ok');
-  // number of bots: anyone sets it for everyone, whatever the number of people; none means none, and nonsense is ignored
+  // number of bots: the host (Ann, first in) sets it for everyone, whatever the number of people; none means none, and nonsense is ignored
   const count = () => a.log.filter((m) => m.t === 'who').at(-1).ps.filter((p) => p.bot).length;
   for (const n of ['3', -1, 1.5, 99, null, [2]]) a.say({ t: 'bots', n }); a.say({ t: 'bots', n: 3 });
   await until(() => count() === 3, 'three bots'); await wait(1200); assert.equal(count(), 3, 'exactly three');
   assert.deepEqual(b.log.filter((m) => m.t === 'bots').map((m) => [m.n, m.by]), [[3, 'Ann']], 'shown to others, nonsense ignored');
   assert.equal((await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.bots, 3, 'newcomers are told');
   a.say({ t: 'bots', n: 0 }); await until(() => count() === 0, 'bots off', 300); await wait(1200); assert.equal(count(), 0, 'bots stay off');
-  // bot difficulty: anyone sets it for everyone, nonsense is ignored, and newcomers are told
+  // bot difficulty: the host sets it for everyone, nonsense is ignored, and newcomers are told
   const boot = async () => (await (await fetch(`http://127.0.0.1:${PORT}/boot`)).json()).level.skill;
   assert.equal(await boot(), 'normal'); for (const id of ['nonsense', 'toString', null, ['hard']]) a.say({ t: 'skill', id }); a.say({ t: 'skill', id: 'hard' });
   await until(() => b.log.some((m) => m.t === 'skill' && m.id === 'hard' && m.by === 'Ann'), 'difficulty shown to others');

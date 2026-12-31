@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as S from './shared.js';
+import { aimed, pull } from './aim.js';
 import { build } from './shapes.js';
 import { flasher, soldier } from './soldier.js';
 import { wear, pickup, footTrail } from './powers.js';
@@ -487,13 +488,14 @@ export function start(keep) {
       if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
       if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
       if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
+      if (aimWish !== null) { tell({ t: 'aim', n: aimWish }); aimWish = null; }
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
-      showSkill(m.level.skill); showBots(m.level.bots);
+      showSkill(m.level.skill); showBots(m.level.bots); showAim(m.level.aim);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
       levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level);
@@ -508,6 +510,7 @@ export function start(keep) {
       epoch = m.e;
     },
     who(m) {
+      roster(m);
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
       for (const w of m.ps) if (!w.bot) loadWin(w.name);
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
@@ -578,6 +581,7 @@ export function start(keep) {
     start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
       over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.level || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
+    aim(m) { showAim(m.n); note(m.n ? `${m.by} set aim assist to ${m.n}, for everyone` : `${m.by} turned aim assist off`); },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
       lines = [...lines, { name: m.name, c: m.c, text: m.text, at: Date.now() }].slice(-8); drawChat();
@@ -605,7 +609,7 @@ export function start(keep) {
   let zooming = 0, zoom = 1; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
   let unzoomed = -1e9; // when a held zoom was last let go
   let padScope = false; // it is the controller's zoom button that holds the scope open
-  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined }); // the bot settings come with the level but do not change the map
+  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, aim: undefined, host: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   // Playing means holding the mouse, or on a touch screen having pressed Fight, or having started from a controller.
@@ -667,6 +671,35 @@ export function start(keep) {
     botsWish = n === bots ? null : n;
   };
   showBots();
+  // And aim assist, 0 to 10. Nothing about it is kept in this browser.
+  let { aim = keep.level.aim ?? 0, aimWish = null } = was;
+  function showAim(n) { if (n !== undefined) aim = n; const e = $('set-aim'); e.value = aimWish ?? aim; e.nextElementSibling.textContent = e.value; }
+  $('set-aim').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; };
+  $('set-aim').onchange = (e) => {
+    const n = +e.target.value;
+    if (keep.connected() && joined) { tell({ t: 'aim', n }); return; }
+    aimWish = n === aim ? null : n;
+  };
+  showAim();
+  // Those three are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
+  // joining they are open only if nobody is in the arena, as whoever is first in becomes the host.
+  let { hostId = 0, hostName = keep.level.host || '' } = was;
+  function showHost() {
+    const mine = joined && hostId ? hostId === myId : !hostName;
+    for (const id of ['set-count', 'set-bots', 'set-aim']) if ($(id).disabled === mine) $(id).disabled = !mine;
+    const text = joined && hostId === myId ? 'You are the host: you set these three for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these three.` : 'The first player in is the host, and sets these three for everyone.';
+    if ($('hostline').textContent !== text) $('hostline').textContent = text;
+  }
+  function roster(m) {
+    if (!m.set) return;
+    if (m.set.skill !== skill) showSkill(m.set.skill);
+    if (m.set.bots !== bots) showBots(m.set.bots);
+    if (m.set.aim !== aim) showAim(m.set.aim);
+    const before = hostId; hostId = m.host; hostName = m.ps.find((p) => p.id === hostId)?.name ?? '';
+    if (joined && before && hostId && before !== hostId) note(hostId === myId ? 'You are now the host' : `${hostName} is now the host`);
+    showHost();
+  }
+  showHost();
   const store = (k, v) => localStorage.setItem(`arena-${k}`, v);
   // Crouch by holding the key, or press once to go down and again to stand. Until chosen: hold on a keyboard, toggle on a phone.
   let crouchBy = localStorage.getItem('arena-crouch');
@@ -913,6 +946,7 @@ export function start(keep) {
   const held = (...codes) => Math.max(...codes.map((c) => +keys[c] || 0));
   const axis = (a, b) => Math.sign(a - b);
 
+  const aiming = () => ({ S, me, people, myId, weapon, yaw, pitch, delay: DELAY });
   const report = () => tell({ t: 'm', e: epoch, p: me.p, v: me.v, yaw, pitch, c: +!!me.low, j: +!!me.thrust, w: weapon });
   function shoot() {
     const now = performance.now();
@@ -928,8 +962,9 @@ export function start(keep) {
     ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : 1;
     if (w.swap) { coolFor[weapon] = w.reload * k; cool[weapon] = now + coolFor[weapon]; }
     report();
-    tell({ t: 'fire', w: weapon, d: S.dir(yaw, pitch), seen: serverNow() - DELAY });
-    if (w.kind === 'cone') beams.fire(myId, w, S.dir(yaw, pitch), undefined, hum); else sfx.shot(w);
+    const d = aimed(aiming(), aim);
+    tell({ t: 'fire', w: weapon, d, seen: serverNow() - DELAY });
+    if (w.kind === 'cone') beams.fire(myId, w, d, undefined, hum); else sfx.shot(w);
     if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
   }
 
@@ -1033,6 +1068,7 @@ export function start(keep) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     readPad(dt);
     if (alive && !over && locked()) {
+      if (aim) [yaw, pitch] = pull(aiming(), aim, dt);
       const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
@@ -1122,7 +1158,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); beams.clear(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, me, keys, firing, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd,
-        tab, wish, skill, skillWish, bots, botsWish, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wish, skill, skillWish, bots, botsWish, aim, aimWish, hostId, hostName, pending, reloadStart, kick, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },
