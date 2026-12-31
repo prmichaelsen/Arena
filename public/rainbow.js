@@ -99,15 +99,15 @@ export function beamMesh(points, k, thin, wide = 0.2) {
   for (const [name, list, by] of [['position', at, 3], ['outward', out, 3], ['along', along, 1]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, by)); // outward: from the middle to the skin
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { t: { value: 0 }, k: { value: k } },
+    uniforms: { t: { value: 0 }, k: { value: k }, near: { value: thin ? 1 : 0.18 } },
     vertexShader: `
-      attribute vec3 outward; attribute float along; uniform float t; varying float far, rim;
-      void main() { far = along; vec4 p = modelViewMatrix * vec4(position + outward * t * 0.5, 1.0); rim = abs(dot(normalize(normalMatrix * outward), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }`,
+      attribute vec3 outward; attribute float along; uniform float t; varying float far, rim, off;
+      void main() { far = along; vec4 p = modelViewMatrix * vec4(position + outward * t * 0.5, 1.0); rim = abs(dot(normalize(normalMatrix * outward), normalize(-p.xyz))); off = length(p.xyz); gl_Position = projectionMatrix * p; }`,
     fragmentShader: HUE + `
-      uniform float t, k; varying float far, rim;
+      uniform float t, k, near; varying float far, rim, off; // near: how bright it is right in front of your face, so that a shot past you does not blind you
       void main() {
         vec3 c = hue(far / 9.0 - t * 2.5);
-        gl_FragColor = vec4(mix(c * 1.3, vec3(1.5), smoothstep(0.88, 1.0, rim) * (1.0 - t) * (0.5 + 0.5 * k)), (0.12 + 0.4 * rim + 0.45 * smoothstep(0.88, 1.0, rim)) * (1.0 - t) * (1.0 - t));
+        gl_FragColor = vec4(mix(c * 1.3, vec3(1.5), smoothstep(0.88, 1.0, rim) * (1.0 - t) * (0.5 + 0.5 * k)), (0.12 + 0.4 * rim + 0.45 * smoothstep(0.88, 1.0, rim)) * (1.0 - t) * (1.0 - t) * mix(near, 1.0, smoothstep(1.0, 9.0, off)));
       }`,
   }));
   m.frustumCulled = false;
