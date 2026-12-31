@@ -14,6 +14,8 @@
 // `bolt`: a rocket drawn as a small ball of light with a small splash.
 // kind 'cone' hits everyone in sight within `range` metres and `angle` radians of the aim. Kept firing for `warm` ms,
 // it works up to `ramp` times its damage, and it cools again within about half a second of letting go.
+// `slow`, for a cone: whoever it hits runs at this share of their speed (0.7 is 30% slower) until `slowFor` ms after the last hit.
+// Two of them on someone slow them no more than one.
 // `wide`, for a beam: a shot (or each pellet) passing this many metres from someone still hits, but never through a wall.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `lift`: a flying shot leaves with this much upward speed on top of where it is aimed, and `drop` pulls it back down.
@@ -49,8 +51,8 @@ weapons.rifle = { name: 'ASSAULT RIFLE', kind: 'beam', sound: 'rifle', reload: 1
     how: 'Left-click and hold to keep firing. It sprays wider the longer you hold, so fire short bursts to stay accurate. Empty the bar, and you wait until it is full.' };
 weapons.plasma = { name: 'PLASMA GUN', kind: 'rocket', bolt: true, sound: 'plasma', reload: 120, speed: 60, damage: 14, radius: 1.2, push: 1.5, self: 0, burst: 20, refill: 5000, open: true, ammo: 1, range: 30, colour: 0x3a6bff,
   how: 'Left-click and hold to keep firing. The bar drains as you fire and is always refilling, so you never have to wait for it to fill.' };
-weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, angle: 0.3, range: 14, push: 0, burst: 20, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0,
-  how: 'Left-click and hold to sweep a cone in front of you. The longer you keep it firing, the more it hurts. Let go to fill the bar.' };
+weapons.cone = { name: 'RANGE BEAM', kind: 'cone', reload: 100, damage: 3, ramp: 4, warm: 2000, slow: 0.7, slowFor: 300, angle: 0.3, range: 14, push: 0, burst: 20, refill: 6000, open: true, ammo: 1, colour: 0x2bffb0,
+  how: 'Left-click and hold to sweep a cone in front of you. It slows people down, and the longer you keep it firing, the more it hurts. Let go to fill the bar.' };
 // How bots use it: `a.charge` in sim.js. Only in the Sandbox so far, which lists every gun by itself.
 weapons.laser = { name: 'RAINBOW LASER', kind: 'beam', reload: 1000, charge: 2500, tap: 15, damage: 120, crit: 1, push: 12, ammo: 4, rainbow: true, colour: 0xff5ad8,
   how: 'Left-click and hold to charge, let go to fire. The longer you hold, the more it hurts: a full bar kills. It waits at full until you let go, and everyone can see and hear it coming.' };

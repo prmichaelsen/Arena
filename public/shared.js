@@ -132,6 +132,7 @@ export function checkLevel(l) {
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
     if (w.kind === 'rocket') need(w.speed > 0 && w.radius > 0, `weapon ${id} needs speed and radius`);
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
+    need(w.slow === undefined || (w.slow > 0 && w.slow <= 1 && w.slowFor > 0 && w.slowFor <= 5000), `weapon ${id}: slow must be above 0 and at most 1, with a slowFor of up to 5000 ms`);
     if (w.kind === 'dash') need(w.range > 0 && w.range <= 60 && w.lasts >= 50 && w.lasts <= 2000 && w.wing >= 0.5 && w.wing <= 12 && w.least >= 0 && w.full > 0, `weapon ${id} needs a range, a time it lasts, a wing, a least damage and a full`);
     for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
@@ -339,6 +340,8 @@ function thrown(e) {
 }
 
 // e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw}. f is forward, s is right.
+// e.slowed: the share of their speed a Range Beam leaves them, 1 or nothing for all of it. A jump already in the air when it
+// catches them lands where it would have; the next one starts slowed, so hopping is no way round it, and a jetpack is slowed too.
 // Returns 'jump', 'pad' or null, so the caller can play a sound.
 export function move(e, input, dt) {
   if (e.dash) return rush(e, dt);
@@ -349,9 +352,13 @@ export function move(e, input, dt) {
   if (len > 0) { dx /= len; dz /= len; }
   e.low = !!input.crouch || (!!e.low && blocked(e.p)); // stay down until there is room to stand
   const bog = mired(e);
-  const wish = len > 0 ? SPEED * (e.swift && !e.flung ? SPEED_BOOST : 1) * (bog ? BOG_SPEED : e.low && e.ground ? LOW_SPEED : 1) : 0; // not while flung: a jump pad still lands where it is aimed
+  const wish = len > 0 ? SPEED * (e.swift && !e.flung ? SPEED_BOOST : 1) * (bog ? BOG_SPEED : e.low && e.ground ? LOW_SPEED : 1) * (e.flung ? 1 : e.slowed ?? 1) : 0; // not while flung: a jump pad still lands where it is aimed
 
   fly(e, input, dt);
+  if (e.slowed < 1 && !e.flung && (e.jet ? !e.ground : e.ground && input.jump)) {
+    const most = SPEED * (e.swift ? SPEED_BOOST : 1) * e.slowed + (e.ground ? Math.hypot(...(beltAt(e.p)?.v ?? [0, 0])) : 0), sp = Math.hypot(e.v[0], e.v[2]);
+    if (sp > most) { const k = Math.max(most / sp, e.jet ? 1 - FRICTION * dt : 0); e.v[0] *= k; e.v[2] *= k; }
+  }
   if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP * (bog ? BOG_JUMP : 1); e.ground = false; event = 'jump'; }
   if (e.ground) {
     // On a belt, grip and running are worked out relative to it: standing still is going along with it. e.v stays the

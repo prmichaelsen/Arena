@@ -40,6 +40,7 @@ export function gunFacts(w) {
     const hot = (k) => Math.round(w.damage * (1 + (w.ramp - 1) * k)) * each, from = [0, 0.25, 0.5, 0.75, 1];
     add('Damage', `${Math.round(hot(0))} a second at first, ${Math.round(hot(1))} once it is hot`); add('Reach', `${w.range} m, then nothing`);
     add('Hits', 'everyone in the cone that you can see');
+    if (w.slow) add('Slows', `whoever it hits by ${Math.round(100 * (1 - w.slow))}%, until ${secs(w.slowFor)} after they are out of it`);
     table = { title: 'Damage a second, by how long you have held it', head: from.map((k) => secs(k * w.warm)), rows: [['Damage', ...from.map((k) => Math.round(hot(k)))]] };
   } else if (w.charge) {
     const at = (k) => Math.round(S.chargedDamage(w, k)), from = [S.TAP, 0.25, 0.5, 0.75, 1];
