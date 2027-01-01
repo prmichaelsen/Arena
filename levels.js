@@ -111,10 +111,13 @@ export function more({ rules, weapons = {} }) {
     // Mirewood's wooden walkway between trees and the fungus that throws whoever jumps onto it, in the far corner on the right, 9 m up
     const wood = treeWalks({ high: () => 0, gravity: rules.gravity }), [A, D, E] = [[10, -60], [22, -60], [35.5, -60]];
     wood.tree(...A, 15, 1.7); for (const t of [D, E]) { wood.tree(...t, 20); wood.nest(...t, 9); } wood.span(D, E, 9); wood.shelf(A, [0, 1], 2.3, [20.1, 9, -58.5], 3.2, 0); wood.finish(); boxes.push(...wood.made.boxes);
+    // the ice level's crouch tunnel, on the level: 14 m long, 1.2 m wide and 1.3 m high, beside the stairs to the orange deck. Bots crouch through it (crawl.js)
+    boxes.push(B(35.7, 0, 0, 1.4, 1.3, 14, CYAN), B(38.3, 0, 0, 1.4, 1.3, 14, CYAN), B(37, 1.3, 0, 4, 1, 14, CYAN));
+    const crawls = [[[37, 0, 8.4], [37, 0, 6.8], [37, 0, -6.8], [37, 0, -8.4]]];
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches, cranes: [crane],
+    return { id: 'sandbox', name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, crawls, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row

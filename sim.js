@@ -5,6 +5,7 @@ import * as S from './public/shared.js';
 import { lockOn, wayOf } from './public/bend.js';
 import { HEAD, headOf } from './public/head.js';
 import { graph, leap, route, walkable, onShelf, runsAt } from './paths.js';
+import { crawl } from './crawl.js';
 import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
 import { botDrivers } from './bot-drive.js';
@@ -638,7 +639,7 @@ export function create(st, level, { send, cast }) {
       // a few steps from its perch with nothing between: it walks straight back. It may have stood still a moment, but it is not stuck
       const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
       if (given && !home && !a.there) shake(b, now);
-      const stuck = !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
+      const stuck = !a.crawl && !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p]; a.stood = false;
       a.jump = stuck || (a.foe && !b.swift && Math.random() < (skill.jump ?? 0.15)); // with speed a jump goes 34 m, too far to dodge with
       // someone sniping has somewhere to be: its perch, or the nearest fighter
@@ -649,7 +650,8 @@ export function create(st, level, { send, cast }) {
       if (a.duty && a.there) { // it is where it should be: it moves about there
         a.path = null; const at = a.duty.p, turn = Math.random() * 2 * Math.PI, r = a.duty.r * 0.7 * Math.sqrt(Math.random());
         if (!a.goal || now > a.goalEnd || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 0.8) { a.goal = a.duty.hold ? elsewhere(b, a.duty.hold) : [at[0] + Math.sin(turn) * r, at[1], at[2] + Math.cos(turn) * r]; a.goalEnd = now + 1500; }
-      } else if (home || back) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
+      } else if (a.crawl) a.jump = false; // in a low tunnel: first out at the far end
+      else if (home || back) { a.goal = a.perch; a.path = null; a.goalEnd = now + 5000; a.jump = false; }
       else if (prey && !stuck && b.ground) {
         if (!a.goal || now > (a.replan || 0) && len(sub(a.goal, prey)) > 6 || now > a.goalEnd) {
           const map = routes(!!a.duty || given); a.replan = now + 1500; a.goal = [...prey]; a.path = (map ? route(map, b.p, prey) : null) ?? (a.duty ? [a.goal] : null); a.goalEnd = now + 15000;
@@ -734,6 +736,11 @@ export function create(st, level, { send, cast }) {
       input.f = (-s * dx - c * dz) / l; input.s = (c * dx - s * dz) / l;
     }
     b.ai.leap = b.ai.lip = false;
+    const low = crawl(now_.crawls, b, a, want === step && on); // a tunnel that is crouched through, or its mouth just ahead (crawl.js)
+    if (low) {
+      const face = Math.atan2(b.p[0] - low.to[0], b.p[2] - low.to[2]) - b.yaw; a.fly = null; a.stood = true;
+      S.move(b, { f: Math.cos(face), s: -Math.sin(face), jump: false, crouch: low.low, yaw: b.yaw }, dt); return;
+    }
     wings(b, now, foe, a.duty?.push ? a.there ? b.p : a.duty.p : camps ? near() ? b.p : a.perch : null);
     if (a.fly) { // in the air it still turns and shoots as it does on foot
       input = flying(b, a.fly, now, foe);
