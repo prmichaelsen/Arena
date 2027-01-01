@@ -55,6 +55,7 @@ import { MODES, RUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
+import { bombMarks, bombNews } from './bomb.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -791,7 +792,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(gm?.marks, gm?.round);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(bombMarks(gm, people.get(myId)?.side), gm?.round);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -831,12 +832,9 @@ export function start(keep) {
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
     relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
     flag(m) { const n = flagNews(m, { side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.line) flagCalls.say(n.line); }, // Capture the Flag (flag.js): the announcer tells it, nothing large on the screen
-    bomb(m) {
-      const mine = people.get(myId)?.side;
-      if (m.what === 'round') setTimeout(() => { if (!signal.aborted && mine !== undefined) big(people.get(myId)?.side === m.attack ? 'You attack: plant the bomb' : 'You defend A and B', 2600); }, 700);
-      else if (m.what === 'planted') { sfx.speed(); big(`Bomb planted on ${'AB'[m.site]}`, 2200); note(`${nameOf(m.by)} planted the bomb`); }
-      else if (m.what === 'defused') note(`${nameOf(m.by)} defused the bomb`);
-      else big(`${{ boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }[m.what]}: ${m.won === mine ? 'your team takes' : `${TEAMS[m.won].name} takes`} the round`, 4000);
+    bomb(m) { // the Bomb mode (bomb.js)
+      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, true); if (n.sound) sfx.speed(); };
+      if (m.what === 'round') setTimeout(tell, 700); else tell();
     },
     advance(m) {
       const ours = () => people.get(myId)?.side === m.attack;
@@ -1409,7 +1407,7 @@ export function start(keep) {
 
   // ---------- screen text ----------
   let bigEnd = 0;
-  function big(text, ms = 2200) { $('big').textContent = text; $('big').style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms; }
+  function big(text, ms = 2200, small = false) { $('big').textContent = text; $('big').classList.toggle('small', small); $('big').style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms; }
   // How to use a gun just picked up: bottom right, for 8 s from when that gun is first in hand.
   function drawLesson() {
     if (lesson && (!usable(lesson.gun) || (lesson.since && performance.now() - lesson.since > 8000))) lesson = null;

@@ -1,4 +1,4 @@
-// The team modes: Territories, Bomb and Advance. How each is played and won, that teams swap sides, that bots play it on both teams, and
+// The team modes Territories and Advance (Bomb is in test-bomb.js). How each is played and won, that teams swap sides, that bots play it on both teams, and
 // that there is a place for it on every level. `node test-team-modes.js`. Drives sim.js directly, without a server.
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
@@ -7,7 +7,6 @@ import { status } from './public/objective.js';
 import { scoreLine } from './public/teams.js';
 import { places } from './mode-places.js';
 import * as T from './mode-territories.js';
-import * as B from './mode-bomb.js';
 import * as A from './mode-advance.js';
 import level from './level.js';
 import { create } from './sim.js';
@@ -50,25 +49,6 @@ for (const l of S.allLevels(level)) { // every level has its circles, all differ
   const c = two('territories'); c.st.m.ends = now + 100; c.run(0.3); assert.equal(c.said('over')[0].team, -1, 'a draw is a draw');
   console.log('Territories: taken in 3 s alone, held circles score, fought-over ones cannot be taken');
 }
-{ // Bomb
-  const a = two('bomb'), { st } = a, sides = () => (st.m.attack ? [a.foe, a.me] : [a.me, a.foe]); let [at, de] = sides(); assert.equal(a.gm().marks.length, 2); assert.equal(a.gm().attack, st.m.attack);
-  const site = (i = 0) => places('sandbox', 'sites')[i].p; S.setLevel(flat);
-  put(de, site()); a.run(B.PLANT + 1); assert.equal(st.m.planted, -1, 'a defender cannot plant'); a.away();
-  put(at, site()); a.run(B.PLANT - 0.5); a.away(); a.run(0.1); put(at, site()); a.run(B.PLANT - 0.5); assert.equal(st.m.planted, -1, 'leaving starts it over'); assert(a.gm().work > 80);
-  a.run(0.7); assert.equal(st.m.planted, 0); assert.equal(a.said('bomb', 'planted')[0].by, at.id); assert.equal(a.gm().marks[0].k, 'bomb');
-  // defused
-  put(at, FAR); a.run(1); put(at, site()); a.run(B.DEFUSE + 0.5); assert(a.gm().planted, 'an attacker does not defuse it'); a.away(); put(de, site()); a.run(B.DEFUSE - 0.3); assert(a.gm().planted); a.run(0.5); assert.equal(a.said('bomb', 'defused')[0].by, de.id); assert.equal(st.score[de.team], 1, 'the round goes to the defenders'); assert.equal(st.score[at.team], 0);
-  // the teams swap
-  const was = st.m.attack; a.run(B.REST / 1000 + 0.2); assert.equal(st.m.attack, 1 - was, 'the teams swap'); [at, de] = sides(); a.away();
-  // it goes off: whoever is near dies, the attackers have the round
-  put(at, site(1)); a.run(B.PLANT + 0.2); assert.equal(st.m.planted, 1); put(at, FAR); put(de, [site(1)[0] + 5, 0.01, site(1)[2]]); const deaths = de.deaths, before = st.score[at.team]; a.run(B.FUSE / 1000 + 0.2); assert.equal(st.score[at.team], before + 1); assert(de.deaths === deaths + 1, 'the blast'); assert(!at.dead); assert.equal(at.frags + de.frags, 0);
-  // nobody plants
-  a.run(B.REST / 1000 + 0.2); [at, de] = sides(); a.away(); const d0 = st.score[de.team]; a.run(B.ROUND / 1000 + 0.2); assert.equal(st.score[de.team], d0 + 1, 'no bomb: the defenders have the round'); assert.equal(a.said('bomb', 'held').length, 1);
-  a.run(B.REST / 1000 + 0.2); [at, de] = sides(); a.away(); st.score[de.team] = MODES.bomb.to - 1; a.run(B.ROUND / 1000 + 0.2); assert.equal(a.said('over')[0]?.team, de.team, 'four rounds win');
-  // killed while planting
-  const b = two('bomb'), [p, q] = b.st.m.attack ? [b.foe, b.me] : [b.me, b.foe]; put(p, site()); b.run(B.PLANT - 0.5); put(q, [site()[0], 0.01, site()[2] + 10]); p.hp = 1; b.game.message(q.id, { t: 'fire', w: 'rail', d: S.dir(0, -0.05) }); assert(p.dead); b.run(1); assert.equal(b.st.m.planted, -1); assert.equal(b.st.m.work, 0, 'killing them stops it');
-  console.log('Bomb: planted and defused by standing there, it goes off, the teams swap, four rounds win');
-}
 { // Advance
   const a = two('advance'), { st } = a, line = () => a.gm().marks; let [at, de] = st.m.attack ? [a.foe, a.me] : [a.me, a.foe]; S.setLevel(flat);
   assert.deepEqual(line().map((z) => z.off), [undefined, true, true]);
@@ -89,20 +69,18 @@ for (const l of S.allLevels(level)) { // every level has its circles, all differ
   console.log('Advance: one circle opens the next, both teams attack once, more circles or the faster team wins');
 }
 { // bots play them on both teams, and teammates never hurt each other there either
-  const did = { bomb: 0, advance: 0 };
+  const did = { advance: 0 };
   for (const id of ['orbit', 'pocket', 'gulch', 'mirewood', 'sandbox']) {
     const t = arena(level, { level: id, mode: 'territories', botsHere: 6 }); t.run(100); assert(t.st.score[0] + t.st.score[1] > 15, `territories on ${id}: ${t.st.score}`);
-    const b = arena(level, { level: id, mode: 'bomb', botsHere: 6 }); b.run(150); did.bomb += b.said('bomb', 'planted').length; assert(b.said('bomb', 'round').length > 1, `bomb on ${id} has no second round`);
     const v = arena(level, { level: id, mode: 'advance', botsHere: 6 }); v.run(150); did.advance += v.said('advance', 'taken').length;
-    for (const g of [t, b, v]) for (const k of g.said('kill')) if (k.by !== k.who) assert(k.teams[0] !== k.teams[1] || k.teams[0] === undefined, `a teammate was killed on ${id}`);
+    for (const g of [t, v]) for (const k of g.said('kill')) if (k.by !== k.who) assert(k.teams[0] !== k.teams[1] || k.teams[0] === undefined, `a teammate was killed on ${id}`);
   }
-  assert(did.bomb >= 4 && did.advance >= 4, `bots hardly do anything: ${JSON.stringify(did)}`);
-  console.log(`bots play the team modes: ${did.bomb} bombs planted and ${did.advance} circles taken on five levels`);
+  assert(did.advance >= 4, `bots hardly do anything: ${JSON.stringify(did)}`);
+  console.log(`bots play the team modes: ${did.advance} circles taken on five levels`);
 }
 { // what the page says
   const gm = (marks, more) => ({ left: 61000, marks, ...more }), who = String;
   assert.equal(status('territories', gm([{ team: 1 }, { team: 0 }, { team: 1, name: 'C', take: 40 }]), who, 1, 1), 'You hold 2 of 3  ·  C is being taken: 40%  ·  1:01');
-  assert.match(status('bomb', gm([], { attack: 0, round: 9000 }), who, 1, 0), /^Attack: plant/); assert.match(status('bomb', gm([], { attack: 0, round: 9000 }), who, 1, 1), /^Defend A and B/); assert.match(status('bomb', gm([], { attack: 0, round: 9000, planted: true, work: 50 }), who, 1, 1), /^Defuse the bomb.*defusing 50%.*0:09$/);
   assert.equal(status('advance', gm([{ take: 30 }], { attack: 1, round: 5000, name: 'B' }), who, 1, 1), 'Attack: take B  ·  30% taken  ·  0:05'); assert.equal(typeof scoreLine, 'function');
   console.log('the page says how each team mode stands');
 }

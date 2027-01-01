@@ -3,11 +3,12 @@
 // The server says in every snapshot what there is, as `gm`: { left: ms of the match, pts: [[id, points]], marks: [...] and so on }.
 //   a mark: { k: 'zone', p, r, by, left } or { k: 'relic', p } or { k: 'relic', by } or { k: 'titan', by }
 //   (by: whose it is: a player's id, 0 for nobody, -1 for fought over), or in a team mode
-//   { k: 'zone', name, p, r, team, take, off } or { k: 'bomb', p, take }: team: 0, 1, -1 for neither, -2 for fought over; take: per cent done;
+//   { k: 'zone', name, p, r, team, take, off } or { k: 'bomb', p or by, left, planted, take, off }: bomb.js; team: 0, 1, -1 for neither, -2 for fought over; take: per cent done;
 //   off: not its turn; or { k: 'flag', team, base, p or by, home, left }: flag.js
 import * as THREE from 'three';
 import { BIG, MODES, TEAMS } from './modes.js';
 import { bombModel } from './bomb-model.js';
+import { bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
 import { FREE, ring } from './ring.js';
 export { outline } from './ring.js';
@@ -34,11 +35,7 @@ export function status(mode, gm, who, mine, side) {
   if (mode === 'flag') return m ? `${flagStatus(gm, who, mine, side)}  ·  ${clockText(gm.left)}` : '';
   if (mode === 'territories') { const n = (t) => gm.marks.filter((z) => z.team === t).length, taken = gm.marks.find((z) => z.take); return `${side === undefined ? `Magenta holds ${n(0)}, cyan ${n(1)}` : `You hold ${n(side)} of ${gm.marks.length}`}${taken ? `  ·  ${taken.name} is being taken: ${taken.take}%` : ''}  ·  ${clockText(gm.left)}`; }
   const ours = gm.attack === side, team = TEAMS[gm.attack]?.name;
-  if (mode === 'bomb') {
-    if (!gm.round) return 'The teams swap sides';
-    if (gm.planted) return `${side === undefined ? 'The bomb is planted' : ours ? 'Keep them off the bomb' : 'Defuse the bomb: stand by it'}${gm.work ? `  ·  defusing ${gm.work}%` : ''}  ·  ${clockText(gm.round)}`;
-    return `${side === undefined ? `${team} attacks` : ours ? 'Attack: plant the bomb on A or B' : 'Defend A and B'}${gm.work ? `  ·  planting ${gm.work}%` : ''}  ·  ${clockText(gm.round)}`;
-  }
+  if (mode === 'bomb') return bombStatus(gm, who, mine, side, clockText);
   if (mode === 'advance') {
     if (!gm.round) return 'The teams swap sides';
     const done = gm.marks.find((z) => z.take)?.take; return `${side === undefined ? `${team} attacks ${gm.name}` : `${ours ? 'Attack: take' : 'Defend'} ${gm.name}`}${done ? `  ·  ${done}% taken` : ''}  ·  ${clockText(gm.round)}`;
@@ -71,7 +68,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
     if (ICONS[k]) for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
     d.append(ICONS[k] ? s : document.createElement('i'), b); layer.append(d); return d;
   }
-  function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { scene.remove(o.group); o.group.traverse((x) => { x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
+  function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { scene.remove(o.group); o.group.traverse((x) => { if (x.userData.shared) return; /* the bomb's: every bomb has the same */ x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
   const tint = (m) => tintOf(m, colourOf);
   const v = new THREE.Vector3();
   return {
@@ -87,22 +84,23 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
       if (!on) return;
       marks.forEach((m, i) => {
         const key = keyOf(m, i); let o = shown.get(key);
-        if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team, ring()) : null }; if (o.group) scene.add(o.group); shown.set(key, o); }
+        if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team, ring()) : null }; if (m.k === 'bomb') o.face = bombFace(o.tag); if (o.group) scene.add(o.group); shown.set(key, o); }
         const own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
         if (o.group) {
           o.group.visible = m.k === 'flag' || (!!p && !own);
           if (m.k === 'flag') o.group.userData.show(m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, eye: camera.position });
           if (p && m.k === 'zone') { o.group.userData.lay(p, m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (hue === FREE) x.color.multiplyScalar(0.5); if (m.off) x.color.multiplyScalar(0.3); } } // white glares
           if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
-          if (p && m.k === 'bomb') { o.group.position.set(...p); o.group.userData.lamp.color.set(now % (blink || 900) < (blink || 900) / 2 ? 0xffe2b0 : 0xff5a14); }
+          if (m.k === 'bomb') bombPose(o.group, m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, blink });
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
         }
         const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; return; }
         // over it on the screen, or at the edge on the side it is on
-        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.by ? 3.5 : m.k === 'flag' || m.k === 'home' ? 3.1 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
+        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.by ? 3.5 : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
-        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; } // all may be the same way: one above the other
+        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb' && !m.planted) v.y += 40 / innerHeight * 2; } // all may be the same way: one above the other
         t.display = ''; t.color = css; t.transform = `translate(-50%,-50%) translate(${((v.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - v.y) * innerHeight / 2).toFixed(1)}px)`; o.tag.classList.toggle('out', out);
+        if (o.face) return o.face(m, far, now);
         const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
         if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
         o.tag.classList.toggle('rest', !!m.off);

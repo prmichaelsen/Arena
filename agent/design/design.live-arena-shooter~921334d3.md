@@ -492,19 +492,32 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
 
 Three modes for the two teams, asked for on 2026-12-31. Teammates, bots and the
 scoreboard are as in Teams; frags are counted and score nothing. The rules are in
-`mode-territories.js`, `mode-bomb.js` and `mode-advance.js`, the test is
-`test-team-modes.js`. Which places each uses is in `mode-places.js`: `zones`,
+`mode-territories.js`, `mode-bomb.js` and `mode-advance.js`, the tests are
+`test-team-modes.js` and `test-bomb.js`. Which places each uses is in `mode-places.js`: `zones`,
 `sites` and `line`.
 
 - **Territories.** Three circles, or five on Vantage, Sunder and Gulch. A team
   takes one by being in it for 3 s with no enemy there. Every circle scores a
   point a second for the team that holds it. First to 500, or the most after
   8 minutes.
-- **Bomb.** One team attacks. Any attacker plants the bomb by standing on site A
-  or B for 4 s; it goes off after 30 s and kills whoever is near. A defender
-  defuses it by standing beside it for 3 s. Leaving or dying starts either over.
+- **Bomb.** One team attacks. There is one bomb. It lies where the attackers
+  start, and the first of them to touch it carries it, on their back for all to
+  see. Only the carrier plants it, by standing on site A or B for 4 s; it goes
+  off after 30 s and kills whoever is near. A defender defuses it by standing
+  beside it for 3 s. Leaving or dying starts either over.
   No bomb planted in 90 s, or a bomb defused, is a round for the defenders. The
   teams swap after every round, and 4 rounds win.
+- **A dropped bomb.** A carrier who dies, leaves, pauses or gets into a vehicle
+  drops it where they are, or, over the edge, where they last stood. Any attacker
+  picks it up by touching it. Defenders cannot. After 30 s on the ground it is
+  back where the attackers start, and it flashes for the last 5 of them.
+- **Who sees the bomb** (the originator, 2026-12-31). The attackers have a mark
+  over it at all times, through walls and at the edge of the screen. The
+  defenders have one once it is planted. Then the seconds that are left stand over
+  it, and round them a ring in the defenders' colour that empties while it is
+  defused. All of this is in `public/bomb.js`.
+- **Bots with the bomb.** The two nearest go for a bomb that lies there. Most of
+  the others stay beside whoever has it, and one in four goes to the other site.
 - **Advance.** Attackers take circle A, which opens B, and then C: 8 s in a circle
   with no defender in it, and what is done stays done. They have 2 minutes, and
   45 s more for each circle. Then the teams swap. More circles wins; with as many,
