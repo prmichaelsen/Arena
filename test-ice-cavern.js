@@ -52,6 +52,7 @@ const leap = (from, to, edge, axis, high) => {
   let falls = 0, kills = 0, on = 0, below = 0, longest = 0, where = null; const since = {}; const st = { level: 'ice', bots: 8 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') { kills++; if (m.by === m.id || m.weapon === 'VOID' || m.w === 'VOID') falls++; } }, send() {} });
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (i % 6) continue; for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } assert(p.p[1] > LOST - 3, `${p.p} lies at the bottom`); if (off(DOME.pts, p.p[0], p.p[2]) < 27) { if (p.p[1] > -2) on += 0.1; else below += 0.1; const q = since[p.id]; if (!q || st.overUntil || Math.hypot(q.p[0] - p.p[0], q.p[2] - p.p[2]) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } } else delete since[p.id]; } }
   console.log(`eight minutes of 8 bots: ${kills} kills, ${falls} of them falls or their own doing, ${Math.round(on)} s on the big bridge, ${Math.round(below)} s below`);
+  for (let i = 0; i < 1200 && st.overUntil; i++) { now += 1000 / 60; sim.tick(1 / 60, now); }
   const p = Object.values(st.players)[0]; p.dead = false; p.p = [20, -5, 15]; p.v = [0, 0, 0]; p.hp = 100; for (let i = 0; i < 240 && !p.dead; i++) { now += 1000 / 60; sim.tick(1 / 60, now); } assert(p.dead, `a bot that fell is alive at ${p.p}`);
   assert(longest < 9000, `a bot stood at ${where} for ${longest / 1000} s`); assert(on > 60 && below > 10 && falls < kills * 0.15);
 }
