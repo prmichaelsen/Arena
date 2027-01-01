@@ -31,6 +31,7 @@ export const TUNNELS = [
 export const EAST_MOUTH = line('east mouth');
 export const CHAMBER = { x: first[5][0], z: first[5][1], r: 6 };
 const [above, below] = line('hole');
+const RIBS = [51.5, 97, 116, 166, 189, 212, 235, 258, 311, 329, 347, 5]; // the chamber's, in degrees from the south, turning east
 export const HOLE = { x: above[0], z: above[1], r: 2 };
 export const PANE = [28, 45, 32, 50];             // in the canyon's floor, and the shaft under it: x, z to x, z
 
@@ -39,21 +40,21 @@ const ROUND = [[CHAMBER.x - 0.1, CHAMBER.z, FLOOR], [CHAMBER.x + 0.1, CHAMBER.z,
 export const eastDigs = [['east mouth'], ...TUNNELS.map((pts) => ({ pts, half: 1.5 })), { pts: ROUND, half: CHAMBER.r }, { pts: LANDING, half: HOLE.r }];
 
 export function labyrinthEast({ on, lid }) {
-  const ICE = 0x8ad3ea, RESIN = 0x4a3540, top = FLOOR + HEAD, boxes = [], B = (x0, x1, y0, y1, z0, z1, more) => boxes.push({ min: [x0, y0, z0], max: [x1, y1, z1], c: ICE, bare: true, ...more });
-  const [x0, z0, x1, z1] = PANE, mid = (x0 + x1) / 2, E = 1, hole = [[HOLE.x, HOLE.z]], shaft = { pts: [[mid, z0], [mid, z1]], half: (x1 - x0) / 2, butt: true };
+  const ICE = 0x8ad3ea, RESIN = 0x7d5a68, top = FLOOR + HEAD, boxes = [], B = (x0, x1, y0, y1, z0, z1, more) => boxes.push({ min: [x0, y0, z0], max: [x1, y1, z1], c: ICE, bare: true, ...more });
+  const [x0, z0, x1, z1] = PANE, mid = (x0 + x1) / 2, E = 1, hole = [[HOLE.x, HOLE.z]], shaft = { pts: [[mid, z0 + 0.3], [mid, z1 - 0.3]], half: (x1 - x0) / 2, butt: true }; // square ends go on 0.3 m further (ice-roof.js)
   // The roof leaves out more than the hole and the shaft, as its boxes end in steps, and finer pieces line both. It also leaves out what the west half's roofs cover
   const cut = [{ pts: hole, half: HOLE.r + 1 }, { pts: [[mid, z0 - E], [mid, z1 + E]], half: shaft.half + E, butt: true }, ...MAZE.map((pts) => ({ pts: pts.map((p) => p.slice(0, 2)), half: 1.5 + 3.6 - 0.6 }))];
-  const roofs = [...lid(eastDigs, { head: HEAD, cut }), { add: [{ pts: hole, half: HOLE.r + 2.2 }], cut: [{ pts: hole, half: HOLE.r }, shaft], y0: top + 0.005, y1: 0.006, row: 0.5, cell: 0.4 }];
+  const lining = { add: [{ pts: [[mid, z0 - 2], [mid, z1 + 2]], half: shaft.half + E + 1, butt: true }], cut: [{ pts: hole, half: HOLE.r + 1 }, shaft], y0: top + 0.007, y1: 0.004, row: 1, cell: 0.5 };
+  const collar = { add: [{ pts: hole, half: HOLE.r + 2.2 }], cut: [{ pts: hole, half: HOLE.r }, shaft], y0: top + 0.005, y1: 0.006, row: 0.5, cell: 0.4 };
+  const roofs = [...lid(eastDigs, { head: HEAD, cut }), lining, collar];
   for (const r of roofs) boxes.push(...slabs(r, ICE));
-  for (const w of [[x0 - E - 1, x0, z0, z1 + E + 1], [x1, x1 + E + 1, z0, z1 + E + 1], [x0, x1, z1, z1 + E + 1]]) B(w[0], w[1], top + 0.007, 0.004, w[2], w[3], { ice: 'fallen' });
-  B(x0 - E - 1, x1 + E + 1, top + 0.007, 0.004, z0 - E - 1, z0, { ice: 'fallen' });
   B(x0, x1, -0.5, 0.002, z0, z1, { pane: true });
 
   const COVER = [[106, 1, 1.5, 1.8], [212, 1.9, 1.5, 1], [337, 1.9, 1.5, 1]]; // where, and its width, height and depth
   // the chamber: cover beside the ways through it, and ribs of resin wherever it has a wall. Angles are in degrees from the south, turning east
   const spot = (deg, far) => [CHAMBER.x + Math.sin(deg * Math.PI / 180) * far, CHAMBER.z + Math.cos(deg * Math.PI / 180) * far];
   for (const [deg, w, h, d] of COVER) { const [x, z] = spot(deg, 3.6); B(x - w / 2, x + w / 2, FLOOR - 0.6, FLOOR + h, z - d / 2, z + d / 2, { ice: 'fallen' }); }
-  for (const deg of [51.5, 97, 116, 166, 189, 212, 235, 258, 311, 329, 347, 5]) { const [x, z] = spot(deg, CHAMBER.r + 0.45); B(x - 0.5, x + 0.5, FLOOR - 0.6, top + 0.3, z - 0.5, z + 0.5, { c: RESIN, ice: 'rib', turn: deg * Math.PI / 180 }); }
+  for (const deg of RIBS) { const [x, z] = spot(deg, CHAMBER.r + 0.45); B(x - 0.5, x + 0.5, FLOOR - 0.6, top + 0.3, z - 0.5, z + 0.5, { c: RESIN, ice: 'rib', turn: deg * Math.PI / 180 }); }
 
   // Whoever walks off an edge with a floor within 6 m ahead is carried over the gap (across() in shared.js), and would run over the hole as if it were not there.
   // `slim` takes a box out of that
@@ -70,7 +71,14 @@ export function labyrinthEast({ on, lid }) {
   const hops = [flat(26.4, 43), flat(33.8, 42.6)].map((p) => [p, landing]);                                   // down the hole, and never up
   const spawns = [[-8, 70.7], [19, 65], [20, 38], [40, 44]].map(([x, z]) => on(x, z, 0.05));
   const items = [{ p: on(12, 71.6), hp: 100, wait: 30000 }, { p: on(45.6, 50.4), hp: 50, wait: 15000 }, { p: on(33.6, 37.3), hp: 50, wait: 15000 }];
-  return { roofs, boxes, ways, hops, spawns, items, land: { veins: veins(on) } };
+  return { roofs, boxes, ways, hops, spawns, items, land: { veins: [...veins(on), ...crown(spot)] } };
+}
+
+// what grows up between the chamber's ribs and over its ceiling to the middle. Every second one glows
+function crown(spot) {
+  const top = FLOOR + HEAD - 0.03;
+  return RIBS.map((rib, k) => { const deg = rib + 6, bend = (far) => deg + 9 * Math.sin(far * 1.3 + k * 2.1), at = (far, y) => { const [x, z] = spot(bend(far), far); return [x, y, z]; };
+    return { pts: [at(6.6, FLOOR - 0.3), at(6.25, FLOOR + 1.2), at(6.1, FLOOR + 2.4), at(5.7, top - 0.15), ...[5, 4, 3, 2].map((far) => at(far, top)), at(1 + (k % 3) * 0.6, top + 0.3)], r: k % 2 ? 0.08 : 0.17, glow: k % 2 === 1 }; });
 }
 
 // the nest's veins along the tunnels' walls, for the picture: on both sides of every leg, out of the ice and back into it. Every third glows

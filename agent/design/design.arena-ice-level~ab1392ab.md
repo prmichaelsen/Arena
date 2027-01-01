@@ -43,6 +43,7 @@ seeded_questions:
   - "Why do people not catch on the walls of a slanted tunnel?"
   - "Is crouch tunnel 2 of the ice level built?"
   - "ice level build plan wakes chunks"
+  - "Why did people run over the hole in the canyon's floor?"
   - "Are there eggs in the nest on the ice level?"
 extras:
   lifecycle: decided
@@ -438,19 +439,28 @@ It goes on arena.us.org only after he has played it on dev and says so.
 | the cavern                    | 2027-01-01, 1709 | `ice-cavern.js`                                 |
 | crouch tunnel 1               | 2027-01-01, 1710 | `ice-crouch-tunnel.js`                          |
 | the west base                 | 2027-01-01, 1711 | `ice-west-base.js`                              |
+| the labyrinth's east half     | 2027-01-01, 1748 | `ice-labyrinth-east.js`                         |
 
 What no model showed but the pieces need to join up is cut bare on the plan's lines:
 the rest of both canyons, the clefts and the approaches. The northern ledge runs from
 the west base over bridge 1 to bridge 3.
 
-Of the labyrinth the part west of x = -12 is built, as on the rough model. Two
-tunnels go on from there along the plan's lines and meet: one to the cavern's lower
-bridge, and one by the chamber's place, which is only a bend so far. A tunnel is 4 m
-wide at its floor and about 4.4 m a metre up.
+The labyrinth is whole. Its west half is built as on the rough model, and its east
+half straight from the plan, with no model before it (question 1748). A tunnel is 4 m
+wide at its floor and about 4.4 m a metre up. The chamber has three blocks of ice for
+cover, 3.6 m from its middle, and ribs of resin round its wall. Its floor is level and
+has room for a circle of 5 m.
+
+**The hole in the canyon's floor** took a rule of the game to get round. Whoever walks
+off an edge with a floor within 6 m ahead of them is carried over the gap, so people
+ran over the hole, 4 m wide, as if it were not there. The boxes round it are now marked
+`slim`, which takes them out of that rule. Who runs at it from any side falls down it,
+lands unhurt, and cannot jump back up. Bots use it about 5 to 11 times in eight minutes
+with 8 of them. The canyon's route for bots goes round it, and round the head of the
+east mouth's ramp.
 
 Not built, because no piece he has seen shows them: bridges 2 and 4, the southern
-ledge beyond the east base's ramp, crouch tunnel 2, and the labyrinth's east half with
-its chamber, its east mouth and the hole in the canyon's floor. They are solid ice.
+ledge beyond the east base's ramp, and crouch tunnel 2. They are solid ice.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the

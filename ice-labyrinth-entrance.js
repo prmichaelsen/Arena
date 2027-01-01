@@ -7,19 +7,19 @@
 // summary: >
 //   The way into the labyrinth of ArenaCraft's ice level: a ramp 5 m wide from the south canyon's west half down to 10 m below it, the first tunnels, 4 m wide and
 //   3.5 m high, and two panes of thin ice, one in the canyon's floor over a shaft and one in a wall between two tunnels. Gives what is dug, the roofs, the panes,
-//   the bots' routes and where people start. Also: west mouth, junction, shaft, window, floor pane, MAZE, SHAFT, WINDOW, alcove.
+//   the bots' routes and where people start. Also: west mouth, junction, shaft, window, floor pane, MAZE, SHAFT, WINDOW, alcove, west half.
 // rationale: >
 //   One file for each piece, so that a piece the originator accepts later goes in beside it.
 // applies: >
-//   changing the labyrinth, adding its east half, moving a pane, looking up where a tunnel runs
+//   changing the labyrinth's west half, moving a pane, looking up where a tunnel runs
 // seeded_questions:
 //   - "Where is the labyrinth of the ice level built?"
 //   - "How wide and high are the tunnels under the ice level?"
-//   - "Which part of the labyrinth is not built yet?"
+//   - "Which file holds the labyrinth's west half?"
 // @scry.entry.end
 // The sizes are those of agent/design/mocks/ice-level-chunks/labyrinth-entrance/, and the lines are the plan's (ice-plan.js); test-ice-labyrinth.js compares them.
 // The accepted piece ends at x = -12. From there two tunnels go on along the plan's lines, so that they meet: one to the cavern's lower bridge and one round
-// by the plan's chamber, which is only a bend so far. The east half, the chamber, the east mouth and the hole in the canyon's floor are solid ice.
+// to the chamber. The chamber, the other tunnels, the east mouth and the hole in the canyon's floor are in ice-labyrinth-east.js.
 import { line } from './ice-plan.js';
 import { slabs } from './public/ice-roof.js';
 
