@@ -10,6 +10,7 @@ import { BIG, MODES, TEAMS } from './modes.js';
 import { bombModel } from './bomb-model.js';
 import { beside, bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
+import { hillLight } from './hill-blink.js';
 import { FREE, ring } from './ring.js';
 export { outline } from './ring.js';
 
@@ -28,7 +29,7 @@ export const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); 
 // The line under the score. `who(id)`: a name; `mine`: my id; `side`: mine in Outbreak.
 export function status(mode, gm, who, mine, side) {
   const m = gm.marks?.[0];
-  if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the circle' : m.by > 0 ? `${who(m.by)} holds the circle` : m.by < 0 ? 'The circle is fought over' : 'Nobody is in the circle'}  ·  it moves in ${clockText(m.left)}`;
+  if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the circle' : m.by > 0 ? `${who(m.by)} holds the circle` : m.by < 0 ? 'The hill is contested' : 'Nobody is in the circle'}  ·  it moves in ${clockText(m.left)}`;
   if (mode === 'relic' && m) return m.by === mine ? 'You have the relic: stay alive' : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
   if (mode === 'titan') return !m ? 'The next Titan is about to be chosen' : m.by === mine ? 'You are the Titan: every frag is a point' : `${who(m.by)} is the Titan`;
   // the team modes; `side`: my team
@@ -85,7 +86,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
       marks.forEach((m, i) => {
         const key = keyOf(m, i); let o = shown.get(key);
         if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team, ring()) : null }; if (m.k === 'bomb') o.face = bombFace(o.tag); if (o.group) scene.add(o.group); shown.set(key, o); }
-        const own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
+        const light = hillLight(m), own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
         if (o.group) {
           o.group.visible = m.k === 'flag' || (!!p && !own);
           if (m.k === 'flag') o.group.userData.show(m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, eye: camera.position });
@@ -93,6 +94,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
           if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
           if (m.k === 'bomb') bombPose(o.group, m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, blink });
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
+          if (light !== 1) for (const x of o.group.userData.mats) x.color.multiplyScalar(light); // the hill is about to move
         }
         const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; return; }
         // over it on the screen, or at the edge on the side it is on
@@ -100,7 +102,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
         const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb') v.y = Math.max(-0.5, v.y); } // all may be the same way: one above the other
         const x = (v.x + 1) * innerWidth / 2; let y = (1 - v.y) * innerHeight / 2; if (o.face) y = beside(x, y, [...shown.values()].filter((q) => q !== o && q.px && q.tag.style.display !== 'none').map((q) => q.px)); o.px = [x, y];
-        t.display = ''; t.color = css; t.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
+        t.display = ''; t.color = css; t.opacity = light < 1 ? 0.12 : ''; t.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
         if (o.face) return o.face(m, far, now);
         const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
         if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
