@@ -96,7 +96,7 @@ const hp = (it) => !it.gun && !it.power;
 }
 { // every mode is played with every set, on a small level and a big one, and in the Sandbox
   for (const mode of Object.keys(MODES)) for (const [id, k] of given) for (const at of ['pocket', 'gulch', 'sandbox']) {
-    const a = arena(level, { level: at, mode, kit: id, bots: 6, botsHere: 6 }); a.run(25); const names = [...k.guns.map((g) => level.weapons[g].name), 'VOID', 'BOMB', 'CLAWS'];
+    const a = arena(level, { level: at, mode, kit: id, bots: 6, botsHere: 6 }); a.run(25); const names = [...k.guns.map((g) => level.weapons[g].name), 'VOID', 'BOMB', 'CLAWS', 'CRATE'];
     for (const m of a.log) if (m.t === 'kill') assert(names.includes(m.w), `${mode}, ${id}, ${at}: killed by ${m.w}`);
     assert(a.log.some((m) => m.t === 'rail' && m.w === k.guns.at(-1)) || a.log.some((m) => m.t === 'rail'), `${mode}, ${id}, ${at}: nobody shot`); assert.equal(a.log.findLast((m) => m.t === 's').items.length, S.items.length);
   }
