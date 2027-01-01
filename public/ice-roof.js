@@ -18,7 +18,7 @@
 // @scry.entry.end
 // A roof: { add, cut, y0, y1 }. `add` and `cut` are round ways, { pts: [[x, z], ...], half }: one point makes a disc. It covers what is
 // in `add` and not in `cut`, from y0 up to y1. `row`: how deep its boxes are, 0.5 m unless given.
-// For the picture alone: `cell`: how fine its outline is drawn, 0.75 m unless given; `hide`: 'top', 'under' or 'both', what nobody can see of it. The server makes its boxes from it, the browser its picture (ice.js).
+// For the picture alone: `cell`: how fine its outline is drawn, 1.1 m unless given; `hide`: 'top', 'under' or 'both', what nobody can see of it. The server makes its boxes from it, the browser its picture (ice.js).
 
 // metres from a line of points, seen from above; one point is enough
 export function off(pts, x, z) {

@@ -353,7 +353,13 @@ large health on the lower bridge and something worth the leap on each nest.
 
 ## Frame cost
 
-This is a forecast, and nothing has been measured.
+**Measured on 2027-01-01,** with the seven pieces in: 88,000 triangles on average from
+the eyes of people at 13 starts. The most was 167,000, a little over the aim below. The
+ground is cut into squares, so that what lies behind the eye is not drawn. Working
+out the light takes about 2 s on our server when the level loads, against 0.3 s for
+Sirocco's ground; a phone will need several times that.
+
+What was planned:
 
 - Sirocco draws about 125,000 to 136,000 triangles at a base, and Mirewood
   141,000 to 173,000. We aim for at most 150,000 in any view here.
@@ -447,10 +453,13 @@ its chamber, its east mouth and the hole in the canyon's floor. They are solid i
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
-Levels menu, and every mode can be played there. Each base has its flag. The
-circles still lie in and around the east base, and move when the level grows.
-`test-advance-starts.js` leaves it out: on one piece there is no place far enough
-from the middle circle to attack from.
+Levels menu, and every mode can be played there. Each base has its flag,
+and the circles lie over the whole level: King of the Hill moves between the bends of
+both canyons and the hall, Territories and Bomb use the two canyons and the big bridge,
+and Advance goes from the big bridge's west end over its east end into the hall. Where
+the table under "Match modes" puts something in the labyrinth's chamber, it is in the
+south canyon until the chamber is built. In 17 matches of Capture the Flag between
+bots, six at a time, the west won 10 and the east 7, with 45 flags against 41.
 
 The ground is one height at each place, on a grid of 1.25 m. Whatever has something
 over it gets a roof, which is an outline and two heights (`public/ice-roof.js`): the
