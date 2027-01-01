@@ -352,6 +352,18 @@ yes to its model, and a wake below leaves out what has no yes yet.
 
 It goes on arena.us.org only after he has played it on dev and says so.
 
+## Open questions
+
+Each answer is written into the section it belongs to.
+
+| question | what it settles                                                  | our pick          |
+|----------|------------------------------------------------------------------|-------------------|
+| 1677     | the look, which the rough models follow                          | half and half     |
+| 1678     | the name                                                         | Ice Caves         |
+| 1679     | whether a fall in the cavern kills, or ends on a floor with a ramp | it kills        |
+| 1680     | a running leap to the crow's nest ledges, or a grappling hook    | the leap          |
+| 1681     | whether it is built on dev, a piece at a time after his yes to each | yes            |
+
 ## Changing this plan
 
 Every place is in `ice-level/plan.mjs`. `node agent/design/ice-level/plan.mjs`
