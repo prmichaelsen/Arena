@@ -46,7 +46,7 @@ const TALL = 2, DIM = C(0x35465a);
 // a roof as triangles: its outline by marching squares, flat above and below, upright between
 // `buried`: is a place inside the ice? Nobody sees it, so its light is not worked out: that is half of them
 function slab(roof, shade, buried) {
-  const CELL = roof.cell ?? 0.75, under = !/under|both/.test(roof.hide), top = !/top|both/.test(roof.hide), [x0, z0, x1, z1] = extent(roof), nx = Math.ceil((x1 - x0) / CELL) + 2, nz = Math.ceil((z1 - z0) / CELL) + 2, pos = [], nor = [], col = [], known = new Map();
+  const CELL = roof.cell ?? 1.1, under = !/under|both/.test(roof.hide), top = !/top|both/.test(roof.hide), [x0, z0, x1, z1] = extent(roof), nx = Math.ceil((x1 - x0) / CELL) + 2, nz = Math.ceil((z1 - z0) / CELL) + 2, pos = [], nor = [], col = [], known = new Map();
   const X = (i) => x0 + (i - 1) * CELL, Z = (j) => z0 + (j - 1) * CELL, far = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) far.push(outside(roof, X(i), Z(j)));
   const put = (p, n) => { const k = [...p, ...n].map((v) => Math.round(v * 50)).join(); if (!known.has(k)) known.set(k, buried(p) ? DIM : shade(p, n).multiplyScalar(n[1] > 0 ? 0.8 : 1)); const c = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
   const rows = Math.max(1, Math.round((roof.y1 - roof.y0) / TALL));
