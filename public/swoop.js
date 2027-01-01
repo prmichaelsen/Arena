@@ -123,7 +123,7 @@ export function swoop(world, boxes, art, ready, build = 'v2') {
   // ---------- the hull: a lip, a dark seam with light in it, then long curves in and down to a point ----------
   const HULL = [[0, -0.9, 'shell'], [0.5, -1.05, 'shell'], [1.3, -1.8, 'shell'], [1.5, -2.9, 'shell'], [0.9, -3.9, 'dark'], [-0.4, -4.1, 'light'], [-0.5, -4.6, 'dark'], [0.6, -5, 'shell'], [0.2, -7, 'shell'], [-3, -11, 'shell'], [-9, -15, 'shell'], [-18, -18.5, 'dark'], [-19, -19.6, 'light'], [-19.4, -20.2, 'dark'], [-20, -21, 'shell'],
     [-34, -26, 'shell'], [-52, -30.5, 'dark'], [-53, -31.6, 'light'], [-53.5, -32.2, 'dark'], [-55, -33, 'shell'], [-80, -40, 'shell'], [-104, -49, 'dark'], [-105, -50.4, 'light'], [-105.4, -51, 'dark'], [-108, -53, 'shell'], [-122, -70, 'shell'], [-131, -98, 'shell'], [-136.6, -150, 'shell']];
-  const ring = ([o]) => outline(0, 0, HALF_SIZE + o, HALF_SIZE + o, Math.max(CORNER + o * 0.75, 0.3 + (HALF_SIZE + o) * 0.6 * Math.min(1, -Math.min(o, 0) / 90)), 16, 12); // rounder and rounder on the way down
+  const ring = ([o]) => outline(0, 0, HALF_SIZE + o, HALF_SIZE + o, Math.max(CORNER + o * 0.75, 0.3 + (HALF_SIZE + o) * 0.6 * Math.min(1, -Math.min(o, 0) / 90)), ...(sloped ? [9, 4] : [16, 12])); // rounder and rounder on the way down
   for (let i = 1; i < HULL.length; i++) { const a = ring(HULL[i - 1]), b = ring(HULL[i]); add(HULL[i - 1][2], wall(a.map((p, k) => [[p.x, HULL[i - 1][1], p.z], [b[k].x, HULL[i][1], b[k].z]]))); }
 
   // the shoulders of the claws: they come out of the edge, curl over it and go down into the claw, with a light along the top

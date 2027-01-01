@@ -59,7 +59,7 @@ export function ribs(floor = deck) {
 
 // ---------- the two builds ----------
 // V3 is V2 with these changes (asked for on 2026-12-31): slopes in place of the walls of the courts and pits (`slopes` below); 10 m of floor where a ramp arrives, not 6, and
-// 6 m of deck in front of its foot, not 1.5; and thin rails along both ramps and round the top.
+// 6 m of deck in front of its foot, not 1.5; and thin rails on the outer side of both ramps and round the top.
 export const RAIL = { high: 1.05, stops: 1.15, in: 0.3 }; // how high it is drawn, how high it stops people (over 1 m, or they would walk up onto it) and how far inside the edge it stands
 const roomy = layer([[-6, 6, -6, 6, 2.5, 17], ...twice([[0, 10, 3, 14, 2.5, 17]])], [], 3);
 export const BUILDS = {
@@ -83,18 +83,20 @@ export function slopes(courts) {
   }
   return out;
 }
-// The rails, as lines [[x, y, z], ...] along the floor under them: both sides of every ramp, and the edge of the floor they lead to, open where a ramp comes in.
+// The rails, as lines [[x, y, z], ...] along the floor under them: only on the outer sides (asked for on 2027-01-01), where whoever goes over falls away from the tower. None on the
+// side of a ramp that the tower is on, none where the top runs along that ramp, and none on the two short edges that face the middle. Open where a ramp comes in.
 function railing(top, ups) {
   const lines = [], h = top.y(0, 0), edge = [], on = (x, z) => { let nx, nz; for (let i = 0; i < 4; i++) { const e = 0.05, gx = top.sd(x + e, z) - top.sd(x - e, z), gz = top.sd(x, z + e) - top.sd(x, z - e), n = Math.hypot(gx, gz) || 1, d = top.sd(x, z) + RAIL.in; nx = gx / n; nz = gz / n; x -= nx * d; z -= nz * d; } return { x, z, nx, nz }; };
   for (let p = on(6, 0); edge.length < 4000; p = on(p.x - p.nz * 0.1, p.z + p.nx * 0.1)) { if (edge.length > 20 && Math.hypot(p.x - edge[0].x, p.z - edge[0].z) < 0.08) break; edge.push(p); }
-  const open = ({ x, z }) => ups.some((r) => Math.abs(x - r.b[0]) < 1.2 && Math.abs(z - r.b[2]) < r.wide / 2 + (Math.abs(z) < Math.abs(r.b[2]) ? 0.1 : -RAIL.in)), from = edge.findIndex((p, i) => !open(p) && open(edge.at(i - 1)));
+  const inner = ({ x, z, nx, nz }) => x * nx + z * nz < -1 || ups.some((r) => { const s = Math.sign(r.b[2]); return nz * s > 0.5 && z * s < Math.abs(r.b[2]) && (x - r.b[0]) * Math.sign(r.a[0] - r.b[0]) > -1.2; }); // it faces the middle, or a ramp that lies along it
+  const open = (p) => inner(p) || ups.some((r) => Math.abs(p.x - r.b[0]) < 1.2 && Math.abs(p.z - r.b[2]) < r.wide / 2 - RAIL.in), from = edge.findIndex((p, i) => !open(p) && open(edge.at(i - 1)));
   let line = null; for (let i = 0; i < edge.length; i++) { const p = edge[(from + i) % edge.length]; if (open(p)) line = null; else { if (!line) lines.push(line = []); line.push([p.x, h, p.z]); } }
-  for (const r of ups) for (const s of [1, -1]) { // straight, though the ramp is wider at its foot: whoever leans on it slides along and never catches
-    const n = 16, side = [], z = r.b[2] + s * (r.wide / 2 - RAIL.in);
+  for (const r of ups) { // the outer side of each ramp. Straight, though the ramp is wider at its foot: whoever leans on it slides along and never catches
+    const n = 16, side = [], z = r.b[2] + Math.sign(r.b[2]) * (r.wide / 2 - RAIL.in);
     for (let i = 0; i <= n; i++) { const t = 0.015 + 0.985 * i / n, y = rampHigh(r, t); side.push([r.a[0] + (r.b[0] - r.a[0]) * t, y, z]); }
     lines.push(side);
   }
-  return lines.map(straight);
+  return lines.filter((l) => l.length > 1).map(straight);
 }
 // A line without the points that lie within 1.5 cm of the straight between their neighbours.
 function straight(l) {

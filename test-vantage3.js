@@ -1,5 +1,5 @@
 // Vantage V3 (level-vantage2.js, `BUILDS.v3`): it is V2 but for the top of the centre tower and the walls of its pits, its rails keep people in and let
-// shots through, nobody sticks on them, bots go up its two ramps, and nobody has to jump to get out of a court or a pit. `node test-vantage3.js`
+// shots through, they stand on the outer sides only, nobody sticks on them, bots go up its two ramps, and nobody has to jump to get out of a court or a pit. `node test-vantage3.js`
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from './public/shared.js';
@@ -15,7 +15,8 @@ const towards = (e, q) => Math.atan2(e.p[0] - q[0], e.p[2] - q[2]), ups = ramps.
 
 // ---------- V2 but for the top of the tower ----------
 assert.equal(levels.indexOf(l), levels.indexOf(v2) + 1, 'not next to V2 in the menu');
-for (const k of ['items', 'spawns', 'pads', 'ways', 'fill', 'rules', 'look', 'low']) assert.deepEqual(l[k], v2[k], `${k} are not V2's`);
+for (const k of ['items', 'spawns', 'ways', 'fill', 'rules', 'look', 'low']) assert.deepEqual(l[k], v2[k], `${k} are not V2's`);
+assert.deepEqual(l.pads.map(({ colour, ...p }) => p), v2.pads, 'a jump pad is not where V2 has it, or throws differently'); assert(l.pads.every((p) => p.colour === l.pads[0].colour && (p.colour >> 16) > (p.colour >> 8 & 255) && (p.colour & 255) > (p.colour >> 16)) && v2.pads.every((p) => p.colour === undefined), 'the pads are not violet, or V2 has lost its green ones');
 assert(!v2.boxes.some((b) => b.rail) && v2.build === 'v2' && l.build === 'v3', 'V2 was changed');
 { const near = (b) => b.max[0] > -26 && b.min[0] < 26 && b.max[2] > -18 && b.min[2] < 18 && b.max[1] > 6, key = (b) => JSON.stringify([b.min, b.max]), rest = (x) => x.boxes.filter((b) => !near(b) && !['deck', 'slope'].includes(b.part)).map(key).sort(); assert.deepEqual(rest(l), rest(v2), 'something else is not as on V2'); }
 const lands = () => l.pads.map((pad) => { const e = body(pad.p); S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 9; t += DT) S.move(e, idle, DT); return e.p; }), here = lands(); S.setLevel(v2); const there = lands(); S.setLevel(l);
@@ -65,11 +66,21 @@ let tried = 0; for (const line of rails) for (let i = 1; i < line.length; i++) {
     if (over) bad.push(`through or over the rail at ${show(m)} (${slant}), at ${show(e.p)}`);
   }
 }
-console.log(`rails: ran into them ${tried} times`); assert(tried > 150);
+console.log(`rails: ran into them ${tried} times`); assert(tried > 100);
+// none on the inner sides: from a ramp towards the tower, from the top down onto that ramp, and over the short edge that faces the middle
+{
+  let free = 0; const off = (from, d, past, what) => { const e = run(body(from), idle, 0.2); run(e, { ...idle, f: 1, yaw: Math.atan2(-d[0], -d[1]) }, 0.5); if (past(e.p)) free++; else bad.push(`something stops people ${what} at ${show(from)}: ended at ${show(e.p)}`); };
+  for (const r of ups) { const s = Math.sign(r.b[2]), w = Math.sign(r.a[0]), inner = Math.abs(r.b[2]) - r.wide / 2;
+    for (const t of [0.15, 0.3, 0.45, 0.9]) off([r.a[0] * (1 - t), rampHigh(r, t) + 0.3, r.b[2]], [0, -s], (p) => Math.abs(p[2]) < inner - 0.2, 'on the inner side of a ramp');
+    for (const x of [2, 3, 4.5]) off([x * w, 17.1, 3.5 * s], [0, s], (p) => Math.abs(p[2]) > inner + 0.2 && p[1] < 16.8, 'between the top and the ramp beside it');
+    for (const x of [7.5, 8.5]) off([-x * w, 17.1, 5.5 * s], [0, -s], (p) => Math.abs(p[2]) < 2.5 && p[1] < 16.8, 'over the edge that faces the middle');
+    assert(!stops.some((b) => { const [x, z] = [(b.min[0] + b.max[0]) / 2 * w, (b.min[2] + b.max[2]) / 2 * s]; return x > 0 && x < 16 && z > 4.8 && z < Math.abs(r.b[2]) + r.wide / 2 - 1; }), 'a rail on the inner side of a ramp'); }
+  console.log(`no rails on the inner sides: ${free} ways over them are free`);
+}
 for (const b of stops) { const m = b.min.map((v, i) => (v + b.max[i]) / 2); for (const d of [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]]) { const o = m.map((v, i) => v - d[i] * 0.3); if (S.rayWorld(o, d) < 0.35 && !l.boxes.some((x) => !x.rail && S.rayBox(o, d, x.min, x.max) < 0.35)) bad.push(`a shot stops at the rail at ${show(m)}`); } }
-for (const r of ups) for (const side of [-1, 0, 1]) for (const back of [false, true]) { // up and down each ramp: in the middle, and leaning on either rail all the way
+for (const r of ups) for (const side of [-1, 0, 1]) for (const back of [false, true]) { // up and down each ramp: in the middle, leaning on the rail on the outer side all the way, and straight along the open inner side
   const at = (t, h = 0) => [r.a[0] + (r.b[0] - r.a[0]) * t, rampHigh(r, t) + h, r.b[2] + side * (r.wide / 2 - RAIL.in - 0.46)], e = run(body(at(back ? 1 : 0.03, 0.4)), idle, 0.3), end = at(back ? 0.03 : 1); let t = 0;
-  const lean = side * 0.35 * Math.sign(r.b[0] - r.a[0]) * (back ? -1 : 1); for (; t < 6 && Math.sign(end[0] - e.p[0]) === Math.sign(r.b[0] - r.a[0]) * (back ? -1 : 1); t += DT) S.move(e, { ...idle, f: 1, yaw: towards(e, [end[0], 0, e.p[2]]) - lean }, DT);
+  const lean = (side === Math.sign(r.b[2]) ? side : 0) * 0.35 * Math.sign(r.b[0] - r.a[0]) * (back ? -1 : 1); for (; t < 6 && Math.sign(end[0] - e.p[0]) === Math.sign(r.b[0] - r.a[0]) * (back ? -1 : 1); t += DT) S.move(e, { ...idle, f: 1, yaw: towards(e, [end[0], 0, e.p[2]]) - lean }, DT);
   if (t > 1.4 || Math.abs(e.p[1] - end[1]) > 1) bad.push(`${back ? 'down' : 'up'} the ramp along ${side}: ${t.toFixed(2)} s, ended at ${show(e.p)}`);
 }
 { const e = run(body([8.5, 17, 9]), idle, 0.3); run(e, { ...idle, f: 1, jump: true, yaw: -Math.PI / 2 }, 0.9); assert(e.p[0] > 10.2, 'nobody can jump over a rail'); }
