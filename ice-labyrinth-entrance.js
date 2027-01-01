@@ -51,7 +51,7 @@ export function labyrinthEntrance({ on, lid }) {
   B(-37.3, -31.7, under, over, n - 3, n, { ice: 'fallen' }); B(...W, under, over, s, 53.3, { ice: 'fallen' }); B(...W, hi, over, n, s, { ice: 'fallen' }); B(...W, under, lo, n, s, { ice: 'fallen' });
   B(a, b, lo, hi, n, s, { pane: true });
 
-  const low = ([x, z]) => on(x, z), up = ([x, z]) => { const p = on(x, z); return [x, Math.max(p[1], 0.02), z]; }; // on the canyon's floor, whatever runs under it
+  const low = ([x, z]) => on(x, z), up = ([x, z]) => { const p = on(x, z); return p[1] < -1 ? [x, 0.02, z] : p; }; // on the canyon's floor, whatever runs under it
   const canyon = line('south canyon'), ways = [
     [MOUTH[0], [-63, 45], MOUTH[1]].map(low), ...MAZE.map((pts) => pts.map(low)), [canyon[2], MOUTH[0]].map(up),
     [[-33, 50], [-29.9, 50]].map(low), [[-36.3, 50], [-38.9, 50]].map(low), // out of the corners on both sides of the window

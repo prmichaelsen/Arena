@@ -31,7 +31,7 @@ import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.
 import { labyrinthDigs, labyrinthEntrance } from './ice-labyrinth-entrance.js';
 
 const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the ways without a piece of their own: routes along them, and a few places to start
-  const top = (x, z, up) => { const p = on(x, z, up); return [x, Math.max(p[1], up ?? 0.02), z]; }, along = (pts) => pts.map(([x, z]) => top(x, z)); // a way in the open lies on the canyon's floor, also where a tunnel runs under it
+  const top = (x, z, up) => { const p = on(x, z, up); return p[1] < -1 ? [x, up ?? 0.02, z] : p; }, along = (pts) => pts.map(([x, z]) => top(x, z)); // a way in the open lies on the canyon's floor, also where a tunnel runs under it
   return { ways: [along(line3('north canyon')), along(line3('south canyon')), along(line('west cleft')), along(line('east cleft')), along([...line('west approach').slice(1, -1), [-29, 0]]), along([[41, 0], ...line('east approach').slice(1, -1).reverse()])],
     spawns: [[-2, 69], [28, 41], [-34, 42], [56, 67], [2, -43], [-34, -69], [-66, 67], [-57, -20], [66, 20], [-62, -41]].map(([x, z]) => top(x, z, 0.05)) };
 };
