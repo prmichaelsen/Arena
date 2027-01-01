@@ -17,10 +17,12 @@
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import level from './level.js';
-import { FROM, HEAD, LOOK, TO, WIDE, WINDOWS, X, Y } from './ice-bridge-3.js';
+import { FROM, TO, X } from './ice-bridge-3.js';
+import { HEAD, LOOK, WIDE, Y, tunnelBridge } from './ice-tunnel-bridge.js';
 import { graph, route } from './paths.js';
 
 const l = S.allLevels(level).find((x) => x.id === 'ice'); S.setLevel(l); S.checkLevel(level);
+const WINDOWS = tunnelBridge({ x: X, end: TO, turned: false }, [[32, -71], [64, -40]]).windows;
 const far = (o, d) => S.rayWorld(o, d), up = (x, z) => S.ground.height(x, z);
 for (let z = FROM + 0.5; z < TO; z += 0.5) for (const x of [X - 2.9, X, X + 2.9]) {
   assert(Math.abs(far([x, Y + 1, z], [0, -1, 0]) - 1) < 0.01, `no floor at ${x}, ${z}`); assert(Math.abs(far([x, Y + 1, z], [0, 1, 0]) - (HEAD - 1)) < 0.01, `the ceiling is open at ${x}, ${z}`);

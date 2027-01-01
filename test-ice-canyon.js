@@ -43,12 +43,12 @@ function* along(pts, step = 1) { for (let i = 1; i < pts.length; i++) { const [a
   console.log('its lines are the plan\'s, and the six blocks stand where the model has them');
 }
 { // 20 m wide, 12 m high
-  let least = 99, most = 0, low = 99; const [CLEFT, STAIR] = ['west cleft', 'north stair'].map((n) => plan.ways.find((w) => w[0] === n)[2].map((p) => p.slice(0, 2)));
+  let least = 99, most = 0, low = 99; const [CLEFT, STAIR, CROUCH] = ['west cleft', 'north stair', 'crouch tunnel 2'].map((n) => plan.ways.find((w) => w[0] === n)[2].map((p) => p.slice(0, 2)));
   for (const { x, z, side } of along(NORTH)) { if (Math.abs(x) > 66) continue;
     for (let k = -9.5; k <= 9.5; k += 0.5) { const u = x + side[0] * k, v = z + side[1] * k; if (off(NORTH, u, v) < 9.6 && off(STAIR, u, v) > 5.5) assert(floor(u, v) < 0.7 && !S.ground.steep(u, v), `no room at ${u}, ${v}: ${floor(u, v)}`); }
-    for (const s of [-1, 1]) { let r = 0; while (floor(x + side[0] * s * r, z + side[1] * s * r) < 2 && r < 30) r += 0.1; const away = off(NORTH, x + side[0] * s * r, z + side[1] * s * r); if (away < r - 2 || r > 20 || off(CLEFT, x + side[0] * s * r, z + side[1] * s * r) < 7 || off(STAIR, x + side[0] * s * r, z + side[1] * s * r) < 7 || off([[2, -32], [2, -25]], x + side[0] * s * r, z + side[1] * s * r) < 5) continue; // the inside of a bend, the mouth of a cleft, over the stair, or the window to the cavern, which is a wall of boxes
+    for (const s of [-1, 1]) { let r = 0; while (floor(x + side[0] * s * r, z + side[1] * s * r) < 2 && r < 30) r += 0.1; const away = off(NORTH, x + side[0] * s * r, z + side[1] * s * r); if (away < r - 2 || r > 20 || off(CLEFT, x + side[0] * s * r, z + side[1] * s * r) < 7 || off(STAIR, x + side[0] * s * r, z + side[1] * s * r) < 7 || off([[2, -32], [2, -25]], x + side[0] * s * r, z + side[1] * s * r) < 5 || off(CROUCH, x + side[0] * s * r, z + side[1] * s * r) < 4) continue; // the inside of a bend, the mouth of a cleft or of a crouch tunnel, which boxes fill up, over the stair, or the window to the cavern, which is a wall of boxes
       least = Math.min(least, away); most = Math.max(most, away); } }
-  for (let x = -66; x <= 66; x += 0.7) for (let z = -92; z < -24; z += 0.7) { const away = off(NORTH, x, z); if (away > 15 && away < 16 && off(CLEFT, x, z) > 8 && off(STAIR, x, z) > 7 && off([[1, 0], [11, 0]], x, z) > 31) low = Math.min(low, floor(x, z)); }
+  for (let x = -66; x <= 66; x += 0.7) for (let z = -92; z < -24; z += 0.7) { const away = off(NORTH, x, z); if (away > 15 && away < 16 && off(CLEFT, x, z) > 8 && off(STAIR, x, z) > 7 && off([[1, 0], [11, 0]], x, z) > 31 && off(CROUCH, x, z) > 4) low = Math.min(low, floor(x, z)); }
   assert(least > 9.8 && most < 13, `the walls are ${least} to ${most} m from the middle`); assert(low > 11.5, `a wall is only ${low} m high`);
   console.log(`the canyon's walls stand ${least.toFixed(1)} to ${most.toFixed(1)} m from its middle and are at least ${low.toFixed(1)} m high`);
 }
@@ -83,6 +83,6 @@ function* along(pts, step = 1) { for (let i = 1; i < pts.length; i++) { const [a
     for (const p of Object.values(st.players)) { const [x, y, z] = p.p; if (p.dead || off(NORTH, x, z) > 14 && off(SHELF, x, z) > 5) { delete since[p.id]; continue; }
       been[y > 9 ? (Math.abs(x + 14) < 4.5 && z > -73 ? 'bridge' : 'ledge') : x < 16 ? 'bend' : 'east'] += 0.1;
       const q = since[p.id]; if (!q || st.overUntil || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } if (q && now - q.t > 8000 && !q.told) { q.told = true; stuck++; } } }
-  assert(stuck <= 1, `${stuck} times a bot stood within 3 m for 8 s, the longest ${longest / 1000} s at ${where}`); for (const [k, s] of Object.entries(been)) assert(k === 'bridge' || s > 10, /* the bridge leads to a dead end until the west crust goes on, and in some matches nobody goes there; that it can be walked is checked above */ `bots were on the ${k} for ${s} s`);
+  assert(stuck <= 1, `${stuck} times a bot stood within 3 m for 8 s, the longest ${longest / 1000} s at ${where}`); for (const [k, s] of Object.entries(been)) assert(s > (k === 'bridge' ? 1 : 10), `bots were on the ${k} for ${s} s`);
   console.log(`eight minutes of bots: ${kills} kills on the level, at most ${(longest / 1000).toFixed(1)} s within 3 m, seconds in each part: ${Object.entries(been).map(([k, s]) => `${k} ${Math.round(s)}`).join(', ')}`);
 }

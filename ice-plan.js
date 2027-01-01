@@ -52,7 +52,7 @@ export const ways = [
   ['labyrinth', 4, [[6, 39, -10], [-2, 49, -10], [12, 72, -10]], 'under'],
   // 1.3 m high: crouched only
   ['crouch tunnel 1', 1.2, [[-40, 1, 0], [-36.2, 7, 0], [-21.3, 30.9, -10], [-20, 33, -10]], 'crouch'], // level up to the walls of the rooms it joins
-  ['crouch tunnel 2', 1.2, [[44, 0, 0], [64, -40, 0]], 'crouch'],
+  ['crouch tunnel 2', 1.2, [[44, 0, 0], [47.2, -6.4, 0], [59, -30, 0], [64, -40, 0]], 'crouch'],
 ];
 export const nests = [{ name: 'north nest', p: [24, -20.4, 2], size: [4, 3.8] }, { name: 'south nest', p: [-12, 20.4, -4], size: [4, 3.8] }];
 export const thin = [['a', 2, -30, 'between the north canyon and the cavern'], ['b', -27, 45, 'the floor of the south canyon, over the labyrinth'], ['c', 30, 47, 'the same'], ['d', -18, 62, 'the sides of bridge 2'], ['e', 48, -48, 'the sides of bridge 3'], ['f', -36, 50, 'a wall inside the labyrinth']];

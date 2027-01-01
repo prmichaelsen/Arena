@@ -5,19 +5,19 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "ice-level", "crouch-tunnel", "topic:level-design", "level-design"]
 // summary: >
-//   Crouch tunnel 1 of ArenaCraft's ice level: 1.2 m wide and 1.3 m high, from the west approach by the big bridge 10 m down to the labyrinth,
-//   on a smooth slope. Makes the boxes on both sides and overhead out of its line on the plan, what the browser draws, and the line bots crouch
+//   Both crouch tunnels of ArenaCraft's ice level, 1.2 m wide and 1.3 m high. Tunnel 1 goes from the west approach by the big bridge 10 m down to the
+//   labyrinth, on a smooth slope, and tunnel 2 from the east end of the big bridge to the north canyon, level. Makes the boxes on both sides and overhead out of its line on the plan, what the browser draws, and the line bots crouch
 //   along. Also: secret tunnel, shortcut, slope, land.burrows, ROW, strips, crawls, ice-crouch-tunnel.js.
 // rationale: >
 //   The ground is a grid of 1.25 m, wider than the tunnel, so its walls have to be boxes; and it runs aslant, so they are thin strips.
 // applies: >
-//   changing crouch tunnel 1 or adding crouch tunnel 2, somebody getting stuck in it, a gap beside it
+//   changing a crouch tunnel, somebody getting stuck in it, a gap beside it
 // seeded_questions:
-//   - "Where is crouch tunnel 1 of the ice level built?"
+//   - "Where are crouch tunnels 1 and 2 of the ice level built?"
 //   - "How is a slanting tunnel narrower than the ground's grid made?"
 //   - "ice level crouch tunnel walls boxes"
 // @scry.entry.end
-// The sizes are those of agent/design/mocks/ice-level-chunks/crouch-tunnel/; test-ice-tunnel.js checks them. The ground is dug 1.6 m to each side of the
+// The sizes are those of agent/design/mocks/ice-level-chunks/crouch-tunnel/, which shows tunnel 1; test-ice-tunnel.js checks both. The ground is dug 1.6 m to each side of the
 // line (ice-ground.js), and its floor is the tunnel's. What is too wide is filled with ice up to TOP, and so is what lies over it.
 import { named } from './ice-plan.js';
 import { slabs } from './public/ice-roof.js';
@@ -29,7 +29,7 @@ const SPARE = 0.27;             // a strip's end is square and the tunnel runs p
 
 // `high`: the ways on top of the ice that run over it, by name; they stay free. `name`: a crouch tunnel of the plan, whose first and last points lie in the two rooms it joins, and the others at their walls
 export function crouchTunnel(name, { on }, high = []) {
-  const [, , pts] = named(name)[0], line = pts.slice(1, -1), [a, b] = [line[0], line.at(-1)], long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / long, v = (b[1] - a[1]) / long;
+  const [, , pts] = named(name)[0], [a, b] = [pts[1], pts.at(-2)].sort((p, q) => p[1] - q[1]), /* from north to south */ long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / long, v = (b[1] - a[1]) / long;
   const boxes = [], r = (n) => Math.round(n * 100) / 100, aslant = 1 / Math.abs(v), at = (t) => [a[0] + u * t, a[1] + v * t], middle = (z) => a[0] + (z - a[1]) * u / v;
   for (let z = a[1]; z < b[1] - 0.01; z += ROW) {
     const end = Math.min(b[1], z + ROW), x = middle((z + end) / 2), open = (WIDE / 2 + SPARE) * aslant, far = FILL * aslant;
@@ -47,3 +47,4 @@ export function crouchTunnel(name, { on }, high = []) {
 }
 const ICE = 0x8ad3ea;
 export const crouchTunnel1 = (k) => crouchTunnel('crouch tunnel 1', k, ['west crust']);
+export const crouchTunnel2 = (k) => crouchTunnel('crouch tunnel 2', k, ['east crust']);
