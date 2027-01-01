@@ -137,7 +137,7 @@ export function checkLevel(l) {
   const guns = Object.entries(l.weapons || {});
   need(guns.length > 0 && guns.length <= 20, 'needs 1 to 20 weapons'); // from the 13th on they have no key of their own (PICKS in game.js)
   for (const [id, w] of guns) {
-    need(w.bounces === undefined || (w.kind === 'beam' && Number.isInteger(w.bounces) && w.bounces >= 0 && w.bounces <= 5 && w.reach > 0 && w.reach <= 1000), `weapon ${id}: only a beam bounces, 0 to 5 times, with a reach of up to 1000 m`);
+    need((!w.pierce && !w.bounces) || (w.kind === 'beam' && Number.isInteger(w.bounces ?? 0) && (w.bounces ?? 0) >= 0 && (w.bounces ?? 0) <= 5 && w.reach > 0 && w.reach <= 1000), `weapon ${id}: only a beam goes through people or bounces, 0 to 5 times, with a reach of up to 1000 m`);
     need(w.name && ['rocket', 'beam', 'pulse', 'cone', 'dash'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket, beam, pulse, cone or dash`);
     need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);

@@ -423,16 +423,19 @@ teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
   stands out by being brighter. A diamond marks magenta names and a triangle cyan
   ones, for people who cannot tell the two colours apart.
 
-## The Railgun goes through people and bounces
+## The Railgun going through people and bouncing, off by default
 
-Asked for by the originator on 2027-01-01. One shot hits everybody on its line,
-each for the full damage and each once. Walls, floors, slopes, crates and
-vehicles throw it back at the angle it came in, twice at most, and it goes 500 m
-in all. It never hurts the shooter and passes through teammates unharmed. A
-vehicle takes the damage and throws the shot back. A crate goes off. The drawn
-beam follows the whole path. Bots' shots do the same, but bots do not aim for a
-bounce. The buggy's six barrels are a gun of their own and neither go through
-people nor bounce. The path is worked out in `rail-bounce.js`, and the test is
+The Railgun stops at the first body or wall. On 2027-01-01 the originator tried
+it going through people and bouncing, and wants it as an advanced room setting:
+"I don't want that in the main game". The code stays, and is on for a room
+whose Railgun has `pierce`, or `bounces` with a `reach`. With both on, one shot
+hits everybody on its line, each for the full damage and each once. Walls,
+floors, slopes, crates and vehicles throw it back at the angle it came in, twice
+at most, and it goes 500 m in all. It never hurts the shooter and passes through
+teammates unharmed. A vehicle takes the damage and throws the shot back. The
+drawn beam follows the whole path. Bots' shots do the same, but bots do not aim
+for a bounce. The buggy's six barrels are a gun of their own and never do
+either. The path is worked out in `rail-bounce.js`, and the test is
 `test-rail-bounce.js`.
 
 ## Weapons: Normal, Shotty Snipers and Railgun Insta-kill

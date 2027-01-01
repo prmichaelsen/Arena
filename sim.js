@@ -460,10 +460,10 @@ export function create(st, level, { send, cast }) {
         const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low, e.big), HEAD * (e.big ?? 1)), tall = high({ low, big: e.big }), body = S.rayPlayer(leg.o, leg.d, at, tall, 0.1 + wider(e));
         return { t: Math.min(skull, body), skull, tall, head: !p.bot && w.crit !== 1 };
       };
-      if (w.bounces) { // through everyone and off the walls
+      if (w.pierce || w.bounces) { // through everyone, off the walls, or both
         const { legs, hits } = trace(o, d, w, folk, (leg, far, f) => {
           const m = meets(leg, f); if (m.t < far) return { t: m.t, head: +(m.skull < far && m.head) };
-          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach); return by ? { t: far, head: 0 } : null;
+          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach); return by ? { t: far, head: 0, miss: by.miss } : null;
         }, (a, b) => cars.ray(a, b, p.car?.id)), last = legs.at(-1);
         cast({ t: 'rail', by: p.id, a: round(o), b: round(last.o.map((x, i) => x + last.d[i] * last.len)), c, n, w: weapon, ...(legs.length > 1 ? { way: legs.slice(1).map((x) => round(x.o)) } : {}) });
         for (const leg of legs) if (leg.wall && !leg.metal) crates.shot(leg.o, leg.d, leg.len, p.id);

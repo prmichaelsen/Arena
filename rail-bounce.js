@@ -5,15 +5,15 @@
 // weight: 0.5
 // tags: ["topic:arenacraft", "arenacraft", "topic:railgun", "railgun", "topic:bounce", "bounce"]
 // summary: >
-//   The path of a shot that goes through people and bounces off surfaces: ArenaCraft's Railgun. It hits everybody on its
-//   line once, is thrown back by walls, floors, slopes, crates and vehicles at the angle it came in, `bounces` times at
-//   most and `reach` metres in all. How often and how far are on the gun in level.js. Also: rail-bounce.js, ricochet,
+//   The path of a shot that goes through people (`pierce`) or bounces off surfaces (`bounces`): ArenaCraft's Railgun in a
+//   room that turns this on; everywhere else it stops at the first body or wall. It hits everybody on its line once, and walls,
+//   floors, slopes, crates and vehicles throw it back at the angle it came in, `reach` metres in all. Also: rail-bounce.js, ricochet,
 //   reflect, pierce, shoot through several people, angle in equals angle out, which way a surface faces.
 // rationale: >
 //   sim.js decides what the hits do; this file only says where the shot went and whom it met.
 // applies: changing the Railgun's shot, making another gun bounce, finding which way a surface faces
 // seeded_questions:
-//   - "How often and how far does a Railgun shot bounce?"
+//   - "How does a Railgun shot go through people and bounce?"
 //   - "railgun bounce pierce ricochet code"
 // @scry.entry.end
 import * as S from './public/shared.js';
@@ -33,14 +33,17 @@ export function facing(o, d, far) {
 }
 export const mirror = (d, n) => { const k = 2 * d.reduce((s, x, i) => s + x * n[i], 0), r = d.map((x, i) => x - k * n[i]), l = Math.hypot(...r); return r.map((x) => x / l); };
 
-// touch(leg, far, e): { t, head } when the stretch { o, d } meets `e` before `far`, or null. car(o, d): { far, c } for the nearest vehicle.
+// Without `pierce` it ends at the first body it meets; a near miss (`miss`, with projectile assist) counts only when it meets nobody.
+// touch(leg, far, e): { t, head, miss } when the stretch { o, d } meets `e` before `far`, or null. car(o, d): { far, c } for the nearest vehicle.
 // Gives the stretches, each { o, d, len, wall, metal }, and whom it hit in that order, each { e, head, d }. Nobody is hit twice by one shot.
-export function trace(o, d, { bounces, reach }, folk, touch, car) {
+export function trace(o, d, { pierce, bounces = 0, reach }, folk, touch, car) {
   const legs = [], hits = [], met = new Set();
   for (let left = reach; left > 0.01; ) {
     const world = S.rayWorld(o, d), metal = car(o, d), solid = Math.min(world, metal.far), len = Math.min(solid, left), leg = { o, d, len, wall: world <= len, metal: metal.far < world && metal.far <= len ? metal.c : null };
     const here = []; for (const e of folk) { const hit = !met.has(e.e) && touch(leg, len, e); if (hit) { met.add(e.e); here.push({ e: e.e, d, ...hit }); } }
-    hits.push(...here.sort((a, b) => a.t - b.t)); legs.push(leg); left -= len;
+    here.sort((a, b) => a.t - b.t || (a.miss ?? 0) - (b.miss ?? 0)); legs.push(leg); left -= len;
+    if (here.length && !pierce) { hits.push(here[0]); if (here[0].miss === undefined) Object.assign(leg, { len: here[0].t, wall: false, metal: null }); break; }
+    hits.push(...here);
     if (legs.length > bounces || (!leg.metal && (!leg.wall || world >= 500))) break; // 500 m is as far as rayWorld looks: nothing there
     const n = leg.metal ? faceCar(o, d, leg.metal) : facing(o, d, len); if (!n || n.every((x, i) => x * d[i] >= 0)) break;
     o = o.map((x, i) => x + d[i] * len + n[i] * OFF); d = mirror(d, n);

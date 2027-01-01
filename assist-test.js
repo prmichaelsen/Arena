@@ -38,8 +38,7 @@ assert.equal(S.ASSIST * 10, 0.5, 'half a metre at 10');
     const over = aim(0, 0.45); assert.equal(over.lost, n ? full : 0, `over the head at ${n}`); assert(over.hits.every((h) => !h.h));
   }
   // whoever is really in the line is hit, and their head counts, though the shot passes near someone on the way
-  const two = { n: 10, at: beside(0.3, -5), also: [0.03, L, -10], d: [0, -0.003, -1] }, one = shoot({ ...two, gun: 'sniper' }); assert.equal(one.lost, 0); assert(one.third > 0, 'the one aimed at');
-  const both = shoot(two); assert.equal(both.lost, full, 'the railgun goes through, so it hits both'); assert.equal(both.third, full * 2);
+  const both = shoot({ n: 10, at: beside(0.3, -5), also: [0.03, L, -10], d: [0, -0.003, -1] }); assert.equal(both.lost, 0); assert.equal(both.third, full * 2, 'the one aimed at');
   // guns that already count a near miss count it from the bigger body
   for (const [gun, wide] of [['sniper', 0.9], ['shotgun', 0.3]]) {
     const near = (n, m, by) => shoot({ n, gun, by, at: beside(m) }).lost > 0;

@@ -21,7 +21,7 @@ import { create } from './sim.js';
 let now = 1e12; Date.now = () => now;
 const near = (a, b, e, why) => assert(a.every((x, i) => Math.abs(x - b[i]) < e), `${why}: ${a} and not ${b}`);
 const box = (min, max) => ({ min, max, c: 0 }), floor = box([-90, -1, -90], [90, 0, 90]);
-const room = (...boxes) => ({ ...level, id: 'sandbox', name: 'Flat', levels: undefined, boxes: [floor, ...boxes], pads: [], items: [], crates: [], belts: [], vehicles: [], spawns: [[80, 0, 80], [-80, 0, 80], [80, 0, -80], [-80, 0, -80]] });
+const room = (...boxes) => ({ ...level, id: 'sandbox', name: 'Flat', levels: undefined, boxes: [floor, ...boxes], pads: [], items: [], crates: [], belts: [], vehicles: [], weapons: { ...level.weapons, rail: RAIL }, spawns: [[80, 0, 80], [-80, 0, 80], [80, 0, -80], [-80, 0, -80]] });
 function match(l, names, st = { bots: 0 }) {
   const said = [], told = [], game = create(st, l, { send: (id, m) => told.push({ id, ...m }), cast: (m) => said.push(m) });
   const all = names.map((n) => { const { id } = game.join(n, `key-${n}`); game.enter(id, false); return st.players[id]; });
@@ -29,7 +29,16 @@ function match(l, names, st = { bots: 0 }) {
   const fire = (p, d, w = 'rail') => { now += 5000; p.ready = 0; for (const o of all) o.hist = []; said.length = told.length = 0; const l2 = Math.hypot(...d); game.message(p.id, { t: 'fire', w, d: d.map((x) => x / l2) }); return said.find((m) => m.t === 'rail'); };
   return { st, game, all, put, fire, said, told };
 }
-const RAIL = level.weapons.rail; assert.deepEqual([RAIL.bounces, RAIL.reach], [2, 500]);
+const PLAIN = level.weapons.rail, ON = { pierce: true, bounces: 2, reach: 500 }; let RAIL = { ...PLAIN, ...ON };
+assert(!PLAIN.pierce && !PLAIN.bounces && !PLAIN.reach, 'off unless a room turns it on');
+{ // as it comes: the first body or wall ends it, as with each part of the setting on its own
+  const row = (more) => { RAIL = { ...PLAIN, ...more }; const t = match(room(box([-20, 0, -21], [20, 9, -20])), ['A', 'B', 'C']), [a, b, c] = t.all; t.put(a, [0, 0.01, 0]); t.put(b, [0, 0.01, -10], { hp: 300 }); t.put(c, [0, 0.01, -14], { hp: 300 });
+    const one = t.fire(a, [0, -0.04, -1]), lost = [300 - b.hp, 300 - c.hp]; t.put(b, [50, 0.01, 0]); t.put(c, [0, 0.01, 10], { hp: 300 }); const two = t.fire(a, [0, 0, -1]); return { lost, end: one.b[2], way: one.way?.length ?? 0, bounced: two.way?.length ?? 0, behind: 300 - c.hp, wall: two.b[2] }; };
+  const off = row({}); assert.deepEqual([off.lost, off.way, off.bounced, off.behind], [[90, 0], 0, 0, 0]); near([off.end, off.wall], [-9.5, -20], 0.02, 'ends at the body, and at the wall');
+  const through = row({ pierce: true, bounces: 0, reach: 500 }); assert.deepEqual([through.lost, through.way, through.bounced, through.behind], [[90, 90], 0, 0, 0]); near([through.end], [-20], 0.02, 'through both, and the wall ends it');
+  const back = row({ bounces: 2, reach: 500 }); assert.deepEqual([back.lost, back.way], [[90, 0], 0]); near([back.end], [-9.5], 0.02, 'the first body ends it'); assert(back.bounced === 1 && back.behind > 0, 'off the wall, and then the first body ends it');
+  RAIL = { ...PLAIN, ...ON };
+}
 
 { // through everyone in a row, the usual damage for each, and a head counts double as before
   const t = match(room(), ['A', 'B', 'C', 'D']), [a, b, c, d] = t.all;
@@ -77,7 +86,7 @@ const RAIL = level.weapons.rail; assert.deepEqual([RAIL.bounces, RAIL.reach], [2
   assert(shots.length === 5 && shots.every((s) => s.m.way?.length), 'bots’ shots bounce'); assert(shots.some((s) => s.both), 'and go through the first'); assert.equal(bot.hp, 100);
 }
 { // on every level: a bounce never goes into what it bounced off, and comes off as steep as it went in
-  let s = 7, n = 0, back = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, W = { bounces: 2, reach: 500 }, none = () => ({ far: Infinity, c: null });
+  let s = 7, n = 0, back = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, W = ON, none = () => ({ far: Infinity, c: null });
   for (const l of S.allLevels(level)) {
     S.setLevel(l); S.setCrates(0); let lost = 0, here = 0;
     for (let i = 0; i < 1500; i++) {
@@ -91,5 +100,5 @@ const RAIL = level.weapons.rail; assert.deepEqual([RAIL.bounces, RAIL.reach], [2
   assert(back < n * 0.01, `${back} of ${n} bounces went nowhere`); console.log(`${n} bounces on ${S.allLevels(level).length} levels, ${back} of them into a corner`);
 }
 S.setLevel(level);
-const g = { ...level, levels: undefined }; for (const bad of [{ bounces: 9 }, { reach: 0 }, { kind: 'rocket', speed: 9, radius: 1 }]) assert.throws(() => S.checkLevel({ ...g, weapons: { ...level.weapons, rail: { ...RAIL, ...bad } } }), /bounces/);
+const g = { ...level, levels: undefined }; for (const bad of [{ bounces: 9 }, { reach: 0 }, { kind: 'rocket', speed: 9, radius: 1 }]) assert.throws(() => S.checkLevel({ ...g, weapons: { ...level.weapons, rail: { ...RAIL, ...bad } } }), /goes through/);
 console.log('railgun ok: through everyone, two bounces, 500 m');

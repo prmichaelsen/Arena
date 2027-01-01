@@ -827,7 +827,7 @@ export function start(keep) {
       if (roof) a = roof;
       if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, near);
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
-      if (w.bounces) return railShot(a, m.b, m.c, near ? 0.006 : 0.035, m.way);
+      if (w.reach) return railShot(a, m.b, m.c, near ? 0.006 : 0.035, m.way);
       (w.burst ? tracer : w.grid ? volleyShot : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },

@@ -19,7 +19,7 @@
 // `wide`, for a beam: a shot (or each pellet) passing this many metres from someone still hits, but never through a wall.
 // `range`: bots only use it within this many metres. A negative push pulls people in.
 // `lift`: a flying shot leaves with this much upward speed on top of where it is aimed, and `drop` pulls it back down.
-// `bounces`, for a beam: it goes through everyone it meets and bounces off surfaces this many times, `reach` metres in all (rail-bounce.js).
+// `pierce`, for a beam: it goes through everyone it meets. `bounces`: it comes off surfaces this many times. Either needs `reach`, metres in all (rail-bounce.js).
 // `zoom`: how many times closer things look while the right button is held. `closer`: the same for a second zoom level.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
 // `spray`, with `spread`: held down, the gun gets less accurate, from `spread` to `spray` radians over `wild` shots. A short pause steadies it.
@@ -35,8 +35,8 @@ import { more } from './levels.js'; // the other levels
 const weapons = {
   rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f,
     how: 'Left-click to fire. Aim at the ground by their feet: the blast hurts even when you miss. Fire at your own feet as you jump to fly, but it costs you health.' },
-  rail: { name: 'RAIL', kind: 'beam', reload: 1000, damage: 90, push: 6, zoom: 2, bounces: 2, reach: 500, colour: 0x00e5ff,
-    how: 'Left-click to fire. It hits the moment you fire, goes through everyone in its way and bounces off walls and floors twice. A shot to the head does double damage.' },
+  rail: { name: 'RAIL', kind: 'beam', reload: 1000, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff,
+    how: 'Left-click to fire. It hits the moment you fire, at any distance, and a shot to the head does double damage.' },
   shotgun: { name: 'SHOTGUN', kind: 'beam', reload: 900, damage: 9, pellets: 10, spread: 0.08, wide: 0.3, push: 1.6, ammo: 10, range: 12, colour: 0xffe94f,
     how: 'Left-click to fire. Get close: it is brutal up close and weak far away.' },
   grenade: { name: 'GRENADES', kind: 'rocket', reload: 900, speed: 26, lift: 5, drop: 16, damage: 120, radius: 7.5, push: 18, self: 0.4, ammo: 8, range: 25, colour: 0x7cff4f,

@@ -63,8 +63,8 @@ export function gunFacts(w) {
     add('Damage', most);
     if (all < HEALTH * 5) add('Headshot', pellets > 1 ? `${tidy(w.crit ?? 2)} times the damage for each pellet` : `${tidy(all * (w.crit ?? 2))}: ${kills(all * (w.crit ?? 2))}`);
     if (each > 3) add('Per second', `${Math.round(all * each)} if every shot hits`);
-    if (w.bounces) { add('Goes through', 'everyone on its line, at full damage'); add('Bounces', `${w.bounces} times, off walls, floors and vehicles; never hurts you`); }
-    add('Reach', w.bounces ? `${w.reach} m in all, at full damage` : w.spread ? 'any distance, but it spreads out' : 'any distance, at full damage');
+    if (w.pierce) add('Goes through', 'everyone on its line, at full damage'); if (w.bounces) add('Bounces', `${w.bounces === 1 ? 'once' : w.bounces === 2 ? 'twice' : `${w.bounces} times`}, off walls, floors and vehicles; never hurts you`);
+    add('Reach', w.reach ? `${w.reach} m in all, at full damage` : w.spread ? 'any distance, but it spreads out' : 'any distance, at full damage');
     if (w.spread) {
       const from = [5, 10, 20, 40], row = (spread) => from.map((d) => Math.round(all * (each > 3 ? each : 1) * landing(d, spread, Math.max(0.1, w.wide || 0))));
       table = { title: `About how much lands ${each > 3 ? 'each second' : 'each shot'}, by distance`, head: from.map((d) => `${d} m`),
