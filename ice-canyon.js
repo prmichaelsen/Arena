@@ -32,9 +32,11 @@ export const BLOCKS = [[-34, -62, 5, 4, 3.4, 25, 8], [-29.5, -66, 3, 3, 2, 50, 0
 
 // what this piece digs into the top of the ice: the northern ledge up to where bridge 3 is to stand, the start of the west crust, and the ends of bridge 1
 export const HIGH1 = [['north shelf', { within: [-120, -95, 27, -34] }], ['west crust', { within: [-40, -33, 0, -26] }], { pts: [[-14, -85, TOP], [-14, -70, TOP]], half: 4.3 }, { pts: [[-14, -38, TOP], [-14, -31, TOP]], half: 4.3 }];
-// the bridge's ends lie on the ice, not in it
+// the bridge's ends lie on the ice, not in it; and its feet stand on the floor, or the slope of the walls would stick out in front of them as a row of teeth
 export function seat(x, z, y) {
-  const [a, b] = BRIDGE.x, [c, d] = BRIDGE.z; return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.15) : y;
+  const [a, b] = BRIDGE.x, [c, d] = BRIDGE.z;
+  if (x > a && x < b && Math.abs(z - under1(x)) < BRIDGE.half + 2.6) return Math.min(y, 0);
+  return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.15) : y;
 }
 
 export function canyon({ on }) {
