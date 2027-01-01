@@ -46,7 +46,8 @@ function stone(land) {
   return m;
 }
 
-// `under(x, y, z)`: the light where something is over the ground, or null (ice.js).
+// `under(x, y, z, k)`: the light where something is over the ground, or null (ice.js); k is the point's number. `hue` and `relight()` are for who works that
+// light out later: three numbers a point, and what puts them in the picture.
 // { group, sky, sun, rock }: the ground, boulders and stream; the dome, to be put with what follows the camera; the way to the sun; what rock is made of
 export function landscape(ground, grid, land, boxes, clockU, under) {
   const group = new THREE.Group(), { x: X, z: Z, step, w, d, h } = grid, sun = new THREE.Vector3(...(land.sun ?? [0.3, 0.85, 0.2])).normalize();
@@ -59,22 +60,23 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
     let day = 0; for (const [i, j] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (ground.ray([x + i, Math.max(y + 0.4, ground.height(x + i, z + j) + 0.4), z + j], way, 300) === Infinity) day += 0.2;
     return c.copy(dark).lerp(lit, day).multiplyScalar(0.3 + 0.7 * sky / 8 + 0.25 * day);
   };
-  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) (under?.(X + i * step, h[j * w + i], Z + j * step) ?? shine(X + i * step, h[j * w + i], Z + j * step)).toArray(hue, (j * w + i) * 3);
+  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) (under?.(X + i * step, h[j * w + i], Z + j * step, j * w + i) ?? shine(X + i * step, h[j * w + i], Z + j * step)).toArray(hue, (j * w + i) * 3);
   // each triangle keeps its own corners, so that walls are faceted and dunes are not
   // and a wide ground is cut into squares, so that what lies behind the eye is not drawn
-  const TILE = w * d > 16000 ? 40 : Infinity; let pos, nor, col; const corner = (i, j) => [X + i * step, h[j * w + i], Z + j * step];
+  const TILE = w * d > 16000 ? 40 : Infinity; let pos, nor, col, own; const tiles = [], corner = (i, j) => [X + i * step, h[j * w + i], Z + j * step];
   const at = (i, j) => h[Math.max(0, Math.min(d - 1, j)) * w + Math.max(0, Math.min(w - 1, i))];
   const round = (i, j) => new THREE.Vector3(at(i - 1, j) - at(i + 1, j), 2 * step, at(i, j - 1) - at(i, j + 1)).normalize();
   const tri = (...q) => {
     const [a, b, e] = q.map(([i, j]) => new THREE.Vector3(...corner(i, j))), face = b.clone().sub(a).cross(e.clone().sub(a)).normalize(), k = THREE.MathUtils.smoothstep(face.y, 0.6, 0.85);
-    for (const [i, j] of q) { pos.push(...corner(i, j)); nor.push(...face.clone().lerp(round(i, j), k * 0.9).normalize()); const n = (j * w + i) * 3; col.push(hue[n], hue[n + 1], hue[n + 2]); }
+    for (const [i, j] of q) { pos.push(...corner(i, j)); nor.push(...face.clone().lerp(round(i, j), k * 0.9).normalize()); const n = (j * w + i) * 3; col.push(hue[n], hue[n + 1], hue[n + 2]); own?.push(n); }
   };
   const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = stone(land);
   for (let v = 0; v < d - 1; v += TILE) for (let u = 0; u < w - 1; u += TILE) {
-    pos = []; nor = []; col = [];
+    pos = []; nor = []; col = []; own = under ? [] : null;
     for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col)); group.add(new THREE.Mesh(geo, rock));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col)); group.add(new THREE.Mesh(geo, rock)); if (own) tiles.push([geo.attributes.color, own]);
   }
+  const relight = () => { for (const [a, from] of tiles) { from.forEach((n, v) => { for (let k = 0; k < 3; k++) a.array[v * 3 + k] = hue[n + k]; }); a.needsUpdate = true; } };
 
   // boulders, in three shapes, each filling the box that stops people
   const rocks = boxes.filter((b) => b.rock);
@@ -122,5 +124,5 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
         gl_FragColor = vec4(c, mix(1.0, 0.45, smoothstep(0.3, 0.9, up)) ); }` }));
     sky.renderOrder = -0.5;
   }
-  return { group, sky, sun, rock };
+  return { group, sky, sun, rock, hue, relight };
 }

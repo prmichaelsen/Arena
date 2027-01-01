@@ -355,9 +355,10 @@ large health on the lower bridge and something worth the leap on each nest.
 
 **Measured on 2027-01-01,** with the seven pieces in: 88,000 triangles on average from
 the eyes of people at 13 starts. The most was 167,000, a little over the aim below. The
-ground is cut into squares, so that what lies behind the eye is not drawn. Working
-out the light takes about 2 s on our server when the level loads, against 0.3 s for
-Sirocco's ground; a phone will need several times that.
+ground is cut into squares, so that what lies behind the eye is not drawn. The
+light under the ice would hold up the game for 2 s on our server when the level loads, so it
+is worked out in pieces between the frames: everything is there after 0.7 s, in one flat
+shade where a roof is over it, and has its light a few seconds later.
 
 What was planned:
 
