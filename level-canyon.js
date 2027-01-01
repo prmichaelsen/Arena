@@ -92,7 +92,7 @@ export function canyon(rules) {
   const vehicles = [['bike', -29, 46, -0.8], ['bike', -82, -56, -1.2], ['bike', 40, 54, 1.6], ['bike', 66, 0, 3.1], ['bike', -56, 12, 2.2]]
     .map(([kind, x, z, yaw]) => ({ kind, p: on(x, z, 0.05), yaw }));
 
-  return { id: 'gulch', name: 'Gulch', about: 'A winding canyon with mesas, bridges and a dry river bed. Sloped ground everywhere, and hover bikes when the host turns Vehicles on.', sky: 0x1c0d1f, fill: 8,
+  return { id: 'gulch', name: 'Gulch', card: 'card-gulch-1.jpg', about: 'A winding canyon with mesas, bridges and a dry river bed. Sloped ground everywhere, and hover bikes when the host turns Vehicles on.', sky: 0x1c0d1f, fill: 8,
     fog: { colour: 0x8a4a38, near: 70, far: 420 },
     land: { floor: 0xd99a62, wall: 0xb5522e, bands: [0x7d2f22, 0xc4683a, 0xe0a068, 0x9a3c26, 0xd98850, 0xb04a2c], sun: [-0.62, 0.5, 0.6], light: 0xffd0a0, shade: 0x8a78b8, dusk: [0xff9a55, 0x6a2a50, 0x140a22],
       water: { y: -0.95, half: 6, colour: 0x39e6d0, path: river.filter((_, i) => i % 2 === 0).map((p) => p.map((v) => Math.round(v * 10) / 10)) } },

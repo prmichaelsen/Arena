@@ -160,12 +160,12 @@ away from the map.
 `test-vantage3.js` runs into every rail and up every wall, and has bots go up
 the ramps.
 
-The cards of V2 and V3 in the Levels menu are pictures out of the game,
+The cards of V2 and V3 in the Levels menu are pictures out of the game, as
+[all cards are](../level-cards/README.md),
 `assets/card-vantage2-1.jpg` and `assets/card-vantage3-2.jpg`. They do not
 follow the level by themselves: when it looks different, take a new picture
 from (-46, 24, 40) towards (4, 12, -2), field of view 52, at 1560x576, cut out
-1000x369 from (330, 60), make it 780x288 and give the file a new number, since browsers keep it for a day. Levels without a `card` have a
-plan drawn from their boxes.
+1000x369 from (330, 60), make it 780x288 and give the file a new number, since browsers keep it for a day.
 
 ## Where to change what
 

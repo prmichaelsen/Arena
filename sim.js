@@ -38,8 +38,8 @@ export function create(st, level, { send, cast }) {
     const k = Math.max(1, Math.ceil(Math.max(g.w, g.d) / 48)), w = Math.ceil(g.w / k), d = Math.ceil(g.d / k);
     return { x: g.x, z: g.z, step: g.step * k, w, d, h: Array.from({ length: w * d }, (_, i) => Math.round(g.h[Math.floor(i / w) * k * g.w + (i % w) * k])) };
   };
-  const menu = levels.map(({ id, name, about, card, boxes, ground, land, wood }) => ({ id, name, about, ...(card ? { card } : {}), ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
-    plan: card ? [] : boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
+  const menu = levels.map(({ id, name, about, card, boxes, ground, land, wood }) => (card ? { id, name, about, card } : { id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
+    plan: boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(bare(), st.kit), menu }); // with the guns and pickups of the kit (kits.js)
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();

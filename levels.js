@@ -48,7 +48,7 @@ export function more({ rules, weapons = {} }) {
       B(-12, 0, 13, 4, 1.4, 4, GOLD), B(12, 0, -13, 4, 1.4, 4, GOLD), B(-11, 0, -13, 2, 2.8, 5, GOLD), B(11, 0, 13, 2, 2.8, 5, GOLD),
     ];
     for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 8; i++) boxes.push(B(x * (30.625 - i * 0.75), 0, z * 21.5, 0.75, 0.5 * (i + 1), 5, GOLD));
-    return { id: 'foundry', name: 'Foundry', about: 'Closed in, roof and all. Close fights and catwalks, and no way out.', sky: 0x140604, boxes,
+    return { id: 'foundry', name: 'Foundry', card: 'card-foundry-1.jpg', about: 'Closed in, roof and all. Close fights and catwalks, and no way out.', sky: 0x140604, boxes,
       pads: [launch([-16, 0, 0], [-9, 5.5, 0], 2), launch([16, 0, 0], [9, 5.5, 0], 2)],
       items: [hp(100, 0, 4, 0), hp(50, -28, 0, 0), hp(50, 28, 0, 0), hp(50, 0, 0, -16), hp(50, 0, 0, 16),
         gun('shotgun', 0, 0, 0), gun('shotgun', -26, 0, 12), gun('shotgun', 26, 0, -12), gun('grenade', -9, 5.5, 3), gun('grenade', 9, 5.5, -3), gun('gravity', 0, 4, -21.5), gun('gravity', 0, 4, 21.5)],
@@ -71,7 +71,7 @@ export function more({ rules, weapons = {} }) {
       const to = [end[0] - (end[0] - x) / away * 5, 6 - top, end[1] - (end[1] - z) / away * 5]; // short of the middle, to have room to stop
       pads.push(launch([x - 5, top, z - 6], to, 5));
     }
-    return { id: 'moonshot', name: 'Moonshot', about: 'Low gravity. Huge jumps between floating islands.', sky: 0x040a1c, rules: own, boxes, pads, items, spawns };
+    return { id: 'moonshot', name: 'Moonshot', card: 'card-moonshot-1.jpg', about: 'Low gravity. Huge jumps between floating islands.', sky: 0x040a1c, rules: own, boxes, pads, items, spawns };
   }
 
   // ---------- Pocket: one small deck and two ledges, for quick matches ----------
@@ -81,7 +81,7 @@ export function more({ rules, weapons = {} }) {
       B(-10, 0, -9, 6, 2.6, 1.4, VIOLET), B(10, 0, 9, 6, 2.6, 1.4, VIOLET), B(-10, 0, 9, 1.4, 2.6, 6, VIOLET), B(10, 0, -9, 1.4, 2.6, 6, VIOLET),
       B(-27, 2, 0, 9, 1, 16, CYAN), B(27, 2, 0, 9, 1, 16, ORANGE),
     ];
-    return { id: 'pocket', name: 'Pocket', about: 'Tiny and brutal. Nowhere to hide, and an edge on every side.', sky: 0x0d0316, boxes,
+    return { id: 'pocket', name: 'Pocket', card: 'card-pocket-1.jpg', about: 'Tiny and brutal. Nowhere to hide, and an edge on every side.', sky: 0x0d0316, boxes,
       pads: [launch([-15, 0, 0], [-26, 3, 0], 3), launch([15, 0, 0], [26, 3, 0], 3)],
       items: [gun('gravity', 0, 2.4, 0), gun('shotgun', 0, 0, -13), gun('shotgun', 0, 0, 13), gun('grenade', -28, 3, 5), gun('grenade', 28, 3, -5), hp(50, -14, 0, 14), hp(50, 14, 0, -14), hp(100, -28, 3, -5), hp(100, 28, 3, 5)],
       spawns: [[-15, 0, -15], [15, 0, 15], [15, 0, -11], [-15, 0, 11], [-27, 3, 2], [27, 3, -2], [0, 0, -7], [0, 0, 7]] };
@@ -267,7 +267,7 @@ export function more({ rules, weapons = {} }) {
     // along the strip between the west court and the hill, and up both hills to what lies on them
     way([-31.5, 0, 24.5], [-31.5, 0, 48], [-31.5, 0, 60]); way([30.5, 0, 30], [30.5, 0, 50]); way([-31.5, 0, 48], [-45, 4.5, 48]); way([50.1, 0, 60.5], [50.1, 2.7, 50], [50.1, 2.7, 41], [50.1, 0, 31.5]);
     way([80, 11.5, 99.5], [86, 12, 101.5], [99, 18, 101.5], [103, 18, 103]); way([-80, 8.4, 99.5], [-86, 8, 101.5], [-99, 14, 101.5], [-103, 14, 103]);
-    return { id: 'vantage', name: 'Vantage', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways, low: -1 };
+    return { id: 'vantage', name: 'Vantage', card: 'card-vantage-1.jpg', about: 'Huge and open. High walkways, sunken courts, sniper nests and very long shots.', sky: 0x061019, fill: 10, boxes, pads, items, spawns, ways, low: -1 };
   }
 
   // ---------- Sandbox: everything there is, and no bots until someone adds them. A walled range to try it all on ----------
@@ -295,7 +295,7 @@ export function more({ rules, weapons = {} }) {
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', name: 'Sandbox', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches, cranes: [crane],
+    return { id: 'sandbox', name: 'Sandbox', card: 'card-sandbox-1.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row

@@ -159,4 +159,4 @@ G('shotgun', 43, 0, 0); G('shotgun', -43, 0, 0);       // two of the side decks
 G('gravity', 0, 0, -43); G('gravity', 0, 0, 43);       // the other two
 G('grenade', -27, 4, 9); G('grenade', 27, 4, -9);      // the balconies
 
-export default { id: 'orbit', name: 'Orbit', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, levels: more({ rules, weapons }) };
+export default { id: 'orbit', name: 'Orbit', card: 'card-orbit-1.jpg', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, levels: more({ rules, weapons }) };

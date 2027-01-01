@@ -428,5 +428,5 @@ export function sunder(rules) {
   areas.push({ name: "Crow's nest", p: NEST.at(20, 0, NEST.floor(20)) });
 
   const crates = sunderCrates(clear); // the ones that blow up, once everything else is in place
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, cranes: [crane], scenery: drawn };
+  return { id: 'sunder', name: 'Sunder', card: 'card-sunder-1.jpg', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, cranes: [crane], scenery: drawn };
 }
