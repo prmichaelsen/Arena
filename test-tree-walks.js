@@ -112,11 +112,11 @@ const seen = []; { // ---------- who sees whom ----------
 }
 { // ---------- bots ----------
   const real = Date.now, luck = Math.random; let clock = 1e12, seed = 5; Date.now = () => clock; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const many = structuredClone(level); many.rules.fragLimit = 1e6; const said = [], st = { level: 'mirewood', bots: 8 }, game = sim.create(st, many, { send() {}, cast: (m) => said.push(m) }), was = new Map(), still = new Map(); let ups = 0, downs = 0, worst = 0, where = '', shotDown = 0;
-  for (let i = 0; i < 60 * 480; i++) { clock += 1000 / 60; game.tick(1 / 60, clock); for (const b of Object.values(st.players)) {
+  const many = structuredClone(level); many.rules.fragLimit = 1e6; const said = []; let ups = 0, downs = 0, worst = 0, where = '', shotDown = 0;
+  for (const s of [5, 77]) { seed = s; const st = { level: 'mirewood', bots: 8 }, game = sim.create(st, many, { send() {}, cast: (m) => said.push(m) }), was = new Map(), still = new Map(); for (let i = 0; i < 60 * 480; i++) { clock += 1000 / 60; game.tick(1 / 60, clock); for (const b of Object.values(st.players)) {
     if (b.dead) { was.delete(b.id); still.delete(b.id); continue; } const k = still.get(b.id); if (!k || flat(b.p, k.p) > 3) still.set(b.id, { p: [...b.p], at: clock }); else if (clock - k.at > worst) { worst = clock - k.at; where = show(b.p); }
-    if (b.ground) { const high = b.p[1] > DECK - 0.1; if (high && was.get(b.id) === false) ups++; if (!high && was.get(b.id)) downs++; was.set(b.id, high); } } }
-  console.log(`8 bots, 8 minutes: up ${ups} times, down ${downs} times, longest in one place ${(worst / 1000).toFixed(1)} s at ${where}, ${said.filter((m) => m.t === 'kill').length} kills`);
+    if (b.ground) { const high = b.p[1] > DECK - 0.1; if (high && was.get(b.id) === false) ups++; if (!high && was.get(b.id)) downs++; was.set(b.id, high); } } } }
+  console.log(`8 bots, twice 8 minutes: up ${ups} times, down ${downs} times, longest in one place ${(worst / 1000).toFixed(1)} s at ${where}, ${said.filter((m) => m.t === 'kill').length} kills`);
   assert(ups >= 2, 'bots do not get up'); assert(worst < 15000, 'a bot is stuck');
   // someone who stays on a walkway is no safer than in a tree: bots on the ground under it see them and shoot
   const w = { level: 'mirewood', bots: 1 }, one = sim.create(w, many, { send() {}, cast: (m) => { if ((m.t === 'rail' || m.t === 'rocket') && m.by === bot?.id) shotDown++; } }); let bot; for (let i = 0; i < 60; i++) { clock += 1000 / 60; one.tick(1 / 60, clock); }
