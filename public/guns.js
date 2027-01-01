@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONE } from './cone-gun.js';
 import { DASH_GUN } from './dash-gun.js';
 import { launcher } from './launcher.js';
+import { backOf } from './on-back.js';
 import { TRIGGER } from './pulse-gun.js';
 
 // How each gun looks: a Meshy model (assets/gun-<id>.glb) with bright strips in the gun's own
@@ -145,12 +146,12 @@ export function holder(store, scale = 1, onMap = false) {
 }
 
 // The machine on the back of a fighter whose gun has one. Call every frame, after wear(): a jetpack moves out behind it.
-export function haul(store, fighter, id, colour, low) {
+export function haul(store, fighter, id, colour) {
   const u = fighter.userData, pack = MODELS[id]?.pack;
-  if (pack && !u.rig) { u.rig = holder(store); fighter.add(u.rig); }
+  if (pack && !u.rig) { u.rig = holder(store); backOf(fighter).add(u.rig); }
   if (!u.rig) return;
   u.rig.visible = !!pack; if (!pack) return;
-  u.rig.show(pack, colour); u.rig.position.set(0, 1.22 - 0.55 * low, 0.55 - 0.2 * low);
+  u.rig.show(pack, colour); u.rig.position.set(0, 0, 0.55);
   if (u.pack?.visible) u.pack.position.z += 0.7;
 }
 export const oneHanded = (id) => !!MODELS[id]?.pack;

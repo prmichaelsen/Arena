@@ -100,7 +100,8 @@ export function jets(apart) {
     floor.visible = false; if (!k) return;
     g.getWorldPosition(at); const far = S.rayWorld([at.x, at.y, at.z], [0, -1, 0]), near = 1 - far / LIT;
     if (near <= 0) return;
-    floor.visible = true; floor.position.y = 0.03 - far; floor.scale.setScalar(2.4 + far * 0.6);
+    floor.visible = true; at.y += 0.03 - far; floor.position.copy(g.worldToLocal(at)); g.getWorldQuaternion(floor.quaternion).invert(); // straight below and flat, however the jetpack leans
+    floor.scale.setScalar(2.4 + far * 0.6);
     shine = 0.75 * k * near * near * (0.9 + 0.1 * Math.sin(t * 40));
   };
   return g;

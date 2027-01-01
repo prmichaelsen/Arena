@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fetchModel } from './stands.js';
 import { jets } from './plume.js';
+import { backOf } from './on-back.js';
 
 const GOLD = 0xffc21f;
 const geo = {
@@ -65,12 +66,13 @@ function runeBand() {
   return runes = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
 }
 
-// Put on a fighter what they have. Call every frame; low is 0 standing to 1 crouched, t in ms.
+// Put on a fighter what they have. Call every frame, once the body is where it goes; low is 0 standing to 1 crouched, t in ms.
+// The jetpack goes on their back (on-back.js), the rest round them.
 export function wear(fighter, jet, thrust, haste, low, t) {
   const u = fighter.userData;
-  if (jet && !u.pack) { u.pack = jetpack(); fighter.add(u.pack); }
+  if (jet && !u.pack) { u.pack = jetpack(); backOf(fighter).add(u.pack); }
   if (u.pack) {
-    u.pack.visible = jet; u.pack.position.set(0, 1.22 - 0.55 * low, 0.3 - 0.25 * low);
+    u.pack.visible = jet; u.pack.position.set(0, 0, 0.3);
     if (jet) u.pack.userData.jet.burn(thrust, t / 1000);
   }
   if (haste && !u.boost) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { holder, oneHanded } from './guns.js';
 import { beltAt } from './shared.js';
+import { onBack } from './on-back.js';
 
 // The animated fighter. Legs come from recorded clips (idle, run, crouch, jump), turned towards
 // wherever the fighter is going; the upper body is turned back to face the aim, and the
@@ -78,6 +79,8 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
   const aim = new THREE.Group(); parent.add(aim);
   const held = holder(guns); held.position.set(0, -0.06, -0.1); aim.add(held);
 
+  const worn = onBack(parent, model); // what is on the back goes in here
+
   const mixer = new THREE.AnimationMixer(model), act = {}, weight = { idle: 1, run: 0, crouch: 0, jump: 0 };
   for (const k in weight) { act[k] = mixer.clipAction(all[k]); act[k].play(); act[k].setEffectiveWeight(weight[k]); }
   act.jump.paused = true; act.jump.time = all.airAt;
@@ -86,7 +89,7 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
   const right = V(), pole = V(), hand = V();
 
   return {
-    held,
+    held, back: worn.group,
     show(id, c, away) { gun = id; held.visible = !away; held.show(id, c); }, // away: hands on the wheel
     flash,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot; square: chest kept to the
@@ -134,6 +137,7 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
       for (const [x, r] of rest) x.quaternion.copy(r);
       bone.Spine.updateWorldMatrix(false, true);
       turnBone(bone.neck, q1.setFromAxisAngle(right, pitch * 0.4 + 0.45 * low));
+      worn.follow(low);
 
       // the gun sits by the right shoulder, and the hands go to it
       bone.RightArm.getWorldPosition(hand); parent.worldToLocal(hand);

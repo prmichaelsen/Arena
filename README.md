@@ -119,6 +119,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `rail-bounce.js` | the path of a Railgun shot that goes through people or bounces off surfaces, which is off unless a room turns it on; the test is `test-rail-bounce.js` | "Game updated" |
 | `public/rainbow.js` | the Energy Laser: the glow and rising sound while it charges, and its beam | "Game updated" |
 | `public/bend.js`, `lockon.js` | a shot that bends towards someone near the crosshair: whom it follows and the curve (the server uses it too), and the three rings that show it. Ring sizes and pulls are `lock` on `weapons.laser` in `level.js` | "Game updated" |
+| `public/on-back.js` | the jetpack and the Seismic Pulse's machine on a fighter's back, which move with the chest; the test is `test-on-back.js` | "Game updated" |
 | `public/plume.js` | the jetpack's jet of plasma and its light on the floor | "Game updated" |
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
 | `public/dash-sound.js` | the sounds to choose the Dash Beam's from, in Settings on the dev copy only; the files are in `assets/dash/` | "Game updated" |

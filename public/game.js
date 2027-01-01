@@ -590,7 +590,8 @@ export function start(keep) {
     const arm = new THREE.Group(); arm.position.set(0.38, 1.2, 0); g.add(arm);
     const held = holder(guns); held.position.z = -0.15; arm.add(held);
     const tag = label(w.name, `#${colour.getHexString()}`, w.team); g.add(tag);
-    g.userData = { torso, legs, head, arm, held, tag, walk: 0, low: 0, flash: flasher([suit, dark, visor.material]) };
+    const worn = new THREE.Group(); g.add(worn); // what is on its back (on-back.js)
+    g.userData = { torso, worn, legs, head, arm, held, tag, walk: 0, low: 0, flash: flasher([suit, dark, visor.material]) };
     g.visible = false; scene.add(g);
     return g;
   }
@@ -1535,7 +1536,7 @@ export function start(keep) {
       const holds = mine ? weapon : w.holds; (u.body || u.held).show(holds, S.WEAPONS[holds]?.colour, seated?.seat === 0);
       const [jet, boost, thrust, speed] = (mine ? [+!!me.jet, +!!me.haste, me.thrust, +!!me.swift] : w.pw) || [0, 0, 0];
       if (!mine) feet.step(id, speed > 0, w.mesh.position, dt);
-      wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low || 0, performance.now()); haul(guns, w.mesh, holds, S.WEAPONS[holds]?.colour, u.low || 0);
+      const gear = () => { wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low, performance.now()); haul(guns, w.mesh, holds, S.WEAPONS[holds]?.colour); }; // once the body stands as it will be drawn, as it goes on its back
       if (thrust && !mine && !roar(id, p) && performance.now() - (w.puffed || 0) > 120) { w.puffed = performance.now(); sfx.jet(p); }
       if (w.dummy && u.said !== 1e6 - w.hp && w.hp > 0) {
         u.said = 1e6 - w.hp;
@@ -1549,13 +1550,14 @@ export function start(keep) {
           const to = drawnBack(p, w.mesh.rotation.y), was = u.back ??= [0, 0], soft = 1 - Math.exp(-20 * dt);
           for (const j of [0, 1]) { was[j] += (to[j] - was[j]) * soft; w.mesh.position[j ? 'z' : 'x'] += was[j] * c; }
         } else u.back = null;
+        gear();
         u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = id !== myId && shown(p, c); continue; // whoever drives does not see their own name
       }
       u.head.rotation.x = u.arm.rotation.x = lerp(a.pitch, b.pitch, k);
       u.walk += Math.min(sp, 14) * dt * 1.6; const swing = Math.sin(u.walk) * Math.min(1, sp / 5) * 0.8;
       // crouched: hips down, one leg forward and one back, everything within the lower hit box
       const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
-      u.torso.position.y = lerp(1.08, 0.57, c); u.torso.scale.y = lerp(1, 0.7, c);
+      u.torso.position.y = lerp(1.08, 0.57, c); u.torso.scale.y = lerp(1, 0.7, c); u.worn.position.y = u.torso.position.y + 0.14; gear();
       u.head.position.y = lerp(1.6, 0.83, c); u.arm.position.y = lerp(1.2, 0.62, c); u.tag.position.y = lerp(2.35, 1.55, c); u.tag.visible = id !== myId && shown(p, c);
       u.legs.forEach((l, j) => { const way = j ? -1 : 1; l.position.y = lerp(0.76, 0.35, c); l.rotation.x = way * lerp(swing, 1.08 + swing * 0.25, c); });
     }
