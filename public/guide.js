@@ -13,8 +13,8 @@ const tidy = (n) => String(Math.round(n * 10) / 10), secs = (ms) => `${tidy(ms /
 // by up to `spread` both ways. Their body counts as `wide` metres bigger all round.
 export function landing(d, spread, wide = 0.1) {
   const off = spread * d; if (!off) return 1;
-  const across = Math.min(1, (S.HALF + wide) / off), chest = 1.1;
-  return across * (Math.min(off, S.HEIGHT - chest + wide) + Math.min(off, chest + (wide > 0.1 ? wide : 0))) / (2 * off);
+  const across = Math.min(1, (S.WIDE + wide) / off), chest = 1.1 * S.SIZE;
+  return across * (Math.min(off, S.HEIGHT * S.SIZE - chest + wide) + Math.min(off, chest + (wide > 0.1 ? wide : 0))) / (2 * off);
 }
 
 // What the guide says of a gun: `facts` as [name, text], and `table`, how its damage changes, where it does.

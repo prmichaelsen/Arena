@@ -5,6 +5,7 @@
 //   (by: whose it is: a player's id, 0 for nobody, -1 for fought over), or in a team mode
 //   { k: 'zone', name, p, r, team, take, taker, off } or { k: 'bomb', p or by, left, planted, take, off }: bomb.js; team: 0, 1, -1 for neither, -2 for fought over; take: per cent done, taker: by which team;
 //   off: not its turn; or { k: 'human', by, near }: a survivor, as the infected see them: survivors.js; or { k: 'flag', team, base, p or by, home, left }: flag.js
+import * as S from './shared.js';
 import * as THREE from 'three';
 import { BIG, MODES, TEAMS } from './modes.js';
 import { bombModel } from './bomb-model.js';
@@ -95,12 +96,12 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
           if (p && m.k === 'zone') { o.group.userData.lay(p, m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (hue === FREE) x.color.multiplyScalar(0.5); if (m.off) x.color.multiplyScalar(0.3); } } // white glares
           if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.take(m, now, near, hue); } // from inside it must not hide the fight
           if (m.k === 'bomb') bombPose(o.group, m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, blink });
-          if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
+          if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 * S.SIZE : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
           if (light !== 1) for (const x of o.group.userData.mats) x.color.multiplyScalar(light); // the hill is about to move
         }
         const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; return; }
         // over it on the screen, or at the edge on the side it is on
-        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'human' ? 2.7 : m.by ? 3.5 : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
+        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
         const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = m.k === 'human' ? !inView(v, back, far) : back || k > 1; if (out && m.near === false) { t.display = 'none'; return; } if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb') v.y = Math.max(-0.5, v.y); } // all may be the same way: one above the other
         const x = (v.x + 1) * innerWidth / 2; let y = (1 - v.y) * innerHeight / 2; if (o.face) y = beside(x, y, [...shown.values()].filter((q) => q !== o && q.px && q.tag.style.display !== 'none').map((q) => q.px)); o.px = [x, y];

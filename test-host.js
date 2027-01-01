@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import level from './level.js';
 import * as sim from './sim.js';
+import { normal } from './public/dials.js';
 
 const casts = [], game = (st) => sim.create(st, level, { send() {}, cast: (m) => casts.push(m) });
 const st = { bots: 3 };
@@ -19,8 +20,8 @@ assert.equal(g.level.host, 'Ann');
 
 // everyone else is refused all of them
 casts.length = 0;
-for (const m of [{ t: 'assist', n: 5 }, { t: 'skill', id: 'brutal' }, { t: 'bots', n: 0 }, { t: 'mode', id: 'teams' }, { t: 'kit', id: 'insta' }]) g.message(bob, m);
-assert.deepEqual(who().set, { skill: 'normal', bots: 3, assist: 0, driving: false, mode: 'deathmatch', kit: 'normal' }, 'only the host changes shared settings');
+for (const m of [{ t: 'assist', n: 5 }, { t: 'skill', id: 'brutal' }, { t: 'bots', n: 0 }, { t: 'mode', id: 'teams' }, { t: 'kit', id: 'insta' }, { t: 'dials', set: { speed: 50 } }]) g.message(bob, m);
+assert.deepEqual(who().set, { skill: 'normal', bots: 3, assist: 0, driving: false, mode: 'deathmatch', kit: 'normal', dials: normal() }, 'only the host changes shared settings');
 assert.equal(casts.filter((m) => m.t !== 'who').length, 0);
 
 // the host is allowed, nonsense is ignored, and one level reaches everyone, latecomers included
@@ -28,7 +29,7 @@ for (const n of ['5', -1, 11, 2.5, null, NaN, [3]]) g.message(ann, { t: 'assist'
 assert.equal(g.level.assist, 0, 'nonsense levels ignored');
 g.message(ann, { t: 'assist', n: 7 }); g.message(ann, { t: 'skill', id: 'hard' });
 assert.deepEqual(casts.filter((m) => m.t === 'assist'), [{ t: 'assist', n: 7, by: 'Ann' }]);
-assert.deepEqual(who().set, { skill: 'hard', bots: 3, assist: 7, driving: false, mode: 'deathmatch', kit: 'normal' });
+assert.deepEqual(who().set, { skill: 'hard', bots: 3, assist: 7, driving: false, mode: 'deathmatch', kit: 'normal', dials: normal() });
 const cat = join('Cat', 'c');
 assert.equal(g.level.assist, 7, 'a latecomer gets the level');
 

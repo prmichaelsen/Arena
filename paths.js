@@ -29,6 +29,9 @@ function landing(pad) {
   return null;
 }
 
+// How far a running jump goes that comes down `up` metres higher, as fast and high as people are in this room (dials.js), less a little.
+const leaps = (up) => { const k = S.JUMP ** 2 - 2 * S.GRAVITY * up; return k < 0 ? 0 : S.SPEED * (S.JUMP + Math.sqrt(k)) / S.GRAVITY * 0.95; };
+
 // `free`: the level lists no ways (a bot with an objective wants to get about there too), so more points are tried.
 // `also`: more places to have a point at.
 // Points and one-way links: along every way both ways, across every jump pad, and between near neighbours.
@@ -51,7 +54,7 @@ export function graph(level) {
       const next = node(p); link(last, next); link(next, last); last = next;
     }
   }
-  for (const [from, to] of level.hops ?? []) link(node(from, 1), node(to, 1));
+  for (const [from, to, jump] of level.hops ?? []) if (!jump || flat(from, to) < leaps(to[1] - from[1])) link(node(from, 1), node(to, 1));
   for (const pad of level.pads) { const to = pad.to ?? landing(pad); if (to) link(node(pad.p, 1), node(to)); }
   for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
   const { min, max } = S.bounds;

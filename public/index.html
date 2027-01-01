@@ -83,6 +83,8 @@
   @media (max-width: 640px), (max-height: 560px) { #chooser.long { padding-top: max(40px, env(safe-area-inset-top)) } #chooser.long h3 { position: sticky; top: -2px; background: #0a0d1f; padding: 8px 0 } #chooser.long [data-list] button { min-height: 44px } } @media (max-height: 560px) { #chooser.long p { display: none } #chooser.long > div { grid-template-rows: auto minmax(0, 1fr) auto } }
   #tune { left: 24px; bottom: 24px; max-width: min(420px, 24vw); font-size: 15px; color: #d8fbff } #tune svg { width: 16px; height: 16px; vertical-align: -2px; margin-right: 6px } body:not(.in) #tune { display: none } .touch #tune { left: auto; right: 12px; bottom: auto; top: 66px; max-width: none; white-space: nowrap; font-size: 13px }
   #hostline, #modeline, #kitline { margin: 0; opacity: .75 } #modeline, #kitline { font-size: 14px } section select:disabled, section input:disabled { opacity: .45 }
+  #room-settings { border: 1px solid #fff3; margin: 0; padding: 12px 14px 14px; min-width: 0; display: grid; gap: inherit } #room-settings legend, section[data-page=settings] h2 { font-size: 18px; margin: 0; padding: 0 6px; color: #7fe9ff } section[data-page=settings] h2 { padding: 0 } [data-dials=room], [data-dials=more] { display: grid; gap: 14px } [data-dials=more] { padding-top: 14px }
+  #room-settings summary { cursor: pointer; padding: 10px 0; font-size: 16px } #room-settings small { display: block; opacity: .7 } #room-settings label:has([data-dial]) output { width: 5ch; flex: none } @media (max-width: 480px) { #room-settings label:has([data-dial]) { flex-wrap: wrap; gap: 6px 14px } #room-settings label:has([data-dial]) span { flex: 1 0 100% } #room-settings label:has([data-dial]) input { flex: 1 1 0 } }
   section label { display: flex; align-items: center; gap: 14px; justify-content: space-between } section label select { max-width: 100% } @media (max-width: 480px) { section label:has(select) { flex-wrap: wrap } } section label input:not([type=checkbox]) { flex: 0 1 320px; min-width: 0; padding: 8px 14px } section input[type=range] { padding: 0; accent-color: #00e5ff } section input[type=checkbox] { flex: none; width: 24px; height: 24px; accent-color: #00e5ff } output { width: 4ch; text-align: right }
   #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
   #levels button { background: #05060d; color: #fff; padding: 10px; text-align: left; font-size: 18px; border: 1px solid #fff4 } #levels button:hover, #levels button:focus-visible { border-color: #00e5ff } #levels button[aria-pressed=true] { border-color: #7cff4f; box-shadow: 0 0 0 1px #7cff4f }
@@ -192,15 +194,21 @@
       <p id="choice" role="status"></p>
     </section>
     <section data-page="settings" hidden>
+      <fieldset id="room-settings"><legend>Room settings</legend>
       <p id="hostline"></p>
-      <label><span>Match mode <small>(for everyone in the arena)</small></span> <select id="set-mode"><optgroup label="Everyone for themselves"><option value="deathmatch" selected>Deathmatch</option><option value="hill">King of the Hill</option><option value="relic">Relic</option><option value="titan">Titan</option><option value="outbreak">Outbreak</option></optgroup><optgroup label="Magenta against cyan"><option value="teams">Teams</option><option value="flag">Capture the Flag</option><option value="territories">Territories</option><option value="bomb">Bomb</option><option value="advance">Advance</option></optgroup></select></label>
+      <label><span>Match mode</span> <select id="set-mode"><optgroup label="Everyone for themselves"><option value="deathmatch" selected>Deathmatch</option><option value="hill">King of the Hill</option><option value="relic">Relic</option><option value="titan">Titan</option><option value="outbreak">Outbreak</option></optgroup><optgroup label="Magenta against cyan"><option value="teams">Teams</option><option value="flag">Capture the Flag</option><option value="territories">Territories</option><option value="bomb">Bomb</option><option value="advance">Advance</option></optgroup></select></label>
       <p id="modeline"></p>
-      <label><span>Weapons <small>(for everyone in the arena)</small></span> <select id="set-kit"></select></label>
+      <label><span>Weapons</span> <select id="set-kit"></select></label>
       <p id="kitline"></p>
-      <label><span>Number of bots <small>(for everyone in the arena)</small></span> <select id="set-count"><option value="auto" selected>Automatic</option><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
-      <label><span>Bot difficulty <small>(for everyone in the arena)</small></span> <select id="set-bots"><option value="newbie">Newbie</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label>
+      <div data-dials="room"></div>
+      <label><span>Number of bots</span> <select id="set-count"><option value="auto" selected>Automatic</option><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+      <label><span>Bot difficulty</span> <select id="set-bots"><option value="newbie">Newbie</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label>
       <label>Projectile assist <input id="set-assist" type="range" min="0" max="10" step="1" value="0"><output></output></label>
-      <label><span>Vehicles <small>(hover bikes on Gulch, for everyone in the arena; the Sandbox always has its own)</small></span> <input id="set-driving" type="checkbox"></label>
+      <label><span>Vehicles <small>(hover bikes on Gulch, the Sandbox always has its own)</small></span> <input id="set-driving" type="checkbox"></label>
+      <details><summary>Advanced room settings</summary><div data-dials="more"></div></details>
+      <button type="button" data-dials="reset" hidden>Reset speed, size, jump and blast</button>
+      </fieldset>
+      <h2>Your own settings</h2>
       <label>Aim speed <input id="set-mouse" type="range" min="0.2" max="3" step="0.05"><output></output></label>
       <label><span>Camera <small class="mouse">(V while you play)</small><small class="fingers">(or its button)</small> <small id="padview" hidden>(controller: SWITCH VIEW)</small></span> <select id="set-camera"><option value="first">First person</option><option value="third">Third person</option></select></label>
       <label>Crouch <select id="set-crouch"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>

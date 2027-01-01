@@ -14,6 +14,7 @@ import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { KITS, isKit, outfit } from './public/kits.js';
+import { changes, clean, tuned } from './public/dials.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
 import { dashTime, inDash, safeDash } from './bot-dash.js';
 import { twoTeams } from './teams.js';
@@ -28,7 +29,7 @@ const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is k
 
 export function create(st, level, { send, cast }) {
   st.players ??= {}; st.rockets ??= []; st.itemAt ??= []; st.nextId ??= 1; st.overUntil ??= 0; st.tick ??= 0; st.skill ??= 'normal'; st.bots ??= 'auto';
-  if (!isMode(st.mode)) st.mode = 'deathmatch'; if (!isKit(st.kit)) st.kit = 'normal'; st.score ??= [0, 0];
+  if (!isMode(st.mode)) st.mode = 'deathmatch'; if (!isKit(st.kit)) st.kit = 'normal'; st.score ??= [0, 0]; st.dials = clean(st.dials); // speed, size, jump and the rocket's blast (dials.js)
   if (!(Number.isInteger(st.assist) && st.assist >= 0 && st.assist <= 10)) st.assist = 0; // projectile assist, 0 is off
   delete st.aim; // aim assist, which it replaced
   st.driving ??= false; // vehicles are off until the host turns them on (question 1578)
@@ -41,7 +42,7 @@ export function create(st, level, { send, cast }) {
   };
   const menu = levels.map(({ id, name, about, card, boxes, ground, land, wood }) => (card ? { id, name, about, card } : { id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
     plan: boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
-  const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(bare(), st.kit), menu }); // with the guns and pickups of the kit (kits.js)
+  const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(tuned(bare(), st.dials), st.kit), menu }); // with the room's dials (dials.js), and the guns and pickups of the kit (kits.js)
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
   const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
@@ -63,8 +64,8 @@ export function create(st, level, { send, cast }) {
   const sides = twoTeams(st, { fighters: () => all().filter((p) => !prop(p)) }), modes = matchModes(st, { fighters: () => all().filter((p) => !prop(p)), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
   const mates = (a, b) => sides.mates(a, b) || (!!a && !!b && !prop(a) && !prop(b) && !!modes.ask('mates', a, b)); // cannot hurt each other
   const colourOf = (p) => (prop(p) ? p.colour : modes.ask('colour', p) ?? sides.colour(p));
-  // a Titan is bigger than the rest: how high and how much wider someone is to a shot
-  const high = (e) => S.tall(e) * (e.big ?? 1), wider = (e) => S.HALF * ((e.big ?? 1) - 1);
+  // a Titan is bigger than the rest: how high and how much wider someone is to a shot. On top of that goes S.SIZE, how big everybody is
+  const high = (e) => S.stature(e) * (e.big ?? 1), wider = (e) => S.WIDE * ((e.big ?? 1) - 1);
   function add(name, key) {
     const id = st.nextId++;
     const taken = new Set(all().filter((o) => !prop(o)).map((o) => o.colour));
@@ -257,12 +258,12 @@ export function create(st, level, { send, cast }) {
   const assist = (p) => (p.bot ? 0 : st.assist * S.ASSIST);
   // is any of three parts of the body in a straight line from `at`: the nearest, its middle or its top
   function exposed(at, feet, h) {
-    const x = [0, 2].map((i) => feet[i] + 0.8 * (Math.min(Math.max(at[i], feet[i] - S.HALF), feet[i] + S.HALF) - feet[i]));
+    const x = [0, 2].map((i) => feet[i] + 0.8 * (Math.min(Math.max(at[i], feet[i] - S.WIDE), feet[i] + S.WIDE) - feet[i]));
     return [Math.min(Math.max(at[1], feet[1] + 0.15), feet[1] + h - 0.15), feet[1] + h / 2, feet[1] + h - 0.15].some((y) => clear(at, [x[0], y, x[1]]));
   }
   // how far a blast at `at` is from the nearest point of someone's body, made bigger by `pad`
   function gap(e, at, pad) {
-    const h = high(e), off = [0, 1, 2].map((i) => i === 1 ? Math.max(e.p[1] - at[1], at[1] - e.p[1] - h, 0) : Math.max(Math.abs(at[i] - e.p[i]) - S.HALF - wider(e), 0)), d = len(off);
+    const h = high(e), off = [0, 1, 2].map((i) => i === 1 ? Math.max(e.p[1] - at[1], at[1] - e.p[1] - h, 0) : Math.max(Math.abs(at[i] - e.p[i]) - S.WIDE - wider(e), 0)), d = len(off);
     return pad && d > 0 && exposed(at, e.p, h) ? len(off.map((x) => Math.max(0, x - pad))) : d;
   }
   function explode(r, at) {
@@ -274,17 +275,17 @@ export function create(st, level, { send, cast }) {
       const d = gap(p, at, p.id === r.by ? 0 : r.pad ?? 0); // projectile assist does not make your own blast hurt you more
       if (d >= w.radius) continue;
       const power = 1 - d / w.radius;
-      const away = unit(sub([p.p[0], p.p[1] + (p.low ? 0.6 : 1.1), p.p[2]], at));
+      const away = unit(sub([p.p[0], p.p[1] + (p.low ? 0.6 : 1.1) * S.SIZE, p.p[2]], at));
       push(p, away.map((x) => x * power * (w.push ?? 15)));
       // a crate leaves nobody alive who is right beside it and in sight of it, riders too; those who cannot die only take the blast
-      const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, S.tall(p));
+      const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, S.stature(p));
       hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name); // a vehicle takes half of it for its riders
     }
     cars.blast(at, w, r);
   }
   // A blast all round whoever fires it: strongest right beside them, 40% as strong at its edge, and nothing to them.
   function pulse(p, w) {
-    const mid = [p.p[0], p.p[1] + S.tall(p) / 2, p.p[2]];
+    const mid = [p.p[0], p.p[1] + S.stature(p) / 2, p.p[2]];
     cast({ t: 'pulse', by: p.id, p: round(p.p), c: w.colour, r: w.radius });
     crates.shake(mid, w.radius, p.id);
     for (const e of all()) {
@@ -304,7 +305,7 @@ export function create(st, level, { send, cast }) {
     const was = p.heat?.w === weapon ? p.heat : null, gap = was ? now - was.at : 0;
     const spent = gap > 1.5 * w.reload && S.charge(w, p.bars?.[weapon], now).left < 1; // with Overdrive the shots of an empty bar come closer than that, and it stays hot
     const n = was ? Math.max(0, Math.min(w.warm / w.reload, was.n + 1) - Math.max(spent ? 4 : 0, Math.floor(Math.max(0, gap - 2 * w.reload) / w.reload * 4))) : 0;
-    const k = Math.min(1, n * w.reload / w.warm), o = eye(p), slope = Math.tan(w.angle), half = S.HALF + assist(p);
+    const k = Math.min(1, n * w.reload / w.warm), o = eye(p), slope = Math.tan(w.angle), half = S.WIDE + assist(p);
     p.heat = { w: weapon, at: now, n };
     cast({ t: 'cone', by: p.id, w: weapon, d: round(aim), k: Math.round(k * 100) / 100 });
     for (const e of all()) {
@@ -351,7 +352,7 @@ export function create(st, level, { send, cast }) {
   function rush(p, dt, now) {
     const { body, side, hit, lag, pad: more } = p.dash, w = S.WEAPONS[p.dash.w], q = body.dash;
     if (w?.kind !== 'dash' || !q) { p.dash = null; return; }
-    const was = body.p, done = () => 1 - q.left / q.all, k0 = done(), up = S.tall(p) * 0.6, PAD = 0.25;
+    const was = body.p, done = () => 1 - q.left / q.all, k0 = done(), up = S.stature(p) * 0.6, PAD = 0.25;
     S.move(body, STILL, dt);
     const by = sub(body.p, was), n = Math.max(1, Math.ceil(len(by) / 0.3)), k1 = done();
     for (let i = 1; i <= n; i++) {
@@ -360,7 +361,7 @@ export function create(st, level, { send, cast }) {
         if (e === p || !here(e) || hit.includes(e.id) || mates(e, p)) continue;
         let at = e.p, low = e.low;
         if (lag) for (const h of e.hist) if (h.t <= now - lag) { at = h.p; low = h.low; }
-        const tall = high({ low, big: e.big }), half = S.HALF + wider(e), met = (pad) => { const min = [at[0] - half - pad, at[1] - pad, at[2] - half - pad], max = [at[0] + half + pad, at[1] + tall + pad, at[2] + half + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
+        const tall = high({ low, big: e.big }), half = S.WIDE + wider(e), met = (pad) => { const min = [at[0] - half - pad, at[1] - pad, at[2] - half - pad], max = [at[0] + half + pad, at[1] + tall + pad, at[2] + half + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
         if (!met(PAD) && !(more && met(PAD + more) && exposed(c, at, tall))) continue;
         hit.push(e.id); // once in a dash, whoever it is
         push(e, q.d.map((x, j) => x * (w.push ?? 8) + (j === 1 ? 3 : 0)));
@@ -390,7 +391,7 @@ export function create(st, level, { send, cast }) {
     let q = [at[0], at[1] + h / 2, at[2]], c;
     for (let i = 0; i < 4; i++) { // closest points of the shot and the body, each found from the other in turn
       const t = along(q); c = o.map((x, i) => x + d[i] * t);
-      q = [0, 1, 2].map((i) => i === 1 ? Math.min(Math.max(c[1], at[1]), at[1] + h) : Math.min(Math.max(c[i], at[i] - S.HALF), at[i] + S.HALF));
+      q = [0, 1, 2].map((i) => i === 1 ? Math.min(Math.max(c[1], at[1]), at[1] + h) : Math.min(Math.max(c[i], at[i] - S.WIDE), at[i] + S.WIDE));
     }
     const miss = len(sub(q, c));
     if (miss > wide || sub(q, eye).reduce((n, x, i) => n + x * aim[i], 0) < 1) return null; // wide of them, or behind the gun
@@ -457,7 +458,7 @@ export function create(st, level, { send, cast }) {
       });
       // where a straight stretch meets someone, and whether that is the head; bots aim at the chest, so their lucky headshots do not count
       const meets = (leg, { e, p: at, low, yaw }) => {
-        const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low, e.big), HEAD * (e.big ?? 1)), tall = high({ low, big: e.big }), body = S.rayPlayer(leg.o, leg.d, at, tall, 0.1 + wider(e));
+        const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low, S.SIZE * (e.big ?? 1)), HEAD * S.SIZE * (e.big ?? 1)), tall = high({ low, big: e.big }), body = S.rayPlayer(leg.o, leg.d, at, tall, 0.1 + wider(e));
         return { t: Math.min(skull, body), skull, tall, head: !p.bot && w.crit !== 1 };
       };
       if (w.pierce || w.bounces) { // through everyone, off the walls, or both
@@ -695,7 +696,7 @@ export function create(st, level, { send, cast }) {
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; if (given) a.shoot = Math.min(a.shoot || 0, now + 500); }
       // rockets lead the target and aim at its feet
       const lead = flies ? dist / w.speed : b.sick ? dashTime(w, dist) : 0, ahead = lead * skill.lead;
-      const body = foe.low ? 0.6 : 1.1, shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
+      const body = (foe.low ? 0.6 : 1.1) * S.SIZE, shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
       const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : shown ? body : S.eyeUp(foe) - 0.05) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
@@ -768,7 +769,7 @@ export function create(st, level, { send, cast }) {
   }
   // ---------- the host ----------
   // The human who has been in the game longest (ids only count up) is the host, and only they change what is set for
-  // everyone: bot difficulty, number of bots, projectile assist and whether there are vehicles. A dropped connection or a reload keeps the place, and so
+  // everyone: bot difficulty, number of bots, projectile assist, whether there are vehicles, and the dials. A dropped connection or a reload keeps the place, and so
   // the role, for GRACE; then it passes to the next longest.
   const host = () => all().reduce((h, p) => (!p.bot && !(h?.id < p.id) ? p : h), null);
   function setAssist(me, n) {
@@ -804,6 +805,13 @@ export function create(st, level, { send, cast }) {
   function rearm(id) {
     st.kit = id; now_ = playing(); S.setLevel(now_); crates.place(); st.itemAt = [];
     cast({ t: 'level', level: api.level });
+  }
+  // The dials (dials.js): what the host sets of them holds for everyone in the room at once, and the match goes on. The page has the rest of the level.
+  function setDials(me, set) {
+    const was = st.dials, next = clean(set, was), which = Object.keys(next).filter((k) => next[k] !== was[k]); if (!which.length) return;
+    st.dials = next; now_ = playing(); S.setLevel(now_); crates.place();
+    if (paths && (paths.free || now_.hops || now_.belts) && (next.speed !== was.speed || next.jump !== was.jump)) paths = null; // which gaps bots can jump, and how long a belt takes them
+    cast({ t: 'dials', by: me.name, set: next, which, ...changes(now_) });
   }
   function startMode() {
     const { nextMode: m, nextKit: k } = st; st.nextMode = st.nextKit = null;
@@ -855,7 +863,7 @@ export function create(st, level, { send, cast }) {
     now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (prop(p)) dismiss(p);
-    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit } });
+    cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit, dials: st.dials } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
     sides.deal(); modes.begin();
     for (const p of all()) spawn(p);
@@ -934,7 +942,7 @@ export function create(st, level, { send, cast }) {
     }
   }
   const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: prop(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
-    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit } });
+    host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, dials: st.dials } });
 
   // ---------- connections ----------
   const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
@@ -942,7 +950,7 @@ export function create(st, level, { send, cast }) {
   const mine = (f) => (...a) => { S.setLevel(now_); crates.place(); return f(...a); };
   const api = {
     tick, roster,
-    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, host: host()?.name ?? '' }; },
+    get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, dials: st.dials, host: host()?.name ?? '' }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {
       const old = all().find((p) => p.key === key);
@@ -974,9 +982,9 @@ export function create(st, level, { send, cast }) {
         return;
       }
       if (m.t === 'choose') return choose(me, m.id);
-      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode' || m.t === 'kit') { // the host's to set
+      if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode' || m.t === 'kit' || m.t === 'dials') { // the host's to set
         if (me !== host()) return;
-        return m.t === 'mode' ? setMode(me, m.id) : m.t === 'kit' ? setKit(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
+        return m.t === 'dials' ? setDials(me, m.set) : m.t === 'mode' ? setMode(me, m.id) : m.t === 'kit' ? setKit(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
       if (m.t === 'vote') return vote.pick(me, m.i, Date.now());

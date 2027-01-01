@@ -20,6 +20,7 @@
 // that is full when someone starts to defuse it and empty when it is done.
 import * as THREE from 'three';
 import { TEAMS } from './modes.js';
+import { SIZE } from './shared.js';
 
 export const FLASH = 5000; // ms before a bomb that lies there is back at the start: it flashes
 const PULSE = 340; // ms from one flash to the next: fewer than three a second, for the eyes' sake
@@ -37,8 +38,8 @@ function flash(g, on) {
 // The case `g` where it is: on the ground, or upright on someone's back. `own`: on mine, where it is small, or it would hide what I aim at.
 export function bombPose(g, m, p, { yaw = 0, own, third, now, blink }) {
   g.visible = !!p && !(own && !third); if (!g.visible) return;
-  const back = own ? 0.3 : 0.4; g.scale.setScalar(!m.by ? 1 : own ? 0.45 : 0.72); g.rotation.set(0, m.by ? yaw : 0, 0);
-  if (m.by) g.position.set(p[0] + Math.sin(yaw) * back, p[1] + 0.95, p[2] + Math.cos(yaw) * back); else g.position.set(...p);
+  const back = (own ? 0.3 : 0.4) * SIZE; g.scale.setScalar(!m.by ? 1 : (own ? 0.45 : 0.72) * SIZE); g.rotation.set(0, m.by ? yaw : 0, 0);
+  if (m.by) g.position.set(p[0] + Math.sin(yaw) * back, p[1] + 0.95 * SIZE, p[2] + Math.cos(yaw) * back); else g.position.set(...p);
   const ms = m.planted ? blink || 900 : 1600; g.userData.lamp.color.set(!m.off && now % ms < ms / 2 ? 0xffe2b0 : 0xff5a14); // faster as the time runs out
   flash(g, flashing(m, now));
 }

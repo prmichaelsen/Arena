@@ -43,8 +43,8 @@ export function flagModel(team, ring) {
     const { mats, wall, beam } = ring.userData, beat = m.goal ? 0.75 + 0.25 * Math.sin(now / 160) : m.home ? 0.6 : 0.3, near = Math.hypot(eye.x - m.base[0], eye.z - m.base[2]) < FLAG_HOME + 1 && Math.abs(eye.y - m.base[1]) < 5;
     ring.userData.lay(m.base, FLAG_HOME); for (const x of mats) x.color.set(hue).multiplyScalar(beat); wall.material.opacity = near ? 0.08 : m.goal ? 0.7 : 0.25; beam.visible = !near; beam.material.opacity = m.goal ? 0.4 : 0.13;
     pole.visible = !!p && !(own && !third); if (!pole.visible) return;
-    pole.scale.setScalar(own ? 0.34 : 1);
-    if (m.by) { pole.position.set(p[0] + Math.sin(yaw) * 0.32, p[1] + (own ? 0.95 : 0.55), p[2] + Math.cos(yaw) * 0.32); pole.rotation.set(0.28, yaw, 0); } // on their back, leaning away from it
+    const big = m.by ? S.SIZE : 1; pole.scale.setScalar((own ? 0.34 : 1) * big);
+    if (m.by) { pole.position.set(p[0] + Math.sin(yaw) * 0.32 * big, p[1] + (own ? 0.95 : 0.55) * big, p[2] + Math.cos(yaw) * 0.32 * big); pole.rotation.set(0.28, yaw, 0); } // on their back, leaning away from it
     else { pole.position.set(...p); pole.rotation.set(m.home ? 0 : 0.35, team, 0); }
     const at = sheet.geometry.attributes.position; for (let i = 0; i < at.count; i++) { const x = at.getX(i); at.setZ(i, Math.sin(x * 4.2 - now / (m.by ? 90 : 190)) * 0.13 * x / WIDE); } at.needsUpdate = true;
   } };

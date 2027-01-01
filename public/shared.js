@@ -6,7 +6,12 @@ import { checkVehicles } from './vehicles.js';
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
 export const tall = (e) => e.tall ?? (e.low ? LOW : HEIGHT); // a vehicle has a height and a half width of its own (vehicles.js)
-export const eyeUp = (e) => (e.low ? LOW_EYE : EYE);
+// How big everyone is drawn and how big they are to a shot, set by the host (dials.js). SIZE 1 is the body above, WIDE its half width.
+// Walls and floors always stop the body above, so whoever fits through a door at 1 does at any size.
+export let SIZE = 1, WIDE = HALF;
+export const stature = (e) => tall(e) * SIZE; // how high someone is to a shot
+// The eyes go up and down with the size, but stay under a ceiling that is lower than they would be.
+export const eyeUp = (e, up = e.low ? LOW_EYE : EYE) => (SIZE > 1 && e.p ? Math.max(up, Math.min(up * SIZE, 0.65 + rayWorld([e.p[0], e.p[1] + 0.8, e.p[2]], [0, 1, 0]))) : up * SIZE);
 // Projectile assist, 0 to 10, set by the host: a shot a person fires meets bodies this many metres bigger on every side for
 // each step of it. 0.05 makes 0.5 m at 10. Bots' shots never get it.
 export const ASSIST = 0.05;
@@ -60,7 +65,7 @@ export let look, build; // how a level is drawn, when it has a way of its own: '
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
 export let walks = null; // wooden walkways between trees (tree-walks.js), for the browser to draw (walks.js)
 export function setLevel(l) {
-  ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
+  ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules); SIZE = l.rules.size ?? 1; WIDE = HALF * SIZE;
   for (const [k, w] of Object.entries(l.unlisted ?? {})) if (!Object.hasOwn(l.weapons, k)) Object.defineProperty(l.weapons, k, { value: w }); // guns only some have, as the infected of Outbreak: in no list of guns, as they cannot be counted (kits.js)
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
   GRID = l.ground ?? null; LAND = l.land ?? null;
@@ -485,5 +490,5 @@ export function rayWorld(o, d) {
   }
   return far;
 }
-export const rayPlayer = (o, d, p, h = HEIGHT, pad = 0.1) => rayBox(o, d,
-  [p[0] - HALF - pad, p[1] - (pad > 0.1 ? pad : 0), p[2] - HALF - pad], [p[0] + HALF + pad, p[1] + h + pad, p[2] + HALF + pad]);
+export const rayPlayer = (o, d, p, h = HEIGHT * SIZE, pad = 0.1) => rayBox(o, d,
+  [p[0] - WIDE - pad, p[1] - (pad > 0.1 ? pad : 0), p[2] - WIDE - pad], [p[0] + WIDE + pad, p[1] + h + pad, p[2] + WIDE + pad]);

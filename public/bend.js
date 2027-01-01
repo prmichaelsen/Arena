@@ -2,7 +2,7 @@
 // the page draws the same rings round the crosshair with it (lockon.js), so what lights up is what the shot will follow.
 // `lock` is { rings, pulls }: three rings round the crosshair, the outer first, in radians, and how much of the way to them
 // a full charge bends the shot for someone in each. The bend is that pull times the charge.
-import { HALF, tall, rayWorld } from './shared.js';
+import { WIDE, stature, rayWorld } from './shared.js';
 
 const sub = (a, b) => a.map((x, i) => x - b[i]), len = (v) => Math.hypot(...v), unit = (v) => { const l = len(v) || 1; return v.map((x) => x / l); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], on = (o, d, t) => o.map((x, i) => x + d[i] * t);
@@ -10,10 +10,10 @@ const within = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
 
 // The point of someone's body nearest to a line, and how many radians off the line it is. Infinity if they are behind.
 function offBy(o, d, e) {
-  const h = tall(e); let q = [e.p[0], e.p[1] + h / 2, e.p[2]], t = 0;
+  const h = stature(e); let q = [e.p[0], e.p[1] + h / 2, e.p[2]], t = 0;
   for (let i = 0; i < 4; i++) { // closest points of the line and the body, each found from the other in turn
     t = Math.max(0, dot(sub(q, o), d)); const c = on(o, d, t);
-    q = [within(c[0], e.p[0] - HALF, e.p[0] + HALF), within(c[1], e.p[1], e.p[1] + h), within(c[2], e.p[2] - HALF, e.p[2] + HALF)];
+    q = [within(c[0], e.p[0] - WIDE, e.p[0] + WIDE), within(c[1], e.p[1], e.p[1] + h), within(c[2], e.p[2] - WIDE, e.p[2] + WIDE)];
   }
   t = dot(sub(q, o), d);
   return { q, off: t < 1 ? Infinity : Math.atan2(len(sub(q, on(o, d, t))), t) };
@@ -25,7 +25,7 @@ export function lockOn(lock, o, d, folk, ray = rayWorld) {
   for (const e of folk) {
     const { q, off } = offBy(o, d, e); if (off > lock.rings[0] || off >= (best?.off ?? Infinity)) continue;
     // the middle of their body, as high as the crosshair is on it; or else any part that is in sight
-    const h = tall(e), y = within(q[1], e.p[1] + 0.2, e.p[1] + h - 0.2), edge = [0, 2].map((i) => q[i] * 0.8 + e.p[i] * 0.2);
+    const h = stature(e), y = within(q[1], e.p[1] + 0.2, e.p[1] + h - 0.2), edge = [0, 2].map((i) => q[i] * 0.8 + e.p[i] * 0.2);
     const at = [[e.p[0], y, e.p[2]], ...[h - 0.2, h / 2, 0.2].map((up) => [e.p[0], e.p[1] + up, e.p[2]]), [edge[0], y, edge[1]]]
       .find((p) => { const to = sub(p, o); return ray(o, unit(to)) >= len(to) - 0.01; });
     if (at) best = { e, off, at, ring: lock.rings.findLastIndex((r) => off <= r) };

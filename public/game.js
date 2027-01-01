@@ -57,6 +57,8 @@ import { grow } from './forest.js';
 import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
+import { DIALS, says, withChanges } from './dials.js';
+import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
@@ -494,8 +496,8 @@ export function start(keep) {
     if (id === myId) return { at: muzzle(), eye: camera.position, d: S.dir(yaw, pitch) };
     const w = people.get(id); if (!w?.mesh || w.dead || w.paused) return null;
     const y = w.mesh.rotation.y, side = 0.22, out = 0.75; // about where their gun's muzzle is
-    return { at: new THREE.Vector3(Math.cos(y) * side - Math.sin(y) * out, lerp(1.32, 0.75, w.mesh.userData.low || 0), -Math.sin(y) * side - Math.cos(y) * out).add(w.mesh.position),
-      eye: new THREE.Vector3(0, lerp(S.EYE, S.LOW_EYE, w.mesh.userData.low || 0), 0).add(w.mesh.position) };
+    return { at: new THREE.Vector3(Math.cos(y) * side - Math.sin(y) * out, lerp(1.32, 0.75, w.mesh.userData.low || 0) * S.SIZE, -Math.sin(y) * side - Math.cos(y) * out).add(w.mesh.position),
+      eye: new THREE.Vector3(0, lerp(S.EYE, S.LOW_EYE, w.mesh.userData.low || 0) * S.SIZE, 0).add(w.mesh.position) };
   };
   // the railgun: a thin flash, then particles (trail.js)
   const trail = trails(); scene.add(trail.warm);
@@ -714,7 +716,7 @@ export function start(keep) {
   function crosshair() {
     const o = camera.position.toArray(), d = S.dir(yaw, pitch), skip = camera.position.distanceTo(V(wheel.p)); let far = Math.min(220, S.rayWorld(o, d));
     const from = o.map((x, i) => x + d[i] * skip);
-    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(cars.riding(id)?.c.id === ride.id)) far = Math.min(far, skip + S.rayPlayer(from, d, w.mesh.position.toArray(), S.HEIGHT, 0.15));
+    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(cars.riding(id)?.c.id === ride.id)) far = Math.min(far, skip + S.rayPlayer(from, d, w.mesh.position.toArray(), S.HEIGHT * S.SIZE, 0.15));
     for (const c of cars.cars.values()) if (c.id !== ride.id) far = Math.min(far, skip + VH.rayCar(from, d, c));
     return o.map((x, i) => x + d[i] * far);
   }
@@ -723,7 +725,8 @@ export function start(keep) {
   const third = () => views(camBy, { zooming, watching, driving: !!wheel });
   // the camera keeps out of vehicles as well as walls, but for the one I sit in
   const hull = (o, d) => { let far = Infinity; for (const c of cars.cars.values()) if (c.id !== ride?.id) far = Math.min(far, VH.rayCar(o, d, c)); return far; };
-  const stood = (eye) => stand(eye, yaw, pitch, ride ? SEAT : FOOT, (o, d) => Math.min(S.rayWorld(o, d), hull(o, d)));
+  const behindBy = () => (S.SIZE === 1 ? FOOT : { side: FOOT.side * S.SIZE, up: FOOT.up * S.SIZE, back: FOOT.back * S.SIZE }); // as far off as the figure is big
+  const stood = (eye) => stand(eye, yaw, pitch, ride ? SEAT : behindBy(), (o, d) => Math.min(S.rayWorld(o, d), hull(o, d)));
   // Where a shot of mine starts and which way it goes. In third person that is at the point under the crosshair, so `d` is not quite the way I look.
   function aimed() {
     const o = [me.p[0], me.p[1] + S.eyeUp(me), me.p[2]]; if (!third()) return { o, d: S.dir(yaw, pitch) };
@@ -736,7 +739,7 @@ export function start(keep) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready || !S.carGuns) return;
     if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); }
     ready = now + w.reload * k; reloadStart = now; report();
-    const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.LOW_EYE, seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); if (w.drop) at[1] += w.drop * (far / w.speed) ** 2 / 2;
+    const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.eyeUp({ p: seat, low: true }), seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); if (w.drop) at[1] += w.drop * (far / w.speed) ** 2 / 2;
     tell({ t: 'fire', w: K.gun, d: at.map((x, i) => (x - o[i]) / far), seen: serverNow() - DELAY });
     sfx.shot(w);
   }
@@ -754,13 +757,14 @@ export function start(keep) {
       if (drivingWish !== null) { tell({ t: 'driving', on: drivingWish }); drivingWish = null; }
       if (modeWish) { tell({ t: 'mode', id: modeWish }); modeWish = null; }
       if (kitWish) { tell({ t: 'kit', id: kitWish }); kitWish = null; } else if (KITS[kit]?.guns && !watching) note(`Weapons: ${KITS[kit].name}`);
+      dials.flush(); if (!watching) for (const k in DIALS) if (m.level.dials && m.level.dials[k] !== DIALS[k].normal) note(`${DIALS[k].name}: ${says(k, m.level.dials[k])}`);
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
     full() { big('The arena is full', 1e9); },
     level(m, quiet) {
-      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit);
+      showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit); dials.show(m.level.dials);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
       levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
@@ -901,6 +905,12 @@ export function start(keep) {
       note(`${m.by} chose ${m.id === 'normal' ? 'the normal weapons' : KITS[m.id].name}. A new match starts ${m.ms ? `in ${Math.ceil(m.ms / 1000)} seconds` : 'now'}.`);
       if (m.ms && !over) big(`Next: ${m.id === 'normal' ? 'normal weapons' : KITS[m.id].name}`, m.ms);
     },
+    // player speed, size, jump or the rocket's blast: the same level goes on, with other numbers in it (dials.js)
+    dials(m) {
+      dials.show(m.set); keep.level = { ...withChanges(keep.level, m), dials: m.set }; levelText = plain(keep.level); S.setLevel(keep.level);
+      if (m.belts && m.which.includes('speed')) buildWorld(); // the light on them runs at their speed
+      manual.refresh(); for (const k of m.which) note(`${m.by} set ${DIALS[k].name.toLowerCase()} to ${says(k, m.set[k])}, for everyone`);
+    },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
       lines = [...lines, { name: m.name, c: m.c, text: m.text, at: Date.now() }].slice(-8); drawChat();
@@ -928,7 +938,7 @@ export function start(keep) {
   let { zooming = 0, zoom = 1 } = was; // the zoom level, 0 for none (for the sniper, looking through its scope); how many times closer things look now
   let { unzoomed = -1e9 } = was; // when a held zoom was last let go
   let { padScope = false } = was; // it is the controller's zoom button that holds the scope open
-  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, mode: undefined, kit: undefined, host: undefined }); // the bot settings come with the level but do not change the map
+  const plain = (l) => JSON.stringify({ ...l, skill: undefined, bots: undefined, assist: undefined, driving: undefined, mode: undefined, kit: undefined, dials: undefined, host: undefined }); // the bot settings come with the level but do not change the map
   let levelText = plain(keep.level);
   if (alive) me.p = S.unstick(me.p, S.tall(me));
   // Playing means holding the mouse, or on a touch screen having pressed Fight, or having started from a controller.
@@ -1051,13 +1061,16 @@ export function start(keep) {
     kitWish = id === kit ? null : id;
   };
   showKit();
-  // Those six are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
+  // And the dials: player speed, size and jump, and the rocket's blast. They hold at once, and the match goes on.
+  const dials = dialMenu($('room-settings'), { now: keep.level.dials, wish: was.dialWish, send: (set) => tell({ t: 'dials', set }), ready: () => keep.connected() && joined });
+  // All of these are the host's to change; everyone else sees them greyed out. The roster says who that is. Before
   // joining they are open only if nobody is in the arena, as whoever is first in becomes the host.
   let { hostId = 0, hostName = keep.level.host || '' } = was;
   function showHost() {
     const mine = joined && hostId ? hostId === myId : !hostName;
     for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving', 'set-mode', 'set-kit']) if ($(id).disabled === mine) $(id).disabled = !mine;
-    const text = joined && hostId === myId ? 'You are the host: you set these six for everyone.' : hostName ? `Host: ${hostName}. Only the host can change these six.` : 'The first player in is the host, and sets these six for everyone.';
+    dials.enable(mine);
+    const text = joined && hostId === myId ? 'You are the host: you set these for everyone in the room, bots too.' : hostName ? `Host: ${hostName}. Only the host can change these.` : 'The first player in is the host, and sets these for everyone in the room.';
     if ($('hostline').textContent !== text) $('hostline').textContent = text;
   }
   function roster(m) {
@@ -1068,6 +1081,7 @@ export function start(keep) {
     if (m.set.driving !== driving) showDriving(m.set.driving);
     if (m.set.mode !== mode) showMode(m.set.mode);
     if (m.set.kit !== kit) showKit(m.set.kit);
+    dials.show(m.set.dials);
     const before = hostId; hostId = m.host; hostName = m.ps.find((p) => p.id === hostId)?.name ?? '';
     if (joined && before && hostId && before !== hostId) note(hostId === myId ? 'You are now the host' : `${hostName} is now the host`);
     showHost();
@@ -1278,7 +1292,7 @@ export function start(keep) {
   // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
   // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name and the room code are left out, as typing needs a keyboard.
   let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
-  const spots = () => [...$(picking ? 'chooser' : 'frame').querySelectorAll('button, a, select, input')].filter((e) => !e.matches('#name, .join *') && !e.disabled && e.getClientRects().length);
+  const spots = () => [...$(picking ? 'chooser' : 'frame').querySelectorAll('button, a, select, input, summary')].filter((e) => !e.matches('#name, .join *') && !e.disabled && e.getClientRects().length);
   function here() {
     if (spot && !spot.isConnected) spot = spot.dataset.level ? $('levels').querySelector(`[data-level="${spot.dataset.level}"]`) : null; // the cards were redrawn
     if (!spot || !spot.getClientRects().length) spot = picking ? choice.here() : $('go');
@@ -1488,7 +1502,7 @@ export function start(keep) {
   // The name over someone's head would give them away behind a low wall: while they crouch it shows only if their head does.
   function shown(p, low) {
     if (low < 0.5) return true;
-    const o = camera.position.toArray(), d = [p[0] - o[0], p[1] + 0.94 - o[1], p[2] - o[2]], far = Math.hypot(...d);
+    const o = camera.position.toArray(), d = [p[0] - o[0], p[1] + 0.94 * S.SIZE - o[1], p[2] - o[2]], far = Math.hypot(...d);
     return far < 0.5 || S.rayWorld(o, d.map((v) => v / far)) > far - 0.05;
   }
   function drawPeople(dt) {
@@ -1496,14 +1510,14 @@ export function start(keep) {
     for (const [id, w] of people) {
       if (!w.mesh) continue;
       const mine = id === myId && !wheel; // me in third person: drawn from what this page knows, not from what the server says
-      const s = mine ? [{ p: [me.p[0], eyeAt[1] - lerp(S.EYE, S.LOW_EYE, duck), me.p[2]], yaw, pitch, low: +!!me.low }] : w.snaps;
-      w.mesh.visible = mine ? third() && alive && camera.position.distanceTo(V(eyeAt)) > NEAR : !w.dead && s.length > 0;
+      const s = mine ? [{ p: [me.p[0], eyeAt[1] - S.eyeUp(me, lerp(S.EYE, S.LOW_EYE, duck)), me.p[2]], yaw, pitch, low: +!!me.low }] : w.snaps;
+      w.mesh.visible = mine ? third() && alive && camera.position.distanceTo(V(eyeAt)) > NEAR * S.SIZE : !w.dead && s.length > 0;
       if (!w.mesh.visible) continue;
       let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
       const a = s[i], b = s[i + 1] || a, k = b === a ? 0 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
-      w.mesh.position.set(...p); w.mesh.scale.setScalar(goals.size(id)); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
+      w.mesh.position.set(...p); w.mesh.scale.setScalar(goals.size(id) * S.SIZE); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
       const seated = cars.riding(id); if (seated) cars.sit(seated.c, seated.seat, w.mesh.position); // in a vehicle: they go where it does, and sit still in it
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
@@ -1600,9 +1614,9 @@ export function start(keep) {
     } else {
       // smooth the camera over stairs
       duck = lerp(duck, me.low ? 1 : 0, 1 - Math.exp(-18 * dt));
-      const behind = third(), target = me.p[1] + (alive || behind ? lerp(S.EYE, S.LOW_EYE, duck) : 0.4), y = eyeAt[1];
+      const behind = third(), up = alive || behind ? S.eyeUp(me, lerp(S.EYE, S.LOW_EYE, duck)) : 0.4, target = me.p[1] + up, y = eyeAt[1], roof = alive && S.SIZE > 1 && up < lerp(S.EYE, S.LOW_EYE, duck) * S.SIZE; // roof: a low ceiling keeps a big one's eyes down
       const near = Math.hypot(eyeAt[0] - me.p[0], eyeAt[2] - me.p[2]) < 2;
-      eyeAt = [me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]];
+      eyeAt = [me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(roof ? Math.min(y, target) : y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]];
       if (behind) { // over the shoulder: at once closer when something is behind me, and gently back
         const s = stood(eyeAt); room = s.room < room ? s.room : lerp(room, s.room, 1 - Math.exp(-7 * dt));
         camera.position.set(...s.from.map((x, i) => x - s.d[i] * room));
@@ -1708,7 +1722,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

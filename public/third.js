@@ -39,10 +39,10 @@ export function under(from, d, others, reach = 0.1, metal = () => Infinity, ray 
   for (const pad of reach > 0.1 ? [0.1, reach] : [0.1]) {
     let best = Infinity;
     for (const { p, low } of others) {
-      const front = S.rayPlayer(from, d, p, S.tall({ low }), pad); if (front >= far || front >= best) continue;
+      const front = S.rayPlayer(from, d, p, S.stature({ low }), pad); if (front >= far || front >= best) continue;
       // level with the middle of them, if the line is inside their box there: then it is their head that a shot at the head meets
       const flat = d[0] * d[0] + d[2] * d[2], mid = flat > 1e-6 ? ((p[0] - from[0]) * d[0] + (p[2] - from[2]) * d[2]) / flat : front, q = along(from, d, mid);
-      best = mid > front && S.rayPlayer(q, d, p, S.tall({ low }), pad) === 0 ? mid : front;
+      best = mid > front && S.rayPlayer(q, d, p, S.stature({ low }), pad) === 0 ? mid : front;
     }
     if (best < Infinity) return best;
   }
