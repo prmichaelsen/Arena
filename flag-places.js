@@ -30,7 +30,7 @@ const FLAGS = {
   sunder: [[-93, 0, -9], [48, 0, -54]],
   gulch: [[-58, 11, 37], [18, 11, -46]], // on the two unfinished bridges, at the end toward the middle, at the originator's word
   mirewood: [[-45, 0, -24], [54, 0, 12]],
-  ice: [[73.5, 0, -39], [101, 0.5, -10]], // cyan's on its stand in the east base; magenta's at the end of the north canyon until the west base is built
+  ice: [[-98, 6.5, 10], [101, 0.5, -10]], // each on its stand: magenta's in the west base, cyan's in the east base
   sandbox: [[-30, 0, -20], [30, 0, -20]],
 };
 export const hasFlags = (id) => Object.hasOwn(FLAGS, id);

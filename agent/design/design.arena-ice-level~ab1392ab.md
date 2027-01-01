@@ -4,7 +4,7 @@ kind: design
 status: active
 weight: 0.8
 summary: >
-  The plan for ArenaCraft's ice level, of which the east base is built, on dev
+  The plan for ArenaCraft's ice level, of which both bases are built, on dev
   only: two winding ice canyons
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice that can be seen through and not
@@ -49,7 +49,7 @@ extras:
 
 # The ice level: a plan
 
-The east base is in the game, and nothing else of this (see "Build plan"). The
+Both bases are in the game, on dev; "What is in the game" lists every piece. The
 originator, on a voice call on
 2026-12-31, asked for "an ice level that has a lot of almost like ice
 canyons, like, that are maybe 20, 25 meters wide and kind of winding, and then
@@ -420,30 +420,33 @@ It goes on arena.us.org only after he has played it on dev and says so.
 | piece         | accepted              | in the game                                 |
 |---------------|-----------------------|---------------------------------------------|
 | the east base | 2027-01-01, 1712      | yes, on dev: `ice-east-base.js`             |
-| the other six | questions 1706 to 1711 | no: solid ice, and the ways end in a wall  |
+| the west base | 2027-01-01, 1711      | yes, on dev: `ice-west-base.js`             |
+| the other five | 2027-01-01, 1706 to 1710 | being built: plain canyons until then    |
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
-Levels menu, and every mode can be played there. The flags
-and circles lie in this one piece for now, and move when the level grows.
+Levels menu, and every mode can be played there. Each base has its flag. The
+circles still lie in and around the east base, and move when the level grows.
 `test-advance-starts.js` leaves it out: on one piece there is no place far enough
 from the middle circle to attack from.
 
 The ground is one height at each place, on a grid of 1.25 m. Whatever has something
 over it gets a roof, which is an outline and two heights (`public/ice-roof.js`): the
 server cuts its boxes from that, and the browser its picture. **To add a piece:** a
-file like `ice-east-base.js`, its ways in `iceHeight()` and its boxes in `ice()`
-(`level-ice.js`), and a larger grid. Move the walls at `WEST` and `SOUTH` out to
-where the new piece begins. Keep the piece's sizes in `test-ice.js`.
+file like `ice-east-base.js` or `ice-west-base.js`, one import and one line in `PIECES`
+(`level-ice.js` says what a piece may hold), and a test of its own for its sizes.
 
-Two things differ from the rough model. Walls lean back by about a metre on their
+The west base's three ramps begin 9.5 m from the flag, so that the shelf is level. The
+roof of its middle approach goes down with the floor, in steps of 75 cm.
+
+Two things differ from the rough model of the east base. Walls lean back by about a metre on their
 way up, and the cover that stood in the foot of the ramp stands beside it.
 
 ## Open questions
 
 Each answer is written into the section it belongs to. Answered on 2027-01-01: 1677,
 the look, half glacier and half nest; 1681, built on dev, a piece at a time after his
-yes to each. 1712, the east base, built as shown.
+yes to each. 1712, the east base, and 1706 to 1711, the other six pieces, built as shown.
 
 | question | what it settles                                                  | our pick          |
 |----------|------------------------------------------------------------------|-------------------|

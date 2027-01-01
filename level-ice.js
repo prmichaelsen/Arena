@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:level-design", "level-design", "level-ice"]
 // summary: >
 //   ArenaCraft's ice level as far as it is built: the pieces the originator has accepted, cut into one block of ice, in the coordinates of
-//   the plan. Today that is the east base. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
+//   the plan. Today that is both bases. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
 //   It is `unfinished`, so the vote between matches leaves it out. Also: level id ice, Ice level, Ice Caves, iceHeight, next piece, unfinished level.
 // rationale: >
 //   The level grows a piece at a time after a yes to each (question 1681), so what is there has to work by itself.
@@ -27,6 +27,7 @@
 import { line } from './ice-plan.js';
 import { digs, height, lid } from './ice-ground.js';
 import { eastBase, rampUp } from './ice-east-base.js';
+import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.js';
 
 const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the ways without a piece of their own: routes along them, and a few places to start
   const along = (pts) => pts.map(([x, z]) => on(x, z));
@@ -35,10 +36,11 @@ const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the way
 };
 const PIECES = [
   { make: bare },
+  { make: westBase, digs: westDigs, shape: westShape },
   { make: eastBase, digs: [{ pts: [[101, -10, 0]], half: 12.5 }], shape: rampUp },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
-const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft', { pts: [[-98, 10, 6]], half: 14 }];
+const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];
 const HIGH = [];
 
 const STEP = 1.25, GRID = { x: -120, z: -93.75, w: 195, d: 151 };
@@ -56,7 +58,7 @@ export function ice() {
   const open = digs(OPEN), high = digs(HIGH), all = PIECES.map((p) => p.make({ on, CYAN: 0x10c4ec, lid: (list, more) => lid(list, { over: open.filter((o) => o.wild), high, ...more }) }));
   const join = (k) => all.flatMap((p) => p[k] ?? []), boxes = join('boxes'), land = {};
   for (const p of all) for (const [k, v] of Object.entries(p.land ?? {})) land[k] = [...land[k] ?? [], ...v];
-  return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far the east base, a hall under the ice, and the bare canyons.', sky: 0x5f86a0, unfinished: true, look: 'ice',
+  return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far both bases, one a hall under the ice and one a shelf under the sky, and the bare canyons between them.', sky: 0x5f86a0, unfinished: true, look: 'ice',
     fog: { colour: 0x7f9fb2, near: 110, far: 620 },
     land: { middle: [0, 0, 0], roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways') };
