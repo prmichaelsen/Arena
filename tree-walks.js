@@ -24,8 +24,8 @@
 //   2. from that platform, over a gap of about 6 m with nothing under it, onto a second fungus on A, 2.2 m higher. It throws them to D, 18 m up
 // A fungus is a jump pad (`pads`, with `shelf`) on a solid box too high to step onto, so nobody is thrown by walking.
 export const RAIL = { high: 0.75, stops: 1.05, in: 0.1 }; // how high it is drawn and stops shots; how high it stops people (over S.STEP, or they would walk up onto it); how far inside the edge
-export const TRUNK = 1.2, NEST = 3.3, WIDE = 1.3, THICK = 0.4; // half a great trunk, half a platform, half a walkway; how thick a floor is
-const SHELF = { half: 1.2, deep: 2.6, thick: 0.5, up: 2.3, next: 2.2 }, MIDDLE = 9; // a fungus: half its width (the trunk's, so that nobody is caught in a corner between them), how far it stands out, how high the first is over the ground and the second over its platform; and how high that platform is
+export const TRUNK = 1.2, STOUT = 1.7, NEST = 3.3, WIDE = 1.3, THICK = 0.4; // half a great trunk, half a trunk with fungi on it, which has to stop whoever jumps at it a little from the side, half a platform, half a walkway; how thick a floor is
+const SHELF = { half: STOUT, deep: 2.6, reach: 1.9, thick: 0.5, up: 2.3, next: 2.2 }, MIDDLE = 9; // a fungus: half its width (the trunk's, so that nobody is caught in a corner between them), how far it stands out, how near its middle it throws, how high the first is over the ground and the second over its platform; and how high that platform is
 const BARK = 0x4a3a2a, PLANK = 0x8a6a45, FUNGUS = 0xff6f91;
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -36,9 +36,9 @@ export function treeWalks({ high, gravity }) {
   const g = (x, z) => r2(high(x, z));
   const launch = (from, to, clear) => { // the throw that peaks `clear` over the higher of the two
     const up = Math.sqrt(2 * gravity * (Math.max(from[1], to[1]) + clear - from[1])), t = (up + Math.sqrt(up * up - 2 * gravity * (to[1] - from[1]))) / gravity;
-    return { p: from.map(r2), v: [(to[0] - from[0]) / t, up, (to[2] - from[2]) / t] };
+    return { p: from.map(r2), v: [(to[0] - from[0]) / t, up, (to[2] - from[2]) / t], aim: [r2(to[0]), r2(to[2]), t] }; // aim: where it throws to and how long that takes, from wherever on the fungus they are
   };
-  function tree(x, z, top) { const y = g(x, z); solid(x - TRUNK, x + TRUNK, y - 2, top, z - TRUNK, z + TRUNK, BARK); walks.trees.push([x, z, TRUNK, y, r2(top - y)]); }
+  function tree(x, z, top, r = TRUNK) { const y = g(x, z); solid(x - r, x + r, y - 2, top, z - r, z + r, BARK); walks.trees.push([x, z, r, y, r2(top - y)]); }
   // `open`: the side without a rail, as a direction. `along`: 0 when people mostly go east and west on it, 2 when north and south
   function floor(x0, x1, z0, z1, y, along, open) { solid(x0, x1, y - THICK, y, z0, z1, PLANK); walks.floors.push({ x0: r2(x0), x1: r2(x1), z0: r2(z0), z1: r2(z1), y, along, open }); }
   const nest = (x, z, y, along = 0, open) => floor(x - NEST, x + NEST, z - NEST, z + NEST, y, along, open);
@@ -47,23 +47,23 @@ export function treeWalks({ high, gravity }) {
     else { const x = (ax + bx) / 2; floor(x - WIDE, x + WIDE, Math.min(az, bz) + NEST - 0.3, Math.max(az, bz) - NEST + 0.3, y, 2); }
   }
   // a fungus on the side `d` of a trunk, its top at y, that throws to `to`
-  function shelf([x, z], d, y, to, clear, stem) { // [x, z] is the trunk's middle, or a little to one side of it. `stem`: how far down it is solid, when it stands on the ground
-    const near = TRUNK, far = TRUNK + SHELF.deep, side = (k, a, b) => (d[k] > 0 ? [a, b] : d[k] < 0 ? [-b, -a] : [-SHELF.half, SHELF.half]), [x0, x1] = side(0, near, far), [z0, z1] = side(1, near, far);
+  function shelf([x, z], d, y, to, clear, stem) { // `stem`: how far down it is solid, when it stands on the ground
+    const near = STOUT, far = STOUT + SHELF.deep, side = (k, a, b) => (d[k] > 0 ? [a, b] : d[k] < 0 ? [-b, -a] : [-SHELF.half, SHELF.half]), [x0, x1] = side(0, near, far), [z0, z1] = side(1, near, far);
     solid(x + x0, x + x1, stem ?? y - SHELF.thick, y, z + z0, z + z1, FUNGUS);
-    const mid = [x + (x0 + x1) / 2, y, z + (z0 + z1) / 2]; out.pads.push({ ...launch(mid, to, clear), colour: FUNGUS, shelf: true }); walks.shelves.push([...mid.map(r2), ...d, stem === undefined ? 0 : 1]);
+    const mid = [x + (x0 + x1) / 2, y, z + (z0 + z1) / 2]; out.pads.push({ ...launch(mid, to, clear), colour: FUNGUS, shelf: SHELF.reach }); walks.shelves.push([...mid.map(r2), ...d, stem === undefined ? 0 : 1]);
     return mid;
   }
   // A way up: the trees A and B, and D, the walkway's tree. Its floor is at `deck`.
   function way(A, B, D, deck) {
     const sign = (a, b) => (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? [Math.sign(b[0] - a[0]), 0] : [0, Math.sign(b[1] - a[1])]), v = sign(A, D), u = sign(A, B);
     const at = (p, q) => [A[0] + u[0] * p + v[0] * q, A[1] + u[1] * p + v[1] * q], of = (P) => [(P[0] - A[0]) * u[0] + (P[1] - A[1]) * u[1], (P[0] - A[0]) * v[0] + (P[1] - A[1]) * v[1]];
-    const [bu, bv] = of(B), [du, dv] = of(D), out_ = TRUNK + SHELF.deep / 2;
-    const before = [3.5, 5, 6.5, 8].flatMap((k) => [-1, 0, 1].map((s) => at(s, -TRUNK - k))), lie = before.map((p) => g(...p)), one = r2(Math.min(Math.max(...lie) + SHELF.up, Math.min(...lie) + SHELF.up + 0.3)), mid = r2(g(...A) + MIDDLE), two = r2(mid + SHELF.next);
-    tree(...A, deck + 8); tree(...B, mid + 13);
+    const [bu, bv] = of(B), [du, dv] = of(D), out_ = STOUT + SHELF.deep / 2;
+    const before = [3.5, 5, 6.5, 8].flatMap((k) => [-1, 0, 1].map((s) => at(s, -STOUT - k))), lie = before.map((p) => g(...p)), one = r2(Math.min(Math.max(...lie) + SHELF.up, Math.min(...lie) + SHELF.up + 0.3)), mid = r2(g(...A) + MIDDLE), two = r2(mid + SHELF.next);
+    tree(...A, deck + 8, STOUT); tree(...B, mid + 13);
     nest(...B, mid, u[0] ? 2 : 0, [-u[0], -u[1]]);
-    const land = at(bu - 1.95, bv - 1.2), top = at(Math.max(du - 1.2, Math.min(du + 1.2, 1.8)), dv - 1.85), start = at(0, -out_ - 5.5);
-    // the throws come in over the rails and land close to the trunk; the second fungus is a little to the side, out of the way of the first throw
-    const s1 = shelf(A, [-v[0], -v[1]], one, [land[0], mid, land[1]], 1.5, Math.min(...lie, g(...A)) - 1.5), s2 = shelf(at(0, 0.5), u, two, [top[0], deck, top[1]], 3.2);
+    const land = at(bu - 1.95, bv - 1.5), top = at(Math.max(du - 1.2, Math.min(du + 1.2, 2.3)), dv - 1.85), start = at(0, -out_ - 5.5);
+    // the throws come in over the rails and land close to the trunk
+    const s1 = shelf(A, [-v[0], -v[1]], one, [land[0], mid, land[1]], 1.5, Math.min(...lie, g(...A)) - 1.5), s2 = shelf(A, u, two, [top[0], deck, top[1]], 3.2);
     out.hops.push([[start[0], g(...start), start[1]], s1, true], [[land[0], mid, land[1]], s2, true]);
     // nothing else may grow here: where they run up, the two throws and the gap they jump
     out.clear.push([start, [s1[0], s1[2]], 1.9], [[s1[0], s1[2]], land, 1.8], [land, [s2[0], s2[2]], 2], [[s2[0], s2[2]], top, 1.8]);

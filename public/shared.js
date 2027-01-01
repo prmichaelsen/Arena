@@ -356,12 +356,12 @@ function rush(e, dt) {
   e.ground = e.v[1] <= 0 && stood(e);
   return thrown(e);
 }
-// A jump pad underfoot throws whoever is on it, and ends a dash. One with `shelf` is high over a floor, and leaves those below it alone.
+// A jump pad underfoot throws whoever is on it, and ends a dash. One with `shelf` is high over a floor, leaves those below it alone, and throws within that many metres of its middle.
 function thrown(e) {
   let event = null;
   for (const pad of pads) {
-    if (e.p[1] < pad.p[1] + 0.4 && !(pad.shelf && e.p[1] < pad.p[1] - 0.1) && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
-      e.v = [...pad.v]; e.ground = false; e.flung = true; delete e.dash; event = 'pad';
+    if (e.p[1] < pad.p[1] + 0.4 && !(pad.shelf && e.p[1] < pad.p[1]) && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < (pad.shelf || 1.5)) {
+      e.v = pad.aim ? [(pad.aim[0] - e.p[0]) / pad.aim[2], pad.v[1], (pad.aim[1] - e.p[2]) / pad.aim[2]] : [...pad.v]; e.ground = false; e.flung = true; delete e.dash; event = 'pad';
     }
   }
   return event;

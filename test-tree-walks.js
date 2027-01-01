@@ -66,6 +66,17 @@ first.forEach((one, i) => {
   assert(e.p[1] < 8, `way ${i + 1}: walked off at ${show(e.p)} and did not fall`);
 });
 assert.deepEqual(bad, []);
+{ // and for people who look at the fungus, run, jump and hold W without turning again, from in front of it and from up to 34 degrees to the side
+  for (const [what, pads, y] of [['first', first, null], ['second', second, DECK]]) { let n = 0, won = 0;
+    for (const { p } of pads) { const near = (l2, at) => l2.reduce((m, x) => (Math.hypot(at(x)[0] - p[0], at(x)[1] - p[2]) < Math.hypot(at(m)[0] - p[0], at(m)[1] - p[2]) ? x : m)), f = near(nests, (x) => [(x.x0 + x.x1) / 2, (x.z0 + x.z1) / 2]), t = near(trees, (x) => x), d = [Math.sign(Math.round(p[0] - t[0])), Math.sign(Math.round(p[2] - t[1]))];
+      for (const side of [-0.6, -0.3, 0, 0.3, 0.6]) for (const err of [-0.06, 0, 0.06]) for (const far of y ? [7.5, 8, 8.5] : [4, 5, 6, 7]) {
+        const c = Math.cos(side), s = Math.sin(side), q = y ? [(f.x0 + f.x1) / 2 + f.open[0] * 2 + f.open[1] * side * 4, f.y, (f.z0 + f.z1) / 2 + f.open[1] * 2 + f.open[0] * side * 4] : [p[0] + (d[0] * c - d[1] * s) * 9, 0, p[2] + (d[1] * c + d[0] * s) * 9]; if (!y) q[1] = ground(q[0], q[2]); if (S.blocked([q[0], q[1] + 0.05, q[2]])) continue;
+        const e = body(q), yaw = head(q, p) + err; let jumped = false, thrown = false; for (let t = 0; t < 6; t += DT) { const jump = !jumped && e.ground && t > 0.03 && flat(e.p, p) < far; if (S.move(e, { ...idle, f: 1, jump, yaw }, DT) === 'pad') thrown = true; jumped ||= jump; if (e.ground && (thrown || (jumped && t > 0.6))) break; }
+        n++; if (thrown && (y ? onDeck(e) : onNest(e))) won++;
+      } }
+    console.log(`${what} jump, without turning on the way: ${won} of ${n}`); assert(won > n * 0.6, `the ${what} jump is too hard`);
+  }
+}
 
 { // ---------- nobody gets up without them ----------
   const shut = { ...l, pads: [] }; let most = -9, where; // the same level without its fungi throwing anyone: how high do running and jumping get, from everywhere near a tree, a platform or a walkway?
@@ -75,7 +86,7 @@ assert.deepEqual(bad, []);
     let yaw = rnd() * 6.3; for (let t = 0; t < 8; t += 1 / 60) { if (rnd() < 0.03) yaw = rnd() * 6.3; S.move(e, { f: 1, s: 0, jump: rnd() < 0.6, yaw }, 1 / 60); const up = e.p[1]; if (e.ground && up > most) { most = up; where = show(e.p); } }
   }
   S.setLevel(l); console.log(`1500 people running and jumping about for 8 s without the fungi: none stood higher than ${most.toFixed(1)} m (${where})`);
-  assert(most < 7, `someone got up to ${where} without a fungus`);
+  assert(most < Math.min(...nests.map((f) => f.y)) - 1, `someone got up to ${where} without a fungus`); // the top of a dead trunk in a bog, at most
   let thrown = 0; seed = 9; // with them, but without ever pressing jump
   for (let n = 0; n < 600; n++) { const s = first[n % 4].p, a = rnd() * 6.3, x = s[0] + Math.cos(a) * 8, z = s[2] + Math.sin(a) * 8, e = body([x, ground(x, z), z]); if (S.blocked(e.p)) continue; for (let t = 0; t < 3; t += 1 / 60) if (S.move(e, { ...idle, f: 1, yaw: head(e.p, s) + Math.sin(t * 5 + n) * 0.5 }, 1 / 60) === 'pad') thrown++; }
   assert.equal(thrown, 0, 'someone was thrown up by walking');

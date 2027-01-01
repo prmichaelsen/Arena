@@ -10,7 +10,7 @@ export const EDGE = 66; // the forest is this far from the middle to each side
 // The walkways in the trees: a chain of great trees from the north-west to the south, and four ways up, [A, B, D] (tree-walks.js): one beside each
 // team's flag, one in the north and one in the south, the last two about as far from either flag.
 export const DECK = 18, WALK = [[-25, -33], [-25, -17], [-5, -18], [10, -17], [11, 3], [34, 4], [35, 17], [17, 18], [-5, 17], [-5, 36]];
-const CLIMBS = [[[-38, -16], [-38, -29], [-25, -17]], [[48, 3], [48, -9], [34, 4]], [[9, -28], [-4, -28], [10, -17]], [[-17, 37], [-18, 50], [-5, 36]]];
+const CLIMBS = [[[-38, -16], [-38, -29], [-25, -17]], [[48, 4], [48, -9], [34, 4]], [[10, -27], [-4, -27], [10, -17]], [[-17, 36], [-18, 50], [-5, 36]]];
 export const FOG = { colour: 0x566a66, near: 3, far: 38, sight: 25 };
 
 // ---------- the ground ----------

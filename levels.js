@@ -108,7 +108,7 @@ export function more({ rules, weapons = {} }) {
     const crane = [-36, 0, -62]; boxes.push(...craneBoxes(crane, GOLD)); // Sunder's crane, in the far corner on the left, its load over the range
     // Mirewood's wooden walkway between trees and the fungus that throws whoever jumps onto it, in the far corner on the right, 9 m up
     const wood = treeWalks({ high: () => 0, gravity: rules.gravity }), [A, D, E] = [[10, -60], [22, -60], [35.5, -60]];
-    wood.tree(...A, 15); for (const t of [D, E]) { wood.tree(...t, 20); wood.nest(...t, 9); } wood.span(D, E, 9); wood.shelf(A, [0, 1], 2.3, [20.1, 9, -58.5], 3.2, 0); wood.finish(); boxes.push(...wood.made.boxes);
+    wood.tree(...A, 15, 1.7); for (const t of [D, E]) { wood.tree(...t, 20); wood.nest(...t, 9); } wood.span(D, E, 9); wood.shelf(A, [0, 1], 2.3, [20.1, 9, -58.5], 3.2, 0); wood.finish(); boxes.push(...wood.made.boxes);
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });

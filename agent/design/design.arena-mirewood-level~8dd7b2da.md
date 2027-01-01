@@ -142,7 +142,7 @@ is the same shape, turned (`tree-walks.js`):
 | step          | from                    | onto                                | and it throws them to           |
 |---------------|-------------------------|-------------------------------------|---------------------------------|
 | first jump    | the ground              | a fungus 2 to 3 m up, on a stem     | a platform, 9 m over the ground |
-| second jump   | that platform's open side | a fungus 2.2 m higher, across a gap of 6 m | the walkway              |
+| second jump   | that platform's open side | a fungus 2.2 m higher, across a gap of about 6 m | the walkway              |
 
 ```
    walkway 18 m  ====[D]====
@@ -158,8 +158,13 @@ is the same shape, turned (`tree-walks.js`):
   gravity 16), so two plain jumps end 6 m up. The fungus is a jump pad
   (`shelf: true`) on a solid too high to step onto, so it takes a jump to
   set it off and nobody is thrown by walking past or under it.
+- **How hard.** The trunks with fungi are wider than the others and stop
+  whoever jumps at them a little from the side. Of people who run, jump and
+  never turn on the way, about 80% make the first jump and 65% the second.
+  A fungus throws everybody to the same spot, wherever on it they land, but
+  who holds a key pulling away from it can miss the platform.
 - **Where.** One way up is 11 m from each team's flag. The one in the north
-  is 54 and 61 m from the two flags, the one in the south 67 and 75 m.
+  is 56 and 61 m from the two flags, the one in the south 65 and 79 m.
 - **Rails** are drawn 0.75 m high. They stop people up to 1.05 m, or they
   would walk up onto them (`STEP`), and a jump clears them. Shots hit the bar,
   the posts and the planks and pass between them. The platforms half way
