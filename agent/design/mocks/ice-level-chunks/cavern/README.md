@@ -5,8 +5,8 @@ status: active
 weight: 0.6
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "blockout", "cavern"]
 summary: >
-  The rough 3D model of the cavern for ArenaCraft's ice level, one of seven pieces
-  to accept or change before they are built in the game, with its sizes,
+  The rough 3D model of the cavern for ArenaCraft's ice level, one of seven pieces.
+  It was accepted as shown and is in the game on dev (ice-cavern.js). With its sizes,
   three pictures, an STL and a GLB. Also: big bridge, lower bridge, crow's nest, pit, leap, ice level chunk, blockout.
 rationale: >
   Each piece is accepted on its own, and is built as shown here.
@@ -18,7 +18,7 @@ seeded_questions:
 depends_on:
   - "design.arena-ice-level-rough-pieces~2108585b"
 extras:
-  lifecycle: proposed
+  lifecycle: decided
 @scry.entry.end -->
 
 # The cavern
@@ -42,6 +42,10 @@ extras:
 
 The figures in orange are players. The shapes show where things are and how big
 they are; ice, snow, light and most of the cover come later.
+
+**Accepted as shown** on 2027-01-01 (question 1709), and built in the game on the
+dev copy: pick "Ice level" in the Levels menu. The code is `ice-cavern.js`, and
+`test-ice-cavern.js` checks the sizes above.
 
 To turn it, open [all seven pieces](../index.html). Files:
 [STL](cavern.stl), [GLB](cavern.glb). Both are in metres.
