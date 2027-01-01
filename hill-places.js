@@ -5,18 +5,20 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:king-of-the-hill", "king-of-the-hill"]
 // summary: >
-//   Where King of the Hill's wide circle can be on each ArenaCraft level, how wide it is there, and where bots can stand in it. Also: hill spots, HILLS, HILL_WIDE, 12.5 m, no belt, floorAt, ringPoints, Moonshot routes, Pocket 10 m, Vantage's higher platforms.
+//   Where King of the Hill's wide circle can be on each ArenaCraft level, how wide it is there, and where bots can stand in it. Also: hill spots, HILLS, HILL_WIDE, 12.5 m, Mirewood 6.25 m, no belt, floorAt, ringPoints, Moonshot routes, Pocket 10 m, Vantage's higher platforms.
 // applies: >
 //   adding a level, moving a hill, changing how wide the hill is
 // seeded_questions:
 //   - "Where can the hill be on Sunder?"
 //   - "Why is the hill smaller on Pocket and Moonshot?"
-//   - "Which of Vantage's high platforms can have the hill?"
+//   - "How wide is the hill on Mirewood?"
+  - "Which of Vantage's high platforms can have the hill?"
 //   - "king of the hill places level"
 // @scry.entry.end
 // Where the circle of King of the Hill is on each level. It is much wider than the circles of the other modes, whose places are
 // in mode-places.js, so it has places of its own: the whole circle on one floor, with nothing to fall off inside it and no conveyor belt.
 // `r`: smaller where a level has no room for HILL_WIDE: Pocket's deck, and Moonshot's islands, which it covers from edge to edge.
+// Mirewood's is half as wide on purpose (2027-01-01): all of it dry, with no jump pad in it, no wall through it and no tree near its middle.
 // test-hill.js checks all of this against the levels, belts too.
 import * as S from './public/shared.js';
 import { HILL_WIDE } from './public/modes.js';
@@ -33,7 +35,7 @@ const HILLS = {
   sunder: { at: [[21, 0, 6], [15, 0, 70.5], [-57, 0, 18], [48, 0, -54], [0, 0, -54], [-42, 0, 70.5], [78, 0, -16.5], [-93, 0, -9]] },
   gulch: { at: [[21, 0, -16.5], [-7.5, 0, 31.5], [57, -1, 49.5], [-58.5, 0, -60], [55.5, 0, -66], [-69, 9, 4.5], [22.5, 0, -52.5], [93, 0, 16.5]] },
   sirocco: { at: [[0, -2, 0], [-8, 11, 31], [8, 11, -31], [-92.5, -1, -1], [92.5, -1, 1], [-52, 0, -4], [52, 0, 4], [-74, 7, 72], [74, 7, -72]] },
-  mirewood: { at: [[-12, 1, 18], [18, 1, -18], [34.5, 0, 36], [-49.5, 0, -21], [55.5, 1, 6], [-42, 1, 27], [-13.5, 1, -42]] },
+  mirewood: { r: 6.25, at: [[-12, 1, 16.5], [18, 1, -18], [39, 1, 52.5], [-49.5, 0, -21], [58.5, 1, 3], [-49.5, 1, 24], [-15, 1, -40.5]] },
   sandbox: { at: [[-13, 0, -18], [13, 0, -18], [0, 0, 27]] },
 };
 export const hasHills = (id) => Object.hasOwn(HILLS, id);

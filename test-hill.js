@@ -29,7 +29,7 @@ import { create } from './sim.js';
 let now = 1e12; Date.now = () => now;
 let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 const kept = {}, HILL = (id) => (kept[id] ??= hills(id)); // worked out once
-const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5 };
+const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5, mirewood: 6.25 };
 
 { // every circle on every level
   for (const l of S.allLevels(level)) {
@@ -45,7 +45,7 @@ const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5 };
         if (f < p[1] + (S.ground ? 3.5 : 2.5) && !S.blocked([p[0] + x, f + 0.05, p[2] + z])) room++;
       }
       assert(room / n > 0.75, `${name}: room in ${Math.round(room / n * 100)}% of it`); assert(hi - lo < 7);
-      assert(stand.length > 30 && stand.every((q) => inside({ p: q }, all[k]) && !S.blocked([q[0], q[1] + 0.05, q[2]]) && !S.beltAt(q)), name);
+      assert(stand.length > (r < 8 ? 24 : 30) && stand.every((q) => inside({ p: q }, all[k]) && !S.blocked([q[0], q[1] + 0.05, q[2]]) && !S.beltAt(q)), name);
       for (const s of l.spawns) assert(route(g, [s[0], s[1] + 0.05, s[2]], stand[k * 7 % stand.length]), `${name}: no way there from ${s}`);
       for (const q of all.slice(k + 1)) assert(Math.hypot(...q.p.map((v, i) => v - p[i])) > r, `${name} is almost the same as ${q.p}`);
       for (const [x, y, z] of outline(p, r)) assert(Math.abs(Math.hypot(x - p[0], z - p[2]) - r) < 1e-6 && y > lo - 1.5 && y < hi + 3);
@@ -56,8 +56,15 @@ const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5 };
     assert.deepEqual(high.map((h) => h.p[1]).sort((a, b) => a - b), [8, 8, 10, 10, 12, 12], id);
     for (const h of high) { assert(!inside({ p: [h.p[0], 0, h.p[2]] }, h), 'below'); if (h.p[2]) assert(!inside({ p: [Math.sign(h.p[0]) * 98, h.p[1] + 6, Math.sign(h.p[2]) * 98] }, h), 'in the nest'); }
   }
+  { // Mirewood's are half as wide: dry all over, no jump pad in them or at their edge, and a middle without a tree or a wall
+    S.setLevel(S.allLevels(level).find((l) => l.id === 'mirewood')); const all = hills('mirewood'); assert.equal(all.length, 7);
+    for (const { p, r } of all) {
+      assert.equal(r, HILL_WIDE / 2); assert(S.pads.every((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) > r + 1), `a jump pad in the circle at ${p}`);
+      for (let x = -r; x <= r; x += 0.5) for (let z = -r; z <= r; z += 0.5) { const d = Math.hypot(x, z), at = [p[0] + x, S.ground.height(p[0] + x, p[2] + z), p[2] + z]; if (d <= r) assert(!S.wet(at), `water in the circle at ${p}`); if (d < 1.5) assert(!S.blocked([at[0], at[1] + 0.3, at[2]]), `something in the middle of the circle at ${p}`); }
+    }
+  }
   S.setLevel(S.allLevels(level).find((l) => l.id === 'sunder')); for (const use of [undefined, 'zones', 'sites', 'line']) assert(places('sunder', use).every((z) => z.r === HILL_R), 'the circles of the other modes are as they were');
-  console.log('its circles are 12.5 m wide to each side, clear of every belt and edge, and can be reached');
+  console.log('its circles are 12.5 m wide to each side, half that on Mirewood, clear of every belt and edge, and can be reached');
 }
 { // the announcer: once for each move, for everybody, and not when a match starts
   const log = [], st = { mode: 'hill', level: 'sandbox' }, game = create(st, level, { send: (to, m) => log.push({ to, ...m }), cast: (m) => log.push(m) }), said = () => log.filter((m) => m.t === 'hill');
@@ -75,7 +82,7 @@ const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5 };
   console.log('it has the colour of whoever holds it');
 }
 { // the bots, on a level of each kind: with the narrow circle they were in it 2 to 15% of the time and it was empty for more than half
-  for (const [id, least, held] of [['orbit', 0.15, 0.6], ['sunder', 0.08, 0.6], ['moonshot', 0.09, 0.45], ['mirewood', 0.2, 0.75]]) {
+  for (const [id, least, held] of [['orbit', 0.15, 0.6], ['sunder', 0.08, 0.6], ['moonshot', 0.09, 0.45], ['mirewood', 0.2, 0.55]]) {
     let zone = null, frags = 0, bot = 0, inIt = 0, t = 0, some = 0; const st = { mode: 'hill', level: id }, game = create(st, level, { send() {}, cast(m) { if (m.t === 's') zone = m.gm?.marks[0]; if (m.t === 'kill') frags++; } });
     for (let i = 0; i < 150 / DT; i++) {
       now += DT * 1000; game.tick(DT, now); if (i < 15 / DT || !zone || st.overUntil) continue;

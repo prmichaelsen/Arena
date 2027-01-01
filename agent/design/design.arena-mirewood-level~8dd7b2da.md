@@ -10,7 +10,8 @@ summary: >
   plants are drawn cheaply, and the wooden walkways 18 m up in the trees
   with their four ways up of two trick jumps each. Also: treetops, top
   canopy, treetops.js, tree walkways,
-  tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level, fog, bog, swamp, wading,
+  tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level,
+  King of the Hill circle 6.25 m, fog, bog, swamp, wading,
   level-forest.js, public/forest.js, public/fog.js, forest-art.js,
   test-forest.js, fog sight distance, wood, bogs, SIGHT, veil.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "mirewood", "forest", "fog", "bogs"]
@@ -67,6 +68,13 @@ the reason to wade in.
 
 `level-forest.js` places everything with a fixed seed, so the forest is
 the same each time. Its test walks every trail both ways.
+
+**King of the Hill.** Its circle is 6.25 m wide to each side here, half of
+what most levels have, because the originator found it too big. Its seven
+places (`hill-places.js`) are dry, with no jump pad in them, no wall through
+them and no tree near the middle. The one in the south-east is south of the
+widest bog, because nothing that is dry and wide enough is left beside the
+fallen giant.
 
 ## Fog
 

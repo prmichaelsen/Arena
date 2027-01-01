@@ -507,7 +507,8 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   the colour of their own character; red is a fight and white is nobody. Its places
   are its own, in `hill-places.js`: a whole circle on one floor, with no edge to
   fall off and no conveyor belt in it. Pocket has room for 10 m and Moonshot's
-  islands for 8.5 m. The test is `test-hill.js`.
+  islands for 8.5 m. Mirewood's is 6.25 m, half as wide, because the originator
+  found it too big there. The test is `test-hill.js`.
 - **Relic.** It floats over whoever holds it, for everyone to see. The holder can
   still shoot. It drops where they die; left for 20 s, or lost in space, it comes
   back at another place.
