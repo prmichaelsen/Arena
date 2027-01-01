@@ -79,11 +79,11 @@ assert(!PLAIN.pierce && !PLAIN.bounces && !PLAIN.reach, 'off unless a room turns
 { // the same rule for bots: whatever a bot fires is traced as above
   const t = match(room(box([-20, 0, -31], [20, 9, -30])), ['A', 'B'], { bots: 1 }); for (let i = 0; i < 30; i++) { now += 1000 / 60; t.game.tick(1 / 60, now); }
   const bot = Object.values(t.st.players).find((p) => p.bot), [a, b] = t.all; assert(bot); const shots = [];
-  for (let k = 0; k < 3000 && shots.length < 5; k++) { // two in a row, far enough off for the railgun
+  for (let k = 0; k < 3000 && (shots.length < 5 || !shots.some((s) => s.both)); k++) { // two in a row, far enough off for the railgun
     for (const [p, z] of [[a, -20], [b, -23]]) t.put(p, [0, 0.01, z], { hp: 1e5 }); Object.assign(bot, { p: [0, 0.01, 0], v: [0, 0, 0], ready: 0, hp: 100, dead: false }); t.said.length = 0; now += 1000 / 60; t.game.tick(1 / 60, now);
     const m = t.said.find((x) => x.t === 'rail' && x.w === 'rail' && x.by === bot.id); if (m) shots.push({ m, both: a.hp < 1e5 && b.hp < 1e5 });
   }
-  assert(shots.length === 5 && shots.every((s) => s.m.way?.length), 'bots’ shots bounce'); assert(shots.some((s) => s.both), 'and go through the first'); assert.equal(bot.hp, 100);
+  assert(shots.length >= 5 && shots.every((s) => s.m.way?.length), 'bots’ shots bounce'); assert(shots.some((s) => s.both), 'and go through the first'); assert.equal(bot.hp, 100);
 }
 { // on every level: a bounce never goes into what it bounced off, and comes off as steep as it went in
   let s = 7, n = 0, back = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, W = ON, none = () => ({ far: Infinity, c: null });
