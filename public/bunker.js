@@ -39,8 +39,8 @@ const DOME = [[0, 1, 0, 2], ...[0, 1, 2, 3, 4, 5].map((i) => [Math.cos(i * Math.
 export function lighter(boxes, ray, sun, same = false, queue = null) {
   const lamps = boxes.filter((b) => b.mil === 'lamp').map((b) => [(b.min[0] + b.max[0]) / 2, b.min[1] - 0.05, (b.min[2] + b.max[2]) / 2]);
   const soft = (p, n) => {
-    const a = Math.abs(n[1]) > 0.5 ? 1 : Math.abs(n[0]) > 0.5 ? 0 : 2, s = Math.sign(n[a]), [u, v] = ALONG[a]; let sky = 0, glow = 0;
-    for (const [x, y, z, w] of DOME) { const d = [0, 0, 0]; d[a] = y * s; d[u] = x; d[v] = z; const far = ray(p, d, 60.1); sky += w * (far > 60 ? (d[1] > -0.1 ? 1 : 0.45) : Math.min(0.3, far / 60)); }
+    const u = Math.abs(n[1]) > 0.5 ? [1, 0, 0] : [-n[2], 0, n[0]], v = Math.abs(n[1]) > 0.5 ? [0, 0, 1] : [0, 1, 0]; let sky = 0, glow = 0; // two directions in the face
+    for (const [x, y, z, w] of DOME) { const d = n.map((k, i) => k * y + u[i] * x + v[i] * z), far = ray(p, d, 60.1); sky += w * (far > 60 ? (d[1] > -0.1 ? 1 : 0.45) : Math.min(0.3, far / 60)); }
     for (const l of lamps) {
       const d = [l[0] - p[0], l[1] - p[1], l[2] - p[2]], far = Math.hypot(...d); if (far > REACH) continue;
       const w = d.map((x) => x / (far || 1)), face = w[0] * n[0] + w[1] * n[1] + w[2] * n[2]; if (face <= 0 && n[1] > -0.5) continue;
@@ -50,15 +50,23 @@ export function lighter(boxes, ray, sun, same = false, queue = null) {
     return [sky / WEIGHT, glow];
   }, known = new Map();
   return (p, n) => {
-    const k = n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2], s = same && p[0] > 0 ? -1 : 1, q = [p[0] * s, p[1], p[2] * s], m = [n[0] * s, n[1], n[2] * s], key = `${q.map((v) => Math.round(v * 5))} ${m.map((v) => v + 0)}`;
+    const k = n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2], s = same && p[0] > 0 ? -1 : 1, q = [p[0] * s, p[1], p[2] * s], m = [n[0] * s, n[1], n[2] * s], key = `${q.map((v) => Math.round(v * 5))} ${m.map((v) => Math.round(v * 100) + 0)}`;
     const out = [0.35, 0, 0.3], work = () => { if (!known.has(key)) known.set(key, soft(q, m)); [out[0], out[2]] = known.get(key); out[1] = k > 0 && ray(p, sun, 300) >= 300 ? k : 0; };
     if (queue) queue.push(work); else work(); return out;
   };
 }
 
+// The four upright faces of a footprint [[x, z], ...]: each with its ends, a and b, and the way it looks, n.
+function edges(foot) {
+  const mid = [0, 1].map((k) => foot.reduce((s, q) => s + q[k], 0) / foot.length);
+  return foot.map((a, i) => { const b = foot[(i + 1) % foot.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / l, z = -(b[0] - a[0]) / l, s = x * (a[0] - mid[0]) + z * (a[1] - mid[1]) < 0 ? -1 : 1; return { a, b, l, n: [x * s, 0, z * s] }; });
+}
+
 // Metres along a ray to the nearest of the boxes or, when it meets none of them within `far`, to the ground. Much quicker than
 // asking the whole level, tens of thousands of times: most rays start in a room and end at its wall.
-function quick(boxes, ground) {
+// `prisms`: upright blocks on any four-sided footprint, met where the ray is inside all of their faces at once.
+function quick(boxes, ground, prisms = []) {
+  const solid = [-1, 1].map((s) => prisms.filter((q) => q.foot[0][0] * s > 0 && q.mil !== 'glow').map((q) => ({ y0: q.y0, y1: q.y1, sides: edges(q.foot).map(({ n, a }) => [n[0], n[2], n[0] * a[0] + n[2] * a[1]]) })));
   const flat = [-1, 1].map((s) => Float64Array.from(boxes.filter((b) => (b.min[0] + b.max[0]) * s > 0).flatMap((b) => [...b.min, ...b.max])));
   return (o, d, far = 500) => {
     const list = flat[+(o[0] > 0)], [ox, oy, oz] = o, ix = 1 / (d[0] || 1e-12), iy = 1 / (d[1] || 1e-12), iz = 1 / (d[2] || 1e-12); let best = far;
@@ -67,6 +75,11 @@ function quick(boxes, ground) {
       const c = (list[i + 1] - oy) * iy, e = (list[i + 4] - oy) * iy; t0 = Math.max(t0, Math.min(c, e)); t1 = Math.min(t1, Math.max(c, e)); if (t0 > t1) continue;
       const f = (list[i + 2] - oz) * iz, g = (list[i + 5] - oz) * iz; t0 = Math.max(t0, Math.min(f, g)); t1 = Math.min(t1, Math.max(f, g)); if (t0 <= t1) best = t0;
     }
+    for (const { y0, y1, sides } of solid[+(o[0] > 0)]) {
+      const c = (y0 - oy) * iy, e = (y1 - oy) * iy; let t0 = Math.max(0, Math.min(c, e)), t1 = Math.min(best, Math.max(c, e));
+      for (const [nx, nz, k] of sides) { const gap = k - nx * ox - nz * oz, to = nx * d[0] + nz * d[2]; if (Math.abs(to) < 1e-9) { if (gap < 0) t0 = Infinity; } else if (to > 0) t1 = Math.min(t1, gap / to); else t0 = Math.max(t0, gap / to); }
+      if (t0 < t1) best = t0;
+    }
     return best < far || !ground ? best : ground.ray(o, d, far);
   };
 }
@@ -74,13 +87,18 @@ function quick(boxes, ground) {
 // The faces of the boxes, cut into patches, without those nobody can see: [{ mil, c, room, pos, nor, uv, light }], one for each colour, material and half of the map, so that a base behind the camera is not drawn;
 // `room` says that it is in one of the `rooms` of the level's `land`, which are not seen from outside.
 export function patches(boxes, S, sun, queue) {
-  const mine = boxes.filter((b) => b.mil), rooms = S.LAND?.rooms ?? [], parts = new Map(), light = lighter(mine, quick(mine, S.ground), sun, !!S.boxes.some((b) => b.mil && b.min[0] > 0) && !!S.boxes.some((b) => b.mil && b.max[0] < 0), queue);
+  const mine = boxes.filter((b) => b.mil), rooms = S.LAND?.rooms ?? [], parts = new Map(), prisms = S.LAND?.prisms ?? [], light = lighter(mine, quick(mine, S.ground, prisms), sun, !!S.boxes.some((b) => b.mil && b.min[0] > 0) && !!S.boxes.some((b) => b.mil && b.max[0] < 0), queue);
   let close = []; // the boxes that touch the one being drawn
   const lit = (p, n, into) => light(p.map((v, i) => v + (n[i] ? n[i] * 0.06 : into[i] * 0.12)), n); // looked at from a little out from the face and, at its edge, a little in from there, so as not to start inside the next box
+  const part = (mil, c, east, room) => { const id = `${mil} ${c} ${east} ${room}`; if (!parts.has(id)) parts.set(id, { mil, c, room, pos: [], nor: [], uv: [], light: [] }); return parts.get(id); };
+  const indoors = (p) => rooms.some((q) => p.every((x, k) => x > q.min[k] && x < q.max[k]));
+  const put = (out, four, shade, n, flat, per) => { // a piece with four corners, as two triangles
+    const sum = (q) => q[0] + q[1] + q[2], flip = Math.abs(sum(shade[0]) - sum(shade[2])) > Math.abs(sum(shade[1]) - sum(shade[3])); // cut along the diagonal that changes least, or shadows get teeth
+    for (const k of flip ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]) { out.pos.push(...four[k]); out.nor.push(...n); out.light.push(shade[k]); out.uv.push(...flat(four[k]).map((x) => x / per)); }
+  };
   for (const b of mine) {
     if (b.mil === 'lamp' || b.mil === 'glow') continue;
     close = mine.filter((o) => o !== b && [0, 1, 2].every((i) => o.min[i] < b.max[i] + 0.05 && o.max[i] > b.min[i] - 0.05));
-    const part = (room) => { const id = `${b.mil} ${b.c} ${b.min[0] > 0} ${room}`; if (!parts.has(id)) parts.set(id, { mil: b.mil, c: b.c, room, pos: [], nor: [], uv: [], light: [] }); return parts.get(id); };
     const per = LOOKS[b.mil]?.[1] ?? 1, rock = b.mil === 'crag', step = rock ? 1.5 : PATCH;
     for (let a = 0; a < 3; a++) for (const s of b.lid ? a === 1 ? [1] : [] : [1, -1]) { // `lid`: only its top is seen
       const [u, v] = ALONG[a], w = (s > 0 ? b.max[a] : b.min[a]) + s * 0.03, on = close.filter((o) => !MODELS[o.mil] && o.min[a] < w && o.max[a] > w), n = [0, 0, 0]; n[a] = s;
@@ -94,16 +112,24 @@ export function patches(boxes, S, sun, queue) {
       for (const [p0, p1, f0, f1] of left) for (let nu = Math.max(1, Math.round((p1 - p0) / step)), nv = Math.max(1, Math.round((f1 - f0) / step)), i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
         const at = (i, j) => { const p = [0, 0, 0]; p[a] = w - s * 0.03; p[u] = p0 + (p1 - p0) * i / nu; p[v] = f0 + (f1 - f0) * j / nv; return p; };
         const mid = at(i + 0.5, j + 0.5), just = [...mid]; just[a] = w; const top = a === 1 ? w : Math.max(at(i, j)[1], at(i + 1, j + 1)[1]); if (S.ground?.over(just[0], just[2]) && S.ground.height(just[0], just[2]) > top + 0.05 - (a === 1 && s < 0 ? 1.2 : 0)) continue; // under the ground, or an underside just over it
-        const out = part(rooms.some((q) => just.every((x, k) => x > q.min[k] && x < q.max[k])));
+        const out = part(b.mil, b.c, b.min[0] > 0, indoors(just));
         const four = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map((q) => { const into = [0, 0, 0]; into[u] = q[0] ? q[0] === nu ? -1 : 0 : 1; into[v] = q[1] ? q[1] === nv ? -1 : 0 : 1; return Object.assign(at(...q), { into }); }); if (s < 0) four.reverse();
         const small = nu * nv === 1 && (p1 - p0) * (f1 - f0) < 6, one = small && light(just, n), shade = four.map((p) => one || lit(p, n, p.into)); // a step or a beam is lit evenly
         if (rock) for (const p of four) if (a !== 1) { const r = noise(p[0] / 2.3 + p[1] / 1.7 + 50, p[2] / 2.3 - p[1] / 1.9 + 50) * 0.55 * (p[1] > b.max[1] - 0.01 ? 0.3 : 1); p[a] += s * r; }
-        const sum = (q) => q[0] + q[1] + q[2], flip = Math.abs(sum(shade[0]) - sum(shade[2])) > Math.abs(sum(shade[1]) - sum(shade[3])); // cut along the diagonal that changes least, or shadows get teeth
-        for (const k of flip ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]) {
-          const p = four[k]; out.pos.push(...p); out.nor.push(...n); out.light.push(shade[k]);
-          out.uv.push(...(a === 1 ? [p[0], p[2]] : a === 0 ? [p[2], p[1]] : [p[0], p[1]]).map((x) => x / per));
-        }
+        put(out, four, shade, n, (p) => (a === 1 ? [p[0], p[2]] : a === 0 ? [p[2], p[1]] : [p[0], p[1]]), per);
       }
+    }
+  }
+  for (const { foot, y0, y1, mil, c } of prisms) { // the walls and floors that stand at an angle
+    const per = LOOKS[mil]?.[1] ?? 1, mid = [0, 1].map((k) => foot.reduce((s, q) => s + q[k], 0) / 4), sides = edges(foot), mix = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k);
+    const faces = sides.map(({ a, b, l, n }) => ({ n, wide: l, high: y1 - y0, at: (i, j) => { const [x, z] = mix(a, b, i); return [x, y0 + (y1 - y0) * j, z]; }, flat: (p) => [(p[0] - a[0]) * (b[0] - a[0]) / l + (p[2] - a[1]) * (b[1] - a[1]) / l + a[1], p[1]] }));
+    for (const [y, s] of [[y1, 1], [y0, -1]]) faces.push({ n: [0, s, 0], wide: Math.max(sides[0].l, sides[2].l), high: Math.max(sides[1].l, sides[3].l), at: (i, j) => { const [x, z] = mix(mix(foot[0], foot[1], i), mix(foot[3], foot[2], i), j); return [x, y, z]; }, flat: (p) => [p[0], p[2]] });
+    for (const { n, wide, high, at, flat } of faces) for (let nu = Math.max(1, Math.round(wide / PATCH)), nv = Math.max(1, Math.round(high / PATCH)), i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const m = at((i + 0.5) / nu, (j + 0.5) / nv), top = n[1] ? m[1] : at(0, (j + 1) / nv)[1]; if (S.ground?.over(m[0], m[2]) && S.ground.height(m[0] + n[0] * 0.1, m[2] + n[2] * 0.1) > top + 0.05 - (n[1] < 0 ? 1.2 : 0)) continue;
+      const four = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([g, h]) => at(g / nu, h / nv)), [p, q, w] = four, x = [0, 1, 2].map((k) => (q[(k + 1) % 3] - p[(k + 1) % 3]) * (w[(k + 2) % 3] - p[(k + 2) % 3]) - (q[(k + 2) % 3] - p[(k + 2) % 3]) * (w[(k + 1) % 3] - p[(k + 1) % 3]));
+      if (x[0] * n[0] + x[1] * n[1] + x[2] * n[2] < 0) four.reverse(); // so that it is seen from outside
+      const shade = four.map((v) => { const f = at(0.5, 0.5), far = Math.hypot(...f.map((e, k) => e - v[k])) || 1; return light(v.map((e, k) => e + n[k] * 0.06 + (f[k] - e) / far * 0.15), n); });
+      put(part(mil, c, mid[0] > 0, indoors(m.map((e, k) => e + n[k] * 0.03))), four, shade, n, flat, per);
     }
   }
   return [...parts.values()];
@@ -138,7 +164,7 @@ export function bunkers(world, S, land, picture) {
     if (halls[x > 0]) return halls[x > 0]; const mid = new THREE.Vector3(), mine = S.LAND.rooms.filter((r) => r.min[0] > 0 === x > 0); for (const r of mine) for (const q of [r.min, r.max]) mid.add(new THREE.Vector3(...q)); mid.divideScalar(mine.length * 2);
     const near = new THREE.LOD(), g = halls[x > 0] = new THREE.Group(); near.position.copy(mid); g.position.copy(mid).negate(); near.addLevel(g, 0); near.addLevel(new THREE.Object3D(), 45); world.add(near); return g;
   };
-  for (const { mil, room, pos, nor, uv, light } of patches(S.boxes, S, land.sun.toArray(), queue)) {
+  for (const { mil, c: tone, room, pos, nor, uv, light } of patches(S.boxes, S, land.sun.toArray(), queue)) {
     const geo = new THREE.BufferGeometry(), col = f(new Float32Array(light.length * 3), 3), rock = mil === 'crag'; geo.setAttribute('color', col);
     const colours = (guess) => { light.forEach(([sky, sun, lamps], i) => {
       if (rock && guess) [sky, sun] = [0.8, 1];
@@ -148,6 +174,7 @@ export function bunkers(world, S, land, picture) {
     }); col.needsUpdate = true; }; colours(true); paint.push(colours);
     geo.setAttribute('position', f(pos, 3)); geo.setAttribute('normal', f(nor, 3));
     if (rock) { geo.computeVertexNormals(); world.add(new THREE.Mesh(geo, land.rock)); continue; }
+    if (mil === 'glow') { world.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: C(tone).multiplyScalar(1.15) }))); continue; }
     geo.setAttribute('uv', f(uv, 2)); const [name, , tint] = LOOKS[mil];
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: name === 'tread' || name === 'hazard' ? drawing(name) : picture(name), color: tint, vertexColors: true })); (room ? inside(pos[0]) : world).add(m); m.renderOrder = -0.25; // before the ground, so that the rock behind a wall is not painted first
     const model = MODELS[mil]; if (model) fetchModel(`bunker-${model}`).then((gltf) => { props(world, S, gltf, model); m.visible = false; }).catch((e) => console.warn(`no ${model}`, e)); // what stops people is never unseen: plain blocks until the model is here

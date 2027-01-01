@@ -7,7 +7,8 @@ const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const onSteep = (x, floor, z) => !!S.ground?.over(x, z) && S.ground.steep(x, z) && floor < S.ground.height(x, z) + 0.05;
 // Can someone walk straight from a to b: no wall, no step up over 0.8 m, no drop over 3 m, and ending at b's height.
 // `hop`: metres of nothing on the way that they can jump over.
-export function walkable(a, b, hop = 0) {
+// `stairs`: what is no higher than a step they can climb is not in the way, as beside the next step of a flight of stairs.
+export function walkable(a, b, hop = 0, stairs = false) {
   const n = Math.max(1, Math.ceil(flat(a, b) / 0.6));
   let y = a[1], gap = 0;
   for (let i = 1; i <= n; i++) {
@@ -15,7 +16,7 @@ export function walkable(a, b, hop = 0) {
     const down = S.rayWorld([x, y + 0.9, z], [0, -1, 0]), floor = y + 0.9 - down;
     if (hop && down > 3.9 && i < n && (gap += flat(a, b) / n) <= hop) continue;
     gap = 0;
-    if (down > 3.9 || floor - y > 0.81 || S.blocked([x, floor + 0.05, z]) || onSteep(x, floor, z)) return false;
+    if (down > 3.9 || floor - y > 0.81 || (stairs ? S.blocked([x, floor + 0.85, z], 1) : S.blocked([x, floor + 0.05, z])) || onSteep(x, floor, z)) return false;
     y = floor;
   }
   return Math.abs(y - b[1]) < 1;
@@ -77,8 +78,10 @@ export const leap = (level, p, next) => !!level.hops?.some(([from, to, jump]) =>
 
 // The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
 function join(g, p, back) {
-  const close = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, g.pits ? 60 : 12);
-  const found = close.find(([, i]) => (back ? walkable(g.nodes[i], p) : walkable(p, g.nodes[i])));
+  const all = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]), close = all.slice(0, g.pits ? 60 : 12);
+  const first = (list, stairs) => list.find(([, i]) => (back ? walkable(g.nodes[i], p, 0, stairs) : walkable(p, g.nodes[i], 0, stairs)));
+  // On sloped ground with buildings the nearest points may all be behind a wall: then from the middle of a flight of stairs, then further off. Without this a bot runs at the wall
+  const found = first(close) ?? (S.ground ? first(close, true) ?? first(all.slice(12, 90)) : undefined);
   return (found || close[0])[1];
 }
 

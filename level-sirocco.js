@@ -45,7 +45,7 @@ export function sirocco(rules) {
   B(bx, by - 1, 0, 20, 1.25, 30, SIDE);                                                 // the pad; 0.25 m up from the sand
   for (const z of [-5, 5]) B(bx + 21, by - 1.5, z, 1.4, 3, 4.4, STEEL);                  // and two in front of it, clear of the way straight ahead of each vehicle
   for (const z of [-10, 0, 10]) { B(bx + 1, by + 3.9, z, 7, 0.4, 6.4, SIDE); for (const s of [-1, 1]) B(bx - 2, by, z + s * 2.8, 0.5, 3.9, 0.5, STEEL); } // a roof on two posts, open in front
-  bunker({ B, way, on, SIDE });
+  const prisms = []; bunker({ B, way, on, SIDE, prisms });
   const E = -Math.PI / 2, park = (kind, x, z) => vehicles.push({ kind, p: [x, by + 0.3, z], yaw: E }, { kind, p: [-x, by + 0.3, -z], yaw: -E });
   park('buggy', bx + 2.5, 0); park('bike', bx + 2.5, -10); park('bike', bx + 2.5, 10);
 
@@ -65,7 +65,7 @@ export function sirocco(rules) {
   for (const [x, z] of [[-104, -50], [-64, -70], [-20, -70], [-100, 26], [-38, 58], [-20, 24], [-70, 84]]) hp(50, on(x, z));
 
   // ---------- where people start: ten places a side, four of them on the pad and two inside the bunker ----------
-  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-161.3, UPPER + 0.02, 9.7], [-161.3, FLOOR + 0.02, -9.7], ...[[-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
+  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-168, UPPER + 0.02, 9.7], [-161.3, FLOOR + 0.02, -9.7], ...[[-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
   const spawns = [...mine, ...mine.map(turned)];
 
   // ---------- for bots: up every ramp, through the Cut, along the dry river, and round the loop, which is also where they drive ----------
@@ -94,6 +94,6 @@ export function sirocco(rules) {
 
   return { id: 'sirocco', name: 'Sirocco', about: 'Open desert with a base at each end, a buggy and two hover bikes at both.', sky: 0x274a63, fill: 10,
     fog: { colour: 0xb4966c, near: 110, far: 620 },
-    land: { rooms: ROOMS, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
+    land: { rooms: ROOMS, prisms, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
 }

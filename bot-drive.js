@@ -48,7 +48,7 @@ export function botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, 
     const foe = st.players[a.foe] && here(st.players[a.foe]) ? st.players[a.foe] : null;
     let to = track[a.leg]; const [fx, fz] = K.fixed && speed > 2.5 ? [c.v[0] / speed, c.v[2] / speed] : ahead(c.yaw); // the way it goes; the bike's nose may be elsewhere
     if (foe && !foe.car && Math.abs(foe.p[1] - c.p[1]) < 2 && flat(foe.p) < 24 && ((foe.p[0] - c.p[0]) * fx + (foe.p[2] - c.p[2]) * fz) > flat(foe.p) * 0.8) to = foe.p;
-    if (speed > 2.5) a.moved = now; else if (now - (a.moved ??= now) > 1100) { a.back = now + 900; a.moved = now + 900; }
+    if (speed > 2.5) a.moved = now; else if (now - (a.moved ??= now) > 1100) { a.back = now + 900; a.moved = now + 900; a.fixes = now - (a.fixed ?? -Infinity) < 8000 ? a.fixes + 1 : 1; a.fixed = now; if (a.fixes > 3) { cars.leave(b); b.ai.noRide = now + 20000; return; } } // backing out has not helped: it gets out
     const back = now < (a.back || 0), go = Math.atan2(c.p[0] - to[0], c.p[2] - to[2]), boost = !back && !!K.hover && to === track[a.leg] && c.fuel > 0.6 && Math.random() < 0.02;
     a.wheel = back ? { f: -1, s: 0, jump: false, yaw: c.yaw } : { f: 1, s: 0, jump: boost, yaw: go };
     if (!foe) { b.yaw = c.yaw; b.pitch = 0; return; }

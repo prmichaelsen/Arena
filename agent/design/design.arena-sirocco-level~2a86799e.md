@@ -11,7 +11,8 @@ summary: >
   why the map is turned and not mirrored, what stands on each side and how
   the sides serve the team modes. Also: bunker, trench, corridors, firing
   slits, gun deck, hatch, crow's nest, sniper, radar dish, crags, rock path,
-  baked light, sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
+  baked light, half hexagon front, wings, angled walls, prisms,
+  sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
   side A, side B, sides, magenta base, cyan base, vehicles always on, no
   weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sirocco", "desert", "topic:vehicles", "vehicles", "topic:fog", "fog", "topic:teams", "teams", "topic:bunker", "bunker"]
@@ -32,6 +33,7 @@ seeded_questions:
   - "What is in the bunkers at Sirocco's bases, and how do you get in and out?"
   - "How is a room built inside rock when the ground is a sheet of heights?"
   - "sirocco bunker base trench crow's nest"
+  - "How is a wall at an angle made in ArenaCraft, where boxes cannot turn?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -108,8 +110,21 @@ the numbers are ours.
 
 ![side A's base](sirocco/baseA.jpg)
 
-The rock behind each base goes 40 m further back than it did. Seen from the
-side, with the front on the right:
+The rock behind each base goes 40 m further back than it did. The front
+is half a hexagon: "rather than being so square, [...] picture a kind of a half
+hexagon shape for the front of the human bases" (the originator, 2026-12-31,
+23:27Z). Seen from above, with the front at the bottom, and from the side, with
+the front on the right:
+
+```
+  rock |   rooms      hall      rooms   | rock
+       |                                |
+        \   bay                  bay   /
+          \                          /
+            \____________________/          20 m wide in the middle,
+                     door                   48 m from rock to rock
+   --- trench, along the front and up both sides of the pad ---
+```
 
 ```
                           mast
@@ -130,7 +145,7 @@ side, with the front on the right:
 |---|---|
 | Trench | Steel walls and a tread plate floor, 4 m wide and 4 m deep. It comes up in front on either side of the pad, and runs along the foot of the bunker. Stairs lead down into it from the back of the pad |
 | Lower floor | The door, a corridor straight in, a wider one across the back, a room on either side with crates; stairs up at both ends of the back corridor |
-| Upper floor | A gallery 42 m long behind six firing slits, a hall, and a command room with consoles on either side |
+| Upper floor | A gallery behind the front, which widens into a bay behind each wing; six firing slits, two straight ahead and two on each wing; a hall, and a command room with consoles on either side |
 | Way out on top | Stairs from the hall through 6 m of rock to a hatch that is always open. From there: the crow's nest, stairs down to the gun deck, or a path cut through the rock behind that comes out in the dunes 70 m to the north |
 | Gun deck | The roof over the gallery, with a parapet and three blocks for cover |
 | Crow's nest | A roofed platform 21 m up, on the front edge of the rock. Its walls hide someone who crouches. A sniper rifle lies in it |
@@ -166,6 +181,12 @@ of. The game's lights cast no shadows, so a room would be as bright as the
 desert. This file therefore works out the light on every corner itself: how
 much sky it sees, whether the sun reaches it, and the lamps near it. That
 takes about half a second and is done in short pieces between the frames.
+
+Boxes cannot lie at an angle. The wings are therefore drawn from `prisms`, blocks
+on a four-sided footprint, and what stops people and shots is a row of boxes
+0.25 m thin just inside them, without `mil`, so that they are not drawn. Sunder's
+crow's nest is made the same way. `slab` and `wall` in `sirocco-bunker.js` put
+down both.
 
 The rooms that nobody sees from outside (`ROOMS`) are drawn only when the
 camera is within 45 m, and the consoles within 30 m.

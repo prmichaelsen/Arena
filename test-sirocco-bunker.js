@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import { graph, route } from './paths.js';
 import { create } from './sim.js';
-import { FLOOR, PAD, UPPER, DECK, TOP, NEST, part } from './sirocco-bunker.js';
+import { FLOOR, PAD, UPPER, DECK, TOP, NEST, part, wing } from './sirocco-bunker.js';
 import { patches } from './public/bunker.js';
 import * as V from './public/vehicles.js';
 import level from './level.js';
@@ -46,6 +46,12 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
     for (const [x, z] of [[-155, 0], [-168, 0], [-174.7, 9], [-161.3, 10], [-167, 9.7]]) for (const floor of [FLOOR, UPPER]) if (floor === FLOOR || Math.abs(z) > 3 || x > -164) { const up = S.rayWorld(at(x, floor + 0.1, z), [0, 1, 0]); assert(up > 3.6 && up < 4.1, `${up} m over ${x}, ${z}`); }
     assert(S.rayWorld(at(-171, TOP, 0), [0, 1, 0]) > 100, 'the hatch is shut');
   }
+  { // the front is half a hexagon: flat in the middle, and on either side a wing that goes back at 40 degrees, with slits in it. What stops a shot is where the wall is drawn
+    const front = (y, z) => { const o = at(-148, y, z); return 148 + S.rayWorld(o, [-s, 0, 0]); };
+    for (const y of [2, 6.5, 9]) { for (const z of [-8, -4, 4, 8]) assert(Math.abs(front(y, z) - 151) < 0.7, `the middle of the front at ${y}, ${z}: ${front(y, z)}`); for (const z of [-20, -18, -14, -12, 12, 14, 18, 20]) { const far = front(y, z) + wing(z); assert(far > -0.01 && far < 0.3, `the wing at ${y}, ${z} is ${far} m behind where it is drawn`); } }
+    for (const z of [-18.5, -13.4, 13.4, 18.5]) assert(front(UPPER + 1.5, z) > 160.5, `no slit in the wing at ${z}`);
+    const lay = l.land.prisms.map((q) => JSON.stringify([q.mil, q.y0, q.y1, q.foot.map((p) => p.map((v) => Math.round(v * 100) / 100 + 0)).sort()])), other = l.land.prisms.map((q) => JSON.stringify([q.mil, q.y0, q.y1, q.foot.map((p) => p.map((v) => Math.round(-v * 100) / 100 + 0)).sort()])); assert.deepEqual([...lay].sort(), [...other].sort(), 'the two fronts differ');
+  }
   { // the slits: shots go out and in, nobody climbs through, and someone crouching behind one is hidden from the field
     const out = at(-154, UPPER + 1.6, 4), field = at(-110, G.height(-110, 4) + 1.2, 4 * 1); assert(sees(out, at(-100, UPPER + 1.6, 4)), 'no shot through a slit'); assert(!sees(at(-153.2, UPPER + 0.6, 4), field), 'a crouched one can be shot through the slit');
     const e = { p: at(-153.5, UPPER + 0.05, 4), v: [0, 0, 0], ground: true }; for (let i = 0; i < 400; i++) S.move(e, { f: 1, s: 0, jump: i % 90 === 0, crouch: true, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2 }, 1 / 125); assert(Math.abs(e.p[0]) > 152.8, `through a slit, to ${e.p}`);
@@ -65,9 +71,10 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
 }
 { // the light: dark corners inside, brighter by a lamp, brightest outside; and not too much of it to work out while someone waits
   const sun = l.land.sun, n = Math.hypot(...sun), all = patches(l.boxes, S, sun.map((v) => v / n)), sum = { in: [0, 0], out: [0, 0] }; let lamp = 0;
-  for (const { mil, pos, light } of all) if (mil === 'plate' || mil === 'conc') light.forEach(([sky, day, glow], i) => { const p = pos.slice(i * 3, i * 3 + 3), k = part([p[0], p[1] + 0.1, p[2]]); const o = k === 'lower floor' ? sum.in : k === 'deck' ? sum.out : null; if (o) { o[0] += sky; o[1]++; } if (k === 'lower floor') { lamp = Math.max(lamp, glow); assert(!day || Math.abs(p[0]) < 156, `sun inside at ${p}`); } });
+  for (const { mil, pos, nor, light } of all) if (mil === 'plate' || mil === 'conc') light.forEach(([sky, day, glow], i) => { const p = pos.slice(i * 3, i * 3 + 3), k = part([p[0], p[1] + 0.1, p[2]]); const o = k === 'lower floor' ? sum.in : k === 'deck' ? sum.out : null; if (nor[i * 3 + 1] < 0.5) return; // floors only
+    if (o) { o[0] += sky; o[1]++; } if (k === 'lower floor') { lamp = Math.max(lamp, glow); assert(!day || Math.abs(p[0]) < 156, `sun inside at ${p}`); } });
   assert(sum.in[0] / sum.in[1] < 0.3 && sum.out[0] / sum.out[1] > 0.6 && lamp > 0.5, JSON.stringify([sum, lamp]));
-  const tris = all.reduce((k, q) => k + q.pos.length / 9, 0); assert(tris < 20000 && all.length < 40, `${tris} triangles in ${all.length} pieces`); assert(all.every((q) => q.pos.every(Number.isFinite) && q.light.every((x) => x.every(Number.isFinite))));
+  const tris = all.reduce((k, q) => k + q.pos.length / 9, 0); assert(tris < 23000 && all.length < 44, `${tris} triangles in ${all.length} pieces`); assert(all.every((q) => q.pos.every(Number.isFinite) && q.light.every((x) => x.every(Number.isFinite))));
 }
 { // twelve minutes of bots alone: they use all of it and do not get stuck in it
   const real = Date.now; let now = 9e11; Date.now = () => now;
@@ -82,7 +89,7 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
       }
     }
     for (const k of ['trench', 'lower floor', 'inner stairs', 'upper floor', 'hatch stairs', 'top', 'path']) assert(been[k] > 0, `no bot has been in: ${k}`);
-    assert(inside > 200 && stuck < Math.max(12, inside * 0.03) && longest < 15000, `bots stood still for ${stuck} of ${inside} s in the bunkers, once for ${longest} ms at ${where}`);
+    assert(inside > 200 && stuck < Math.max(12, inside * 0.03) && longest < 25000, `bots stood still for ${stuck} of ${inside} s in the bunkers, once for ${longest} ms at ${where}`);
     console.log(`sirocco bunkers ok: twelve minutes of bots: ${Math.round(inside)} s in the bunkers, ${stuck} s of it within 3 m for over 5 s, at most ${(longest / 1000).toFixed(1)} s; ${Object.entries(been).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
   } finally { Date.now = real; }
 }

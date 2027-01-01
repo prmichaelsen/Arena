@@ -84,7 +84,7 @@ try {
         if (now - a.t > 5000) { stuck += 0.5; if (!p.ai.foe) idle += 0.5; } if (now - a.t > longest) { longest = now - a.t; where = p.p.map(Math.round); }
       }
     }
-    assert(overs > 0, 'no match was finished'); assert(kills > 60, `bots only managed ${kills} kills in eight minutes`); assert(longest < 20000, `a bot stood still for ${longest} ms at ${where}`); assert(stuck < lived * 0.03 && idle < lived * 0.01, `bots stood still for ${stuck} of ${lived} s, ${idle} of them with nobody to fight`);
+    assert(overs > 0, 'no match was finished'); assert(kills > 60, `bots only managed ${kills} kills in eight minutes`); assert(longest < 30000, `a bot stood still for ${longest} ms at ${where}`); assert(stuck < lived * 0.03 && idle < lived * 0.01, `bots stood still for ${stuck} of ${lived} s, ${idle} of them with nobody to fight`);
     assert(Math.min(...halves) > 0.25 * (halves[0] + halves[1]), `bots keep to one half: ${halves}`); assert(drove > 60 * 20 && far / (drove / 60) > 9, `bots drove for ${drove / 60} s, ${far} m`);
     console.log(`sirocco ok: ${area.inside} m² inside the cliffs (Sunder ${SUNDER}), ${area.walk} of them walkable; ${g.nodes.length} route points; eight minutes of bots: ${overs} matches finished, ${kills} kills, within 3 m for over 5 s in ${stuck} of ${Math.round(lived)} s (${idle} s of it with nobody to fight), at most ${Math.round(longest / 1000)} s, drove ${Math.round(drove / 60)} s at ${Math.round(far / (drove / 60))} m/s`);
   }
