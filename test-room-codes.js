@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
 import { CODES, LETTERS, roomCodes } from './room-codes.js';
-import { codeIn, pathOf, roomIn, shown } from './public/rooms.js';
+import { codeIn, pathOf, roomIn, inCapitals } from './public/rooms.js';
 
 { // which codes there are
   assert.equal(LETTERS, 'abcdefghjklmnpqrstuvwxyz'); assert.equal(CODES, 331776);
@@ -27,7 +27,7 @@ import { codeIn, pathOf, roomIn, shown } from './public/rooms.js';
   assert.equal(pathOf('kxmp'), '/r/KXMP'); assert.equal(pathOf('3f9a0c7be1'), '/r/3f9a0c7be1'); assert.equal(pathOf(null), '/');
   for (const p of ['/r/KXMP', '/r/kxmp', '/r/Kxmp/']) assert.equal(roomIn(p), 'kxmp');
   assert.equal(roomIn('/r/3f9a0c7be1'), '3f9a0c7be1'); assert.equal(roomIn('/'), null); assert.equal(roomIn('/r/abc'), null);
-  assert.equal(shown('kxmp'), 'KXMP'); assert.equal(shown('3f9a0c7be1'), '3f9a0c7be1');
+  assert.equal(inCapitals('kxmp'), 'KXMP'); assert.equal(inCapitals('3f9a0c7be1'), '3f9a0c7be1');
   for (const t of ['kxmp', ' KXMP ', 'k x m p', 'KX-MP', 'https://dev.arena.us.org/r/KXMP', 'dev.arena.us.org/r/kxmp?watch']) assert.equal(codeIn(t), 'kxmp', t);
   assert.equal(codeIn('3F9A0C7BE1'), '3f9a0c7be1'); for (const t of ['', 'abc', 'a/b/c/d', 'https://dev.arena.us.org/']) assert.equal(codeIn(t), null, t);
 }

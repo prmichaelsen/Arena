@@ -34,7 +34,7 @@ import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
-import { isShort, pathOf, personal, roomIn, shown } from './rooms.js';
+import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
 import { roomMenu } from './join-room.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
@@ -989,7 +989,7 @@ export function start(keep) {
   // loading the page again, which would end full screen. A page opened before main.js had it still loads the address.
   const enter = (to) => { if (keep.enter) keep.enter(to); else location.href = pathOf(to); };
   if (roomIn(location.pathname) && keep.room) {
-    $('room-code').textContent = shown(keep.room); $('room-code').classList.toggle('short', isShort(keep.room)); $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
+    $('room-code').textContent = inCapitals(keep.room); $('room-code').classList.toggle('short', isShort(keep.room)); $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
     $('private').hidden = false; $('make-room').hidden = true;
     $('copy-link').onclick = () => navigator.clipboard.writeText($('room-link').value).then(() => { $('copy-link').textContent = 'Copied'; }, () => $('room-link').select());
     $('private').querySelector('a').onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); enter(null); };
