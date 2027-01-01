@@ -27,7 +27,7 @@ export const WIDE = 1.2, HIGH = 1.3;
 const ROW = 0.35, FILL = 4.4;   // how deep a strip is, north to south; how far the ice beside the line reaches, in metres across it: into the walls of the dug way
 const SPARE = 0.27;             // a strip's end is square and the tunnel runs past it aslant, so it stands back this much further than half the width. What people meet is a smooth wall (slots.js)
 
-// `high`: the ways on top of the ice that run over it, by name; they stay free. `name`: a crouch tunnel of the plan, whose first and last points lie in the two rooms it joins, and the others at their walls
+// `high`: the ways on top of the ice that run over it, as digs; they stay free. `name`: a crouch tunnel of the plan, whose first and last points lie in the two rooms it joins, and the others at their walls
 export function crouchTunnel(name, { on }, high = []) {
   const [, , pts] = named(name)[0], [a, b] = [pts[1], pts.at(-2)].sort((p, q) => p[1] - q[1]), /* from north to south */ long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / long, v = (b[1] - a[1]) / long;
   const boxes = [], r = (n) => Math.round(n * 100) / 100, aslant = 1 / Math.abs(v), at = (t) => [a[0] + u * t, a[1] + v * t], middle = (z) => a[0] + (z - a[1]) * u / v;
@@ -46,5 +46,5 @@ export function crouchTunnel(name, { on }, high = []) {
   return { boxes, roofs, crawls, slots, land: { burrows: [{ a, b, wide: WIDE, high: HIGH, fill: FILL, top: TOP }] } };
 }
 const ICE = 0x8ad3ea;
-export const crouchTunnel1 = (k) => crouchTunnel('crouch tunnel 1', k, ['west crust']);
+export const crouchTunnel1 = (k) => crouchTunnel('crouch tunnel 1', k, ['west crust', { pts: [[-27, 29], [-23, 36]], half: 2.5 }]); // and no pillar of its ice is left between the crust and the canyon
 export const crouchTunnel2 = (k) => crouchTunnel('crouch tunnel 2', k, ['east crust']);
