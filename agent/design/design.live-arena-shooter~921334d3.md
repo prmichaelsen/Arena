@@ -256,7 +256,16 @@ back, so a delayed connection can still aim fairly.
 - You respawn after 1.8 s, usually at the point furthest from living enemies.
 - A kill is worth one frag. Dying never lowers your score, including blowing
   yourself up or drifting into space unaided. It still counts as a death.
-- First to 20 frags wins. A new match starts 9 s later.
+- First to 20 frags wins.
+- After a match the result stands for 3 s, and then everyone votes for 12 s on
+  the next one (`next-vote.js`, `public/vote.js`). There are eight matches to
+  pick from: the one just played, and seven random pairs of a mode and a level.
+  They are all team modes after a team match, and none of them is after any
+  other. Bots have no vote. The vote ends 1.5 s after the last person has
+  picked. A tie is drawn by lot, and without a vote the same match is played
+  again. The Sandbox only comes up when it was just played. While others vote,
+  the menu cannot change the level or the mode. With only bots there is no
+  vote, and the same match starts again after 9 s.
 - The announcer calls first blood, double kill (two within 3 s) and rampage
   (five without dying).
 - On screen, health, gun, shots left, reload bar and speed sit together at the
@@ -439,6 +448,9 @@ levels after. `public/kits.js` has the three, and `test-kits.js` tests them.
 - **Modes keep their own rules**, but for a Titan's toughness, which does not
   count against the railgun. The infected of Outbreak have claws and no guns.
   Crates still explode, and so does the bomb.
+- **The vote after a match.** The match just played keeps its weapons. Of the seven
+  other matches one, drawn by lot, has Shotty Snipers and one Railgun Insta-kill;
+  the rest are Normal.
 - **Bots** have the same guns (`bot-kit.js`). In Shotty Snipers half of them
   climb to a high place nearby and snipe, and the rest run at people. All use the
   shotgun within its 12 m. With the insta-kill railgun they aim half as well as

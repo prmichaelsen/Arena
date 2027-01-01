@@ -34,6 +34,7 @@ const FLAGS = {
 };
 FLAGS.vantage2 = FLAGS.vantage; // the same layout
 FLAGS.vantage3 = both([-6.5, -3, -44]); // the same trench, but not under its bridge: its sides slope there, and people would hit their heads
+export const hasFlags = (id) => Object.hasOwn(FLAGS, id);
 // for the level in play (S.setLevel): [{ p }, { p }]. A level without a pair uses two of its other places that are far apart
 export function flags(id) {
   const far = (all) => { const [a] = all; return [a, all.reduce((x, y) => (Math.hypot(y[0] - a[0], y[2] - a[2]) > Math.hypot(x[0] - a[0], x[2] - a[2]) ? y : x))]; };

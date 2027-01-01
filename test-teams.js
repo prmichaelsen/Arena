@@ -8,6 +8,7 @@ import { MODES, TEAMS, limitOf } from './public/modes.js';
 import { lineFile, teamWins } from './public/teams.js';
 import level from './level.js';
 import { create } from './sim.js';
+import { SHOW, VOTE } from './next-vote.js';
 
 let now = 1e12; Date.now = () => now;
 // luck of our own, so that every run is the same: SEED=<n> tries another
@@ -86,7 +87,7 @@ function arena(l, st) {
   foe.p = [50, 0.01, 0]; me.dead = false; me.hp = 1; me.p = [0, 0.01, 0]; me.ready = 0; a.game.message(me.id, { t: 'fire', w: 'rocket', d: [0, -1, 0] }); a.run(0.2); assert(me.dead); assert.deepEqual(a.st.score, [1, 1], 'nobody scores for blowing themselves up');
   me.dead = false; a.st.score[t] = to - 1; frag(me, foe);
   assert.deepEqual(a.log.filter((m) => m.t === 'over'), [{ t: 'over', team: t, name: TEAMS[t].name }]);
-  a.run(9.2); assert.deepEqual(a.st.score, [0, 0]); assert.equal(me.frags, 0); assert(a.log.some((m) => m.t === 'start'));
+  a.run((SHOW + VOTE) / 1000 + 0.2); assert.deepEqual(a.st.score, [0, 0]); assert.equal(me.frags, 0); assert(a.log.some((m) => m.t === 'start'));
   for (const [i, { name }] of TEAMS.entries()) { assert.equal(teamWins(i), `Team ${name} wins!`); assert(fs.statSync(new URL(`.${lineFile(teamWins(i))}`, import.meta.url)).size > 5000, 'the announcer has it recorded'); }
   console.log(`the first team to ${to} wins, and a new match starts at 0`);
 }

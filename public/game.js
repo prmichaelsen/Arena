@@ -32,6 +32,7 @@ import { paint as paintReload } from './reloadbar.js';
 import { planet } from './planet.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
+import { ballot } from './vote.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
@@ -790,6 +791,7 @@ export function start(keep) {
     },
     left(m) { drop(m.id); },
     s(m) {
+      vt = m.vt || null;
       // smallest delay seen is the best estimate of the clock difference
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
@@ -881,8 +883,11 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; announce(m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`); $('big').style.opacity = 1; },
-    start(m) { for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
+    over(m) { over = true; won = m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; announce(won); $('big').style.opacity = 1; },
+    voted(m) { note(`${m.n ? m.tied ? 'A tie, drawn by lot' : 'The vote' : 'Nobody voted, so once more'}: ${MODES[m.mode]?.name} on ${m.name}${KITS[m.kit] ? `, ${KITS[m.kit].name}` : ''}`); },
+    voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
+    start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
+      for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
       over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
@@ -1026,6 +1031,7 @@ export function start(keep) {
   showDriving();
   // And the match mode: a new one starts a new match for everyone (sim.js).
   let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null, gm = null } = was; // score: of the two teams; gm: how the match mode stands (objective.js)
+  let { vt = null, won = '' } = was; // vt: the vote on the next match, while it is open (vote.js); won: who won the last one
   function showMode(id) { if (id) mode = id; if (mode === 'bomb') loadBomb(); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
   $('set-mode').onchange = (e) => {
     const id = e.target.value; $('modeline').textContent = MODES[id].about;
@@ -1212,6 +1218,14 @@ export function start(keep) {
     if (!touching && !onPad) { loose = true; grab(); } // as Esc in the menu does: playing, whether or not the browser gives the mouse at once
     changed();
   });
+  // The vote between matches (vote.js). Whoever has paused sees the menu instead; TAB shows the scores.
+  const poll = ballot($('ui'), signal, { send: (i) => { tell({ t: 'vote', i }); sfx.item(); }, level: (id) => keep.level.menu?.find((l) => l.id === id)?.name ?? id,
+    paint(id, c) { const from = $('levels').querySelector(`[data-level="${id}"] :is(canvas, img)`), draw = () => { if (from?.naturalWidth !== 0) c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); };
+      if (from?.complete === false) from.addEventListener('load', draw, { once: true, signal }); else if (from) draw(); } });
+  function drawVote() {
+    const show = vt && over && joined && (watching || locked()) && !keys.Tab && !hand.scores;
+    poll.frame(show ? vt : null, { me: myId, won, direct: touching, hint: watching ? 'Everyone who plays has a vote.' : byPad() ? 'Move with the stick, vote with A or Cross.' : touching ? 'Tap the match you want.' : 'Press its number, or point with the mouse and click. TAB shows the scores.' });
+  }
   function openChoice(what) {
     if (!menus[what] || picking) return;
     const pad = onPad; picking = true; spot = null; choice.show(menus[what]());
@@ -1237,6 +1251,7 @@ export function start(keep) {
       if (picking) { if (what === 'pause' || what === 'back') choice.close(); else if (what === 'select') choose(); return; }
       if (what === 'pause' && locked()) stopPlaying();
       else if (what === 'pause' && !locked()) padOn();
+      else if (what === 'select' && poll.open) poll.choose();
       else if (what === 'select') choose();
       else if (what === 'back') spot = null; // back to the top button
       else if (what === 'gun' && locked()) swap();
@@ -1245,7 +1260,7 @@ export function start(keep) {
       else if (what === 'zoom' && locked()) { scopeKey(true); padScope = !scopeToggles(); }
       else if (what === 'crouch' && locked() && crouchToggles()) keys.low = !keys.low;
     },
-    menu: () => !locked(),
+    menu: () => !locked() || poll.open,
     gone() { note('Controller disconnected'); if (byPad()) stopPlaying(); },
   });
   $('pad-learn').onclick = () => hand.learn();
@@ -1301,6 +1316,7 @@ export function start(keep) {
   function menuPad(now) {
     const way = Math.max(Math.abs(hand.f), Math.abs(hand.s)) < 0.5 ? '' : Math.abs(hand.f) >= Math.abs(hand.s) ? (hand.f > 0 ? 'up' : 'down') : hand.s > 0 ? 'right' : 'left';
     const fresh = way !== held1; held1 = way;
+    if (poll.open && way && (fresh || now > again)) { again = now + (fresh ? 400 : 200); poll.steer(way); }
     if (locked()) { outline(false); return; } // a stick still pushed when the menu opens is not a move
     if (way && (fresh || now > again)) { again = now + (fresh ? 400 : 130); steer(way, fresh); }
     if (outlined) outline(true);
@@ -1328,10 +1344,11 @@ export function start(keep) {
   addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); showSettings(); resize(); } }, { signal, capture: true });
   document.addEventListener('mousemove', (e) => {
     if (!locked() || (onPad && !document.pointerLockElement)) return;
+    if (poll.open) return poll.move(e.movementX, e.movementY);
     const fine = sens / zoom;
     yaw -= e.movementX * fine; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * fine));
   }, { signal });
-  document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) scopeKey(true); }, { signal }); // a shot does not end the typing
+  document.addEventListener('mousedown', (e) => { if (chatting && !touching) e.preventDefault(); if (onPad && !document.pointerLockElement) { grab(); return; } if (poll.open && !touching && e.button === 0) return poll.choose(); if (locked() && e.button === 0) firing = true; if (locked() && e.button === 2) scopeKey(true); }, { signal }); // a shot does not end the typing
   document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; if (e.button === 2) scopeKey(false); }, { signal });
   // Two fingers holding the scope open on a trackpad also scroll as they aim, and the scroll runs on after they lift. None of that changes gun.
   let drift = -1e9; // when a scroll was last ignored for that
@@ -1357,6 +1374,7 @@ export function start(keep) {
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' && e.target !== typing) return;
     if (locked() || watching) e.preventDefault();
+    if (poll.open && !watching && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && poll.key(e.code)) return;
     if (!e.repeat || !keys[e.code]) keys[e.code] = performance.now();
     if (e.repeat) return;
     if (locked() && crouchToggles() && ['ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) keys.low = !keys.low;
@@ -1631,7 +1649,7 @@ export function start(keep) {
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
     drawPeople(dt);
-    jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
+    drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
@@ -1689,7 +1707,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, score, gm, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

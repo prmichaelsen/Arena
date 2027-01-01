@@ -11,6 +11,7 @@ import { BACK } from './mode-relic.js';
 import { REST, ROUND } from './mode-outbreak.js';
 import level from './level.js';
 import { create } from './sim.js';
+import { SHOW, VOTE } from './next-vote.js';
 
 let now = 1e12; Date.now = () => now;
 // luck of our own, so that every run is the same: SEED=<n> tries another
@@ -49,7 +50,7 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   const seen = new Set(); for (let i = 0; i < 5; i++) { const was = zone().p; seen.add(String(was)); a.run(MOVE / 1000 + 0.1); assert.notDeepEqual(zone().p, was, 'it moves'); } assert(seen.size >= 3);
   frag(a, me, foe); assert.equal(me.frags, 1); const p = a.pts(me); assert(p < 3, 'a frag is no point');
   a.st.m.pts[me.id] = 59.9; put(me, zone().p); a.run(0.3); assert.deepEqual(a.log.filter((m) => m.t === 'over'), [{ t: 'over', id: me.id, name: 'Me' }]);
-  a.run(9.2); assert(a.pts(me) < 1, 'the next match starts at 0 (or a moment more, as people start where the circle may be)'); assert(a.log.some((m) => m.t === 'start'));
+  a.run((SHOW + VOTE) / 1000 + 0.2); assert(a.pts(me) < 1, 'the next match starts at 0 (or a moment more, as people start where the circle may be)'); assert(a.log.some((m) => m.t === 'start'));
   // time: the most points win
   a.log.length = 0; a.st.m.pts[foe.id] = 7; put(me, [0, 0.01, 0]); a.st.m.ends = now + 500; a.run(1); assert.equal(a.log.find((m) => m.t === 'over').id, foe.id, 'the one ahead wins when the time is up');
   console.log('King of the Hill: alone scores, two do not, it moves, 60 or the time ends it');

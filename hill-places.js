@@ -37,6 +37,7 @@ const HILLS = {
   sandbox: { at: [[-13, 0, -18], [13, 0, -18], [0, 0, 27]] },
 };
 HILLS.vantage2 = HILLS.vantage3 = HILLS.vantage; // the same layout
+export const hasHills = (id) => Object.hasOwn(HILLS, id);
 
 // The floor at x, z near the height y, as far as `up` over it, or null where there is none within `down` under it.
 // On sloped ground it looks from just over the slope there, or it would find the tops of trees.

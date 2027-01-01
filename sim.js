@@ -17,6 +17,7 @@ import { KITS, isKit, outfit } from './public/kits.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
 import { twoTeams } from './teams.js';
 import { matchModes } from './modes.js';
+import { nextVote } from './next-vote.js';
 import { ringPoints } from './hill-places.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
 export const checkLevel = S.checkLevel;
@@ -116,7 +117,10 @@ export function create(st, level, { send, cast }) {
     if (modes.on) { modes.ask('killed', p, by); roster(); } // its points decide it, in modes.js
     else if (sides.on() ? st.score[by.team] >= limit() : by.frags >= limit()) finish(sides.on() ? { team: by.team, name: TEAMS[by.team].name } : { id: by.id, name: by.name });
   }
-  function finish(who) { st.overUntil = Date.now() + 9000; cast({ t: 'over', ...who }); }
+  const vote = nextVote(st, { people: () => all().filter((p) => !p.bot && !p.away), levels }); // what is played next, next-vote.js
+  function finish(who) { const now = Date.now(); st.overUntil = vote.begin(now) ?? now + 9000; cast({ t: 'over', ...who }); }
+  // While others vote too, the menu does not decide for them.
+  const voting = (me) => vote.on && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) && (send(me.id, { t: 'voting' }), true);
   const limit = () => limitOf(st.mode, S.FRAG_LIMIT);
   // ---------- practice dummies ----------
   // A level's `dummies` stand where it says until someone hits them. They are in st.players, marked as bots, so every
@@ -761,7 +765,7 @@ export function create(st, level, { send, cast }) {
   // The host's too. A new mode is a new match for everyone. Alone, or between matches, it starts at once; with others in the
   // fight they get a few seconds' notice, as for another level.
   function setMode(me, id) {
-    if (!isMode(id) || id === (st.nextMode?.id ?? st.mode)) return;
+    if (!isMode(id) || id === (st.nextMode?.id ?? st.mode) || voting(me)) return;
     const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
     if (id === st.mode) { st.nextMode = null; cast({ t: 'mode', id, by: me.name, kept: true }); return roster(); }
     st.nextMode = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
@@ -770,7 +774,7 @@ export function create(st, level, { send, cast }) {
   }
   // The weapons (kits.js) are chosen in the same way. A mode and weapons chosen one after the other start together.
   function setKit(me, id) {
-    if (!isKit(id) || id === (st.nextKit?.id ?? st.kit)) return;
+    if (!isKit(id) || id === (st.nextKit?.id ?? st.kit) || voting(me)) return;
     const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
     if (id === st.kit) { st.nextKit = null; cast({ t: 'kit', id, by: me.name, kept: true }); return roster(); }
     st.nextKit = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
@@ -788,9 +792,16 @@ export function create(st, level, { send, cast }) {
     if (k) rearm(k.id);
     again(m ? MODES[st.mode].name : KITS[st.kit].guns ? KITS[st.kit].name : undefined);
   }
+  // the match that won the vote
+  function startVoted() {
+    const { mode, level, kit = 'normal', n, tied } = vote.result(), other = mode !== st.mode, rearmed = kit !== st.kit; st.nextMode = st.nextKit = st.next = null;
+    if (other) { modes.ask('end'); st.mode = mode; }
+    if (level !== st.level) { st.kit = kit; change(level); } else { if (rearmed) rearm(kit); again(other ? MODES[mode].name : rearmed && KITS[kit].guns ? KITS[kit].name : undefined); }
+    cast({ t: 'voted', mode, name: now_.name, ...(kit === 'normal' ? {} : { kit }), n, tied });
+  }
   // the same level from the start
   function again(name) {
-    st.overUntil = 0; st.rockets = []; crates.reset(); cars.reset(); sides.deal();
+    st.overUntil = 0; st.vote = null; st.rockets = []; crates.reset(); cars.reset(); sides.deal();
     for (const p of all()) { p.frags = 0; p.deaths = 0; }
     modes.begin(); for (const p of all()) spawn(p);
     roster(); cast({ t: 'start', name });
@@ -821,7 +832,7 @@ export function create(st, level, { send, cast }) {
   // ---------- choosing a level ----------
   // Everyone shares one arena, so a new level is a new match for everyone.
   function change(id) {
-    st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.rockets = []; st.itemAt = [];
+    st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.vote = null; st.rockets = []; st.itemAt = [];
     now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (prop(p)) dismiss(p);
@@ -836,7 +847,7 @@ export function create(st, level, { send, cast }) {
   function choose(me, id) {
     const now = Date.now(), to = levels.find((l) => l.id === id);
     if (!to || now < (me.chose || 0) + 1000) return;
-    me.chose = now;
+    me.chose = now; if (voting(me)) return;
     if (id === st.level) { if (st.next) { st.next = null; cast({ t: 'next', id: null, by: me.name, name: to.name }); } return; }
     if (st.next?.id === id) return;
     if (st.overUntil || !all().some((p) => p !== me && !p.bot && !p.away && !p.paused)) return change(id);
@@ -849,7 +860,7 @@ export function create(st, level, { send, cast }) {
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
     if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); roster(); }
     if (now >= (st.nextMode ?? st.nextKit)?.at) startMode();
-    if (st.overUntil && now > st.overUntil) again();
+    if (st.overUntil && now > st.overUntil) { if (st.vote) startVoted(); else again(); }
     modes.tick(dt, now); cars.tick(dt, now);
     for (const p of all()) {
       if (p.dash && !here(p)) p.dash = null;
@@ -899,7 +910,7 @@ export function create(st, level, { send, cast }) {
     }
     if (st.tick % 2 === 0) {
       if (st.looks) { st.looks = false; roster(); }
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
@@ -951,6 +962,7 @@ export function create(st, level, { send, cast }) {
         return m.t === 'mode' ? setMode(me, m.id) : m.t === 'kit' ? setKit(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
+      if (m.t === 'vote') return vote.pick(me, m.i, Date.now());
       if (me.paused) return;
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
         const { min, max } = S.bounds;
