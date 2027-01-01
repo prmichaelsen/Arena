@@ -31,7 +31,7 @@ export const bridge2Digs = [['west crust'], { pts: [CRUST.at(-1), [X, FROM, Y]],
 // The ice between the crust and the cavern is only 4 m thick in the north, too thin for the ground's squares, which make a row of spikes of it: this is a smooth ridge
 // there, up to the edge of the cavern's roof. Where the canyon comes near in the south there is no room for a ridge: the ledge is open, and people can drop into the canyon
 const OVAL = [[CAVERN.x - CAVERN.rx + CAVERN.rz, 0], [CAVERN.x + CAVERN.rx - CAVERN.rz, 0]];
-const RIDGE = { add: [{ pts: [[-15.5, -25], [-28, -13.5]], half: 4 }], cut: [{ pts: OVAL, half: 28 }, { pts: CRUST.map((p) => p.slice(0, 2)), half: 3.9 }], y0: 11, y1: 17.2, row: 1, cell: 1, hide: 'under' };
+const RIDGE = { add: [{ pts: [[-9, -28], [-15.5, -25], [-28, -13.5]], half: 4 }], cut: [{ pts: OVAL, half: 28 }, { pts: CRUST.map((p) => p.slice(0, 2)), half: 3.9 }], y0: 11, y1: 17.2, row: 1, cell: 1, hide: 'under' };
 export const brink = (x, z, y) => (x > -31 && x < X && z > 25 && z < 38 ? Math.min(y, Y - 0.05) : y);
 
 // Where the approach and crouch tunnel 1 run under the crust the ground beside their roofs sinks by up to a metre, as its squares reach into what is dug there. This lies over that
