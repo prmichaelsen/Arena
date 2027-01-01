@@ -32,12 +32,14 @@ import { eastBase, rampUp } from './ice-east-base.js';
 import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.js';
 import { HIGH1, canyon, seat } from './ice-canyon.js';
 import { labyrinthDigs, labyrinthEntrance } from './ice-labyrinth-entrance.js';
+import { eastDigs, labyrinthEast } from './ice-labyrinth-east.js';
 import { crouchTunnel1 } from './ice-crouch-tunnel.js';
 
+const ROUND = { '30,40': [[30, 44.6]], '82,40': [[77.5, 51.5], [86, 38]] }; // where the south canyon's middle is no place to run: past the hole and the head of the east ramp (ice-labyrinth-east.js)
 const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the ways without a piece of their own: routes along them, and a few places to start
   const top = (x, z, up) => { const p = on(x, z, up); return p[1] < -1 ? [x, up ?? 0.02, z] : p; }, along = (pts) => pts.map(([x, z]) => top(x, z)); // a way in the open lies on the canyon's floor, also where a tunnel runs under it
-  return { ways: [along(line3('south canyon')), along(line('west cleft')), along(line('east cleft')), along([...line('west approach').slice(1, -1), [-29, 0]]), along([[41, 0], ...line('east approach').slice(1, -1).reverse()])],
-    spawns: [[-2, 69], [28, 41], [-34, 42], [56, 67], [-66, 67], [-57, -20], [66, 20]].map(([x, z]) => top(x, z, 0.05)) };
+  return { ways: [along(line3('south canyon').flatMap(([x, z]) => ROUND[`${x},${z}`] ?? [[x, z]])), along(line('west cleft')), along(line('east cleft')), along([...line('west approach').slice(1, -1), [-29, 0]]), along([[41, 0], ...line('east approach').slice(1, -1).reverse()])],
+    spawns: [[-2, 69], [20, 49.5], [-34, 42], [56, 67], [-66, 67], [-57, -20], [66, 20]].map(([x, z]) => top(x, z, 0.05)) };
 };
 const PIECES = [
   { make: bare },
@@ -45,6 +47,7 @@ const PIECES = [
   { make: eastBase, digs: [{ pts: [[101, -10, 0]], half: 12.5 }], shape: rampUp },
   { make: canyon, digs: HIGH1, shape: seat },
   { make: labyrinthEntrance, digs: labyrinthDigs },
+  { make: labyrinthEast, digs: eastDigs },
   { make: crouchTunnel1, digs: ['crouch tunnel 1'] },
   { make: cavern, digs: cavernDigs },
   { make: bridge3, digs: bridge3Digs, shape: level3 },
