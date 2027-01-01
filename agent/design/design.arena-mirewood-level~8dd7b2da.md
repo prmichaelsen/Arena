@@ -160,11 +160,11 @@ is the same shape, turned (`tree-walks.js`):
   set it off and nobody is thrown by walking past or under it.
 - **How hard.** The trunks with fungi are wider than the others and stop
   whoever jumps at them a little from the side. Of people who run, jump and
-  never turn on the way, about 80% make the first jump and 65% the second.
+  never turn on the way, about 80% make the first jump and 85% the second.
   A fungus throws everybody to the same spot, wherever on it they land, but
   who holds a key pulling away from it can miss the platform.
 - **Where.** One way up is 11 m from each team's flag. The one in the north
-  is 56 and 61 m from the two flags, the one in the south 65 and 79 m.
+  is 55 and 61 m from the two flags, the one in the south 65 and 78 m.
 - **Rails** are drawn 0.75 m high. They stop people up to 1.05 m, or they
   would walk up onto them (`STEP`), and a jump clears them. Shots hit the bar,
   the posts and the planks and pass between them. The platforms half way
