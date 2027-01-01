@@ -148,6 +148,6 @@ export function forest(rules) {
   }
 
   for (const t of trails) ways.push(t.map(([x, z]) => on(x, z)));
-  return { id: 'mirewood', name: 'Mirewood', about: 'An overgrown forest in thick fog. You hear them before you see them, and the bogs slow you down.', sky: FOG.colour, fill: 8,
+  return { id: 'mirewood', name: 'Mirewood', about: 'An overgrown forest in thick fog. You hear them before you see them, and the bogs slow you down.', sky: FOG.colour, fill: 8, soloBots: 4,
     fog: FOG, bogs, ground, boxes, pads, items, spawns, ways, wood };
 }

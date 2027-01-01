@@ -15,6 +15,7 @@ import { musicFloor } from './public/music.js';
 // `areas`: what its places are called, [{ name, p }], for tools/where.js.
 // `noBots`: a level that starts with no bots each time it is chosen. Setting a number while on it adds them, there only.
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
+// `soloBots`: at most this many bots when everyone plays for themselves and nobody has set a number. People and bots together still stop at `fill`.
 // `shows`: models that stand there to be looked at (public/stands.js).
 // `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
 // `vehicles`: what stands where to be driven, [{ kind, p, yaw }] (public/vehicles.js, cars.js); bots drive them round a `track`, a loop of places.

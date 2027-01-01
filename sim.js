@@ -822,7 +822,7 @@ export function create(st, level, { send, cast }) {
   const dismiss = (b) => { if (b.car) cars.drop(b); delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all().filter((p) => !prop(p)), bots = everyone.filter((p) => p.bot);
-    const count = botCount(), humans = everyone.length - bots.length, want = count !== 'auto' ? count : Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans);
+    const count = botCount(), humans = everyone.length - bots.length, want = count !== 'auto' ? count : Math.min(sides.on() ? Infinity : now_.soloBots ?? Infinity, Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
       const b = add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null); sides.place(b); modes.ask('joined', b, Date.now()); spawn(b);

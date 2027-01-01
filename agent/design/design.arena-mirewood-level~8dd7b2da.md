@@ -72,6 +72,10 @@ when `far` is under 80; the rest of this section is about thick fog. Here
 - **Bots** neither see nor shoot anyone more than 25 m away, so
   they never see a person who cannot see them (`sees` in
   `sim.js`). Aim assist stops at the same distance.
+- **Four bots when everyone plays for themselves** (`soloBots` in
+  `level-forest.js`), however many people there are, and fewer once
+  people and bots together would be more than 8. In the team modes bots
+  fill up to 8 fighters. A number set in Settings wins over both.
 - **Fog is measured to each point**, not straight ahead of the camera as
   three.js does it. With a 100 degree view the difference would show
   someone at the edge of the screen from 59 m.
