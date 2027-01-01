@@ -57,11 +57,11 @@ export function treeWalks({ high, gravity }) {
   function way(A, B, D, deck) {
     const sign = (a, b) => (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? [Math.sign(b[0] - a[0]), 0] : [0, Math.sign(b[1] - a[1])]), v = sign(A, D), u = sign(A, B);
     const at = (p, q) => [A[0] + u[0] * p + v[0] * q, A[1] + u[1] * p + v[1] * q], of = (P) => [(P[0] - A[0]) * u[0] + (P[1] - A[1]) * u[1], (P[0] - A[0]) * v[0] + (P[1] - A[1]) * v[1]];
-    const [bu, bv] = of(B), [du, dv] = of(D), out_ = TRUNK + SHELF.deep / 2, strip = (NEST + TRUNK) / 2; // the middle of the floor between the edge of a platform and its trunk
+    const [bu, bv] = of(B), [du, dv] = of(D), out_ = TRUNK + SHELF.deep / 2;
     const before = [3.5, 5, 6.5, 8].flatMap((k) => [-1, 0, 1].map((s) => at(s, -TRUNK - k))), lie = before.map((p) => g(...p)), one = r2(Math.min(Math.max(...lie) + SHELF.up, Math.min(...lie) + SHELF.up + 0.3)), mid = r2(g(...A) + MIDDLE), two = r2(mid + SHELF.next);
     tree(...A, deck + 8); tree(...B, mid + 13);
     nest(...B, mid, u[0] ? 2 : 0, [-u[0], -u[1]]);
-    const land = at(bu - strip, bv - 2.1), top = at(Math.max(du - 2.1, Math.min(du + 2.1, 1.8)), dv - 1.85), start = at(0, -out_ - 5.5);
+    const land = at(bu - 1.95, bv - 1.2), top = at(Math.max(du - 1.2, Math.min(du + 1.2, 1.8)), dv - 1.85), start = at(0, -out_ - 5.5);
     // the throws come in over the rails and land close to the trunk; the second fungus is a little to the side, out of the way of the first throw
     const s1 = shelf(A, [-v[0], -v[1]], one, [land[0], mid, land[1]], 1.5, Math.min(...lie, g(...A)) - 1.5), s2 = shelf(at(0, 0.5), u, two, [top[0], deck, top[1]], 3.2);
     out.hops.push([[start[0], g(...start), start[1]], s1, true], [[land[0], mid, land[1]], s2, true]);
