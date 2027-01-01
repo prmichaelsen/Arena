@@ -428,5 +428,9 @@ export function sunder(rules) {
   areas.push({ name: "Crow's nest", p: NEST.at(20, 0, NEST.floor(20)) });
 
   const crates = sunderCrates(clear); // the ones that blow up, once everything else is in place
-  return { id: 'sunder', name: 'Sunder', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, cranes: [crane], scenery: drawn };
+  // Sunder only, asked for on 2027-01-01 while playing it: half the running speed, and 1.5 times the jump. One number each.
+  // The belts slow by the same share, so they stay under twice running speed (checkLevel) and can still be stepped off.
+  const SLOW = 0.5, pace = { speed: rules.speed * SLOW, jump: rules.jump * 1.5 };
+  const slowBelts = belts.map((b) => ({ ...b, v: b.v.map((x) => x * SLOW) }));
+  return { id: 'sunder', name: 'Sunder', rules: pace, about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts: slowBelts, crates, areas, cranes: [crane], scenery: drawn };
 }
