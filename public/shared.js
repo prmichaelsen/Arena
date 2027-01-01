@@ -1,6 +1,7 @@
 // Movement, ray tests and level checks. The browser and the server both run this
 // file, so a player and a bot obey exactly the same physics. Units are metres.
 import { terrain, checkGround, CLIMB } from './terrain.js';
+import { keepIn } from './slots.js';
 import { checkVehicles } from './vehicles.js';
 
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
@@ -59,6 +60,7 @@ export const THICK = 80;
 export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 // Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
 export let bogs = [];
+export let slots = []; // narrow tunnels that run aslant (slots.js)
 export let circles = []; // places on the floor that play music (music.js)
 // Thin ice: boxes marked `pane`. They stop people, shots and bots' eyes as any box does, and blasts besides, which reach through every other wall.
 // People see through them, as they are drawn in public/thin-ice.js. Mark one `bare` as well.
@@ -77,7 +79,7 @@ export function setLevel(l) {
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
-  switches = l.switches ?? []; circles = l.circles ?? [];
+  switches = l.switches ?? []; slots = l.slots ?? []; circles = l.circles ?? [];
   panes = boxes.filter((b) => b.pane);
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
@@ -353,6 +355,7 @@ function rush(e, dt) {
       }
       if (a === 1 && d[1] < 0) land(); else if (Math.abs(d[a]) > 0.5) stop = a;
     }
+    if (slots.length) keepIn(slots, e.p, [0, 0, 0], HALF);
     if (ground) { e.v = [0, 0, 0]; onto(e, from); e.ground = false; if (d[1] < 0 && ground.over(e.p[0], e.p[2]) && e.p[1] - ground.height(e.p[0], e.p[2]) < 0.05) land(); } // up and over sloped ground
     q.left = Math.max(0, q.left - t / n);
   }
@@ -427,6 +430,7 @@ export function move(e, input, dt) {
         slide(e, 1, -STEP);
       } else { e.p = flat; e.v[a] = 0; }
     }
+    if (slots.length) keepIn(slots, e.p, e.v, HALF);
     if (ground) onto(e, from);
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
       const under = footing(e.p), to = under === null && len > 0 ? across(e.p, dx, dz) : null;

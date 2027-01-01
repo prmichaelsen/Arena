@@ -20,6 +20,7 @@
 // Only the picture: people and shots meet the boxes (ice-roof.js, ice-east-base.js). The ice, snow and light proper come once every piece stands.
 import * as THREE from 'three';
 import { below } from './ice-arch.js';
+import { burrow, inBurrow } from './ice-burrow.js';
 import { arch, block } from './ice-pieces.js';
 import { covered, extent, outside } from './ice-roof.js';
 import { lighter, quick } from './bunker.js';
@@ -34,7 +35,7 @@ function lights(S) {
 export function shelter(S) {
   const shade = lights(S);
   return (x, y, z) => {
-    if (!covered(S.LAND.roofs, x, Math.min(y, 1), z) && !below(S.LAND.arches, x, y, z)) return null;
+    if (!covered(S.LAND.roofs, x, Math.min(y, 1), z) && !below(S.LAND.arches, x, y, z) && !inBurrow(S.LAND.burrows, x, z)) return null;
     const [sx, sz] = S.ground.slope(x, z), l = Math.hypot(sx, 1, sz); return shade([x, y + 0.1, z], [-sx / l, 1 / l, -sz / l]);
   };
 }
@@ -71,7 +72,7 @@ function lit(geo, shade, tint) {
 export function ice(world, S, land) {
   const shade = lights(S), plain = new THREE.MeshLambertMaterial({ vertexColors: true }), add = (g, m) => world.add(new THREE.Mesh(g, m));
   for (const r of S.LAND.roofs) add(slab(r, shade), land.rock);
-  for (const { pos, nor } of [...(S.LAND.arches ?? []).map(arch), ...(S.LAND.blocks ?? []).map(block)]) { const col = []; for (let i = 0; i < pos.length; i += 3) col.push(...shade(pos.slice(i, i + 3), nor.slice(i, i + 3)).multiplyScalar(0.8).toArray()); add(piece(pos, nor, col), land.rock); }
+  for (const { pos, nor } of [...(S.LAND.arches ?? []).map(arch), ...(S.LAND.blocks ?? []).map(block), ...(S.LAND.burrows ?? []).map(burrow)]) { const col = []; for (let i = 0; i < pos.length; i += 3) col.push(...shade(pos.slice(i, i + 3), nor.slice(i, i + 3)).multiplyScalar(0.8).toArray()); add(piece(pos, nor, col), land.rock); }
   for (const b of S.boxes) {
     if (!b.ice) continue; const mid = b.min.map((v, i) => (v + b.max[i]) / 2), size = b.min.map((v, i) => b.max[i] - v);
     if (b.ice === 'rib') { add(lit(new THREE.BoxGeometry(0.9, size[1], 1.1, 1, 4, 1).rotateY(b.turn).translate(...mid), shade, b.c), plain); continue; }

@@ -17,14 +17,14 @@
 import { placed, topOf } from './ice-arch.js';
 
 const minus = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
-function sheet() {
+export function sheet() {
   const pos = [], nor = [];
   // four corners, in the order that turns left seen from outside; `n`: which way each faces, when it is a bend and not a plane
   const quad = (a, b, c, d, n) => { const flat = unit(cross(minus(b, a), minus(d, a))); for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...[a, b, c, d][k]); nor.push(...(n?.[k] ?? flat)); } };
   return { pos, nor, quad };
 }
 // a flat piece cut into squares of about a metre and a half, so that light and shade fall on it in more than its four corners
-function plane(quad, a, b, c, d, size = 1.5) {
+export function plane(quad, a, b, c, d, size = 1.5) {
   const long = (p, q) => Math.hypot(...minus(p, q)), n = Math.max(1, Math.ceil(Math.max(long(a, b), long(d, c)) / size)), m = Math.max(1, Math.ceil(Math.max(long(a, d), long(b, c)) / size));
   const at = (s, t) => a.map((v, i) => (v * (1 - s) + b[i] * s) * (1 - t) + (d[i] * (1 - s) + c[i] * s) * t);
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) quad(at(i / n, j / m), at((i + 1) / n, j / m), at((i + 1) / n, (j + 1) / m), at(i / n, (j + 1) / m));
