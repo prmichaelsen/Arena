@@ -50,14 +50,15 @@ export function floor(x, z) {
 // what level-ice.js digs, and then the ground as this piece wants it: the shelf and its ramps, and the climb, which stands out of the northern ramp like a ramp of its own
 export const digs = [{ pts: [[...W, HIGH]], half: SHELF }, { pts: NORTH, half: 10 }, { pts: SOUTH, half: 10 }, { pts: APPROACH, half: 6 }, { pts: CLIMB, half: LEDGE }];
 export function shape(x, z, y) {
-  if (x > -52 || z < -34 || z > 34) return y;
-  const f = floor(x, z), c = beside(CLIMB, x, z); if (f.d < WALL) y = f.y;
-  if (c.along <= LEVEL) return y;
-  if (x > c.x && x < -90 && c.side > LEDGE) { // the ice between the climb and the canyon: open at first, then a crest that grows with the way up
-    const k = between(-13, -25, z), crest = c.y + 0.4 + (TOP + 3 - c.y) * k; if (f.d > WALL) y = crest;
-  }
-  return y + (c.y - y) * between(LEDGE + WALL, LEDGE, c.side);
+  if (x > -52 || z < -52 || z > 34) return y;
+  const f = floor(x, z), c = beside(CLIMB, x, z), high = crest(x, z, f.d, c); if (z < -34) return Math.max(y, high);
+  if (f.d < WALL) y = f.y;
+  if (high) y = high;
+  return c.along <= LEVEL ? y : y + (c.y - y) * between(LEDGE + WALL, LEDGE, c.side);
 }
+// the ice between the climb and the canyon: open at first, then a crest that grows with the way up, and goes on beside the ledge until the canyon has turned away.
+// It begins nearer to the canyon than other walls do: the gap is two squares wide, and it would else be a row of spikes
+function crest(x, z, d, c) { return d > 0.3 && c.along > LEVEL && x > c.x && x < -90 && c.side > LEDGE ? c.y + 0.4 + (TOP + 3 - c.y) * between(-13, -25, z) : 0; }
 
 // The approach's roof follows its floor down in steps of ice: each begins where the floor is STEP lower than where the last began, so that it is ROOM high or a little more everywhere
 const STEP = 0.75, OVER = 9, PAST = [-46, 1.5]; // it goes on a little under the next piece's roof
