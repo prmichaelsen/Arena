@@ -182,8 +182,8 @@ they got through both ways. It is level up to the walls of the two rooms it join
 |-----------------------|--------------------------------------------------------|--------------------|
 | crouch tunnels        | Crouching works: 1 m tall, at half speed. Nobody stands up under a low roof | nothing for people. Tunnel 1 gets sloped ground for a floor, not steps |
 | crow's nest ledges    | No grappling hook. A running jump carries 22 m on the level and rises 3.1 m | nothing, if they are reached by a leap |
-| thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through |
-| thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane |
+| thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through (built) |
+| thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane (built) |
 | rooms under ground    | Sirocco's bunkers have them: dug out of the ground, closed with boxes, with their light worked out | the same, over a larger area |
 | bots in crouch tunnels | Bots never crouch, and their routes need full height   | routes that say where the roof is low, and bots that crouch there. Wake 1, tried in the Sandbox first |
 | a drop that kills     | Falling 12 m below the lowest floor does                | nothing |
@@ -194,6 +194,10 @@ Jump height matters to the nests: at half of it nobody rises the 2 m to the nort
 nest.
 
 ### Thin ice
+
+It is in the game, on dev: a box marked `pane`, drawn by `public/thin-ice.js`.
+`test-thin-ice.js` fires every gun at somebody behind one. The Sandbox has a pane with a
+dummy behind it, on the left past the row of guns.
 
 - **Shots stop.** A pane is an ordinary box to the game, so bullets, beams and
   rockets end there. Aim assist does not pull through it either.
@@ -421,7 +425,14 @@ It goes on arena.us.org only after he has played it on dev and says so.
 |---------------|-----------------------|---------------------------------------------|
 | the east base | 2027-01-01, 1712      | yes, on dev: `ice-east-base.js`             |
 | the west base | 2027-01-01, 1711      | yes, on dev: `ice-west-base.js`             |
-| the other five | 2027-01-01, 1706 to 1710 | being built: plain canyons until then    |
+| the way into the labyrinth | 2027-01-01, 1708 | yes, on dev: `ice-labyrinth-entrance.js` |
+| the other four | 2027-01-01, 1706, 1707, 1709, 1710 | being built: plain canyons until then |
+
+Of the labyrinth the part west of x = -12 is built, as on the rough model. Two
+tunnels go on from there along the plan's lines and meet: one to the cavern's lower
+bridge, and one by the chamber's place, which is only a bend so far. The east half, the
+chamber, the east mouth and the hole in the canyon's floor are in no piece he has
+seen, and are solid ice. A tunnel is 4 m wide at its floor and about 4.4 m a metre up.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
