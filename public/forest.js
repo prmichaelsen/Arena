@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import * as A from './forest-art.js';
 import { leafless } from './walks.js';
+import { topLeaves } from './treetops.js';
 
 const TILE = 27; // metres along one square
 const LAMPS = [[0, 0, 0x35e6ff], [-42, -40, 0xffc23f], [42, -38, 0xa678ff], [-40, 38, 0xff8a1f], [34, 36, 0x7cff6a]]; // the mushrooms are the colour of the nearest landmark, to find the way by
@@ -53,12 +54,15 @@ export function grow(S, wood, world, clockU) {
   const open = leafless(S.walks, S.pads), HANGS = new Set(['crown', 'spray', 'vine', 'branch']); // leaves keep clear of walkways in the trees
   const put = (name, at, turn, size, tint = 0xffffff) => {
     if (HANGS.has(name) && open(...at, name === 'vine' ? 1 : name === 'branch' ? 2 : Math.max(size[0], size[2]), name === 'crown')) return;
+    plantAt(name, at, turn, size, tint);
+  };
+  const plantAt = (name, at, turn, size, tint) => {
     const k = kinds.get(name), key = `${Math.floor((at[0] + E) / TILE)} ${Math.floor((at[2] + E) / TILE)}`; if (!k.tiles.has(key)) k.tiles.set(key, []);
     k.tiles.get(key).push([M.compose(P.set(...at), Q.setFromEuler(R.set(turn[0], turn[1], turn[2], 'YXZ')), Z.set(...size)).toArray(), tint]);
   };
   const sway = (m, much) => { m.onBeforeCompile = (s) => { s.uniforms.clockU = clockU; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float clockU;').replace('#include <begin_vertex>', `#include <begin_vertex>
     transformed.xz += ${much.toFixed(3)} * position.y * vec2(sin(clockU * 0.9 + instanceMatrix[3].x + instanceMatrix[3].z * 0.4), cos(clockU * 0.7 + instanceMatrix[3].z));`);
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; // both sides of a leaf are lit alike
+    A.bothSides(s); };
     m.customProgramCacheKey = () => `sway${much}`; return m; };
   const plant = (map, much = 0.05, o = {}) => sway(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true, ...o }), much);
   const wooden = new THREE.MeshLambertMaterial({ map: A.bark(), vertexColors: true }), stony = new THREE.MeshLambertMaterial({ map: A.soil(), vertexColors: true }), leafy = plant(A.leaves(), 0.02), hung = plant(A.vine(), 0.06);
@@ -69,7 +73,9 @@ export function grow(S, wood, world, clockU) {
   const tone = (h, s, l) => new THREE.Color().setHSL(h, s, l).getHex(), foliage = () => tone(some(0.17, 0.33), some(0.12, 0.45), some(0.55, 0.85));
   const lamp = (x, z) => LAMPS.reduce((a, b) => (Math.hypot(x - b[0], z - b[1]) < Math.hypot(x - a[0], z - a[1]) ? b : a))[2];
 
+  const stand = []; // every trunk, for the leaves on its top
   const tree = (x, z, r, g, tall, dead) => {
+    stand.push([x, z, r, g + tall, dead]);
     put(dead ? 'dead' : 'trunk', [x, g, z], [0, rnd() * 6.3, 0], [r * 1.1, tall, r * 1.1], tone(some(0.06, 0.12), 0.16, some(0.45, 0.8)));
     if (dead) { for (let i = 0; i < 3; i++) { const a = rnd() * 6.3, y = g + some(1.8, tall * 0.6); put('branch', [x, y, z], [0, a, some(0.1, 0.7)], [some(1, 2.2), 0.09, 0.09], 0xb0a898); if (rnd() < 0.6) put('vine', [x + Math.cos(a) * 0.9, y + 0.2, z - Math.sin(a) * 0.9], [0, rnd() * 6, 0], [some(0.5, 0.9), some(0.8, 1.7), 1], tone(0.2, 0.15, 0.75)); } return; }
     if (rnd() < 0.7) for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i++) { const a = rnd() * 6.3, y = g + some(1.5, 6); put('vine', [x + Math.sin(a) * r * 1.16, y, z + Math.cos(a) * r * 1.16], [0, a, 0], [r * some(0.9, 1.7), Math.min(y - g, some(1.6, 4)), 1], foliage()); } // ivy on the bark
@@ -78,7 +84,8 @@ export function grow(S, wood, world, clockU) {
       put('branch', [x, y, z], [0, a, up], [long, r * 0.24, r * 0.24]); put('spray', [ex, ey, ez], [0, rnd() * 6, 0], [some(2.2, 3.8), 1.4, some(2.2, 3.8)], foliage());
       if (rnd() < 0.6) put('vine', [x + (ex - x) * 0.75, y + (ey - y) * 0.75, z + (ez - z) * 0.75], [0, rnd() * 6, 0], [some(0.6, 1.2), some(1.6, 4.2), 1], foliage());
     }
-    for (let i = 0; i < 4; i++) put('crown', [x + some(-3, 3), g + some(10.5, Math.min(19, tall)), z + some(-3, 3)], [some(-0.3, 0.3), rnd() * 6, 0], [some(5, 8.5), 2.4, some(5, 8.5)], tone(some(0.2, 0.32), 0.3, some(0.35, 0.6)));
+    const bunches = Array.from({ length: 4 }, () => [[x + some(-3, 3), g + some(10.5, Math.min(19, tall)), z + some(-3, 3)], [some(-0.3, 0.3), rnd() * 6, 0], [some(5, 8.5), 2.4, some(5, 8.5)], tone(some(0.2, 0.32), 0.3, some(0.35, 0.6))]);
+    for (const b of bunches.sort((a, b) => a[0][1] - b[0][1]).slice(0, 2)) put('crown', ...b); // the lower two: the leaves on top, further down, stand in for the others, so that there is no more to draw
   };
   for (const [x, z, r, g, tall, dead] of wood.trees) tree(x, z, r, g, tall, dead);
   for (const [x, z, long, r, top, east] of wood.logs) { const s = [long, r * 1.02, r * 1.06], y = top - r * 1.02; put('log', [x, y, z], [0, east ? 0 : Math.PI / 2, 0], s, 0xb8b0a0); for (let i = 0; i < 3; i++) { const k = some(-0.8, 0.8) * long, o = r * (rnd() < 0.5 ? -1.05 : 1.05); put('fern', east ? [x + k, high(x + k, z + o), z + o] : [x + o, high(x + o, z + k), z + k], [0, rnd() * 6, 0], [1, 0.9, 1], foliage()); } }
@@ -122,11 +129,16 @@ export function grow(S, wood, world, clockU) {
   for (const t of wood.trails) for (let i = 1; i < t.length; i++) { const [ax, az] = t[i - 1], [bx, bz] = t[i], len = Math.hypot(bx - ax, bz - az); for (let k = 2; k < len; k += some(4, 8)) { const s = (rnd() < 0.5 ? -1 : 1) * some(2, 3), x = ax + (bx - ax) * k / len - (bz - az) / len * s, z = az + (bz - az) * k / len + (bx - ax) / len * s;
     if (high(x, z) < 0.12 || inside(x, z)) continue; const c = lamp(x, z); for (let j = 0, n = 2 + Math.floor(rnd() * 4); j < n; j++) { const q = some(0.18, 0.55), u = x + some(-0.6, 0.6), v = z + some(-0.6, 0.6); put('shroom', [u, high(u, v) - 0.03, v], [some(-0.2, 0.2), rnd() * 6, 0], [q, q * some(0.9, 1.5), q], c); } } }
 
+  // leaves on top of every trunk, last, so that the rest of the forest stays as it was. Those right under a walkway get flat ones
+  A.dice(6007);
+  for (const [x, z, r, top, dead] of stand) topLeaves(dead ? 'dead' : S.walks?.floors.some((f) => top < f.y && top > f.y - 2.5 && x > f.x0 - 3 && x < f.x1 + 3 && z > f.z0 - 3 && z < f.z1 + 3) ? 'under' : open(x, top, z, 6, true) ? 'beside' : 'tree', x, top, z, r * (dead ? 0.28 : 0.68),
+    (at, turn, size) => plantAt('crown', at, turn, size, dead ? tone(some(0.14, 0.2), some(0.14, 0.24), some(0.45, 0.65)) : tone(some(0.2, 0.32), 0.3, some(0.38, 0.62))));
+
   const meshes = [], c = new THREE.Color();
-  for (const k of kinds.values()) for (const list of k.tiles.values()) {
+  for (const [name, k] of kinds) for (const list of k.tiles.values()) {
     const m = new THREE.InstancedMesh(k.geo, k.mat, list.length);
     list.forEach(([mat, tint], i) => { m.instanceMatrix.array.set(mat, i * 16); m.setColorAt(i, c.set(tint)); });
-    m.computeBoundingSphere(); m.userData.high = k.high; world.add(m); meshes.push(m);
+    m.computeBoundingSphere(); m.name = name; m.userData.high = k.high; world.add(m); meshes.push(m);
   }
   // Once a frame: `sight` is how far the fog lets anyone see from the camera, or Infinity for the view from above, which leaves the treetops out.
   return { update(camera, sight) { for (const m of meshes) { const b = m.boundingSphere; m.visible = sight === Infinity ? !m.userData.high : camera.position.distanceTo(b.center) < b.radius + sight; } } };

@@ -8,7 +8,8 @@ summary: >
   trails, how thick fog works (how far players and bots see), how bogs
   slow people, what is solid and what is only for show, and how the
   plants are drawn cheaply, and the wooden walkways 18 m up in the trees
-  with their four ways up of two trick jumps each. Also: tree walkways,
+  with their four ways up of two trick jumps each. Also: treetops, top
+  canopy, treetops.js, tree walkways,
   tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level, fog, bog, swamp, wading,
   level-forest.js, public/forest.js, public/fog.js, forest-art.js,
   test-forest.js, fog sight distance, wood, bogs, SIGHT, veil.
@@ -19,13 +20,15 @@ rationale: >
 applies: >
   changing the Mirewood level, giving another level thick fog or water
   that slows people, adding an effect with a shader of its own, moving a
-  tree walkway or a way up to one, changing the height of the hills
+  tree walkway or a way up to one, changing the height of the hills,
+  changing the trees or their treetops
 seeded_questions:
   - "How far can players and bots see in Mirewood?"
   - "How do bogs slow a player?"
   - "Which plants in the forest stop shots?"
   - "How do I give an Arena level fog?"
   - "How do players get up to the walkways in Mirewood's trees?"
+  - "Which trees on Mirewood have a canopy on top?"
   - "mirewood tree walkways height rails fall damage"
 extras:
   lifecycle: decided
@@ -156,7 +159,7 @@ is the same shape, turned (`tree-walks.js`):
 - **A fall does no damage,** as everywhere in the game.
 - **Leaves keep away** from a strip 7 m wide on both sides of a walkway
   (`leafless` in `public/walks.js`), so that people on it and on the ground
-  can see each other. Trunks under a walkway end below it. Trunks near one
+  can see each other. Only the leaves on top of each trunk are there. Trunks under a walkway end below it. Trunks near one
   end at 22.5 or higher, or their tops would be perches to jump to.
 - **Bots** know the ways up and down (`hops`) and use them now and then.
   They see and shoot someone on a walkway, and from it, as far as the fog
@@ -182,6 +185,25 @@ The server sends only where the solid things are (`wood`). The browser
 draws those and grows everything else itself, from a fixed seed, with
 pictures it paints on a canvas; nothing is downloaded. Plants of one kind
 are one draw for each 27 m square, and squares beyond the fog are skipped.
+
+## Treetops
+
+The originator, on 2027-01-01: "we need to make sure every tree in mirewood
+has a top canopy". `topLeaves` in `public/treetops.js` hangs leaves over the
+end of every trunk, and `test-treetops.js` looks at each one. `node
+test-treetops.js list` counts the trees by where they stand.
+
+| tree                              | leaves on top                                     |
+|-----------------------------------|---------------------------------------------------|
+| in the forest, or behind the edge | one bunch over the end, two lower ones            |
+| beside a walkway                  | two bunches, none lower than the end of the trunk |
+| right under a walkway             | a flat one below the planks, two lower ones       |
+| holds a walkway or platform       | two wide bunches, over its boughs                 |
+| dead, in a bog                    | two small, dull bunches                           |
+
+Trees in the forest had four bunches, hung at any height from 10 to 19 m,
+and now have the lower two, so that there is about as much to draw as before.
+Nothing of it is solid. The view from above leaves all of it out, as before.
 
 ## Guns
 

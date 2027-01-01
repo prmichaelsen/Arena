@@ -64,6 +64,9 @@ export const reed = () => picture('reed', 128, 256, (g, w, h) => {
     if (i % 4 === 0) { g.strokeStyle = hsl(24, 40, 24); g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + lean * 0.9, h - up + 2); g.lineTo(x + lean * 0.75, h - up + 34); g.stroke(); } }
 }, true);
 
+// in a leaf's material: both of its sides are lit alike, or leaves overhead would be black
+export const bothSides = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+
 // ---------- shapes ----------
 // Moves every corner by `f([x, y, z])` and colours it by `tint(p, normal)`, a grey or [r, g, b].
 export function shape(geo, f, tint) {

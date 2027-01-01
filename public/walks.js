@@ -19,6 +19,7 @@
 // Like the forest's plants, pieces of one kind are one draw for each square of the map, and squares lost in the fog are skipped. The squares are larger than the forest's: there are few pieces, and a phone minds the number of draws more.
 import * as THREE from 'three';
 import * as A from './forest-art.js';
+import { topLeaves } from './treetops.js';
 
 const TILE = 66, CORAL = 0xff6f91;
 const planks = () => A.picture('planks', 128, 256, (g, w, h) => { // the grain runs up the picture
@@ -35,7 +36,7 @@ const cap = () => {
 };
 
 // Where leaves may not hang: (x, y, z, wide) says whether something `wide` metres across would hide a walkway, a platform or a throw. Treetops
-// (`crown`) stay away from the whole strip, whatever their height, so that there is a clear view between it and the ground.
+// (`crown`) stay away from the whole strip, whatever their height, so that there is a clear view between it and the ground. The leaves on top of a trunk (treetops.js) are the exception.
 export function leafless(walks, pads) {
   if (!walks) return () => false;
   const spots = []; // along every throw
@@ -53,8 +54,8 @@ export function walkLook(S, world) {
   const put = (name, at, turn, size, tint = 0xffffff) => { const k = kinds.get(name), key = `${Math.floor(at[0] / TILE)} ${Math.floor(at[2] / TILE)}`; if (!k.tiles.has(key)) k.tiles.set(key, []); k.tiles.get(key).push([M.compose(P.set(...at), Q.setFromEuler(R.set(...turn, 'YXZ')), Z.set(...size)).toArray(), tint]); };
   const beam = (a, b, thick, tint) => { const d = b.map((v, i) => v - a[i]), flat = Math.hypot(d[0], d[2]); put('beam', a.map((v, i) => (v + b[i]) / 2), [Math.atan2(flat, d[1]), Math.atan2(d[0], d[2]), 0], [thick, Math.hypot(flat, d[1]), thick], tint); }; // from a to b
   const tone = (h, s, l) => new THREE.Color().setHSL(h, s, l).getHex(), old = () => tone(some(0.07, 0.11), some(0.12, 0.3), some(0.42, 0.68)), foliage = () => tone(some(0.2, 0.32), 0.32, some(0.4, 0.7));
-  const wood = new THREE.MeshLambertMaterial({ map: planks() }), bark = new THREE.MeshLambertMaterial({ map: A.bark(), vertexColors: true }), leaves = (map) => new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true }), leafy = leaves(A.leaves());
-  kind('beam', new THREE.BoxGeometry(1, 1, 1), wood); kind('trunk', A.trunk(false), bark); kind('bough', A.branch(), bark); kind('crown', A.spray(), leafy, true); kind('spray', A.spray(), leafy); kind('vine', A.curtain(), leaves(A.vine()));
+  const wood = new THREE.MeshLambertMaterial({ map: planks() }), bark = new THREE.MeshLambertMaterial({ map: A.bark(), vertexColors: true }), leaves = (map) => Object.assign(new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true }), { onBeforeCompile: A.bothSides }), leafy = leaves(A.leaves());
+  kind('beam', new THREE.BoxGeometry(1, 1, 1), wood); kind('trunk', A.trunk(false), bark); kind('bough', A.branch(), bark); kind('crown', A.spray(), leafy, true); kind('vine', A.curtain(), leaves(A.vine()));
   const bright = new THREE.MeshBasicMaterial({ vertexColors: true }); kind('cap', cap(), bright); kind('stem', A.shape(new THREE.CylinderGeometry(0.8, 1, 1, 16, 4, true).translate(0, 0.5, 0), ([x, y, z]) => { const q = 1 - 0.22 * Math.sin(y * Math.PI) + 0.05 * Math.sin(Math.atan2(z, x) * 6); return [x * q, y, z * q]; }, ([, y]) => [0.5 + 0.4 * y, 0.36 + 0.26 * y, 0.3 + 0.24 * y]), new THREE.MeshLambertMaterial({ map: A.bark(), vertexColors: true })); kind('shroom', A.shroom(), bright);
 
   for (const [x, z, r, g, tall] of w.trees) {
@@ -63,12 +64,6 @@ export function walkLook(S, world) {
     for (let i = 0; i < 3; i++) { const a = rnd() * 6.3, y = g + some(1.5, 5); put('vine', [x + Math.sin(a) * r * 1.14, y, z + Math.cos(a) * r * 1.14], [0, a, 0], [r * some(0.8, 1.4), Math.min(y - g, some(1.5, 4)), 1], foliage()); }
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + some(0, 0.5), up = some(0.15, 0.5), long = some(2.4, 4.4), y = roof - some(0, 1.6); put('bough', [x, y, z], [0, a, up], [long, 0.26, 0.26]); put('crown', [x + Math.cos(a) * long * 0.9, y + Math.sin(up) * long + 0.3, z - Math.sin(a) * long * 0.9], [some(-0.2, 0.2), rnd() * 6, 0], [some(4.5, 7), 2.2, some(4.5, 7)], foliage()); }
     for (const y of tops) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) beam([x + i * 0.75, y - 2.9, z + j * 0.75], [x + i * 2.9, y - 0.3, z + j * 2.9], 0.2, old()); // struts
-  }
-  // the forest's own trees beside a walkway: leaves over those that end above it, as its treetops are kept away from the walkway, and a few on those that end below
-  const open = leafless(w, S.pads);
-  for (const [x, z, , g, tall, dead] of S.wood?.trees ?? []) { const top = g + tall; if (dead || !open(x, top, z, 6, true) && top < 22) continue;
-    if (w.floors.some((f) => top < f.y && top > f.y - 2.5)) put('spray', [x, top - 0.4, z], [0, rnd() * 6, 0], [2.4, 1, 2.4], foliage());
-    else for (let i = 0; i < 2; i++) put('crown', [x + some(-1.2, 1.2), top + some(0, 0.9), z + some(-1.2, 1.2)], [some(-0.2, 0.2), rnd() * 6, 0], [some(4, 6.5), 2, some(4, 6.5)], foliage());
   }
   for (const f of w.floors) { // planks across, on two long beams
     const east = f.along === 0, [a0, a1, b0, b1] = east ? [f.x0, f.x1, f.z0, f.z1] : [f.z0, f.z1, f.x0, f.x1], at = (a, y, b) => (east ? [a, y, b] : [b, y, a]), n = Math.round((a1 - a0) / 0.46), each = (a1 - a0) / n;
@@ -86,10 +81,11 @@ export function walkLook(S, world) {
     if (stem) { const foot = S.ground ? S.ground.height(x, z) - 0.6 : 0; put('stem', [x - dx * 0.1, foot, z - dz * 0.1], [0, rnd() * 6, 0], [1.15, y - 0.3 - foot, 1.15]); }
     if (stem) for (let i = 0; i < 9; i++) { const s = (i % 2 ? 1 : -1) * some(1.7, 2.8), out = some(0.2, 5.5), u = x + dx * out + dz * s, v = z + dz * out + dx * s, k = some(0.25, 0.55); put('shroom', [u, (S.ground ? S.ground.height(u, v) : 0) - 0.03, v], [0, rnd() * 6, 0], [k, k * 1.2, k], CORAL); } // two rows of lights to run up between
   }
+  A.dice(6011); for (const [x, z, r, g, tall] of w.trees) topLeaves('great', x, g + tall, z, r * 0.7, (at, turn, size) => put('crown', at, turn, size, foliage())); // and on top of each
   const meshes = [], c = new THREE.Color();
-  for (const k of kinds.values()) for (const list of k.tiles.values()) {
+  for (const [name, k] of kinds) for (const list of k.tiles.values()) {
     const m = new THREE.InstancedMesh(k.geo, k.mat, list.length); list.forEach(([mat, tint], i) => { m.instanceMatrix.array.set(mat, i * 16); m.setColorAt(i, c.set(tint)); });
-    m.computeBoundingSphere(); m.userData.high = k.high; world.add(m); meshes.push(m);
+    m.computeBoundingSphere(); m.name = name; m.userData.high = k.high; world.add(m); meshes.push(m);
   }
   return { update(camera, sight) { for (const m of meshes) { const b = m.boundingSphere; m.visible = sight === Infinity ? !(m.userData.high && S.murk) : camera.position.distanceTo(b.center) < b.radius + sight; } } };
 }
