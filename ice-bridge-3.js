@@ -28,6 +28,9 @@ const SIDE = 0.6, END = [[48, -34, Y], [49, -23, Y]]; // the ledge behind it, as
 export const bridge3High = [['north shelf', { within: [26.9, -90, 60, -80] }], { pts: [[X, -85, Y], [X, FROM, Y]], half: 3.5 }, { pts: [[X, TO, Y], ...END], half: 3.5 }];
 export const bridge3Digs = [...bridge3High, { pts: [[X, FROM, Y - 0.1], [X, TO, Y - 0.1]], half: 3.6 }];
 
+// between the shelf and the canyon's edge one point of the ground would stand up as a spike
+export const level3 = (x, z, y) => (x > X - 8 && x < X - 4 && z > -82.5 && z < -77 ? Math.min(y, Y) : y);
+
 export function bridge3({ on }) {
   const ICE = 0x8ad3ea, RESIN = 0x4a3540, boxes = [];
   const B = (x0, x1, y0, y1, z0, z1, more = { ice: 'fallen' }, c = ICE) => boxes.push({ min: [x0, y0, z0], max: [x1, y1, z1], c, bare: true, ...more });
@@ -43,7 +46,8 @@ export function bridge3({ on }) {
     B(a - SIDE, b + SIDE, top + SIDE, top + o, z, z + 0.8, more, RESIN); B(a - SIDE, b + SIDE, Y - 1.7, Y - 1.2, z, z + 0.8, more, RESIN);
   }
   // it hangs on the canyon's walls by veins, in the picture only
-  const veins = [-1, 1].flatMap((s) => [[[X + s * 3.8, 11, -72], [X + s * 6.4, 8.5, -75], [X + s * 8, 3, -77.5]], [[X + s * 3.8, 11, -46], [X + s * 6, 8, -42.5], [X + s * 7.5, 3, -40]]]).map((pts) => ({ pts, r: 0.5 }));
+  const [p, q] = [1, 2].map((i) => line('north canyon')[line('north canyon').findIndex((v) => v[0] === 32) + i - 1]), wall = (x, s) => p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) + s * 14.5; // where the canyon's walls are, north and south, at x
+  const veins = [-1, 1].flatMap((s) => [-1, 1].map((n) => ({ r: 0.5, pts: [[3.8, 11, -6], [5.2, 8.5, -2.5], [6.2, 3, 1]].map(([x, y, z]) => [X + s * x, y, wall(X + s * x, n) + n * z]) })));
 
   const up = (z, x = X) => [x, Y + 0.02, z], end = END.at(-1);
   return { boxes, land: { veins },

@@ -71,11 +71,16 @@ export function lid(list, { head = 3.5, cut = [], over = [], high = [] } = {}) {
     const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(Math.abs(b[2] - a[2]))), mix = (t) => a.map((v, k) => v + (b[k] - v) * t);
     for (let s = 0; s < n; s++) { const [p, q] = [mix(s / n), mix((s + 1) / n)], y = Math.round((Math.max(p[2], q[2]) + head) * 100) / 100; if (!steps.has(y)) steps.set(y, []); steps.get(y).push({ pts: [p, q].map((v) => v.slice(0, 2)), half: half + 3.6, butt: n > 1 }); }
   }
-  const low = [...steps.keys()].sort((a, b) => a - b);
+  const ice = new Map(), rest = new Map(), low = [...steps.keys()].sort((a, b) => a - b);
   for (const y of low) {
     const add = steps.get(y), higher = low.filter((v) => v > y).flatMap((v) => steps.get(v).filter((w) => w.butt)).map((w) => ({ ...w, half: w.half - 2 })), less = [...cut, ...higher]; // a lower ceiling ends where the slope up begins
     if (y < -0.4) roofs.push({ add, cut: less, y0: y, y1: 0, row: 1, cell: 1 });
-    if (y < TOP - 0.4) roofs.push({ add, cut: [...less, ...sky], y0: Math.max(0, y), y1: TOP, row: 1, cell: 1.25, hide: high.length ? (y < 0 ? 'under' : undefined) : y < 0 ? 'both' : 'top' }, { add, cut: [...less, ...sky, ...trod], y0: TOP, y1: CAP, row: 1, cell: 2, hide: 'under' });
+    const from = Math.max(0, y); if (y < TOP - 0.4) ice.set(from, [...ice.get(from) ?? [], add]), rest.set(from, y > 0 ? less : cut);
+  }
+  // the ice over them, in one piece where its underside is hidden by a canyon's floor, or its front on the canyon would have a slit at every step
+  for (const [from, adds] of ice) {
+    const add = adds.flat(), less = [...rest.get(from), ...sky];
+    roofs.push({ add, cut: less, y0: from, y1: TOP, row: 1, cell: 1.25, hide: high.length ? (from ? undefined : 'under') : from ? 'top' : 'both' }, { add, cut: [...less, ...trod], y0: TOP, y1: CAP, row: 1, cell: 2, hide: 'under' });
   }
   return roofs;
 }

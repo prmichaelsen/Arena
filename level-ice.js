@@ -26,7 +26,7 @@
 //   digs: what it opens, see ice-ground.js.    shape(x, z, y): the last word on the ground's height, to raise or press it.
 import { line } from './ice-plan.js';
 import { digs, height, lid } from './ice-ground.js';
-import { bridge3, bridge3Digs, bridge3High } from './ice-bridge-3.js';
+import { bridge3, bridge3Digs, bridge3High, level3 } from './ice-bridge-3.js';
 import { HOLLOW, cavern, cavernDigs, chasm } from './ice-cavern.js';
 import { eastBase, rampUp } from './ice-east-base.js';
 import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.js';
@@ -47,7 +47,7 @@ const PIECES = [
   { make: labyrinthEntrance, digs: labyrinthDigs },
   { make: crouchTunnel1, digs: ['crouch tunnel 1'] },
   { make: cavern, digs: cavernDigs },
-  { make: bridge3, digs: bridge3Digs },
+  { make: bridge3, digs: bridge3Digs, shape: level3 },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
 const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];

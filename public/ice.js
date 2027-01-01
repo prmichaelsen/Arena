@@ -42,12 +42,13 @@ export function shelter(S) {
   };
 }
 
-const TALL = 2;
+const TALL = 2, DIM = C(0x35465a);
 // a roof as triangles: its outline by marching squares, flat above and below, upright between
-function slab(roof, shade) {
+// `buried`: is a place inside the ice? Nobody sees it, so its light is not worked out: that is half of them
+function slab(roof, shade, buried) {
   const CELL = roof.cell ?? 0.75, under = !/under|both/.test(roof.hide), top = !/top|both/.test(roof.hide), [x0, z0, x1, z1] = extent(roof), nx = Math.ceil((x1 - x0) / CELL) + 2, nz = Math.ceil((z1 - z0) / CELL) + 2, pos = [], nor = [], col = [], known = new Map();
   const X = (i) => x0 + (i - 1) * CELL, Z = (j) => z0 + (j - 1) * CELL, far = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) far.push(outside(roof, X(i), Z(j)));
-  const put = (p, n) => { const k = [...p, ...n].map((v) => Math.round(v * 50)).join(); if (!known.has(k)) known.set(k, shade(p, n).multiplyScalar(n[1] > 0 ? 0.8 : 1)); const c = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
+  const put = (p, n) => { const k = [...p, ...n].map((v) => Math.round(v * 50)).join(); if (!known.has(k)) known.set(k, buried(p) ? DIM : shade(p, n).multiplyScalar(n[1] > 0 ? 0.8 : 1)); const c = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
   const rows = Math.max(1, Math.round((roof.y1 - roof.y0) / TALL));
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const four = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: X(a), z: Z(b), d: far[b * (nx + 1) + a] })); if (four.every((q) => q.d >= 0)) continue;
@@ -85,7 +86,8 @@ const path = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector
 // `land`: what landscape() returned
 export function ice(world, S, land) {
   const shade = lights(S), plain = new THREE.MeshLambertMaterial({ vertexColors: true }), add = (g, m) => world.add(new THREE.Mesh(g, m));
-  for (const r of S.LAND.roofs) add(slab(r, shade), land.rock);
+  const buried = ([x, y, z]) => S.ground.height(x, z) > y + 0.4;
+  for (const r of S.LAND.roofs) add(slab(r, shade, buried), land.rock);
   for (const { pos, nor } of [...(S.LAND.arches ?? []).map(arch), ...(S.LAND.blocks ?? []).map(block), ...(S.LAND.burrows ?? []).map(burrow)]) { const col = []; for (let i = 0; i < pos.length; i += 3) col.push(...shade(pos.slice(i, i + 3), nor.slice(i, i + 3)).multiplyScalar(0.8).toArray()); add(piece(pos, nor, col), land.rock); }
   for (const d of S.LAND.domes ?? []) add(dome(d, shade), land.rock);
   for (const { pts, r, glow } of S.LAND.veins ?? []) { const g = new THREE.TubeGeometry(path(pts), pts.length * 3, r, 6); add(glow ? g : lit(g, shade, 0x6b4a52), glow ? new THREE.MeshBasicMaterial({ color: 0xd07a1e }) : plain); }

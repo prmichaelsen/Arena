@@ -29,11 +29,15 @@ export function off(pts, x, z) {
   }
   return best;
 }
-// metres outside one way. `butt`: a way of two points with square ends, not round ones
-function past({ pts, half, butt }, x, z) {
+// metres outside one way. `butt`: a way of two points with square ends, not round ones. Further off than NEAR it is only roughly right: most places are, and it is asked a million times
+const LAP = 0.3; // square ends go on this far, or two that meet would leave a slit
+const NEAR = 4, sides = new WeakMap(), side = (w) => { const s = [0, 1].flatMap((k) => { const v = w.pts.map((p) => p[k]); return [Math.min(...v) - w.half, Math.max(...v) + w.half]; }); sides.set(w, s); return s; };
+function past(way, x, z) {
+  const [x0, x1, z0, z1] = sides.get(way) ?? side(way), away = Math.max(x0 - x, x - x1, z0 - z, z - z1); if (away > NEAR) return away;
+  const { pts, half, butt } = way;
   if (!butt) return off(pts, x, z) - half;
   const [[ax, az], [bx, bz]] = pts, l = Math.hypot(bx - ax, bz - az), u = (bx - ax) / l, v = (bz - az) / l, t = (x - ax) * u + (z - az) * v;
-  return Math.max(Math.abs((x - ax) * v - (z - az) * u) - half, -t, t - l);
+  return Math.max(Math.abs((x - ax) * v - (z - az) * u) - half, -t - LAP, t - l - LAP);
 }
 // metres outside a roof's outline, below 0 under it
 export const outside = ({ add, cut = [] }, x, z) => Math.max(Math.min(...add.map((w) => past(w, x, z))), ...cut.map((w) => -past(w, x, z)));
