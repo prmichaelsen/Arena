@@ -112,6 +112,12 @@ export function rayCar(o, d, c, grow = 0) {
   const K = KINDS[c.kind], s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = o[0] - c.p[0], z = o[2] - c.p[2];
   return S.rayBox([k * x - s * z, o[1] - c.p[1], s * x + k * z], [k * d[0] - s * d[2], d[1], s * d[0] + k * d[2]], [-K.wide - grow, -grow, -K.long - grow], [K.wide + grow, K.high + grow, K.long + grow]);
 }
+// which way the side faces that such a ray meets, or null when it starts inside
+export function faceCar(o, d, c) {
+  const K = KINDS[c.kind], s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = o[0] - c.p[0], z = o[2] - c.p[2], r = [k * d[0] - s * d[2], d[1], s * d[0] + k * d[2]];
+  const at = S.entered([k * x - s * z, o[1] - c.p[1], s * x + k * z], r, [-K.wide, 0, -K.long], [K.wide, K.high, K.long]); if (at < 0) return null;
+  const n = -Math.sign(r[at]); return at === 1 ? [0, n, 0] : at === 0 ? [k * n, 0, -s * n] : [s * n, 0, k * n];
+}
 // how far a point is from the body
 export function offCar(p, c) {
   const K = KINDS[c.kind], s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = p[0] - c.p[0], z = p[2] - c.p[2];

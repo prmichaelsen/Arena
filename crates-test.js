@@ -113,6 +113,6 @@ for (const [gun, w] of Object.entries(S.WEAPONS)) {
 { // two rooms on the same level each have their own
   const l = flat([0, 0, 0]), t = game(l), u = game(l), a = t.person('A', [0, 0, 20]), b = u.person('B', [0, 0, 20]);
   t.shoot(a, mid); assert.equal(t.gone(), 1); assert.equal(u.gone(), 0); u.shoot(b, mid); assert.deepEqual(u.booms(), [0], 'a crate gone in one room still stands in another');
-  const end = u.heard.find((m) => m.t === 'rail').b[2]; assert(Math.abs(end - C / 2) < 0.05, `and still stops a shot there, which ended at ${end}`);
+  const end = u.heard.find((m) => m.t === 'rail').way[0][2]; assert(Math.abs(end - C / 2) < 0.05, `and still turns a shot back there, which got to ${end}`);
 }
 console.log('crates ok');

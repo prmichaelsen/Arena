@@ -16,7 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
-  Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib),
+  Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
@@ -37,6 +37,7 @@ seeded_questions:
   - "How do bots hold the hill?"
   - "When does the hill blink?"
   - "What are Shotty Snipers and Railgun Insta-kill, and what stays on the map?"
+  - "How often does the Railgun bounce, and does it hurt the shooter?"
   - "How does the Energy Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
   - "How does the Energy Laser bend towards a target?"
@@ -421,6 +422,18 @@ teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
   kill feed and the scoreboard. They are equally light to the eye, so neither
   stands out by being brighter. A diamond marks magenta names and a triangle cyan
   ones, for people who cannot tell the two colours apart.
+
+## The Railgun goes through people and bounces
+
+Asked for by the originator on 2027-01-01. One shot hits everybody on its line,
+each for the full damage and each once. Walls, floors, slopes, crates and
+vehicles throw it back at the angle it came in, twice at most, and it goes 500 m
+in all. It never hurts the shooter and passes through teammates unharmed. A
+vehicle takes the damage and throws the shot back. A crate goes off. The drawn
+beam follows the whole path. Bots' shots do the same, but bots do not aim for a
+bounce. The buggy's six barrels are a gun of their own and neither go through
+people nor bounce. The path is worked out in `rail-bounce.js`, and the test is
+`test-rail-bounce.js`.
 
 ## Weapons: Normal, Shotty Snipers and Railgun Insta-kill
 

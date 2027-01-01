@@ -104,7 +104,7 @@ export function setCrates(gone) {
 const CELL = 5, maps = new WeakMap();
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
 // The boxes within 1.6 m of a place, which is the widest vehicle's half width and a little, and a few more. Off the map there is no square, so all of them.
-const around = (p) => {
+export const around = (p) => {
   const x = Math.floor(p[0] / CELL) - gx, z = Math.floor(p[2] / CELL) - gz;
   return x >= 0 && z >= 0 && x < gw && z < gd ? grid[z * gw + x] : boxes;
 };
@@ -137,6 +137,7 @@ export function checkLevel(l) {
   const guns = Object.entries(l.weapons || {});
   need(guns.length > 0 && guns.length <= 20, 'needs 1 to 20 weapons'); // from the 13th on they have no key of their own (PICKS in game.js)
   for (const [id, w] of guns) {
+    need(w.bounces === undefined || (w.kind === 'beam' && Number.isInteger(w.bounces) && w.bounces >= 0 && w.bounces <= 5 && w.reach > 0 && w.reach <= 1000), `weapon ${id}: only a beam bounces, 0 to 5 times, with a reach of up to 1000 m`);
     need(w.name && ['rocket', 'beam', 'pulse', 'cone', 'dash'].includes(w.kind), `weapon ${id} needs a name and a kind of rocket, beam, pulse, cone or dash`);
     need(num(w.damage) && num(w.reload) && w.reload >= 30, `weapon ${id} needs damage and a reload of at least 30`);
     if (w.kind === 'pulse') need(w.radius > 0, `weapon ${id} needs a radius`);
@@ -463,6 +464,12 @@ export function rayBox(o, d, min, max) {
     if (t0 > t1) return Infinity;
   }
   return t0;
+}
+// Through which side such a ray comes into the box: 0, 1 or 2 for x, y or z, or -1 when it starts inside.
+export function entered(o, d, min, max) {
+  let best = 0, at = -1;
+  for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-9) continue; const t = ((d[i] > 0 ? min[i] : max[i]) - o[i]) / d[i]; if (t > best) { best = t; at = i; } }
+  return at;
 }
 // How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit. A box marked `rail`
 // is a thin rail: it stops people, but shots, looks and whatever flies go through.

@@ -9,6 +9,7 @@ import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
 import { botDrivers } from './bot-drive.js';
 import { beside } from './public/vehicles.js';
+import { trace } from './rail-bounce.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf } from './public/modes.js';
@@ -454,15 +455,30 @@ export function create(st, level, { send, cast }) {
         if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
         return { e, p: at, low, yaw };
       });
+      // where a straight stretch meets someone, and whether that is the head; bots aim at the chest, so their lucky headshots do not count
+      const meets = (leg, { e, p: at, low, yaw }) => {
+        const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low, e.big), HEAD * (e.big ?? 1)), tall = high({ low, big: e.big }), body = S.rayPlayer(leg.o, leg.d, at, tall, 0.1 + wider(e));
+        return { t: Math.min(skull, body), skull, tall, head: !p.bot && w.crit !== 1 };
+      };
+      if (w.bounces) { // through everyone and off the walls
+        const { legs, hits } = trace(o, d, w, folk, (leg, far, f) => {
+          const m = meets(leg, f); if (m.t < far) return { t: m.t, head: +(m.skull < far && m.head) };
+          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach); return by ? { t: far, head: 0 } : null;
+        }, (a, b) => cars.ray(a, b, p.car?.id)), last = legs.at(-1);
+        cast({ t: 'rail', by: p.id, a: round(o), b: round(last.o.map((x, i) => x + last.d[i] * last.len)), c, n, w: weapon, ...(legs.length > 1 ? { way: legs.slice(1).map((x) => round(x.o)) } : {}) });
+        for (const leg of legs) if (leg.wall && !leg.metal) crates.shot(leg.o, leg.d, leg.len, p.id);
+        for (const x of new Set(legs.map((leg) => leg.metal))) if (x) cars.strike(x, w.damage, p);
+        for (const x of hits) if (here(x.e)) { push(x.e, x.d.map((v) => v * (w.push ?? 6))); hurt(x.e, w.damage * (x.head ? w.crit ?? 2 : 1), p, w.name, x.head); }
+        continue;
+      }
       // a gun with `lock` bends towards whoever is in its rings, more the longer it was charged (public/bend.js)
       const lock = w.lock && lockOn(w.lock, o, d, folk), way = lock ? wayOf(o, d, lock.at, w.lock.pulls[lock.ring] * held) : [{ o, d, len: Infinity }];
       let far, wall, leg, went = 0, victim = null, head = 0, near = null, metal = null;
       for (leg of way) { // straight, or a curve in short straight stretches: the first wall or body ends it
         went++; far = wall = Math.min(S.rayWorld(leg.o, leg.d), leg.len); const before = near;
-        for (const { e, p: at, low, yaw } of folk) {
-          const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low, e.big), HEAD * (e.big ?? 1)), tall = high({ low, big: e.big }), t = Math.min(skull, S.rayPlayer(leg.o, leg.d, at, tall, 0.1 + wider(e)));
-          // bots aim at the chest, so their lucky headshots do not count
-          if (t < far) { head = +(skull < far && !p.bot && w.crit !== 1); far = t; victim = e; }
+        for (const f of folk) {
+          const { e, p: at } = f, { t, skull, tall, head: counts } = meets(leg, f);
+          if (t < far) { head = +(skull < far && counts); far = t; victim = e; }
           const by = reach && passed(leg.o, leg.d, wall, at, tall, reach, o, d);
           if (by && (!near || by.miss < near.miss)) near = { ...by, e };
         }

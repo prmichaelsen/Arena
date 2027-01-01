@@ -501,10 +501,12 @@ export function start(keep) {
   // the assault rifle: a short streak and a few sparks, as ten a second would hide the fight behind anything more
   function tracer(a, b, colour, r) { beam(a, b, colour, r, 0.07); burst(b, colour, 3, 4); }
   const muzzles = muzzleFlashes(scene, gun); // and a flash at its barrel (muzzle.js)
-  function railShot(a, b, colour, r) {
-    beam(a, b, colour, r, 0.18);
-    const m = trail.make(V(a), V(b), colour);
-    effect(m, TRAIL_LIFE, (k) => { m.material.uniforms.t.value = k * TRAIL_LIFE; });
+  function railShot(a, b, colour, r, way = []) { // way: where it bounced
+    [...way, b].forEach((to, i) => {
+      const from = i ? way[i - 1] : a; beam(from, to, colour, i ? 0.035 : r, 0.18);
+      const m = trail.make(V(from), V(to), colour);
+      effect(m, TRAIL_LIFE, (k) => { m.material.uniforms.t.value = k * TRAIL_LIFE; });
+    });
   }
   // one beam of the buggy's volley: a clear line, with its particles close round it, so that six of them side by side can be counted
   function volleyShot(a, b, colour) { beam(a, b, colour, 0.035, 0.45); const m = trail.make(V(a), V(b), colour, 0.2); effect(m, TRAIL_LIFE, (k) => { m.material.uniforms.t.value = k * TRAIL_LIFE; }); }
@@ -824,6 +826,7 @@ export function start(keep) {
       if (roof) a = roof;
       if (w.charge) return rainbowShot(m.by === myId ? a : beamFrom(m.by)?.at.toArray() ?? a, m, m.k ?? 0, near);
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
+      if (w.bounces) return railShot(a, m.b, m.c, near ? 0.006 : 0.035, m.way);
       (w.burst ? tracer : w.grid ? volleyShot : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
     pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
