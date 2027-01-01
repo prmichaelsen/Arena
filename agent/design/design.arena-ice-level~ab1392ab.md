@@ -437,6 +437,7 @@ It goes on arena.us.org only after he has played it on dev and says so.
 | the cavern                    | 2027-01-01, 1709 | `ice-cavern.js`                                 |
 | crouch tunnel 1               | 2027-01-01, 1710 | `ice-crouch-tunnel.js`                          |
 | the west base                 | 2027-01-01, 1711 | `ice-west-base.js`                              |
+| bridge 4, southern ledge, east crust | 2027-01-01, 1748 | `ice-south-ledge.js`                     |
 
 What no model showed but the pieces need to join up is cut bare on the plan's lines:
 the rest of both canyons, the clefts and the approaches. The northern ledge runs from
@@ -447,9 +448,15 @@ tunnels go on from there along the plan's lines and meet: one to the cavern's lo
 bridge, and one by the chamber's place, which is only a bend so far. A tunnel is 4 m
 wide at its floor and about 4.4 m a metre up.
 
-Not built, because no piece he has seen shows them: bridges 2 and 4, the southern
-ledge beyond the east base's ramp, crouch tunnel 2, and the labyrinth's east half with
-its chamber, its east mouth and the hole in the canyon's floor. They are solid ice.
+The southern ledge runs from the east base's ramp to x = -22, where bridge 2 comes down.
+Bridge 4 leads from it over the south canyon to the east crust, and that to bridge 3.
+One can drop down from the ledge at two bends of the canyon, and from the crust into the
+east cleft. Ridges stand beside all three: `test-ice-south-ledge.js` tries 4,700 times to
+jump up on them.
+
+Not built, because no piece he has seen shows them: bridge 2, crouch tunnel 2, and the
+labyrinth's east half with its chamber, its east mouth and the hole in the canyon's
+floor. They are solid ice.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
