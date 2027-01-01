@@ -81,7 +81,8 @@ export function walkLook(S, world) {
   }
   for (const [x, y, z, dx, dz, stem] of w.shelves) { // the cap, half sunk in the bark, and small ones round the trunk under it
     put('cap', [x - dx * 0.25, y, z - dz * 0.25], [0, rnd() * 6, 0], [1.62, 1.15, 1.62]);
-    for (let i = 0; i < 5; i++) { const s = some(-1, 1), k = some(0.22, 0.42); put('cap', [x - dx * 1.3 + dz * s, y - some(0.8, 1.9), z - dz * 1.3 + dx * s], [0, rnd() * 6, 0], [k, k, k]); }
+    const [tx, tz, r, g, tall] = w.trees.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a)), facing = Math.atan2(dx, dz);
+    for (let i = 0; i < 5; i++) { const t = facing + some(-0.8, 0.8), h = y - some(0.8, 1.9), k = some(0.4, 0.6), out = r * 1.12 * (1 - 0.38 * (h - g) / tall) * 0.9; put('cap', [tx + Math.sin(t) * out, h, tz + Math.cos(t) * out], [0, rnd() * 6, 0], [k, k * 0.8, k]); }
     if (stem) { const foot = S.ground ? S.ground.height(x, z) - 0.6 : 0; put('stem', [x - dx * 0.1, foot, z - dz * 0.1], [0, rnd() * 6, 0], [1.15, y - 0.3 - foot, 1.15]); }
     if (stem) for (let i = 0; i < 9; i++) { const s = (i % 2 ? 1 : -1) * some(1.7, 2.8), out = some(0.2, 5.5), u = x + dx * out + dz * s, v = z + dz * out + dx * s, k = some(0.25, 0.55); put('shroom', [u, (S.ground ? S.ground.height(u, v) : 0) - 0.03, v], [0, rnd() * 6, 0], [k, k * 1.2, k], CORAL); } // two rows of lights to run up between
   }
