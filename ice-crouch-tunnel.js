@@ -28,7 +28,8 @@ const ROW = 0.35, FILL = 4.4;   // how deep a strip is, north to south; how far 
 const SPARE = 0.27;             // a strip's end is square and the tunnel runs past it aslant, so it stands back this much further than half the width. What people meet is a smooth wall (slots.js)
 
 // `high`: the ways on top of the ice that run over it, as digs; they stay free. `name`: a crouch tunnel of the plan, whose first and last points lie in the two rooms it joins, and the others at their walls
-export function crouchTunnel(name, { on }, high = []) {
+// `cap`: how high the ice over it stands: nobody should get up there
+export function crouchTunnel(name, { on }, high = [], cap = CAP) {
   const [, , pts] = named(name)[0], [a, b] = [pts[1], pts.at(-2)].sort((p, q) => p[1] - q[1]), /* from north to south */ long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / long, v = (b[1] - a[1]) / long;
   const boxes = [], r = (n) => Math.round(n * 100) / 100, aslant = 1 / Math.abs(v), at = (t) => [a[0] + u * t, a[1] + v * t], middle = (z) => a[0] + (z - a[1]) * u / v;
   for (let z = a[1]; z < b[1] - 0.01; z += ROW) {
@@ -40,11 +41,11 @@ export function crouchTunnel(name, { on }, high = []) {
   }
   // a place to stand in front of each mouth, 1.5 m out, on the tunnel's own line
   const spot = (t) => on(...at(t)), crawls = [[spot(-1.5), spot(0.3), ...[0.2, 0.4, 0.6, 0.8].map((k) => spot(long * k)), spot(long - 0.3), spot(long + 1.5)]];
-  const roofs = [{ add: [{ pts: [a, b].map(([x, z]) => [x, z]), half: FILL, butt: true }], cut: digs(high).map((d) => ({ pts: d.pts, half: d.half + 1 })), y0: TOP, y1: CAP, row: 1 }];
+  const roofs = [{ add: [{ pts: [a, b].map(([x, z]) => [x, z]), half: FILL, butt: true }], cut: digs(high).map((d) => ({ pts: d.pts, half: d.half + 1 })), y0: TOP, y1: cap, row: 1 }];
   boxes.push(...roofs.flatMap((o) => slabs(o, ICE)));
   const slots = [{ a: on(...at(0.4), 0), b: on(...at(long - 0.4), 0), wide: WIDE }]; // a mouth is square to the map and the tunnel aslant: this far in there is a wall on both sides
   return { boxes, roofs, crawls, slots, land: { burrows: [{ a, b, wide: WIDE, high: HIGH, fill: FILL, top: TOP }] } };
 }
 const ICE = 0x8ad3ea;
 export const crouchTunnel1 = (k) => crouchTunnel('crouch tunnel 1', k, ['west crust', { pts: [[-27, 29], [-23, 36]], half: 2.5 }]); // and no pillar of its ice is left between the crust and the canyon
-export const crouchTunnel2 = (k) => crouchTunnel('crouch tunnel 2', k, ['east crust']);
+export const crouchTunnel2 = (k) => crouchTunnel('crouch tunnel 2', k, ['east crust'], CAP + 2);

@@ -36,6 +36,8 @@ export function tunnelBridge({ x: X, end, turned }, wall) {
     const o = SIDE + 0.5, more = { ice: 'resin' }, at = span(...rib); B(a - o, a - SIDE, Y - 1.7, top + o, at, more, RESIN); B(b + SIDE, b + o, Y - 1.7, top + o, at, more, RESIN);
     B(a - SIDE, b + SIDE, top + SIDE, top + o, at, more, RESIN); B(a - SIDE, b + SIDE, Y - 1.7, Y - 1.2, at, more, RESIN);
   }
+  // between its far end and the ice beside it is a crevice as wide as a person, and a way up onto the ridge: filled up
+  const s = turned ? -1 : 1, [near, out] = [X + s * (WIDE + 1.1), X + s * (WIDE + 3.6)].sort((p, q) => p - q); B(near, out, Y - 2, Y + 8, span(27, LONG + 2.6));
   // it hangs on the canyon's walls by veins, in the picture only
   const [p, q] = wall, edge = (x, s) => p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) + s * 14.5; // where the canyon's walls are, north and south, at x
   const veins = [-1, 1].flatMap((s) => [-1, 1].map((n) => ({ r: 0.5, pts: [[3.8, 11, -6], [5.2, 8.5, -2.5], [6.2, 3, 1]].map(([x, y, d]) => [X + s * x, y, edge(X + s * x, n) + n * d]) })));
