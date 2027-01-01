@@ -19,7 +19,7 @@ import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.
 import { crateLook, wreck } from './crates.js';
 import { cranes } from './crane.js';
 import { worksSkins } from './works.js';
-import { shade } from './shade.js';
+import { shade, wanted as shadowsWanted } from './shade.js';
 import { bunkers } from './bunker.js';
 import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
@@ -169,7 +169,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, forest = null, walks = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {};
+  let world = null, forest = null, walks = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {}, setShadows = () => {};
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
@@ -223,7 +223,7 @@ export function start(keep) {
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
     if (S.look === 'swoop') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
-    shade(renderer, sun, air, world, S);
+    setShadows = shade(renderer, sun, air, world, S);
     padRings = S.pads.map((p) => {
       if (S.look === 'swoop') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
@@ -1132,7 +1132,7 @@ export function start(keep) {
   function showSettings() {
     $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
     $('set-volume').value = volume; $('set-volume').nextElementSibling.textContent = volume;
-    $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled;
+    $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled; $('set-shadows').checked = shadowsWanted();
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
     $('set-switch').checked = autoSwitch; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
@@ -1155,7 +1155,7 @@ export function start(keep) {
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
-  $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked);
+  $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked); $('set-shadows').onchange = (e) => setShadows(e.target.checked);
   showSettings();
   $('name').value ||= localStorage.getItem('arena-name') || '';
   $('menu').onsubmit = (e) => {
