@@ -30,7 +30,7 @@ const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), all = places('sunde
 assert.equal(all.length, 3); assert.deepEqual(places('sunder', 'line'), all, 'Advance has the same A, B and C'); assert.deepEqual(places('sunder', 'sites'), [A, B], 'and Bomb the same A and B');
 { // each on its landmark
   const [mast] = l.cranes; assert.equal(A.p[1], 0); assert(flat(A.p, mast) < 4 && inside({ p: mast }, A), 'the crane stands in A');
-  const beam = l.scenery.filter((f) => f.kind === 'lit' && f.pts.some((q) => q[1] > 130) && f.pts.some((q) => q[1] < 30)).flatMap((f) => f.pts), mid = [0, 1, 2].map((i) => beam.reduce((n, q) => n + q[i], 0) / beam.length);
+  const beam = l.scenery.filter((f) => f.kind === 'beacon' && f.pts.some((q) => q[1] > 130) && f.pts.some((q) => q[1] < 30)).flatMap((f) => f.pts), mid = [0, 1, 2].map((i) => beam.reduce((n, q) => n + q[i], 0) / beam.length);
   assert(beam.length && flat(B.p, mid) < 0.5, 'B is right under the beam'); assert.equal(B.p[1], 12);
   assert.equal(C.p[1], 26); assert.equal(l.areas.filter((a) => a.name === 'Pink tower').length, 1); assert(flat(C.p, l.areas.find((a) => a.name === 'Pink tower').p) < 8, 'C is on the pink tower');
   assert(l.pads.some((p) => p.to && inside({ p: p.to }, C)), 'the grav lift lands in it');

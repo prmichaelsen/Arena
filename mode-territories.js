@@ -16,7 +16,7 @@ export function territories(st, { here, fighters, spots, gain }) {
         if (o.team >= 0) gain(o.team, dt);
       });
     },
-    view: () => ({ marks: zones().map((z, i) => ({ k: 'zone', name: 'ABCDE'[i], p: z.p, r: z.r, team: m.own[i].fight ? -2 : m.own[i].team, take: Math.round(m.own[i].k * 100) || undefined })) }),
+    view: () => ({ marks: zones().map((z, i) => ({ k: 'zone', name: 'ABCDE'[i], p: z.p, r: z.r, team: m.own[i].fight ? -2 : m.own[i].team, take: Math.round(m.own[i].k * 100) || undefined, taker: m.own[i].k > 0 ? m.own[i].by : undefined })) }),
     // to a circle their team does not hold, the nearest first but not all to the same one; with all held they spread out over them
     goal(b) {
       const all = zones().map((z, i) => ({ z, i, d: flat(z.p, b.p) + ((b.id * 5 + i * 3 + b.deaths) % 4) * 14 + (m.own[i].team === b.team ? 400 : 0) })), open = all.filter(({ i }) => m.own[i].team !== b.team);

@@ -56,6 +56,7 @@ import { MODES, RUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
+import { beacon } from './beacon.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
@@ -208,7 +209,7 @@ export function start(keep) {
     }
     // the boxes, drawn as armoured pieces (shapes.js)
     const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk);
-    for (const { colour, kind, geo } of parts) world.add(new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
+    for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
     forest = S.wood ? grow(S, S.wood, world, clockU) : null;

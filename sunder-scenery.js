@@ -172,11 +172,11 @@ export function scenery(solids = []) {
     gem(RIDGE, 'lit', x, y + up + 1.2, z, w * 0.18, 0.8, 0.8);
   }
 
-  // ---------- Raft: a keel under it and a beam of light above ----------
+  // ---------- Raft: a keel under it and a beam of light above (public/beacon.js) ----------
   at('raft');
   spike(RAFT, 'wall', rect(-10, 10.9, -35, 7, 7), [-10, 6.5, -35]);
-  block(RAFT, 'lit', rect(-10, 24, -35, 0.5, 0.5), rect(-10, 140, -35, 0.5, 0.5));
-  gem(RAFT, 'lit', -10, 22, -35, 1.6, 2.4, 2.4);
+  block(RAFT, 'beacon', rect(-10, 24, -35, 0.5, 0.5), rect(-10, 140, -35, 0.5, 0.5));
+  gem(RAFT, 'beacon', -10, 22, -35, 1.6, 2.4, 2.4);
 
   // ---------- Ziggurat: a golden stone floating over the shrine ----------
   at('zig');

@@ -15,7 +15,7 @@ summary: >
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
-  King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
+  circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
   Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
@@ -542,6 +542,13 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   with no defender in it, and what is done stays done. They have 2 minutes, and
   45 s more for each circle. Then the teams swap. More circles wins; with as many,
   the faster team; with neither, it is a draw.
+- **A circle fills while it is taken** (the originator, 2026-12-31). In
+  Territories and Advance its ring fills clockwise and its beam from the ground up,
+  in the colour of the team that takes it. It stands still while the circle is
+  fought over, and goes back when it is left, as the rules have it. From inside,
+  the beam is drawn only above 4 m. Sunder's own beam over B is that circle's
+  beam and has its colour. The code is in `public/point-fill.js`, `public/ring.js`
+  and `public/beacon.js`, the test is `test-point-fill.js`.
 - **Where people start in Advance.** A rule, asked for on 2026-12-31. Attackers
   never start near the circle they attack: 45 m off at least, on the smaller
   levels 28 m or more, and 22 m for B on Pocket, which is too small for more. Defenders start outside the circle they defend, 5 m

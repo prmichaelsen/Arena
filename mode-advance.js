@@ -32,7 +32,7 @@ export function advance(st, { here, fighters, spots, gain, cast, respawn, stop, 
     // the attackers start well away from the circle that is open, the defenders near it but never in it (advance-starts.js); both face it
     near(p) { const i = Math.min(m.on, line().length - 1); return { among: starts(st.level, line(), i, p.team === m.attack), face: line()[i].p }; },
     view: (now) => ({ attack: m.attack, round: m.rest ? 0 : Math.max(0, m.until - now), name: 'ABC'[Math.min(m.on, 2)],
-      marks: line().map((z, i) => ({ k: 'zone', name: 'ABC'[i], p: z.p, r: z.r, team: i < m.on ? m.attack : i === m.on && m.fight ? -2 : 1 - m.attack, off: i !== m.on || undefined, take: i === m.on ? Math.round(m.k * 100) || undefined : undefined })) }),
+      marks: line().map((z, i) => ({ k: 'zone', name: 'ABC'[i], p: z.p, r: z.r, team: i < m.on ? m.attack : i === m.on && m.fight ? -2 : 1 - m.attack, off: i !== m.on || undefined, take: i === m.on ? Math.round(m.k * 100) || undefined : undefined, taker: i === m.on && m.k > 0 ? m.attack : undefined })) }),
     goal: (b) => ({ p: zone().p, r: b.team === m.attack ? zone().r * 0.7 : zone().r * (b.id % 2 ? 0.7 : 1.6), push: b.team === m.attack }),
   };
 }

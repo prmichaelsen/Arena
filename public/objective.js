@@ -3,7 +3,7 @@
 // The server says in every snapshot what there is, as `gm`: { left: ms of the match, pts: [[id, points]], marks: [...] and so on }.
 //   a mark: { k: 'zone', p, r, by, left } or { k: 'relic', p } or { k: 'relic', by } or { k: 'titan', by }
 //   (by: whose it is: a player's id, 0 for nobody, -1 for fought over), or in a team mode
-//   { k: 'zone', name, p, r, team, take, off } or { k: 'bomb', p or by, left, planted, take, off }: bomb.js; team: 0, 1, -1 for neither, -2 for fought over; take: per cent done;
+//   { k: 'zone', name, p, r, team, take, taker, off } or { k: 'bomb', p or by, left, planted, take, off }: bomb.js; team: 0, 1, -1 for neither, -2 for fought over; take: per cent done, taker: by which team;
 //   off: not its turn; or { k: 'flag', team, base, p or by, home, left }: flag.js
 import * as THREE from 'three';
 import { BIG, MODES, TEAMS } from './modes.js';
@@ -69,7 +69,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
     if (ICONS[k]) for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
     d.append(ICONS[k] ? s : document.createElement('i'), b); layer.append(d); return d;
   }
-  function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { scene.remove(o.group); o.group.traverse((x) => { if (x.userData.shared) return; /* the bomb's: every bomb has the same */ x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
+  function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { o.group.userData.free?.(); scene.remove(o.group); o.group.traverse((x) => { if (x.userData.shared) return; /* the bomb's: every bomb has the same */ x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
   const tint = (m) => tintOf(m, colourOf);
   const v = new THREE.Vector3();
   return {
@@ -91,7 +91,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
           o.group.visible = m.k === 'flag' || (!!p && !own);
           if (m.k === 'flag') o.group.userData.show(m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, eye: camera.position });
           if (p && m.k === 'zone') { o.group.userData.lay(p, m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (hue === FREE) x.color.multiplyScalar(0.5); if (m.off) x.color.multiplyScalar(0.3); } } // white glares
-          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.beam.visible = !near; } // from inside it must not hide the fight
+          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.take(m, now, near, hue); } // from inside it must not hide the fight
           if (m.k === 'bomb') bombPose(o.group, m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, blink });
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
           if (light !== 1) for (const x of o.group.userData.mats) x.color.multiplyScalar(light); // the hill is about to move

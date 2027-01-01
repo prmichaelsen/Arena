@@ -14,7 +14,11 @@
 // @scry.entry.end
 import * as THREE from 'three';
 import * as S from './shared.js';
+import { TEAMS } from './modes.js';
+import { fillable, follow, show, start } from './point-fill.js';
+import { beaconOver } from './beacon.js';
 
+const TALL = 60; // metres: the beam, unless the level has one of its own there
 export const FREE = 0xf4f7ff; // the colour of what nobody holds
 // The edge of a circle on the ground: points round it, each at the height of the floor there.
 export function outline(p, r, n = Math.max(72, Math.round(r * 12))) {
@@ -30,6 +34,7 @@ function band(pairs) {
   const g = new THREE.BufferGeometry(), index = [];
   for (let i = 0; i + 1 < pairs.length; i++) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pairs.flat(2), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pairs.flatMap(() => [0, 0, 0, 1]), 2)); g.setIndex(index);
+  g.setAttribute('along', new THREE.Float32BufferAttribute(pairs.flatMap((_, i) => [1 - i / (pairs.length - 1), 1 - i / (pairs.length - 1)]), 1)); // how far round, clockwise from above
   return g;
 }
 
@@ -39,13 +44,24 @@ export function ring() {
   const g = new THREE.Group(), mat = (o, extra) => new THREE.MeshBasicMaterial({ color: FREE, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, ...extra });
   const fade = document.createElement('canvas'); fade.width = 1; fade.height = 64; const c = fade.getContext('2d'), k = c.createLinearGradient(0, 0, 0, 64); k.addColorStop(0, '#000'); k.addColorStop(1, '#fff'); c.fillStyle = k; c.fillRect(0, 0, 1, 64);
   const map = new THREE.CanvasTexture(fade), wall = new THREE.Mesh(new THREE.BufferGeometry(), mat(0.4, { map })), line = new THREE.Mesh(new THREE.BufferGeometry(), mat(0.8)), beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), mat(0.13, { map }));
-  let laid = '';
+  { const { uv } = beam.geometry.attributes; beam.geometry.setAttribute('along', new THREE.Float32BufferAttribute(Array.from({ length: uv.count }, (_, i) => uv.getY(i)), 1)); } // from the ground up
+  // while a team takes the circle (point-fill.js)
+  const parts = [fillable(wall.material, { strong: 0.5, lift: 0.12 }), fillable(line.material, { strong: 1 }), fillable(beam.material, { strong: 0.26, lift: 0.5, edge: 0.01 })], state = start();
+  let laid = '', then = 0, tall = TALL, over = null; // over: the level's own beam above this circle (beacon.js)
   g.add(wall, beam, line);
   g.userData = { mats: [wall.material, beam.material, line.material], wall, beam, lay(p, r) {
-    if (laid === `${p} ${r}`) return; laid = `${p} ${r}`;
+    if (laid === `${p} ${r}` && (!over || over.there())) return; laid = `${p} ${r}`;
     const at = outline(p, r); wall.geometry.dispose(); line.geometry.dispose();
     wall.geometry = band(at.map(([x, y, z]) => [[x, y, z], [x, y + 2, z]])); line.geometry = band(at.map(([x, y, z]) => [r - 0.09, r + 0.09].map((q) => [p[0] + (x - p[0]) * q / r, y + 0.05, p[2] + (z - p[2]) * q / r])));
-    { const w = Math.min(0.7, r * 0.1); beam.scale.set(w, 60, w); } beam.position.set(p[0], p[1] + 30, p[2]);
+    over?.free(); over = beaconOver(g.parent, p); over?.from(p[1]); tall = over ? over.top - p[1] : TALL; // both fill at the same height
+    { const w = Math.min(0.7, r * 0.1); beam.scale.set(w, tall, w); } beam.position.set(p[0], p[1] + tall / 2, p[2]);
+  },
+  free() { over?.free(); over = null; },
+  now: () => state, // how full it is drawn
+  // m: the circle's mark. near: I am in it, and what is drawn must not hide the fight, so the beam is there only above everyone's heads, and only while it fills
+  take(m, now, near, hue) {
+    follow(state, m, Math.min(0.1, (now - then) / 1000)); then = now; const by = TEAMS[state.taker]?.colour; for (const u of parts) show(u, state, by); if (m.team !== undefined) over?.paint(hue, state, by, hue === FREE ? 0.5 : 1); // white glares
+    beam.visible = !near || state.taker !== null; parts[2].fillFrom.value = near ? 4 / tall : 0; parts[0].fillStrong.value = near ? 0.24 : 0.5;
   } };
   return g;
 }
