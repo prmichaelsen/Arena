@@ -43,7 +43,7 @@ export function worksSkins(picture) {
     const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d');
     g.fillStyle = '#e8b417'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#17181c';
     for (let x = -128; x < 128; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 0); g.lineTo(x + 160, 128); g.lineTo(x + 128, 128); g.fill(); }
-    stripes = new THREE.CanvasTexture(c); stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping; stripes.colorSpace = THREE.SRGBColorSpace; stripes.repeat.set(5, 5);
+    stripes = new THREE.CanvasTexture(c); stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping; stripes.colorSpace = THREE.SRGBColorSpace; stripes.repeat.set(5, 5); stripes.anisotropy = 8;
     return stripes;
   };
   // tinted by the area's colour, so that the wall can be told from far off

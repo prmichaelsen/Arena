@@ -19,6 +19,7 @@ import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.
 import { crateLook, wreck } from './crates.js';
 import { cranes } from './crane.js';
 import { worksSkins } from './works.js';
+import { shade } from './shade.js';
 import { bunkers } from './bunker.js';
 import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
@@ -92,7 +93,7 @@ export function start(keep) {
   camera.rotation.order = 'YXZ';
   scene.add(camera);
   const air = new THREE.HemisphereLight(0xbfd4ff, 0x40305a, 2.2); scene.add(air);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); signal.addEventListener('abort', () => sun.dispose()); // and the picture of its shadows
   sun.position.set(14, 30, 8); scene.add(sun);
 
   // Stars, and further down a nebula and a planet. They follow the camera, so they always look infinitely far away.
@@ -220,6 +221,7 @@ export function start(keep) {
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
     if (S.build === 'v3') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
+    shade(renderer, sun, air, world, S);
     padRings = S.pads.map((p) => {
       if (S.build === 'v3') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));

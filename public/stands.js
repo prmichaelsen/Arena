@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Models on show: they turn on the spot to be looked at, and do nothing else. A level's `shows` says where, as
 // { p: [x, y, z], model: a file in assets/ without its .glb, name, tall: metres }.
 const loaded = new Map(), loader = new GLTFLoader(), CYAN = 0x37e0ff;
-export const fetchModel = (file) => { if (!loaded.has(file)) { const l = loader.loadAsync(`/assets/${file}.glb`); loaded.set(file, l); l.catch(() => loaded.delete(file)); } return loaded.get(file); }; // one that failed is asked for again next time
+const crisp = (gltf) => { gltf.scene.traverse((x) => { for (const k of ['map', 'emissiveMap']) if (x.material?.[k]) x.material[k].anisotropy = 8; }); return gltf; }; // sharp where it is seen at a low angle
+export const fetchModel = (file) => { if (!loaded.has(file)) { const l = loader.loadAsync(`/assets/${file}.glb`).then(crisp); loaded.set(file, l); l.catch(() => loaded.delete(file)); } return loaded.get(file); }; // one that failed is asked for again next time
 export function stands(world, shows, label) {
   const turning = shows.map(({ p, model, name, tall = 1.7 }) => {
     const g = new THREE.Group(), turn = new THREE.Group(); g.position.set(...p); turn.position.y = 0.5 + tall / 2; g.add(turn); world.add(g);
