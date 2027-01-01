@@ -217,7 +217,7 @@ export function start(keep) {
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
-      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, S.look === 'ice' ? shelter(S) : undefined); world.add(l.group); bunkers(world, S, l, picture); if (S.look === 'ice') { l.rock.userData.icy = true; ice(world, S, l); }
+      const under = S.look === 'ice' ? shelter(S) : undefined, l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, under); world.add(l.group); bunkers(world, S, l, picture); if (S.look === 'ice') { l.rock.userData.icy = true; ice(world, S, l, under.later); }
       if (l.sky) { dusk = l.sky; space.add(dusk); }
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
