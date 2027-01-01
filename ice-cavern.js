@@ -59,8 +59,10 @@ export function cavern({ on, lid }) {
   // the dome stops people and shots in rings that hang a little under or over what is drawn, and a flat roof closes it from above
   const rings = [4, 6.5, 9, 11.5, 14, 15.6, roof].flatMap((y, i, all) => (i + 1 === all.length ? [] : [{ add: [{ pts: AXIS, half: i ? wide(y) : rz + 3.4 }], cut: y < 15 ? [{ pts: AXIS, half: wide(all[i + 1]) }] : [], y0: (y + all[i + 1]) / 2, y1: 17, row: 1.5 }]));
   for (const r of rings) boxes.push(...slabs(r, ICE));
+  // the roofs of the approaches begin where those of the two bases end
   const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
-    ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [oval, cleft('west cleft'), cleft('east cleft')] }),
+    ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [oval, cleft('west cleft'), cleft('east cleft'),
+      { pts: [[-72, 5.1], [-52.3, 2.05]], half: 14, butt: true }, { pts: [[67, -2.3], [80, -14]], half: 8.7 }] }),
     // the stair runs under the window, so the ice over it is left out there, and the floor is not
     ...lid(['north stair'], { cut: [oval] }).map((r) => (r.y0 < 0 ? r : { ...r, cut: [...r.cut, { pts: [[2, -34], [2, -24]], half: 3 }] })), ...lid([cavernDigs[3]], { cut: [oval] })];
   for (const r of roofs) boxes.push(...slabs(r, ICE));

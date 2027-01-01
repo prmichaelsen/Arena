@@ -64,7 +64,7 @@ const round = (r) => [...Array(72)].map((_, i) => [W[0] + Math.sin(i * Math.PI /
   const g = graph(l), near = (p) => p[0] < -50; for (const a of l.spawns.filter(near)) for (const b of l.spawns) { assert(route(g, a, b), `no way from ${a} to ${b}`); assert(route(g, b, a), `no way from ${b} to ${a}`); }
   let stuck = 0, longest = 0, where = null; const st = { level: 'ice', bots: 8 }, sim = create(st, level, { cast() {}, send() {} }), since = {}, been = { shelf: 0, north: 0, south: 0, approach: 0, climb: 0 };
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (i % 6) continue;
-    for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } const [x, y, z] = p.p; assert(y > -14, `${p.p} fell out`); if (x > -52 || z < -36 || z > 46) { delete since[p.id]; continue; }
+    for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } const [x, y, z] = p.p; assert(y > S.LOST - 3, `${p.p} fell out`); if (x > -52 || z < -36 || z > 46) { delete since[p.id]; continue; }
       const c = beside(CLIMB, x, z); been[c.along > LEVEL && c.side < 4 ? 'climb' : Math.hypot(x - W[0], z - W[1]) < SHELF ? 'shelf' : z < -6 && planned(x, z).d < 1 ? 'north' : z > 21 ? 'south' : 'approach'] += 0.1;
       const q = since[p.id]; if (!q || st.overUntil || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } if (q && now - q.t > 8000 && !q.told) { q.told = true; stuck++; } } }
   console.log(`eight minutes of bots: at most ${(longest / 1000).toFixed(1)} s within 3 m, seconds in each part: ${Object.entries(been).map(([k, s]) => `${k} ${Math.round(s)}`).join(', ')}`);

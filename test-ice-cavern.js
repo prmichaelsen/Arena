@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import level from './level.js';
-import { CAVERN, nests } from './ice-plan.js';
+import { CAVERN, line, nests } from './ice-plan.js';
 import { DOME, LOST } from './ice-cavern.js';
 import { off } from './public/ice-roof.js';
 import { graph, route } from './paths.js';
@@ -27,6 +27,11 @@ assert(l.boxes.length < 3200, `${l.boxes.length} boxes`);
   let out = 0, n = 0; for (const x of [-15, 6, 25]) for (let a = 0; a < 360; a += 3) for (let b = -10; b <= 90; b += 4) { const [p, q] = [a * Math.PI / 180, b * Math.PI / 180], d = [Math.cos(p) * Math.cos(q), Math.sin(q), Math.sin(p) * Math.cos(q)]; n++; if (far([x, 1.6, 0], d) > 200) { out++; if (b > 12) assert.fail(`open to the sky from ${x}: ${a}, ${b}`); } }
   console.log(`${out} of ${n} looks from the big bridge end in the sky`);
 }
+{ // the approaches are roofed all the way, 5 m high, but where a cleft comes in
+  const cleft = (x, z) => ['west cleft', 'east cleft'].some((n) => off(line(n).map((p) => p.slice(0, 2)), x, z) < 7); let n = 0;
+  for (const name of ['west approach', 'east approach']) for (let x = -56; x < 70; x += 0.5) { const pts = line(name), i = pts.findIndex((p, k) => k && (p[0] - x) * (pts[k - 1][0] - x) <= 0); if (i < 1 || Math.abs(x - 6) < 35) continue; const [a, b] = [pts[i - 1], pts[i]], z0 = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    for (const k of [-5, 0, 5]) { const z = z0 + k, y = S.ground.height(x, z); if (y > 3 || cleft(x, z)) continue; const up = far([x, y + 0.1, z], [0, 1, 0]); n++; assert(up > 4.5 && up < 6.5, `${name}: ${up} m high at ${x}, ${z}`); } }
+  assert(n > 100); }
 // ---------- leaps, with the game's own movement ----------
 const leap = (from, to, edge, axis, high) => {
   const e = { p: [from[0], from[2] + 0.02, from[1]], v: [0, 0, 0], ground: true }; let up = false;
