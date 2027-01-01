@@ -44,7 +44,6 @@ import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
 import { cones } from './cone.js';
 import { wings } from './dash.js';
-import { dashLook, isDark } from './dash-look.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
@@ -601,7 +600,6 @@ export function start(keep) {
   const flying = new Map(); // rocket id -> {mesh, v, drop}
   const DELAY = 80; // others are drawn this many ms in the past so they move smoothly
   const tell = keep.tell;
-  const beamLook = dashLook({ select: $('set-dash'), tell, said: (name) => big(`Dash Beam: ${name}`, 1100) }); // which of its two looks I have picked
   const serverNow = () => Date.now() + (clock ?? 0);
   const gunFor = (k) => S.WEAPONS[k] ?? VH.GUNS[k];
   const nameOf = (id) => people.get(id)?.name ?? '?';
@@ -748,7 +746,7 @@ export function start(keep) {
   const on = {
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
-      myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause(); beamLook.send();
+      myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
       if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
       if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
       if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
@@ -781,7 +779,6 @@ export function start(keep) {
       roster(m);
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
       for (const w of m.ps) if (!w.bot) loadWin(w.name);
-      for (const w of m.ps) if (people.has(w.id)) people.get(w.id).look = w.look;
       for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
         const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team && old.side === w.side)) continue;
         const turned = w.id === myId && old.side === 'well' && w.side === 'sick';
@@ -1383,7 +1380,6 @@ export function start(keep) {
     const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else if (!sick()) big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap(); if (e.code === 'KeyE') askRide();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
     if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey) otherCamera();
-    if (e.code === 'KeyL' && !e.ctrlKey && !e.metaKey && !e.altKey) beamLook.other();
   }, { signal });
   document.addEventListener('keyup', (e) => {
     keys[e.code] = false;
@@ -1508,7 +1504,7 @@ export function start(keep) {
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
       (u.body || u).flash(0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)));
-      const holds = mine ? weapon : w.holds; const hand = u.body?.held ?? u.held; if (hand) hand.dark = id === myId ? beamLook.dark : isDark(w.look); (u.body || u.held).show(holds, S.WEAPONS[holds]?.colour, seated?.seat === 0);
+      const holds = mine ? weapon : w.holds; (u.body || u.held).show(holds, S.WEAPONS[holds]?.colour, seated?.seat === 0);
       const [jet, boost, thrust, speed] = (mine ? [+!!me.jet, +!!me.haste, me.thrust, +!!me.swift] : w.pw) || [0, 0, 0];
       if (!mine) feet.step(id, speed > 0, w.mesh.position, dt);
       wear(w.mesh, jet > 0, !!thrust, boost > 0, u.low || 0, performance.now()); haul(guns, w.mesh, holds, S.WEAPONS[holds]?.colour, u.low || 0);
@@ -1610,7 +1606,7 @@ export function start(keep) {
       camera.rotation.set(pitch, yaw, alive || behind ? 0 : 0.5);
     }
     document.body.classList.toggle('behind', camBy === 'third' && !wheel && joined);
-    kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel && !third(); gun.dark = beamLook.dark; gun.show(inView(weapon), S.WEAPONS[weapon].colour);
+    kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel && !third(); gun.show(inView(weapon), S.WEAPONS[weapon].colour);
     arms.show(weapon, armColour(people.get(myId)?.team, TEAMS));
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
@@ -1688,12 +1684,12 @@ export function start(keep) {
     glows.frame(dt, now / 1000, beamFrom, camera.position, third() ? 0 : myId);
     dashes.frame(dt, (id) => {
       const w = people.get(id), u = w?.mesh?.userData, held = u && (u.body?.held ?? u.held), k = me.dash ? 1 - me.dash.left / me.dash.all : null;
-      if (id === myId) return !alive ? null : !third() ? { held: gun, k } : held ? { held, k, dark: held.dark, at: new THREE.Vector3(...me.p), up: lerp(1.08, 0.6, duck) } : null;
-      return !held || w.dead || w.paused ? null : { held, dark: held.dark, at: w.mesh.position, up: lerp(1.08, 0.6, u.low || 0) };
+      if (id === myId) return !alive ? null : !third() ? { held: gun, k } : held ? { held, k, at: new THREE.Vector3(...me.p), up: lerp(1.08, 0.6, duck) } : null;
+      return !held || w.dead || w.paused ? null : { held, at: w.mesh.position, up: lerp(1.08, 0.6, u.low || 0) };
     });
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     blasts.frame(dt);
-    itemMeshes.forEach((m, i) => { if (m.userData.gun) m.userData.gun.dark = beamLook.dark; m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
+    itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     turnStands(now); crates.update(dt, camera); drawCranes(camera);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;

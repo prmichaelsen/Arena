@@ -12,7 +12,6 @@ import { beside } from './public/vehicles.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
-import { lookOf } from './public/dash-look.js';
 import { KITS, isKit, outfit } from './public/kits.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
 import { twoTeams } from './teams.js';
@@ -910,13 +909,12 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      if (st.looks) { st.looks = false; roster(); }
       cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: prop(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander, look: p.look })),
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: prop(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
     host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit } });
 
   // ---------- connections ----------
@@ -956,7 +954,6 @@ export function create(st, level, { send, cast }) {
         }
         return;
       }
-      if (m.t === 'look') { const to = lookOf(m.dash); if (to !== lookOf(me.look)) { me.look = to; st.looks = true; } return; } // told to everyone with the next snapshot
       if (m.t === 'choose') return choose(me, m.id);
       if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode' || m.t === 'kit') { // the host's to set
         if (me !== host()) return;

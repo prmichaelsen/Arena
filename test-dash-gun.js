@@ -52,4 +52,9 @@ for (const [name, m, all, body] of [['on the map', dash, gun, 0.07], ['in your o
   frame(0.25); frame(0.1); assert(beams.uniforms.thrust.value < 1 && Math.abs(tip(0).x) < reach, 'over: they die down and draw in'); frame(0.3); assert.equal(all.live.size, 0, 'and it is gone');
   let own = null; all.start(1, w, [0, 0, -1], [1, 0, 0]); all.frame(0.1, () => ({ k: 1, held: { dash: (e, open, thrust) => { own = [e, open, thrust]; } } })); assert(own[0].out > 0.4 && own[0].out < 0.55 && own[1] === 1 && own[2] === 1, 'your own: long, but still on the screen');
 }
+{ // black blades with a white glow: the black lies on top of the glow and is drawn below black, which the page cuts off at the end
+  const read = (x) => fs.readFileSync(new URL(x, import.meta.url), 'utf8'), m = launcher(), part = m.geometry.attributes.part, kinds = []; for (let i = 0; i < part.count; i++) if (kinds.at(-1) !== part.getX(i)) kinds.push(part.getX(i));
+  assert.deepEqual(kinds.slice(0, 2), [1, 0], 'the glow first, then the blade'); assert.match(m.material.fragmentShader, /mix\(1\.0, -0\.\d+,/);
+  const line = 'texture2D( tDiffuse, vUv )'; assert(read('./node_modules/three/examples/jsm/shaders/OutputShader.js').includes(line), 'the line of three.js that game.js changes'); assert(read('./public/game.js').includes(`max( ${line}, 0.0 )`));
+}
 console.log('dash beam models, blades and jets ok');

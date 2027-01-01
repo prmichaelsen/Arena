@@ -124,7 +124,6 @@ export function holder(store, scale = 1, onMap = false) {
   near.userData.shared = far.userData.shared = strips.userData.shared = true; turned.add(body, strips);
   let now = null, beams = null; // the light blades and jets of the Dash Beam (launcher.js)
   g.charge = (v) => { charge.value = v; };
-  g.dark = false; // the Dash Beam's blades: black with a white glow (dash-look.js)
   // Whoever holds the Dash Beam is dashing (dash.js), to be called after show(). ends: where its two blades reach, in the world; or, for your
   // own view, how many metres out to the sides and how many back. open: 0 to 1, how far they are on the way there; thrust: 0 to 1, the jets.
   // Returns points(k, left, right), which sets two points of the world, k of the way from the weapon to the tips.
@@ -138,7 +137,7 @@ export function holder(store, scale = 1, onMap = false) {
     turn.value = performance.now() / 1600 % 1;
     if (onMap) id = MODELS[id]?.pack ?? id;
     const s = parts(store, id), key = `${id} ${colour} ${!!s.ready}`;
-    if (beams?.visible) { beams.rest(charge.value); beams.uniforms.dark.value = +g.dark; }
+    if (beams?.visible) beams.rest(charge.value);
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
