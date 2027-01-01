@@ -61,17 +61,20 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
   };
   for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) (under?.(X + i * step, h[j * w + i], Z + j * step) ?? shine(X + i * step, h[j * w + i], Z + j * step)).toArray(hue, (j * w + i) * 3);
   // each triangle keeps its own corners, so that walls are faceted and dunes are not
-  const pos = [], nor = [], col = [], corner = (i, j) => [X + i * step, h[j * w + i], Z + j * step];
+  // and a wide ground is cut into squares, so that what lies behind the eye is not drawn
+  const TILE = w * d > 16000 ? 40 : Infinity; let pos, nor, col; const corner = (i, j) => [X + i * step, h[j * w + i], Z + j * step];
   const at = (i, j) => h[Math.max(0, Math.min(d - 1, j)) * w + Math.max(0, Math.min(w - 1, i))];
   const round = (i, j) => new THREE.Vector3(at(i - 1, j) - at(i + 1, j), 2 * step, at(i, j - 1) - at(i, j + 1)).normalize();
   const tri = (...q) => {
     const [a, b, e] = q.map(([i, j]) => new THREE.Vector3(...corner(i, j))), face = b.clone().sub(a).cross(e.clone().sub(a)).normalize(), k = THREE.MathUtils.smoothstep(face.y, 0.6, 0.85);
     for (const [i, j] of q) { pos.push(...corner(i, j)); nor.push(...face.clone().lerp(round(i, j), k * 0.9).normalize()); const n = (j * w + i) * 3; col.push(hue[n], hue[n + 1], hue[n + 2]); }
   };
-  for (let j = 0; j < d - 1; j++) for (let i = 0; i < w - 1; i++) { tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
-  const geo = new THREE.BufferGeometry(), f = (a) => new THREE.Float32BufferAttribute(a, 3);
-  geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col));
-  const rock = stone(land); group.add(new THREE.Mesh(geo, rock));
+  const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = stone(land);
+  for (let v = 0; v < d - 1; v += TILE) for (let u = 0; u < w - 1; u += TILE) {
+    pos = []; nor = []; col = [];
+    for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col)); group.add(new THREE.Mesh(geo, rock));
+  }
 
   // boulders, in three shapes, each filling the box that stops people
   const rocks = boxes.filter((b) => b.rock);
