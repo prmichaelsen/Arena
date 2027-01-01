@@ -1,23 +1,28 @@
 // The part of the page that stays put. It holds the connection and the canvas, and
 // swaps game.js underneath the player: position, speed, held keys and the captured
 // mouse all carry over. If a new version fails, the old one is put back.
+// It also goes from room to room without loading the page again, as that would end full screen and let go of the mouse.
+import { roomIn, pathOf } from './rooms.js';
 const query = new URLSearchParams(location.search);
 // the room in the link, /r/<code>; without one the server picks a public room. ?watch=<code> watches that room.
-const room = location.pathname.match(/^\/r\/([a-z0-9]{4,16})\/?$/)?.[1] || query.get('watch') || null;
+const room = roomIn(location.pathname) || query.get('watch') || null;
 const keep = { watching: query.has('watch'), room, data: null, renderer: null, level: null };
 let key = sessionStorage.getItem('arena-key');
 if (!key) { key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('arena-key', key); }
 
 let ws = null, mod = null, game = null, v = 0, wanted = 0, busy = false;
-let old = null, oldMod = null, oldUi = null, swappedAt = 0; // for going back
+let old = null, oldMod = null, oldUi = null, oldPage = null, swappedAt = 0; // for going back
 const ui = document.getElementById('ui'), style = document.querySelector('style');
+let page = [ui.innerHTML, style.textContent]; // as this version has them before the game writes in them
 keep.tell = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
 keep.connected = () => !!ws;
+let joining = false; // they have pressed Fight, so the next room is joined too
 keep.connect = (name) => {
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-  let full = false;
-  ws.onopen = () => keep.tell({ t: 'join', name, key, watch: keep.watching, room: keep.room });
+  const mine = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`); // whatever an earlier one still says is from a room we left
+  let full = false; joining = true;
+  ws.onopen = () => ws === mine && keep.tell({ t: 'join', name, key, watch: keep.watching, room: keep.room });
   ws.onmessage = (e) => {
+    if (ws !== mine) return;
     const m = JSON.parse(e.data);
     if (m.level?.boxes) keep.level = m.level;
     if (m.t === 'full') full = true;
@@ -25,10 +30,11 @@ keep.connect = (name) => {
     if (m.t !== 'code') attempt(() => game.message(m));
   };
   ws.onclose = (e) => {
+    if (ws !== mine) return;
     if (full) { ws = null; return; }
     if (e.code === 4000) return attempt(() => game.message({ t: 'elsewhere' }));
     attempt(() => game.message({ t: 'lost' }));
-    setTimeout(() => keep.connect(name), 400);
+    setTimeout(() => { if (ws === mine) keep.connect(name); }, 400);
   };
 };
 function setUi(html, css) {
@@ -43,11 +49,11 @@ async function swap(to) {
   while (wanted !== v) {
     const next = wanted;
     try {
-      const [m, page] = await Promise.all([import(`/v/${next}/game.js`), fetch(`/v/${next}/index.html`).then((r) => { if (!r.ok) throw new Error('page missing'); return r.text(); })]);
-      const doc = new DOMParser().parseFromString(page, 'text/html');
-      old?.dispose(); old = game; oldMod = mod; oldUi = [ui.innerHTML, style.textContent];
+      const [m, text] = await Promise.all([import(`/v/${next}/game.js`), fetch(`/v/${next}/index.html`).then((r) => { if (!r.ok) throw new Error('page missing'); return r.text(); })]);
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      old?.dispose(); old = game; oldMod = mod; oldUi = [ui.innerHTML, style.textContent]; oldPage = page;
       keep.data = game.stop(); mod = m; v = next; swappedAt = performance.now();
-      setUi(doc.getElementById('ui').innerHTML, doc.querySelector('style').textContent);
+      page = [doc.getElementById('ui').innerHTML, doc.querySelector('style').textContent]; setUi(...page);
       try { game = null; game = m.start(keep); game.note('Game updated'); } catch (e) { back(e); }
     } catch (e) { console.error('update not loaded, staying on this version', e); if (wanted === next) wanted = v; }
   }
@@ -57,8 +63,25 @@ function back(e) {
   console.error('update failed, going back', e);
   try { const d = game?.stop(); if (d) keep.data = d; } catch { /* use what we had */ }
   try { game?.dispose(); } catch { /* it was broken anyway */ }
-  mod = oldMod; old?.dispose(); old = null; setUi(...oldUi);
+  mod = oldMod; old?.dispose(); old = null; page = oldPage; setUi(...oldUi);
   game = mod.start(keep);
+}
+// Into the room with this code, or with null back to the public game.
+let bound = room; // the room last asked for
+keep.enter = (to) => { if (to === bound) return; history.pushState(null, '', pathOf(to)); move(to); };
+addEventListener('popstate', () => { const to = roomIn(location.pathname); if (!keep.watching && to !== bound) move(to); });
+async function move(to) {
+  bound = to;
+  const next = await fetch(`/boot?room=${to || ''}`).then((r) => r.json()).catch(() => null); // without an answer, the level comes when the server lets us in
+  if (bound !== to) return; // asked for yet another meanwhile
+  try {
+    if (next) { keep.level = next.level; if (next.v !== v) { await swap(next.v); if (bound !== to) return; keep.level = next.level; } }
+    const left = ws; ws = null; left?.close();
+    keep.room = to; keep.data = game.leave();
+    old?.dispose(); old = game; oldMod = mod; oldUi = oldPage = page; swappedAt = performance.now();
+    setUi(...page); game = mod.start(keep);
+    if (joining) keep.connect(document.getElementById('name').value);
+  } catch (e) { console.error('could not change rooms in place', e); location.reload(); } // the address is the new room's already
 }
 function attempt(f) {
   try { return f(); } catch (e) {

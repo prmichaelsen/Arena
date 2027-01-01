@@ -33,6 +33,7 @@ import { planet } from './planet.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
+import { pathOf, personal, roomIn } from './rooms.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
@@ -976,13 +977,16 @@ export function start(keep) {
     $('choice').textContent = pending;
   }
   drawLevels(keep.level);
-  // A private room is just a link with a code in it; the server makes the room when someone opens it.
-  if (location.pathname.startsWith('/r/') && keep.room) {
-    $('room-code').textContent = keep.room; $('room-link').value = `${location.origin}/r/${keep.room}`;
+  // A private room is just a link with a code in it; the server makes the room when someone opens it. keep.enter goes there without
+  // loading the page again, which would end full screen. A page opened before main.js had it still loads the address.
+  const enter = (to) => { if (keep.enter) keep.enter(to); else location.href = pathOf(to); };
+  if (roomIn(location.pathname) && keep.room) {
+    $('room-code').textContent = keep.room; $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
     $('private').hidden = false; $('make-room').hidden = true;
     $('copy-link').onclick = () => navigator.clipboard.writeText($('room-link').value).then(() => { $('copy-link').textContent = 'Copied'; }, () => $('room-link').select());
+    $('private').querySelector('a').onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); enter(null); };
   }
-  $('make-room').onclick = () => { location.href = `/r/${[...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('')}`; };
+  $('make-room').onclick = () => { $('make-room').disabled = true; enter([...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('')); };
   // Bot difficulty belongs to the arena, not to this browser. Chosen before joining, it is sent on joining.
   let { skill = keep.level.skill || 'normal', skillWish = null } = was;
   function showSkill(id) { if (id) skill = id; $('set-bots').value = skillWish || skill; }
@@ -1700,6 +1704,8 @@ export function start(keep) {
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },
+    // The same for going to another room: only what is the player's own goes along (rooms.js).
+    leave() { return personal(this.stop()); },
     dispose() { typing.remove(); dispose(scene); behind.dispose(); composer.dispose(); bloom.dispose(); },
   };
 }
