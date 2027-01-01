@@ -123,3 +123,15 @@ export function alien(world, reach, clockU) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ray.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(ray.colour, 3));
   world.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })));
 }
+
+// A jump pad of Vantage V3: a dark plate with a violet rim, under a short column of violet light that thins out upwards, so that it is
+// found on a violet floor. Nobody is hidden by it. Returns the ring that rises over it (game.js moves it, and draws the two carets).
+const COLUMN = 4.4, RISING = { vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'varying vec2 vAt; uniform float clockU; uniform vec3 c; void main() { float k = fract(vAt.y * 1.6 - clockU * 0.7), band = smoothstep(0.55, 0.95, k) * (1.0 - smoothstep(0.95, 1.0, k)); gl_FragColor = vec4(c * pow(1.0 - vAt.y, 1.7) * (0.34 + 0.4 * band), 1.0); }' };
+export function lift(world, { p }, clockU) {
+  const violet = new THREE.Color(0x8a2cff), put = (g, m, up) => { const x = new THREE.Mesh(g, m); x.position.set(p[0], p[1] + up, p[2]); world.add(x); return x; };
+  put(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 20), new THREE.MeshBasicMaterial({ color: 0x12052c }), 0);
+  put(new THREE.RingGeometry(1.16, 1.4, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: violet.clone().multiplyScalar(1.35) }), 0.07);
+  put(new THREE.CylinderGeometry(1.8, 1.3, COLUMN, 20, 1, true), new THREE.ShaderMaterial({ uniforms: { clockU, c: { value: violet } }, ...RISING, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), COLUMN / 2 + 0.06);
+  return put(new THREE.TorusGeometry(1.1, 0.07, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: violet.clone().lerp(new THREE.Color(0xffffff), 0.35) }), 0);
+}

@@ -30,7 +30,7 @@ import { reachOf, reachSight } from './reach.js';
 import { ownLook } from './ownlook.js';
 import { paint as paintReload } from './reloadbar.js';
 import { planet } from './planet.js';
-import { alien } from './alien.js';
+import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
@@ -217,6 +217,7 @@ export function start(keep) {
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
     padRings = S.pads.map((p) => {
+      if (S.build === 'v3') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
       base.position.set(...p.p); if (!p.shelf) world.add(base); else base.geometry.dispose(); // a shelf fungus is drawn in walks.js
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: p.colour ?? 0x7cff4f }));

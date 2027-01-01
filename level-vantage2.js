@@ -103,5 +103,5 @@ export function vantage2(vantage, build = 'v2') {
 }
 
 // Vantage V3 (asked for on 2026-12-31): V2 in violet, with more room and thin rails at the top of the centre tower, and violet jump pads. The rest is V2's, so what changes there changes here.
-const LIFT = 0xb45cff;
+const LIFT = 0xd6a8ff; // of the carets on a pad; alien.js draws the rest of it
 export const vantage3 = (vantage) => { const l = vantage2(vantage, 'v3'); return { ...l, id: 'vantage3', name: 'Vantage V3', card: 'card-vantage3-1.jpg', about: 'Vantage V2 in violet, with railed ramps to the top of the centre tower and more room up there.', pads: l.pads.map((p) => ({ ...p, colour: LIFT })) }; };
