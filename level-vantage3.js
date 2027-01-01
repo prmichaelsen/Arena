@@ -1,4 +1,4 @@
-// Vantage V3: platforms, ramps and walkways joined into a few flowing violet structures, half steps in the floor, pits people can run out of,
+// Vantage (named Vantage V3 until 2027-01-01, and its id is still vantage3): platforms, ramps and walkways joined into a few flowing violet structures, half steps in the floor, pits people can run out of,
 // and an edge that tapers away. Cover, pickups, spawns, pads, routes and sunken courts are in vantage-layout.js, the shapes in
 // public/vantage2-plan.js ("vantage2" from the grey V2 it was made for, which was taken out on 2027-01-01) and the picture in public/swoop.js.
 // Every box is `bare` (swoop.js draws it) and `part` says what it belongs to.
@@ -97,6 +97,6 @@ export function vantage3(make) { // `make`: the helpers of levels.js
   for (const k of [1, -1]) for (const path of [[[-16.2, 8, 2], [-16.2, 8, 8.5], [3, 17, 8.5], [3, 17, 3]], [[-19, -3, 50.5], [-28, -3, 50.5], [-27.5, -3, 44], [-18.5, -6, 44], [-18.5, -6, 41.5]]]) ways.push(path.map(([x, y, z]) => [x * k, y, z * k])); // onto the tower's stair, and to the health in the west pit
   // past the lounges beside the side platforms and past the small rises: no route led to those places or away from them (test-pits.js)
   for (const k of [1, -1]) for (const path of [[[129.2, -11], [129, -24], [129, -40], [130.2, -51]], [[121.37, -28.63], [129, -24]], [[121.37, -39.63], [129, -40]], [[113.8, -51], [117.37, -58.63], [114, -66]], [[-58.6, 20.4], [-63.2, 26]]]) ways.push(path.map(([x, z]) => [x * k, 0, z * k]));
-  return { id: 'vantage3', name: 'Vantage V3', card: 'card-vantage3-2.jpg', about: 'Huge and open, in violet. Sweeping bridges, sunken lounges, pits, sniper nests, and a tower in the middle with railed ramps to its top.', look: 'swoop', sky: 0x061019, fill: 10, low: -1,
+  return { id: 'vantage3', name: 'Vantage', card: 'card-vantage3-2.jpg', about: 'Huge and open, in violet. Sweeping bridges, sunken lounges, pits, sniper nests, and a tower in the middle with railed ramps to its top.', look: 'swoop', sky: 0x061019, fill: 10, low: -1,
     boxes, pads: pads.map((p) => ({ ...p, colour: LIFT })), items, spawns, ways };
 }

@@ -13,7 +13,7 @@ import * as sim from './sim.js';
 
 // Power-ups lie only where the originator has asked for them: on Sunder, speed near its Yard
 // shotgun, the jetpack on top of the orange pyramid and Overdrive on the crane cab;
-// on Vantage V3, jetpacks and speed on the side walkways and Overdrive on the centre tower.
+// on Vantage, jetpacks and speed on the side walkways and Overdrive on the centre tower.
 const WITH_POWERS = { sandbox: ['haste', 'jetpack', 'speed'], sunder: ['speed', 'jetpack', 'haste'], vantage3: ['jetpack', 'jetpack', 'speed', 'speed', 'haste'] };
 for (const l of S.allLevels(level)) assert.deepEqual(l.items.filter((it) => it.power).map((it) => it.power), WITH_POWERS[l.id] || [], `power-ups on ${l.name}`);
 {

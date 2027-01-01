@@ -5,14 +5,14 @@ status: active
 weight: 0.7
 tags: ["topic:arena", "arena", "arenacraft", "topic:vantage-v2", "vantage-v2", "topic:level", "level", "topic:meshy", "meshy", "topic:half-steps", "half-steps", "topic:vantage-v3", "vantage-v3"]
 summary: >
-  How ArenaCraft's Vantage V3 is built: a layout of cover, pickups and sunken
+  How ArenaCraft's Vantage (Vantage V3 until 2027-01-01) is built: a layout of cover, pickups and sunken
   courts, with platforms and walkways joined into flowing violet structures
   made on Meshy, half steps in the floor (sunken lounges, wide rises, a stepped
   rim), pits people can run out of, thin rails on the outer sides of the centre
   tower, violet jump pads, an edge that tapers away under the platform, and
   curved alien towers, domes and ships outside the map. Where each shape is set,
   how a model is made and what it cost. It was made from the grey Vantage V2,
-  and that from Vantage; both were taken out on 2027-01-01. Also: vantage3,
+  and that from the first Vantage; both were taken out on 2027-01-01. Also: vantage3,
   level-vantage3.js, vantage-layout.js,
   vantage2-plan.js, swoop.js, look swoop, canopy, pier, bridge span, claws,
   conversation pit, 70s living room, space platform taper, vantage2, old Vantage,
@@ -24,42 +24,46 @@ summary: >
   level thumbnail, picture in the Levels menu, alien.js, lift, jump pad
   column of light, scenery, background, loft, skyline, no rail on the inner side.
 rationale: >
-  Whoever moves a shape, a pickup or a court of Vantage V3 has to know which of
+  Whoever moves a shape, a pickup or a court of Vantage has to know which of
   four files it is in, and that boxes and picture come from one plan.
 applies: >
-  changing Vantage V3, taking a new picture for its card, adding a half step or
+  changing Vantage, taking a new picture for its card, adding a half step or
   lounge to a floor, building large structures on Meshy, cutting collision boxes
-  from a model, bringing back Vantage or Vantage V2
+  from a model, bringing back the first Vantage or Vantage V2
 seeded_questions:
-  - "How do I move a walkway or a lounge on Vantage V3?"
-  - "Where did Vantage and Vantage V2 go, and how do I get them back?"
+  - "How do I move a walkway or a lounge on Vantage?"
+  - "Where did the first Vantage and Vantage V2 go, and how do I get them back?"
   - "vantage v3 meshy structures collision boxes"
   - "How is the tapered edge of the platform made?"
   - "Why did the level lag, and what was done about it?"
   - "What did the originator change on Vantage V2 after playing it?"
-  - "How is Vantage V3 different from Vantage V2?"
+  - "Is Vantage V3 the same level as Vantage?"
   - "vantage v3 rails slopes violet"
-  - "What stands in space round Vantage V3, and how do I change it?"
-  - "On which sides do the ramps of Vantage V3 have rails?"
+  - "What stands in space round Vantage, and how do I change it?"
+  - "On which sides do the ramps of Vantage have rails?"
   - "vantage v3 alien scenery purple jump pads"
 @scry.entry.end -->
 
-# Vantage V3
+# Vantage
+
+The level in the game called Vantage was Vantage V3 until 2027-01-01, and this
+page calls it V3. Its id is still `vantage3`.
 
 ![The tower on V2 and on V3](v3-tower.jpg)
 
 Three levels led to it:
 
-- **Vantage**, in plain blocks, the first big level.
+- **The first Vantage**, in plain blocks, the first big level.
 - **Vantage V2**, grey, asked for on 2026-12-31: the same layout with its
-  platforms joined into flowing structures. [The whole map, Vantage left and V2
+  platforms joined into flowing structures. [The whole map, the first Vantage left and V2
   right](overview.jpg); pairs of [a bridge](bridge.jpg), [a sunken
   lounge](lounge.jpg), [the centre tower](tower.jpg) and [the edge](edge.jpg).
 - **Vantage V3**, asked for on the same day: "basically the entire map should
   be re-trimmed with purples. Make that Vantage V3 though."
 
 On 2027-01-01 the originator said: "we can remove Vantage and Vantage V2 now
-that Vantage V3 is canon." They are gone from `main`; commit 90ecb91 still has
+that Vantage V3 is canon." The same day V3 got the name Vantage. The first two
+are gone from `main`; commit 90ecb91 still has
 them. `vantage2` is still in the names of files that V3 uses. A
 saved room, a choice or a vote that names one of the old two gets V3
 (`public/gone-levels.js`).

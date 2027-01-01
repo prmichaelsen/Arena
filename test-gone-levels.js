@@ -5,15 +5,15 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:removed-level", "removed-level", "topic:testing", "testing"]
 // summary: >
-//   Test that Vantage and Vantage V2 are in no list of ArenaCraft levels, and that a saved room, a choice, a next level or an open vote which
-//   names one of them goes on with Vantage V3. Also: gone-levels.js, levelOf, updateSaved, fallback, old page, saved room, vote merged.
+//   Test that the first Vantage and Vantage V2 are in no list of ArenaCraft levels, and that a saved room, a choice, a next level or an open vote which
+//   names one of them goes on with the Vantage there is now (id vantage3, Vantage V3 until 2027-01-01). Also: gone-levels.js, levelOf, updateSaved, fallback, old page, saved room, vote merged.
 // applies: >
 //   taking a level out of ArenaCraft, changing gone-levels.js, changing what a room keeps of its level or its vote
 // seeded_questions:
 //   - "How is the fallback for a removed level tested?"
 //   - "arena removed level test vantage"
 // @scry.entry.end
-// Vantage and Vantage V2 are gone, and whatever still names them gets Vantage V3 (public/gone-levels.js). `node test-gone-levels.js`
+// The first Vantage and Vantage V2 are gone, and whatever still names them gets the Vantage there is now, vantage3 (public/gone-levels.js). `node test-gone-levels.js`
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from './public/shared.js';
@@ -26,6 +26,7 @@ import { hasHills } from './hill-places.js';
 import { hasPlaces } from './mode-places.js';
 import level from './level.js';
 import { create } from './sim.js';
+import { lineFile } from './public/teams.js';
 
 let now = 1e12; Date.now = () => now;
 const DT = 1 / 60, GONE = ['vantage', 'vantage2'], levels = S.allLevels(level), copy = (x) => JSON.parse(JSON.stringify(x));
@@ -41,7 +42,7 @@ const plays = (r, why) => { // V3 is really what is played: told to the page wit
 
 { // in no list: the menu, the vote after every mode on every level, and the places of the modes
   const { menu } = room({ bots: 0 }).game.level, names = menu.map((m) => m.name);
-  assert.deepEqual(names, levels.map((l) => l.name)); assert.deepEqual(names.filter((n) => /vantage/i.test(n)), ['Vantage V3']);
+  assert.deepEqual(names, levels.map((l) => l.name)); assert.deepEqual(names.filter((n) => /vantage/i.test(n)), ['Vantage']);
   for (const mode of Object.keys(MODES)) for (const l of levels) for (let i = 0; i < 10; i++) assert(options({ mode, level: l.id }, levels).every((o) => menu.some((m) => m.id === o.level)), `${mode} on ${l.id}`);
   for (const id of GONE) assert(!levels.some((l) => l.id === id) && !SPOTS[id] && !hasFlags(id) && !hasHills(id) && !hasPlaces(id), `${id} is still listed`);
   console.log(`not listed any more; the menu has ${names.join(', ')}`);
@@ -55,7 +56,7 @@ for (const id of GONE) { // a room saved on one, in every mode, in the middle of
     const b = room(saved); plays(b, `${mode}, a room saved on ${id}`); b.run(4); plays(b, `${mode}, 4 s later`); assert.equal(b.st.mode, mode); assert(Object.values(b.st.players).some((p) => p.name === 'Ann'), 'Ann is still there');
   }
   const a = room({ bots: 2 }), ann = a.join('Ann'); a.game.message(ann.id, { t: 'choose', id }); plays(a, `${id} chosen alone, by a page from before`); // in the menu
-  const b = room({ bots: 2 }), bob = b.join('Bob'); b.join('Cat'); b.game.message(bob.id, { t: 'choose', id }); assert.equal(b.st.next.id, 'vantage3'); assert.equal(b.log.find((m) => m.t === 'next').name, 'Vantage V3'); b.run(6); plays(b, `${id} chosen with others there`);
+  const b = room({ bots: 2 }), bob = b.join('Bob'); b.join('Cat'); b.game.message(bob.id, { t: 'choose', id }); assert.equal(b.st.next.id, 'vantage3'); assert.equal(b.log.find((m) => m.t === 'next').name, 'Vantage'); b.run(6); plays(b, `${id} chosen with others there`);
   const c = copy({ ...b.st, level: 'orbit', next: { id, at: now + 1000 } }), d = room(c); d.run(2); plays(d, `${id} was to be next when the room was saved`);
   const e = copy({ ...b.st, level: 'vantage3', next: { id, at: now + 1000 } }); assert.equal(room(e).st.next, null, 'it is there already');
 }
@@ -69,6 +70,8 @@ for (const id of GONE) { // a room saved on one, in every mode, in the middle of
 }
 { // the page: a level picked before pressing Fight, from a menu that still had it
   const page = fs.readFileSync('public/game.js', 'utf8'); assert(/menu\?\.some\(\(m\) => m\.id === wish\)\) wishFor\(levelOf\(/.test(page), 'a choice made before joining is not brought up to date');
+  const { name } = levels.find((l) => l.id === 'vantage3'); assert(page.match(/const LINES = \[[^;]*/)[0].includes(`'${name}'`), `the announcer does not load "${name}"`);
+  assert(fs.statSync(new URL(`.${lineFile(name)}`, import.meta.url)).size > 10000, `no recording of "${name}"`);
 }
-console.log('a saved room, a choice, a next level and a vote that name them go on with Vantage V3');
+console.log('a saved room, a choice, a next level and a vote that name them go on with the Vantage there is now');
 process.exit();

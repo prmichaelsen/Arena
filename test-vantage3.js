@@ -1,4 +1,4 @@
-// What sets Vantage V3 (level-vantage3.js) apart; test-vantage3-build.js checks the rest of it: there is room at the ramps up its tower, its rails keep people in and let
+// What sets Vantage (level-vantage3.js) apart; test-vantage3-build.js checks the rest of it: there is room at the ramps up its tower, its rails keep people in and let
 // shots through, they stand on the outer sides only, nobody sticks on them, bots go up its two ramps, and nobody has to jump to get out of a court or a pit. `node test-vantage3.js`
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
@@ -84,4 +84,4 @@ const play = (secs) => { seed = +(process.env.SEED ?? 7);
 };
 const secs = +(process.env.SECS ?? 120), now = play(secs);
 Date.now = real; Math.random = luck; console.log(`bots, ${secs} s:`, now); assert(now.ups > 0, 'no bot went up'); assert(now.worst < 12, 'a bot stood on a ramp or the top for too long');
-console.log('Vantage V3 OK');
+console.log('Vantage OK');

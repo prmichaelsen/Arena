@@ -1,4 +1,4 @@
-// The curved towers, domes and ships in space round Vantage V3 (public/alien.js) are only for show: well outside the map, few triangles, all of them
+// The curved towers, domes and ships in space round Vantage (public/alien.js) are only for show: well outside the map, few triangles, all of them
 // facing out, and on no other level. `node test-alien.js`
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,4 +24,4 @@ assert(/if \(S\.look === 'swoop'\) return lift\(world, p, clockU\);/.test(fs.rea
 { const w = new THREE.Group(), ring = lift(w, S.pads[0], { value: 0 }); let n = 0; w.traverse((m) => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; }); console.log(`a pad: ${n} triangles`); assert(ring.isMesh && n <= 608, 'a pad has more triangles than the green one'); }
 const game = fs.readFileSync('public/game.js', 'utf8'); assert(/!S\.murk && S\.look !== 'swoop'\)/.test(game) && /if \(S\.look === 'swoop'\) alien\(world/.test(game), 'V3 has the gates and spires, or not these');
 assert(build([], [], 140, true).parts.length, 'the other levels have lost their gates and spires');
-console.log('the scenery of Vantage V3 OK');
+console.log('the scenery of Vantage OK');

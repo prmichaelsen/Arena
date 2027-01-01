@@ -1,4 +1,4 @@
-// The shape of Vantage V3, worked out from curves. The level (level-vantage3.js) cuts its boxes from this and the picture
+// The shape of Vantage, worked out from curves. The level (level-vantage3.js) cuts its boxes from this and the picture
 // (swoop.js) is drawn from it, so what you see is what you stand on. x is east, z is south, metres. Everything is there
 // twice, turned half round: (x, z) and (-x, -z).
 export const HALF_SIZE = 137, CORNER = 26, STEP_UP = 0.45; // the platform's half width, how round its corners are, and one half step

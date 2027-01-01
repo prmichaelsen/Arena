@@ -310,7 +310,7 @@ export function start(keep) {
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
   const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
-    'Orbit', 'Foundry', 'Moonshot', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
+    'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
     ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
   let saying = null;

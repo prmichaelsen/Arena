@@ -5,8 +5,8 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:levels", "levels", "topic:removed-level", "removed-level"]
 // summary: >
-//   What a room, a choice or a vote gets that names an ArenaCraft level which was taken out of the game: the level that took its place. Vantage and
-//   Vantage V2 became Vantage V3 on 2027-01-01. Also: GONE, levelOf, updateSaved, saved room, old page, removed map, level id fallback, rename a level.
+//   What a room, a choice or a vote gets that names an ArenaCraft level which was taken out of the game: the level that took its place. The
+//   first Vantage and Vantage V2 became Vantage V3 on 2027-01-01, which is called Vantage since that day and has the id vantage3. Also: GONE, levelOf, updateSaved, saved room, old page, removed map, level id fallback, rename a level.
 // applies: >
 //   taking a level out of ArenaCraft, renaming a level's id, a room that comes back on the wrong level
 // seeded_questions:

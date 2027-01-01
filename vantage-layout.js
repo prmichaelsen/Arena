@@ -5,17 +5,17 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:vantage-v3", "vantage-v3", "topic:levels", "levels"]
 // summary: >
-//   The layout of ArenaCraft's Vantage V3: its sunken courts and pits, cover, guns, health, power-ups, spawns, jump pads and the bots' routes, laid
+//   The layout of ArenaCraft's Vantage (Vantage V3 until 2027-01-01): its sunken courts and pits, cover, guns, health, power-ups, spawns, jump pads and the bots' routes, laid
 //   out for one half and turned half round for the other. level-vantage3.js builds the level on it. It is what is left of the first Vantage, which
 //   was taken out with Vantage V2 on 2027-01-01. Also: layout(), digs, ways, crates, pickups on Vantage, sniper nests, move a gun on Vantage.
 // applies: >
-//   moving a pickup, a spawn, a jump pad, cover or a court of Vantage V3, adding a gun to it, changing how bots get about there
+//   moving a pickup, a spawn, a jump pad, cover or a court of Vantage, adding a gun to it, changing how bots get about there
 // seeded_questions:
-//   - "Where are the guns and the health of Vantage V3 placed?"
+//   - "Where are the guns and the health of Vantage placed?"
 //   - "What is left of the first Vantage in the code?"
 //   - "vantage layout courts cover pickups"
 // @scry.entry.end
-// What lies where on Vantage V3. Its platforms, walkways and ramps, and the shape of its floor, are in public/vantage2-plan.js.
+// What lies where on Vantage. Its platforms, walkways and ramps, and the shape of its floor, are in public/vantage2-plan.js.
 // The south half is laid out here and turned half way round to make the north half, in its own colours.
 //   a ring of walkways, 8 to 12 m up: base - corner - side platform - corner - base
 //   four spans from the bases and side platforms in to the centre, whose tower is the highest ground

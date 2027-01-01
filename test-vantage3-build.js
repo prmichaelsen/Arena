@@ -1,4 +1,4 @@
-// Vantage V3 as a whole (level-vantage3.js): every spawn, pickup, jump pad and route works, and it can be walked without jumping; its half steps, its
+// Vantage as a whole (level-vantage3.js): every spawn, pickup, jump pad and route works, and it can be walked without jumping; its half steps, its
 // rim and its deck are where the plan says; nothing hangs in the air; and bots play a match on it. What only V3 has is in test-vantage3.js. `node test-vantage3-build.js`
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -79,4 +79,4 @@ assert.deepEqual(bad, []);
   console.log(`bots: ${bots.length} on it for two minutes, ${kills.length} kills, ${places.size} places visited, ${low} seconds spent falling`);
   assert(bots.length >= 9, 'no bots came'); assert(places.size / bots.length > 12, 'the bots hardly move');
 }
-console.log('Vantage V3, its build OK');
+console.log('Vantage, its build OK');

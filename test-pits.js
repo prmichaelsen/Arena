@@ -1,4 +1,4 @@
-// Bots do not linger in Vantage V3's sunken courts (3 m down) and pits (6 m down). Matches of bots only are played on a clock
+// Bots do not linger in Vantage's sunken courts (3 m down) and pits (6 m down). Matches of bots only are played on a clock
 // and luck of our own, so that every run is the same.
 // `node test-pits.js` checks; `node test-pits.js --long` plays 4 matches of 10 minutes, prints the numbers and checks nothing.
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ for (let x = -112; x <= 112; x++) for (let z = -132; z <= 132; z++) {
   for (const [links, what] of [[g.links, 'to'], [back, 'from']]) { const seen = reach(links); assert.deepEqual(g.nodes.filter((_, i) => !seen.has(i)), [], `no route leads ${what} these places`); }
   const none = spots.filter((p) => !route(g, p, [0, 8, 95]));
   assert(spots.length > 5500 && !none.length, `no route out from ${none.length} of ${spots.length} spots, such as ${none[0]}`);
-  console.log(`a route leads out from each of the ${spots.length} spots in Vantage V3's courts and pits; ${n} points on the routes, all joined`);
+  console.log(`a route leads out from each of the ${spots.length} spots in Vantage's courts and pits; ${n} points on the routes, all joined`);
 }
 { // a bot put down there, with a place to go up on the walkways, is out soon
   seed = 3; for (let i = 0; i < 600; i++) { now += DT * 1000; game.tick(DT, now); }
@@ -76,6 +76,6 @@ for (let x = -112; x <= 112; x++) for (let z = -132; z <= 132; z++) {
 }
 { // and in a match they spend little time there
   const s = sum([7, 1007].map((from) => play(from, 4)));
-  console.log(`bots on Vantage V3: ${say(s)}`);
+  console.log(`bots on Vantage: ${say(s)}`);
   assert(s.below < 6 && s.longest < 15, 'bots linger in the pits');
 }

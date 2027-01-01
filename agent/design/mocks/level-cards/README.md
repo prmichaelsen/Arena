@@ -38,7 +38,7 @@ its file in `card`; the file is in `assets/`.
 ## Where they were taken from
 
 `views.json` has the place of the camera, the point it looks at and the
-height of the view in degrees, for each level. Vantage V3 has its own
+height of the view in degrees, for each level. Vantage has its own
 in [the page about it](../vantage-v2/README.md).
 
 To take one: join a private room without bots, put the camera there, draw at

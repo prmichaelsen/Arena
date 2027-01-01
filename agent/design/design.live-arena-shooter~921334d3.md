@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Vantage V3 (vantage3, look swoop, violet, rails that let shots through, which took the place of Vantage and Vantage V2 on 2027-01-01; alien.js: towers, domes and ships outside it), what a room on a removed level gets (gone-levels.js), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
+  Vantage (id vantage3, named Vantage V3 until 2027-01-01, look swoop, violet, rails that let shots through, which took the place of the first Vantage and Vantage V2; alien.js: towers, domes and ships outside it), what a room on a removed level gets (gone-levels.js), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -26,7 +26,7 @@ applies: >
   changing the arena game, adding a gun or level, planning the live demo
 seeded_questions:
   - "How do private rooms and matchmaking work in Arena?"
-  - "What happened to the levels Vantage and Vantage V2?"
+  - "What happened to the levels Vantage V2 and Vantage V3?"
   - "Where is the public copy of Arena hosted?"
   - "How does the arena game work?"
   - "What is the concept of the game project?"
@@ -308,7 +308,7 @@ Both change the same setting. While you drive or zoom, the view stays as it is a
 | Foundry | closed in by 14 m walls and a solid roof, with catwalks and close fights; nobody can fall or be blasted out |
 | Moonshot | gravity 6 instead of 16, islands far apart joined by jumps and pads |
 | Pocket | one small deck and two ledges, for quick matches |
-| Vantage V3 | the largest, 274 m square, three times Orbit's area; made for long shots. One flowing violet build with sunken lounges, rises, a tapering edge, pits people can run out of, and alien towers, domes and ships round the map; see below and `mocks/vantage-v2/README.md` |
+| Vantage | the largest, 274 m square, three times Orbit's area; made for long shots. One flowing violet build with sunken lounges, rises, a tapering edge, pits people can run out of, and alien towers, domes and ships round the map; see below and `mocks/vantage-v2/README.md` |
 | Mirewood | an overgrown forest in fog so thick that nobody can be seen from more than about 30 m, with bogs that slow people; see `design.arena-mirewood-level~8dd7b2da.md` |
 
 - Everyone shares one arena, so choosing a level starts a new match there for
@@ -321,10 +321,11 @@ Both change the same setting. While you drive or zoom, the view stays as it is a
 - A level that is taken out gets an entry in `public/gone-levels.js`, which says what took its place: a saved room, a
   choice or an open vote that names it goes on with that one. `test-gone-levels.js` checks it.
 
-## Vantage V3
+## Vantage
 
-Vantage and the grey Vantage V2, which V3 was made from, were taken out of `main` on 2027-01-01 ("now that Vantage V3 is
-canon", the originator). V3 has the layout of both: what lies where is in `vantage-layout.js`, the shapes of the platforms
+This is the level that was called Vantage V3 until 2027-01-01. The first Vantage and the grey Vantage V2, which it was made
+from, were taken out of `main` that day ("now that Vantage V3 is canon", the originator), and then it got the name Vantage.
+Its id is still `vantage3`, so rooms and votes that were on it went on. It has the layout of both: what lies where is in `vantage-layout.js`, the shapes of the platforms
 and the floor in `public/vantage2-plan.js`, and `level-vantage3.js` puts them together. How it is built and drawn is in
 `mocks/vantage-v2/README.md`.
 
@@ -631,7 +632,7 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
 - **Gulch.** The flags stand on the two unfinished bridges, 5 m from the end that
   hangs in the air, at the originator's word. The level's `hops` tell bots that
   they can drop off those ends, and jump onto the south bridge from the mesa.
-- **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, Vantage V3 and
+- **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, Vantage and
   Sirocco have two matched halves, and the flags match too. Sunder, Gulch,
   Mirewood and the Sandbox do not, so one team may have it a little easier there.
   On Sirocco they stand inside the bunkers, where the corridors of the lower

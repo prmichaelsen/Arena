@@ -1,4 +1,4 @@
-// How a level with `look: 'swoop'` (Vantage V3) is drawn: platforms and bridges as one build, a floor in half
+// How a level with `look: 'swoop'` (Vantage) is drawn: platforms and bridges as one build, a floor in half
 // steps, and a hull that tapers away under the edge. The shapes come from vantage2-plan.js, which the boxes people stand on
 // are cut from too. The canopies, piers, bridge spans, the tower, the claws of the rim and the cover are Meshy models
 // (agent/design/mocks/vantage-v2/); until they have loaded, or if they do not, plain blocks stand in their place.
@@ -169,7 +169,7 @@ export function swoop(world, boxes, art, ready) {
     many('low', cover.filter((c) => c.piece === 'low').map((c) => c.m)); many('tall', cover.filter((c) => c.piece === 'tall').map((c) => c.m)); many('fin', fins);
     stand.dispose(); stand.geometry.dispose(); stand.material.dispose(); world.remove(plain);
     if (ready) names.flatMap((n) => ['near', 'far'].flatMap((k) => [file[n][k].material.map, file[n][k].material.emissiveMap])).forEach((t, i) => setTimeout(() => world.parent && ready(t), 40 * i)); // sent to the graphics card now, one at a time, and not when a piece first comes into view: that was a jerk in the middle of a fight
-  }).catch((e) => console.warn('Vantage V3 stays in plain blocks', e));
+  }).catch((e) => console.warn('Vantage stays in plain blocks', e));
 }
 
 // A shell that shines in another colour where it turns away from whoever looks at it, like the wing case of a beetle.

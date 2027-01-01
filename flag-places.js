@@ -9,7 +9,7 @@
 // applies: >
 //   adding a level, moving a flag
 // seeded_questions:
-//   - "Where are the flags on Vantage V3?"
+//   - "Where are the flags on Vantage?"
 //   - "How do I give a new level its two flags?"
 //   - "ctf flag spots level"
 // @scry.entry.end

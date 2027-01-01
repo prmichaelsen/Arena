@@ -1,4 +1,4 @@
-// What stands in space round Vantage V3, in place of the gates and spires of the other levels (monuments() in shapes.js): hooded
+// What stands in space round Vantage, in place of the gates and spires of the other levels (monuments() in shapes.js): hooded
 // towers beyond the corners, horned domes east and west, and a great ship hovering north and south. Curved shells like the
 // wing cases of a beetle, violet that goes over into blue, with lines of light. Only for show, far outside any jump.
 // Every shape is one or more skins drawn round a bent line (loft). Seams, plates and lights are painted by the shader, so they
@@ -124,7 +124,7 @@ export function alien(world, reach, clockU) {
   world.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })));
 }
 
-// A jump pad of Vantage V3: a dark plate with a violet rim, under a short column of violet light that thins out upwards, so that it is
+// A jump pad of Vantage: a dark plate with a violet rim, under a short column of violet light that thins out upwards, so that it is
 // found on a violet floor. Nobody is hidden by it. Returns the ring that rises over it (game.js moves it, and draws the two carets).
 const COLUMN = 4.4, RISING = { vertexShader: 'varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: 'varying vec2 vAt; uniform float clockU; uniform vec3 c; void main() { float k = fract(vAt.y * 1.6 - clockU * 0.7), band = smoothstep(0.55, 0.95, k) * (1.0 - smoothstep(0.95, 1.0, k)); gl_FragColor = vec4(c * pow(1.0 - vAt.y, 1.7) * (0.34 + 0.4 * band), 1.0); }' };

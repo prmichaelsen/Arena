@@ -1,4 +1,4 @@
-# Pictures of Vantage V3 out of the running game, in a copy of it under /tmp. Run it under bin/reflect-chrome-slot:
+# Pictures of Vantage out of the running game, in a copy of it under /tmp. Run it under bin/reflect-chrome-slot:
 #   python3 shoot.py <out folder> <port> [level,level] [view ...]
 import base64, os, shutil, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
