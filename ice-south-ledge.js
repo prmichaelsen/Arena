@@ -47,6 +47,9 @@ export function seat4(x, z, y) {
   return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.15) : y;
 }
 
+// Where the approach and crouch tunnel 2 run under the crust, the ground beside their roofs leaves a dark slit. This lies over it, as on the west crust (ice-west-crust.js)
+const DECK = { add: [{ pts: [[49.3, -19.5], [50, -12], [50, 12.5]], half: 3.9 }], y0: 11, y1: TOP + 0.04, row: 1, cell: 1.25, hide: 'under' };
+
 export function southLedge({ on }) {
   const top = (x, z, up = 0.02) => [x, TOP + up, z]; // not on(): the east approach and crouch tunnel 2 run under the crust
   const ways = [
@@ -59,6 +62,6 @@ export function southLedge({ on }) {
   // the roof of the east base's approach is flat and could be leapt to from the crust. This closes what ice-cavern.js leaves open over it
   const roofs = [{ add: [{ pts: [[67, -2.3], [80, -14]], half: 8.8 }], cut: [{ pts: line('east cleft').map((v) => v.slice(0, 2)), half: half('east cleft') + 1.7 }, ...['north canyon', 'south canyon'].map((n) => ({ pts: line(n).map((v) => v.slice(0, 2)), half: half(n) + 1.2 }))], y0: TOP, y1: CAP, row: 1, hide: 'under' },
     // the ice over the approach goes on beside the crust as far as the ridge of the ground runs straight. Where it ended before, in a corner with it, people could jump up
-    ...[45.5 - 1.5, 54.5 + 1.5].map((x) => ({ add: [[-10.2, -7], [7, 12.9]].map(([p, q]) => ({ pts: [[x, p], [x, q]], half: 1.5, butt: true })), y0: TOP, y1: CAP, row: 1, hide: 'under' }))];
+    ...[[44, -15], [56, -10.2]].map(([x, far]) => ({ add: [[far, -7], [7, 12.9]].map(([p, q]) => ({ pts: [[x, p], [x, q]], half: 1.5, butt: true })), y0: TOP, y1: CAP, row: 1, hide: 'under' })), DECK];
   return { roofs, boxes: [...archBoxes(BRIDGE4, ICE), ...roofs.flatMap((r) => slabs(r, ICE))], ways, hops, spawns, items, land: { arches: [BRIDGE4] } };
 }
