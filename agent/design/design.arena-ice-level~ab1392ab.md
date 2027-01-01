@@ -11,7 +11,7 @@ summary: >
   shot through, a cavern with two crossing bridges and two crow's nest
   ledges, and two crouch tunnels that bots crouch through as well. 230 by
   180 m, two unlike halves. Has the layout, running times from both bases,
-  what the game lacks today, match modes, how bots are to crouch and what the
+  what the game lacks today, match modes, how bots crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
   glacier, half nest (question 1677), and all seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
   level-ice.js, unfinished, bots crouch,
@@ -40,6 +40,8 @@ seeded_questions:
   - "How do I add a piece to the ice level?"
   - "ice level layout canyons cavern labyrinth"
   - "bots crouch secret tunnels"
+  - "Why do people not catch on the walls of a slanted tunnel?"
+  - "Is crouch tunnel 2 of the ice level built?"
   - "ice level build plan wakes chunks"
   - "Are there eggs in the nest on the ice level?"
 extras:
@@ -184,7 +186,7 @@ they got through both ways. It is level up to the walls of the two rooms it join
 | thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through (built) |
 | thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane (built) |
 | rooms under ground    | Sirocco's bunkers have them: dug out of the ground, closed with boxes, with their light worked out | the same, over a larger area |
-| bots in crouch tunnels | Bots never crouch, and their routes need full height   | routes that say where the roof is low, and bots that crouch there. Wake 1, tried in the Sandbox first |
+| bots in crouch tunnels | Bots never crouch, and their routes need full height   | routes that say where the roof is low, and bots that crouch there. In the game, on dev: `crawl.js` |
 | a drop that kills     | Falling 12 m below the lowest floor does                | nothing |
 
 Player size and jump height are settings of a room now. Size does not matter to
@@ -307,37 +309,37 @@ before he said so and still show some.
 
 ### Bots in the crouch tunnels
 
-What has to be written, all of it in wake 1:
+This is in the game, on dev: `crawl.js`, used by `paths.js` and `sim.js`.
 
-- **The level lists its low ways apart from the others.** Each has a point outside
-  either mouth, where there is room to stand, and points along the middle
-  between them. Today's check for a walkable way asks for standing room, so it
-  cannot be used in there.
+- **The level lists its low ways apart from the others,** as `crawls`. Each begins
+  and ends at a place in front of a mouth, where there is room to stand, and has
+  points along the tunnel's middle between them. The check for a walkable way asks
+  for standing room, so it cannot be used in there.
 - **A metre in a tunnel counts as two,** because they crawl at half speed. They
   then take a tunnel when it is quicker. By the times above both are: tunnel 1 by
   5.0 s and tunnel 2 by 1.5 s.
 - **They line up first.** The tunnel leaves 20 cm on either side of a body, so a
-  bot goes to the middle of the mouth before it turns in, and a route that
-  begins beside a tunnel begins at its mouth.
-- **In a tunnel they keep going.** They do not jump or step aside there. They
-  shoot at whoever they see, and go on to the end.
+  bot goes to the place in front of the mouth, already crouched, before it turns in.
+  A route that begins beside a tunnel never begins inside it.
+- **In a tunnel they keep going.** They do not jump, step aside or think of
+  somewhere else there. They shoot at whoever they see, and go on to the end.
 
-We tried this in a throwaway copy of the game: two bare rooms joined only by a
-tunnel as long as tunnel 1 and a little less steep, and 2 to 8 bots for eight minutes at a
-time. Today's bots never came through in five trials. Bots that crouch came
-through in 22 of 24, up as well as down, mostly in 4.1 s. That leaves two faults:
+**The walls are smooth, though boxes cannot be turned.** Tunnel 1 runs aslant to the
+map. Its walls are strips of boxes 35 cm deep, and a body caught on every strip: it
+got through at half its pace, in jerks. Now the strips stand back a little, and the
+game's movement keeps whoever is in there between two smooth walls 1.2 m apart
+(`public/slots.js`, a level's `slots`).
 
-- In several trials a bot leaned on the wall beside a mouth for 9 s, because its
-  route began inside the tunnel. Beginning it at the mouth should cure that, and is
-  not tried yet. The test looks at the mouths.
-- In two trials nobody went through in the eight minutes. If that happens on the
-  level, more of the places bots go to are put near the tunnels' ends.
+`test-ice-tunnel.js` watches eight bots on the level for eight minutes. With eight
+different seeds they went through tunnel 1 between 2 and 12 times, and none stood
+still for more than 0.6 s in it or near a mouth. By hand-made runs, people crouched
+get from one side to the other in 3.6 s, leaning on a wall or not.
 
-None of that code is in the game.
+The Sandbox has a level tunnel 14 m long, beside the stairs to the orange deck.
+`test-crawl.js` sends a bot through it from 70 places in front of its mouths.
 
-The Sandbox's tunnel is level and comes first, in wake 1. Its test sends a bot
-from each end to a place at the other. Bots there otherwise go by sight and would
-never look for a tunnel. The slope is tried in the same wake in a test level of its own.
+Tunnel 2 is not built: no rough model showed it. It needs one line in
+`ice-crouch-tunnel.js` and one in `level-ice.js`.
 
 ## Guns and vehicles
 

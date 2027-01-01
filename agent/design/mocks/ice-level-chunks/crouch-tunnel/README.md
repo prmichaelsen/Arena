@@ -5,9 +5,9 @@ status: active
 weight: 0.6
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "blockout", "crouch-tunnel"]
 summary: >
-  The rough 3D model of crouch tunnel 1 for ArenaCraft's ice level, one of seven pieces.
-  It was accepted as shown and is in the game on dev (ice-crouch-tunnel.js). With its sizes, two
-  pictures, an STL and a GLB. Also: secret tunnel, shortcut, slope, bots crouch, ice level chunk, blockout.
+  The rough 3D model of crouch tunnel 1 for ArenaCraft's ice level, one of seven
+  pieces. It was accepted as shown and is in the game on dev (ice-crouch-tunnel.js).
+  With its sizes, two pictures, an STL and a GLB. Also: secret tunnel, shortcut, slope, bots crouch, ice level chunk, blockout.
 rationale: >
   Each piece is accepted on its own, and is built as shown here.
 applies: >
@@ -31,7 +31,8 @@ extras:
   labyrinth. The model is cut open along the tunnel's middle.
 - Its floor is a smooth slope. Nobody can climb steps crouched under a roof so
   low.
-- Through it takes 4.2 s, and the way round 9.2 s. Bots use it too.
+- Through it takes 4.2 s from the middle of one room to the middle of the other, and the
+  way round 9.2 s. Bots use it too.
 - The figures in it are crouched, 1 m tall. Those at its ends stand, 1.8 m.
 
 The figures in orange are players. The shapes show where things are and how big
