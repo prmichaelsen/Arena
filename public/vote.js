@@ -42,6 +42,9 @@ const CSS = `
 @media (max-height: 420px) { #vote { padding-bottom: max(8px, env(safe-area-inset-bottom)) } #vote > div { padding: 8px; gap: 6px } #vote [data-cards] { gap: 6px } #vote button { min-height: 0; padding: 4px 8px } #vote button b, #vote button { font-size: 16px } }
 @media (max-width: 700px) and (orientation: portrait) { #vote [data-cards] { grid-template-columns: repeat(2, minmax(0, 1fr)) } #vote button b, #vote button { font-size: 16px } }
 @media (max-width: 360px), (max-height: 340px) { #vote > div { gap: 5px } #vote button b, #vote button { font-size: 14px; line-height: 1.15 } #vote button em.kit { font-size: 12px } #vote button em:not(.kit) { padding: 0 6px } }
+/* the match just played, with weapons of its own: four lines on a small card, so all of them smaller and none in the corner */
+.touch #vote button:has(.kit + em), .touch #vote button:has(.kit + em) :is(b, em) { font-size: 13px; line-height: 1.1 } .touch #vote button .kit + em { position: relative; padding: 0; background: none }
+@media (max-height: 340px) { .touch #vote button:has(.kit + em), .touch #vote button:has(.kit + em) :is(b, em) { font-size: 11px; line-height: 1 } }
 /* what a match needs on the screen and a vote does not */
 .voting :is(#big, #board, #dash, #cross, #how, #ride, #goalline) { visibility: hidden } .voting #touch button:not([data-do=pause], [data-do=chat]) { visibility: hidden }`;
 const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'; // Lucide's check
