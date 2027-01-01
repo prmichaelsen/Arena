@@ -32,4 +32,4 @@ export function pointAt(d, out, x, y) {
 // Whether a pointer stays over them: `v` is the place over their head on the screen, -1 to 1 each way. Right in front of me the head can be above the
 // screen with the rest of them in view: then it stays at the top, over them, and does not point away from them.
 export const inView = (v, back, far) => !back && Math.abs(v.x) <= 1 && v.y >= -1 && (v.y <= 1 || far < 7);
-export const TOP = 100; // px: no higher than this, where the score is
+export const TOP = 114; // px: its tip is no higher than this, so that the metres over it stay below the line under the score
