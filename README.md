@@ -25,7 +25,7 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 ## Rooms
 
 Opening the page puts you in a public room. A public room fills to 24 people before another is opened.
-"Make a private room" gives a link, `/r/<code>`: everyone who opens it plays together, apart from the public game.
+"Make a private room" gives a code of 4 letters, never one in use, and its link, `/r/<code>`: everyone who opens the link, or types the code under "Join a room", plays together, apart from the public game.
 Going into a private room or back out of it, also with the browser's Back and Forward, does not load the page again, so full screen stays on
 (`keep.enter(code)` in `public/main.js`; `public/rooms.js` says what an address looks like and what goes along).
 `/?watch` shows the busiest public room; `/r/<code>?watch` (or `/?watch=<code>`) shows that room.

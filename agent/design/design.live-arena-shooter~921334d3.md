@@ -767,7 +767,11 @@ someone who joins late knows.
 - Each room has its own players, bots, scores, level and bot settings.
 - Opening the page joins a public room. One room fills to 24 before another
   is opened.
-- A private room is a link, `/r/<code>`. Only people with the link are in it.
+- A private room is a code of 4 letters, or its link, `/r/<code>`. The server
+  picks one that no open room has (`room-codes.js`). 24 letters, without I and
+  O, give 331,776 codes, so a stranger could guess one; the originator chose
+  short codes knowing that (2027-01-01). A friend opens the link, or types the
+  code under "Join a room". Older, longer links still work.
 - A room with nobody in it is removed after 2 minutes; its link makes it
   again. At most 20 rooms run at once.
 - The big screen shows the busiest public room, or a named one.

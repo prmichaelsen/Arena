@@ -92,6 +92,8 @@
   [data-guide=table] { width: 100%; border-collapse: collapse; font-size: 15px } [data-guide=table] caption { text-align: left; padding-bottom: 6px; color: #00e5ff } [data-guide=table] :is(td, th) { padding: 5px 6px; text-align: right; border-top: 1px solid #fff2 } [data-guide=table] th:first-child { text-align: left }
   #choice { min-height: 1.3em; color: #7cff4f; opacity: 1 } dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; margin: 0 } dt { color: #00e5ff } dd { margin: 0 }
   #private { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; max-width: 100%; border: 1px solid #7cff4f; background: #0a0d1fe0; padding: 12px 16px; user-select: text }
+  #room-code.short { display: inline-block; font-size: 56px; line-height: 1; letter-spacing: .16em; margin: 0 -.16em 0 .2em; vertical-align: middle }
+  .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center } .join :is(label, p) { grid-column: 1 / -1 } .join label { font-size: 16px } .join input { min-width: 0; padding: 8px 10px; text-transform: uppercase } .join button { padding: 8px 14px } .join p { font-size: 14px; color: #ffc21f; opacity: 1 } .join p:empty { display: none }
   #private[hidden] { display: none } #private b { color: #7cff4f } #room-link { width: 24em; max-width: 100%; min-width: 0 }
   @media (max-width: 640px) { #private { justify-self: start; max-width: calc(100vw - 32px) } #room-link { width: 100% } }
   h1 { font-size: clamp(44px, 8vw, 96px); line-height: 1.1; margin: 0; letter-spacing: .08em; color: #fff; text-shadow: 0 0 30px #ff2bd6, 0 0 80px #ff2bd6 }
@@ -119,7 +121,7 @@
   .touch #hp { min-width: 0; min-height: 34px; font-size: 32px; line-height: 34px } .touch #gun { min-width: 0; font-size: 17px } .touch #speed { display: none } .touch #dash { bottom: 10px; column-gap: 14px } .touch #how { max-width: 28vw; font-size: 11px } .touch #how small { font-size: 10px }
   .touch #score { font-size: 10px } .touch #pain { box-shadow: inset 0 0 22px 0 #f009 } /* on a small screen the full red edge hides the map */ .touch #feed { font-size: 8px; right: calc(12px + env(safe-area-inset-right)) } .touch #board { min-width: 0 !important; max-height: 96vh; padding: 8px 12px; font-size: 14px }
   @media (max-width: 700px), (max-height: 500px) { h1 { font-size: 34px } #menu { gap: 8px; align-content: start; padding: 10px max(16px, env(safe-area-inset-left)) } #frame { gap: 12px; grid-template-columns: 170px minmax(0, 620px) } #frame button, #frame input { font-size: 16px } nav #go { font-size: 22px } section { min-height: 0; padding: 12px } }
-  @media (max-width: 600px) { #frame, section { grid-template-columns: minmax(0, 1fr) } #frame { width: 100% } nav { grid-template-columns: repeat(2, 1fr) } section canvas[data-guide] { height: 150px } nav #go, nav #make-room, nav #wide, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } #touch [data-do=crouch] { left: 20px; bottom: 200px } #touch [data-do=gun] { bottom: 114px } }
+  @media (max-width: 600px) { #frame, section { grid-template-columns: minmax(0, 1fr) } #frame { width: 100% } nav { grid-template-columns: repeat(2, 1fr) } section canvas[data-guide] { height: 150px } nav #go, nav #make-room, nav .join, nav #wide, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } #touch [data-do=crouch] { left: 20px; bottom: 200px } #touch [data-do=gun] { bottom: 114px } }
   /* clear of the notch, the status bar and rounded corners */
   .touch #score { top: calc(12px + env(safe-area-inset-top)) } .touch #feed { top: calc(16px + env(safe-area-inset-top)) }
   .touch #dash { bottom: calc(10px + env(safe-area-inset-bottom)) } /* the hint goes right into the corner, only clear of its rounding */ .touch #how { right: clamp(8px, env(safe-area-inset-right), 18px); bottom: clamp(8px, env(safe-area-inset-bottom), 18px) }
@@ -158,6 +160,7 @@
 <div class="hud" id="feed"></div><div class="hud" id="big"></div><div class="hud" id="how" style="display:none"><span></span><small></small></div>
 <div class="hud" id="chat"><div id="log" role="log"></div><input id="say" maxlength="120" placeholder="Enter sends" aria-label="Chat message" autocomplete="off" enterkeyhint="send"></div>
 <div class="hud" id="board"></div>
+<form id="join"></form>
 <form id="menu">
   <h1>ARENA</h1>
   <p id="paused" style="display:none">Paused. Nobody can hurt you, and Resume puts you back where you were.</p>
@@ -178,6 +181,7 @@
       <button type="button" data-tab="controls">Controls</button>
       <button type="button" data-tab="guide">Guide</button>
       <button type="button" id="make-room">Make a private room</button>
+      <div class="join"><label for="room-typed">Join a room</label><input id="room-typed" form="join" placeholder="Code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button form="join">Join</button><p id="room-note" role="status"></p></div>
       <button type="button" id="wide" hidden>Full screen</button>
       <a href="?watch">Big screen view</a>
 

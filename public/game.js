@@ -34,7 +34,8 @@ import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
-import { pathOf, personal, roomIn } from './rooms.js';
+import { isShort, pathOf, personal, roomIn, shown } from './rooms.js';
+import { roomMenu } from './join-room.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
@@ -988,12 +989,12 @@ export function start(keep) {
   // loading the page again, which would end full screen. A page opened before main.js had it still loads the address.
   const enter = (to) => { if (keep.enter) keep.enter(to); else location.href = pathOf(to); };
   if (roomIn(location.pathname) && keep.room) {
-    $('room-code').textContent = keep.room; $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
+    $('room-code').textContent = shown(keep.room); $('room-code').classList.toggle('short', isShort(keep.room)); $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
     $('private').hidden = false; $('make-room').hidden = true;
     $('copy-link').onclick = () => navigator.clipboard.writeText($('room-link').value).then(() => { $('copy-link').textContent = 'Copied'; }, () => $('room-link').select());
     $('private').querySelector('a').onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); enter(null); };
   }
-  $('make-room').onclick = () => { $('make-room').disabled = true; enter([...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('')); };
+  roomMenu($, enter, roomIn(location.pathname));
   // Bot difficulty belongs to the arena, not to this browser. Chosen before joining, it is sent on joining.
   let { skill = keep.level.skill || 'normal', skillWish = null } = was;
   function showSkill(id) { if (id) skill = id; $('set-bots').value = skillWish || skill; }
@@ -1275,9 +1276,9 @@ export function start(keep) {
     $('pad-learn').textContent = hand.prompt() ? 'Cancel' : 'Set up buttons'; $('pad-learn').disabled = !hand.name;
   }
   // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
-  // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name is left out, as typing needs a keyboard.
+  // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name and the room code are left out, as typing needs a keyboard.
   let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
-  const spots = () => [...$(picking ? 'chooser' : 'frame').querySelectorAll('button, a, select, input')].filter((e) => e.id !== 'name' && !e.disabled && e.getClientRects().length);
+  const spots = () => [...$(picking ? 'chooser' : 'frame').querySelectorAll('button, a, select, input')].filter((e) => !e.matches('#name, .join *') && !e.disabled && e.getClientRects().length);
   function here() {
     if (spot && !spot.isConnected) spot = spot.dataset.level ? $('levels').querySelector(`[data-level="${spot.dataset.level}"]`) : null; // the cards were redrawn
     if (!spot || !spot.getClientRects().length) spot = picking ? choice.here() : $('go');

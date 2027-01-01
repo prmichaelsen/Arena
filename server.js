@@ -9,6 +9,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { roomCodes } from './room-codes.js';
 
 const PORT = +(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1'; // set HOST=0.0.0.0 to open it to the network
@@ -28,11 +29,13 @@ if (process.env.ARENA_RECORD) try {
 // Each room is a match of its own: its players, bots, scores, level and settings. Nothing
 // sent in one room reaches another. Public rooms are filled by matchmaking; a private room
 // is made by the first person to open its link, /r/<code>, and matchmaking never uses it.
+// A new private room's code has 4 letters (room-codes.js) and a public one's 8 characters, so neither is ever taken for the other.
+// A code may be typed in capitals or not.
 const rooms = new Map(); // code -> room
 const MAX_ROOMS = +(process.env.MAX_ROOMS || 20), RESERVED = 2; // private rooms cannot take the last places kept for the public game
 const IDLE = +(process.env.ROOM_IDLE || 120000); // how long a room with nobody in it is kept, ms
 const MAX_PLAYERS = 24; // as in sim.js
-const CODE = /^[a-z0-9]{4,16}$/;
+const CODE = /^[a-z0-9]{4,16}$/, plain = (code) => (typeof code === 'string' ? code.toLowerCase() : code);
 const post = (ws, s) => { if (ws?.readyState === 1) ws.send(s); };
 function open(code, priv, state = {}) {
   const room = { code, private: priv, state, sim: null, conns: new Map(), watchers: new Set(), since: Date.now() };
@@ -64,6 +67,7 @@ function start(code, priv) {
   return room;
 }
 const freshCode = () => { let c; do c = randomBytes(4).toString('hex'); while (rooms.has(c)); return c; };
+const privateCode = roomCodes((c) => rooms.has(c));
 // The room for someone arriving: the one in their link, else the one holding their place, else matchmaking.
 function find(code, key, watch) {
   if (code) return rooms.get(code) || start(code, true);
@@ -222,11 +226,15 @@ const server = http.createServer(async (req, res) => {
       return res.end(body);
     }
     if (url === '/boot') {
-      const code = new URL(req.url, 'http://x').searchParams.get('room');
+      const code = plain(new URL(req.url, 'http://x').searchParams.get('room'));
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ v: cur.codeV, level: playing(code ? rooms.get(code) : busiest(true)) }));
     }
-    if (url === '/' || /^\/r\/[a-z0-9]{4,16}\/?$/.test(url)) url = '/index.html';
+    if (url === '/room') { // a code for a new private room
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({ code: privateCode() }));
+    }
+    if (url === '/' || /^\/r\/[a-z0-9]{4,16}\/?$/i.test(url)) url = '/index.html';
     const frozen = url.match(/^\/v\/(\d+)(\/.*)$/);
     const [root, rest] = url.startsWith('/three/') ? [path.join(here, 'node_modules/three/'), url.slice(7)]
       : url.startsWith('/assets/') ? [path.join(here, 'assets/'), url.slice(8)]
@@ -248,6 +256,7 @@ wss.on('connection', (ws) => {
     if (!m || typeof m !== 'object') return;
     if (id) { if (room.conns.get(id) === ws) guard(() => room.sim.message(id, m)); return; }
     if (m.t !== 'join' || room) return;
+    m.room = plain(m.room);
     if (m.room != null && !(typeof m.room === 'string' && CODE.test(m.room))) return ws.close();
     if (!m.watch && (typeof m.key !== 'string' || !/^[\w-]{16,64}$/.test(m.key))) return ws.close();
     const there = guard(() => find(m.room, m.watch ? null : m.key, m.watch));

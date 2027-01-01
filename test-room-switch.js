@@ -60,7 +60,7 @@ const now = () => games.at(-1), line = () => sockets.at(-1);
 
 // before Fight: the other room is shown, and nobody is joined to anything
 const { keep } = now(); keep.enter('abcd'); await wait();
-assert.equal(location.pathname, '/r/abcd'); assert.equal(now().room, 'abcd'); assert.equal(now().level, 'level of abcd'); assert.equal(sockets.length, 0); assert(!now().on);
+assert.equal(location.pathname, '/r/ABCD'); assert.equal(now().room, 'abcd'); assert.equal(now().level, 'level of abcd'); assert.equal(sockets.length, 0); assert(!now().on);
 assert.deepEqual(now().was, { wide: true }, 'only what is their own goes along'); assert.equal(now().ui, 'as made', 'the page starts clean');
 await go(-1); assert.equal(now().room, null); assert.equal(games.length, 3);
 
