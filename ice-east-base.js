@@ -39,8 +39,13 @@ export function ramp(x, z) {
   return best;
 }
 
-// the ground with the ramp on it, for level-ice.js: it is higher than the canyon's edge beside it
-export function rampUp(x, z, y) { const r = ramp(x, z); return r.along > 4 && z <= SOUTH ? y + (r.y - y) * smooth(3.6, 2.5, r.side) : y; }
+// the ground with the ramp on it, for level-ice.js: it is higher than the canyon's edge beside it. Between z 3 and 12 it is filled up to the hall's
+// wall on its east side, where there was a notch as narrow as one square of the grid: whoever fell into it did not get out
+export function rampUp(x, z, y) {
+  const r = ramp(x, z); if (r.along <= 4 || z > SOUTH) return y;
+  const fill = x > 106 && z > 1 && z < 14 && r.side < 7 ? smooth(1.5, 3.2, z) : 0;
+  return y + (r.y - y) * Math.max(smooth(3.6, 2.5, r.side), fill);
+}
 
 export function eastBase({ on, SNOW, CYAN }) {
   const hall = { pts: [E], half: HALL }, boxes = [], ICE = 0x8ad3ea;
@@ -67,7 +72,7 @@ export function eastBase({ on, SNOW, CYAN }) {
     [on(70, -5.5), on(80, -13.5), on(88, -12.5), on(97.4, -10)],                                  // the middle approach
     [on(97.4, -10), on(101, -14), on(104.6, -10), on(101.5, -6), on(97.4, -10)],                  // round the flag
     [on(101.5, -6), on(102.9, -4.4), on(105.4, 3.2), on(107.3, 9), on(109, 14), on(108.2, 22.4), on(107.5, 30)],  // up the ramp to the ledge
-    [on(109.9, 5.2), on(109.9, 0), on(109, -5), on(108.4, -10), on(104.6, -10)],                  // out of the narrow place between the ramp and the wall: a bot in it found no way and ran at the ramp's side
+    [on(109.9, 0), on(109, -5), on(108.4, -10), on(104.6, -10)],                                  // out of the corner between the ramp and the wall: a bot in it found no way and ran at the ramp's side
   ];
   const spawns = [[95, -6], [107, -13], [97, -18.5], [100, -1], [79, -40], [75, -33], [88, -26], [88, 25], [95, 24], [74, -9]].map(([x, z]) => on(x, z, 0.05)).concat([on(107.7, 28, 0.05), on(108.6, 18, 0.05)]);
   const items = [{ p: on(107.5, 31), hp: 100, wait: 30000 }, { p: on(71, -37), hp: 50, wait: 15000 }, { p: on(84, 29), hp: 50, wait: 15000 }, { p: on(70, -5.5), hp: 50, wait: 15000 }];
