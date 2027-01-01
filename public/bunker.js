@@ -65,7 +65,7 @@ function edges(foot) {
 // Metres along a ray to the nearest of the boxes or, when it meets none of them within `far`, to the ground. Much quicker than
 // asking the whole level, tens of thousands of times: most rays start in a room and end at its wall.
 // `prisms`: upright blocks on any four-sided footprint, met where the ray is inside all of their faces at once.
-function quick(boxes, ground, prisms = []) {
+export function quick(boxes, ground, prisms = []) {
   const solid = [-1, 1].map((s) => prisms.filter((q) => q.foot[0][0] * s > 0 && q.mil !== 'glow').map((q) => ({ y0: q.y0, y1: q.y1, sides: edges(q.foot).map(({ n, a }) => [n[0], n[2], n[0] * a[0] + n[2] * a[1]]) })));
   const flat = [-1, 1].map((s) => Float64Array.from(boxes.filter((b) => (b.min[0] + b.max[0]) * s > 0).flatMap((b) => [...b.min, ...b.max])));
   return (o, d, far = 500) => {

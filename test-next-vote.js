@@ -23,8 +23,8 @@ const played = ({ st }) => [st.mode, st.level, ...(st.kit === 'normal' ? [] : [s
     for (const k of ['shotty', 'insta']) assert.equal(all.slice(0, -1).filter((o) => o.kit === k).length, 1, 'one of the others has each set of weapons');
     for (const k of ['mode', 'level']) for (const o of all) assert(all.filter((x) => x[k] === o[k]).length <= 2, `more than two of ${o[k]}, ${why}`);
   }
-  const every = Object.keys(MODES).flatMap((mode) => levels.filter((l) => l.id !== 'sandbox').map((l) => ({ mode, level: l.id })));
-  assert.equal(seen.size, every.length, 'every mode comes up on every level but the Sandbox');
+  const every = Object.keys(MODES).flatMap((mode) => levels.filter((l) => l.id !== 'sandbox' && !l.unfinished).map((l) => ({ mode, level: l.id })));
+  assert.equal(seen.size, every.length, 'every mode comes up on every level but the Sandbox and one that is still being built');
   assert(!suits('flag', { id: 'new' }) && !suits('hill', { id: 'new' }) && !suits('bomb', { id: 'new' }) && suits('teams', { id: 'new' }), 'a level without places for a mode is not offered with it');
   assert.equal(options({ mode: 'teams', level: 'orbit' }, levels.filter((l) => l.id === 'orbit')).length, 5, 'with one level, as many as there are');
 }

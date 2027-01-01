@@ -1,0 +1,53 @@
+// @scry.entry
+// id: code.arena-ice-roof~2fa6e9ff
+// kind: code
+// status: active
+// weight: 0.5
+// tags: ["topic:arena", "arena", "ice-level", "topic:level-design", "level-design", "topic:collision", "collision"]
+// summary: >
+//   Roofs of ice for ArenaCraft's ice level: a slab between two heights, with an outline made of round ways less other round ways.
+//   One outline gives both the boxes that stop people and shots and the picture. Also: ceiling, lintel, collar, outside(), slabs(), land.roofs,
+//   covered(), rows of boxes, signed distance.
+// rationale: >
+//   The ground is one height at each place, so whatever has something over it needs a roof of its own, and its picture has to lie where its boxes are.
+// applies: >
+//   adding a room, tunnel or roofed way to the ice level, changing the hall's ceiling
+// seeded_questions:
+//   - "How is a ceiling made on the ice level?"
+//   - "ice level roof boxes outline"
+// @scry.entry.end
+// A roof: { add, cut, y0, y1 }. `add` and `cut` are round ways, { pts: [[x, z], ...], half }: one point makes a disc. It covers what is
+// in `add` and not in `cut`, from y0 up to y1. The server makes its boxes from it, the browser its picture (ice.js).
+
+// metres from a line of points, seen from above; one point is enough
+export function off(pts, x, z) {
+  let best = Math.hypot(x - pts[0][0], z - pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], dx = pts[i][0] - ax, dz = pts[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return best;
+}
+// metres outside a roof's outline, below 0 under it
+export const outside = ({ add, cut = [] }, x, z) => Math.max(Math.min(...add.map((w) => off(w.pts, x, z) - w.half)), ...cut.map((w) => w.half - off(w.pts, x, z)));
+// the corners of a box round it: [x0, z0, x1, z1]
+export function extent({ add }) {
+  const all = add.flatMap(({ pts, half }) => pts.flatMap(([x, z]) => [[x - half, z - half], [x + half, z + half]]));
+  return [Math.min, Math.max].flatMap((f) => [0, 1].map((k) => f(...all.map((p) => p[k]))));
+}
+// the roof over a place, or undefined; the lowest when there are several
+export const covered = (roofs, x, y, z) => roofs.filter((r) => r.y0 >= y && outside(r, x, z) < 0).sort((a, b) => a.y0 - b.y0)[0];
+
+// its boxes: strips ROW metres deep, each as long as the outline is wide there
+export const ROW = 0.5;
+export function slabs(roof, colour) {
+  const [x0, z0, x1, z1] = extent(roof), out = [], round = (v) => Math.round(v * 100) / 100;
+  for (let z = z0; z < z1 - 0.01; z += ROW) {
+    let from = null;
+    for (let x = x0; x <= x1 + 0.1; x += 0.1) {
+      const on = x <= x1 && outside(roof, x, z + ROW / 2) < 0;
+      if (on && from === null) from = x; else if (!on && from !== null) { if (x - from > 0.2) out.push({ min: [round(from), roof.y0, round(z)], max: [round(x), roof.y1, round(z + ROW)], c: colour, bare: true }); from = null; }
+    }
+  }
+  return out;
+}

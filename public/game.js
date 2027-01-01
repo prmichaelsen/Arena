@@ -8,6 +8,7 @@ import * as S from './shared.js';
 import { build } from './shapes.js';
 import { swoop } from './swoop.js';
 import { landscape } from './land.js';
+import { ice, shelter } from './ice.js';
 import * as VH from './vehicles.js';
 import { garage } from './garage.js';
 import { flasher, soldier } from './soldier.js';
@@ -212,12 +213,12 @@ export function start(keep) {
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
-      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU); world.add(l.group); bunkers(world, S, l, picture);
+      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, S.look === 'ice' ? shelter(S) : undefined); world.add(l.group); bunkers(world, S, l, picture); if (S.look === 'ice') ice(world, S, l);
       if (l.sky) { dusk = l.sky; space.add(dusk); }
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk && S.look !== 'swoop');
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk && !S.look);
     for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
@@ -1613,11 +1614,11 @@ export function start(keep) {
     } else unload();
     if (charging && S.WEAPONS[charging.w]?.charge) charging = S.chargeUp(S.WEAPONS[charging.w], charging, now, me.haste ? 0.5 : 1);
     if (watching || !joined) {
-      const a = now / 9000; const far = S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
+      const a = now / 9000, [mx, my, mz] = S.LAND?.middle ?? [0, 0, 0]; const far = mx ? 62 : S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
       if (roof) camera.position.set(Math.cos(a) * (roof.max[0] - 5), roof.min[1] - 3, Math.sin(a) * (roof.max[2] - 5)); // closed in: circle inside
       else if (S.murk) camera.position.set(Math.cos(a) * 58, 44, Math.sin(a) * 58); // above the trunks
-      else camera.position.set(Math.cos(a) * far, far / 2, Math.sin(a) * far);
-      camera.lookAt(0, 0, 0);
+      else camera.position.set(mx + Math.cos(a) * far, my + far / 2, mz + Math.sin(a) * far);
+      camera.lookAt(mx, my, mz); // `middle`: of a level that does not lie round 0, 0
     } else if (wheel && alive) { // behind and above the vehicle, nearer when there is rock in the way
       const [back, up] = drives().eye, look = S.dir(yaw, pitch), pivot = [wheel.p[0], wheel.p[1] + 1.7, wheel.p[2]];
       pivotY = Math.abs(pivotY - pivot[1]) > 4 ? pivot[1] : lerp(pivotY, pivot[1], 1 - Math.exp(-14 * dt)); pivot[1] = pivotY;

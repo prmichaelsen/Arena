@@ -22,6 +22,6 @@ for (const kind of ['tower', 'dome', 'ship']) { // a face turned the wrong way i
 }
 assert(/if \(S\.look === 'swoop'\) return lift\(world, p, clockU\);/.test(fs.readFileSync('public/game.js', 'utf8')), 'V3 has green pads');
 { const w = new THREE.Group(), ring = lift(w, S.pads[0], { value: 0 }); let n = 0; w.traverse((m) => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; }); console.log(`a pad: ${n} triangles`); assert(ring.isMesh && n <= 608, 'a pad has more triangles than the green one'); }
-const game = fs.readFileSync('public/game.js', 'utf8'); assert(/!S\.murk && S\.look !== 'swoop'\)/.test(game) && /if \(S\.look === 'swoop'\) alien\(world/.test(game), 'V3 has the gates and spires, or not these');
+const game = fs.readFileSync('public/game.js', 'utf8'); assert(/!S\.murk && !S\.look\)/.test(game) && /if \(S\.look === 'swoop'\) alien\(world/.test(game), 'V3 has the gates and spires, or not these');
 assert(build([], [], 140, true).parts.length, 'the other levels have lost their gates and spires');
 console.log('the scenery of Vantage OK');

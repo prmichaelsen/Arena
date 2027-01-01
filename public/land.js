@@ -46,8 +46,9 @@ function stone(land) {
   return m;
 }
 
+// `under(x, y, z)`: the light where something is over the ground, or null (ice.js).
 // { group, sky, sun, rock }: the ground, boulders and stream; the dome, to be put with what follows the camera; the way to the sun; what rock is made of
-export function landscape(ground, grid, land, boxes, clockU) {
+export function landscape(ground, grid, land, boxes, clockU, under) {
   const group = new THREE.Group(), { x: X, z: Z, step, w, d, h } = grid, sun = new THREE.Vector3(...(land.sun ?? [0.3, 0.85, 0.2])).normalize();
   const lit = new THREE.Color(land.light ?? 0xffffff), dark = new THREE.Color(land.shade ?? 0x8088a0);
   // light at every point: whether the sun reaches it, and how much open sky it sees
@@ -58,7 +59,7 @@ export function landscape(ground, grid, land, boxes, clockU) {
     let day = 0; for (const [i, j] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (ground.ray([x + i, Math.max(y + 0.4, ground.height(x + i, z + j) + 0.4), z + j], way, 300) === Infinity) day += 0.2;
     return c.copy(dark).lerp(lit, day).multiplyScalar(0.3 + 0.7 * sky / 8 + 0.25 * day);
   };
-  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) shine(X + i * step, h[j * w + i], Z + j * step).toArray(hue, (j * w + i) * 3);
+  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) (under?.(X + i * step, h[j * w + i], Z + j * step) ?? shine(X + i * step, h[j * w + i], Z + j * step)).toArray(hue, (j * w + i) * 3);
   // each triangle keeps its own corners, so that walls are faceted and dunes are not
   const pos = [], nor = [], col = [], corner = (i, j) => [X + i * step, h[j * w + i], Z + j * step];
   const at = (i, j) => h[Math.max(0, Math.min(d - 1, j)) * w + Math.max(0, Math.min(w - 1, i))];

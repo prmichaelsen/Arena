@@ -81,7 +81,7 @@ const shoot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp
   console.log(`bots, 120 s a level, taken/planted/defused/back at the start: ${lines.join(', ')}`); assert(all >= 5, `bots plant hardly any: ${all}`);
 }
 { // bots go with a person who has it
-  const a = arena(level, { level: 'orbit', mode: 'bomb', botsHere: 7 }), me = a.join('Me'); a.run(3); a.st.m.attack = me.team; a.st.m.until = now + 1e6; Object.assign(a.st.m, { by: 0, at: [...me.p], planted: -1, rest: 0 }); a.run(0.1); assert.equal(a.st.m.by, me.id);
+  const a = arena(level, { level: 'orbit', mode: 'bomb', botsHere: 7 }), me = a.join('Me'); a.run(3); put(me, me.p); a.st.m.attack = me.team; a.st.m.until = now + 1e6; Object.assign(a.st.m, { by: 0, at: [...me.p], planted: -1, rest: 0 }); a.run(0.1); assert.equal(a.st.m.by, me.id);
   const at = [...places('orbit', 'sites')[0].p], near = []; for (let i = 0; i < 40; i++) { put(me, at); a.st.m.work = 0; a.run(0.5); if (i > 15) near.push(Object.values(a.st.players).filter((p) => p !== me && p.team === me.team && !p.dead && Math.hypot(p.p[0] - at[0], p.p[2] - at[2]) < 15).length); }
   assert(near.some((n) => n >= 1), 'no bot came along'); console.log(`bots beside a person with the bomb: ${Math.max(...near)} of 3 at most`);
 }

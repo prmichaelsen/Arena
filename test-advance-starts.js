@@ -14,7 +14,7 @@ import level from './level.js';
 import { create } from './sim.js';
 
 let now = 1e12; Date.now = () => now;
-const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), AGAIN = 'run `node tools/advance-starts.js`', levels = S.allLevels(level);
+const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), AGAIN = 'run `node tools/advance-starts.js`', levels = S.allLevels(level).filter((l) => !l.unfinished); // one that is still being built gets its places when it is whole
 // the circles with nothing, or too little, behind them: there the attackers start beside it or before it. And those on an island of their own, with little room
 const ENDS = ['foundry A', 'moonshot A', 'pocket A', 'pocket B'], ISLANDS = ['moonshot A', 'moonshot C'], middle = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
 

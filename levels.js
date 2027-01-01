@@ -3,6 +3,7 @@ import { sunder } from './level-sunder.js';
 import { canyon } from './level-canyon.js';
 import { forest } from './level-forest.js';
 import { sirocco } from './level-sirocco.js';
+import { ice } from './level-ice.js';
 import { vantage3 } from './level-vantage3.js';
 import { KINDS } from './public/vehicles.js';
 import { PACE } from './sunder-belts.js';
@@ -18,6 +19,7 @@ import { musicFloor } from './public/music.js';
 // `fill` is how many fighters bots top it up to, when that is more than usual. All of them share the guns.
 // `soloBots`: at most this many bots when everyone plays for themselves and nobody has set a number. People and bots together still stop at `fill`.
 // `shows`: models that stand there to be looked at (public/stands.js).
+// `unfinished`: a level that is still being built: the vote between matches leaves it out (next-vote.js).
 // `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
 // `vehicles`: what stands where to be driven, [{ kind, p, yaw }] (public/vehicles.js, cars.js); bots drive them round a `track`, a loop of places.
 // `circles`: places on the floor that each play a piece of music to whoever stands there, [{ p, play: a track }] (public/music.js).
@@ -131,5 +133,5 @@ export function more({ rules, weapons = {} }) {
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage3({ B, launch: throwFrom(rules.gravity), hp, gun }), sunder(rules), canyon(rules), sirocco(rules), forest(rules), sandbox()];
+  return [foundry(), moonshot(), pocket(), vantage3({ B, launch: throwFrom(rules.gravity), hp, gun }), sunder(rules), canyon(rules), sirocco(rules), forest(rules), ice(), sandbox()];
 }
