@@ -99,6 +99,7 @@ export function more({ rules, weapons = {} }) {
       B(30, 5, -20, 16, 1, 20, ORANGE), B(-30, 5, -20, 16, 1, 20, PINK),       // two decks, to fire down from
       B(-12, 0, 8, 6, 1.3, 2, GOLD), B(12, 0, 8, 6, 2.6, 2, GOLD), B(0, 0, -28, 8, 2.6, 2, GOLD), // cover
     ];
+    boxes.push({ ...B(-25, 0, -2, 5, 3, 0.5, 0x9fdcf2), bare: true, pane: true }); // thin ice, as on the ice level, with a dummy behind it that nothing reaches
     for (const s of [-1, 1]) for (const x of [23, 37]) for (const z of [-28, -12]) boxes.push(B(x * s, 0, z, 1.2, 5, 1.2, PALE));
     for (let i = 0; i < 12; i++) boxes.push(B(30, 0, 2.6 - i * 1.1, 5, 0.5 * (i + 1), 1.1, ORANGE)); // stairs up to the orange deck
     // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
@@ -124,7 +125,7 @@ export function more({ rules, weapons = {} }) {
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3), ...wood.made.pads], walks: wood.made.walks,
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       shows: [], // models to be looked at, while the originator picks one of several
-      dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts
+      dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6], [-25, 0, -4.5]], // 10, 25 and 50 m from the guns, between the posts, and one behind the thin ice
       // exploding crates past the gold blocks: one alone, and four in a row, each of which sets off the next
       crates: [[-6, 0, 0], [2, 0, 0], [5, 0, 0], [8, 0, 0], [11, 0, 0]].map((p) => ({ p })),
       wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the posts

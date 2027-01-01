@@ -60,6 +60,11 @@ export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 // Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
 export let bogs = [];
 export let circles = []; // places on the floor that play music (music.js)
+// Thin ice: boxes marked `pane`. They stop people, shots and bots' eyes as any box does, and blasts besides, which reach through every other wall.
+// People see through them, as they are drawn in public/thin-ice.js. Mark one `bare` as well.
+export let panes = [];
+// does a pane keep a blast at `at` from a body? Only when it lies before every one of the `spots` given
+export const paned = (at, ...spots) => panes.length > 0 && spots.every((q) => { const v = q.map((x, i) => x - at[i]), far = Math.hypot(...v); return far > 0.01 && panes.some((b) => rayBox(at, v.map((x) => x / far), b.min, b.max) < far); });
 export let switches = []; // boxes that open a menu when shot (chooser.js)
 export let look; // how a level is drawn, when it has a way of its own: 'swoop' (swoop.js)
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
@@ -73,6 +78,7 @@ export function setLevel(l) {
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
   switches = l.switches ?? []; circles = l.circles ?? [];
+  panes = boxes.filter((b) => b.pane);
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
   ground = l.ground ? terrain(l.ground) : null;

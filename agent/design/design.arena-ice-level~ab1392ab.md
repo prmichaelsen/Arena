@@ -181,8 +181,8 @@ they got through both ways. It is level up to the walls of the two rooms it join
 |-----------------------|--------------------------------------------------------|--------------------|
 | crouch tunnels        | Crouching works: 1 m tall, at half speed. Nobody stands up under a low roof | nothing for people. Tunnel 1 gets sloped ground for a floor, not steps |
 | crow's nest ledges    | No grappling hook. A running jump carries 22 m on the level and rises 3.1 m | nothing, if they are reached by a leap |
-| thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through |
-| thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane |
+| thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through (built) |
+| thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane (built) |
 | rooms under ground    | Sirocco's bunkers have them: dug out of the ground, closed with boxes, with their light worked out | the same, over a larger area |
 | bots in crouch tunnels | Bots never crouch, and their routes need full height   | routes that say where the roof is low, and bots that crouch there. Wake 1, tried in the Sandbox first |
 | a drop that kills     | Falling 12 m below the lowest floor does                | nothing |
@@ -193,6 +193,10 @@ Jump height matters to the nests: at half of it nobody rises the 2 m to the nort
 nest.
 
 ### Thin ice
+
+It is in the game, on dev: a box marked `pane`, drawn by `public/thin-ice.js`.
+`test-thin-ice.js` fires every gun at somebody behind one. The Sandbox has a pane with a
+dummy behind it, on the left past the row of guns.
 
 - **Shots stop.** A pane is an ordinary box to the game, so bullets, beams and
   rockets end there. Aim assist does not pull through it either.

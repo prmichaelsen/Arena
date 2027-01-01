@@ -97,7 +97,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     // a blast at `at`; `spare`: the vehicle that has just gone up in it
     blast(at, w, r) {
       for (const c of list()) {
-        const d = V.offCar(at, c); if (!up(c) || c.id === r.car || d >= w.radius || friendly(c, st.players[r.by])) continue;
+        const d = V.offCar(at, c); if (!up(c) || c.id === r.car || d >= w.radius || friendly(c, st.players[r.by]) || S.paned(at, [c.p[0], c.p[1] + 0.3, c.p[2]], [c.p[0], c.p[1] + 1.2, c.p[2]])) continue;
         const power = 1 - d / w.radius, away = dirTo(at, [c.p[0], Math.max(c.p[1] + 0.5, at[1] + 0.4), c.p[2]]);
         jolt(c, away.map((x) => x * power * (w.push ?? 15) * (V.KINDS[c.kind].hover ? 0.6 : 0.35)));
         strike(c, w.damage * power * (c.seats.includes(r.by) ? w.self ?? 0.4 : 1), st.players[r.by]);

@@ -268,12 +268,14 @@ export function create(st, level, { send, cast }) {
     const h = high(e), off = [0, 1, 2].map((i) => i === 1 ? Math.max(e.p[1] - at[1], at[1] - e.p[1] - h, 0) : Math.max(Math.abs(at[i] - e.p[i]) - S.WIDE - wider(e), 0)), d = len(off);
     return pad && d > 0 && exposed(at, e.p, h) ? len(off.map((x) => Math.max(0, x - pad))) : d;
   }
+  // is someone behind thin ice, seen from a blast at `at`? Feet, middle and top have to be, so whoever leans past a pane is not
+  const iced = (at, e) => { if (!S.panes.length) return false; const h = high(e), x = [0, 2].map((i) => Math.min(Math.max(at[i], e.p[i] - S.WIDE), e.p[i] + S.WIDE)); return S.paned(at, ...[0.15, h / 2, h - 0.15].map((y) => [x[0], e.p[1] + y, x[1]])); };
   function explode(r, at) {
     const w = r.w;
     cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius, s: w.sound, k: r.crate });
     crates.shake(at, w.radius, r.by);
     for (const p of all()) {
-      if (!here(p) || mates(p, st.players[r.by])) continue;
+      if (!here(p) || mates(p, st.players[r.by]) || iced(at, p)) continue;
       const d = gap(p, at, p.id === r.by ? 0 : r.pad ?? 0); // projectile assist does not make your own blast hurt you more
       if (d >= w.radius) continue;
       const power = 1 - d / w.radius;
@@ -291,7 +293,7 @@ export function create(st, level, { send, cast }) {
     cast({ t: 'pulse', by: p.id, p: round(p.p), c: w.colour, r: w.radius });
     crates.shake(mid, w.radius, p.id);
     for (const e of all()) {
-      if (e === p || !here(e) || mates(e, p)) continue;
+      if (e === p || !here(e) || mates(e, p) || iced(mid, e)) continue;
       const d = gap(e, mid, assist(p));
       if (d >= w.radius) continue;
       const power = 1 - 0.6 * d / w.radius, out = unit([e.p[0] - p.p[0], 0, e.p[2] - p.p[2]]), v = (w.push ?? 14) * power;

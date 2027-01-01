@@ -32,7 +32,7 @@ export function blastCrates(st, explode) {
     // a beam that ended `far` metres along its line, at a wall or at a crate
     shot(o, d, far, by) { S.crates.forEach((b, i) => { if (up(i) && S.rayBox(o, d, b.min, b.max) <= far + 1e-6) blow(i, by); }); },
     // a blast at `at`
-    shake(at, radius, by) { S.crates.forEach((b, i) => { const d = off(b, at); if (up(i) && d < radius) light(i, d < 0.1 ? 0 : SPREAD[0] + SPREAD[1] * d, by); }); },
+    shake(at, radius, by) { S.crates.forEach((b, i) => { const d = off(b, at); if (up(i) && d < radius && !S.paned(at, middle(b))) light(i, d < 0.1 ? 0 : SPREAD[0] + SPREAD[1] * d, by); }); },
     // a cone from `o` along `aim`, which opens by `slope` metres each metre: the middle of the crate in it, with no wall between
     sweep(o, aim, range, slope, by) {
       S.crates.forEach((b, i) => {
