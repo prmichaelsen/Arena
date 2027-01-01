@@ -7,9 +7,9 @@
 // summary: >
 //   The plan of ArenaCraft's ice level as data: canyons, cavern, bridges,
 //   labyrinth, crouch tunnels and high ways in metres. Run, it prints running
-//   times from both bases, tries the leaps to the crow's nest ledges and a
-//   crouch tunnel with the game's own movement, and draws the plan. Also:
-//   plan.svg, plan.png, balance, travel time, leap test, ASCII layout, chunks.
+//   times from both bases, tries the leaps to the crow's nest ledges and both
+//   crouch tunnels with the game's own movement, tunnel 1 with a sloped floor
+//   and with steps, and draws the plan. Also: slope, steps, stuck going up, plan.svg, plan.png, balance, travel time, leap test, ASCII layout, chunks.
 // rationale: >
 //   The blockouts and the level are built from these numbers, and moving one
 //   place changes how fair the level is.
@@ -131,6 +131,22 @@ if (main) {
     const e = { p: [0, 0.02, 4], v: [0, 0, 0], ground: true }; let t = 0;
     while (t < 6 && e.p[2] > -20.5) { S.move(e, { f: 1, s: 0, jump: false, crouch, yaw: 0 }, 1 / 125); t += 1 / 125; }
     console.log(`crouch tunnel of 20 m, ${crouch ? 'crouched' : 'standing'}`.padEnd(44), e.p[2] <= -20.5 ? `through in ${t.toFixed(1)} s` : 'cannot get in');
+  }
+
+  // ---------- crouch tunnel 1 at its own length and drop: with a sloped floor, and with steps ----------
+  const t1 = ways.find((w) => w[0] === 'crouch tunnel 1')[2], LONG = Math.hypot(t1[1][0] - t1[0][0], t1[1][1] - t1[0][1]), DROP = t1[0][2] - t1[1][2], HEAD = 1.3;
+  const V = (x0, x1, y0, y1, z0, z1) => ({ min: [x0, y0, z0], max: [x1, y1, z1], c: 0 }), at = (z) => DROP * Math.max(-LONG, Math.min(0, z)) / LONG;
+  const sides = [V(-6, -0.6, -DROP, 8, -LONG, 0), V(0.6, 6, -DROP, 8, -LONG, 0)], cut = (n, f) => Array.from({ length: n }, (_, i) => f(-LONG * (i + 1) / n, -LONG * i / n));
+  const rows1 = Math.ceil((LONG + 40) / 2) + 1, z0 = -LONG - 20;
+  const shapes = {
+    'sloped floor': { boxes: [...sides, ...cut(38, (a, b) => V(-0.6, 0.6, at(b) + HEAD, 8, a, b))], ground: { x: -15, z: z0, step: 2, w: 16, d: rows1, h: Array.from({ length: rows1 * 16 }, (_, k) => at(z0 + 2 * Math.floor(k / 16))) } },
+    'steps of 13 cm': { boxes: [...sides, V(-6, 6, -20, 0, 0, 20), V(-6, 6, -20, -DROP, -LONG - 20, -LONG), ...cut(80, (a, b) => V(-0.6, 0.6, -20, at(a), a, b)), ...cut(80, (a, b) => V(-0.6, 0.6, at(b) + HEAD, 8, a, b))] },
+  };
+  for (const [n, shape] of Object.entries(shapes)) for (const down of [true, false]) {
+    S.setLevel({ ...level, levels: undefined, pads: [], items: [], spawns: [[0, 0, 10]], ...shape });
+    const e = { p: down ? [0, 0.05, 4] : [0, 0.05 - DROP, -LONG - 4], v: [0, 0, 0], ground: true }, past = () => (down ? e.p[2] < -LONG - 1 : e.p[2] > 1); let t = 0;
+    while (t < 12 && !past()) { S.move(e, { f: 1, s: 0, jump: false, crouch: true, yaw: down ? 0 : Math.PI }, 1 / 125); t += 1 / 125; }
+    console.log(`crouch tunnel 1, ${n}, ${down ? 'down' : 'up'}`.padEnd(44), past() ? 'through' : 'stuck');
   }
 
   // ---------- plan.svg ----------

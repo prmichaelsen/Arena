@@ -8,9 +8,11 @@ summary: >
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice that can be seen through and not
   shot through, a cavern with two crossing bridges and two crow's nest
-  ledges, and two crouch tunnels. 230 by 180 m, two unlike halves. Has the
-  layout, running times from both bases, what the game lacks today, match
-  modes, bots, frame cost, names and the build plan. Also: ice level, Ice
+  ledges, and two crouch tunnels that bots crouch through as well. 230 by
+  180 m, two unlike halves. Has the layout, running times from both bases,
+  what the game lacks today, match modes, how bots are to crouch and what the
+  test asks of them, frame cost, names and the build plan. Also: bots crouch,
+  secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, rough STL chunks, blockout.
@@ -21,14 +23,18 @@ rationale: >
 applies: >
   building the ice level or a rough model of it, answering what it will look
   like, adding a wall that can be seen through, making a level with two
-  different halves fair, putting tunnels under a level
+  different halves fair, putting tunnels under a level, teaching bots to
+  crouch, building a tunnel that is crouched through
 seeded_questions:
   - "What is planned for the ice level, and is it built?"
   - "How big is the ice level compared with Sunder and Sirocco?"
   - "How does thin ice stop shots but not sight?"
   - "How do players get onto the crow's nest ledges?"
   - "How are two unlike halves kept fair?"
+  - "Do bots go through the crouch tunnels?"
+  - "Why must a crouch tunnel that climbs have a smooth floor?"
   - "ice level layout canyons cavern labyrinth"
+  - "bots crouch secret tunnels"
   - "ice level build plan wakes chunks"
 extras:
   lifecycle: proposed
@@ -43,9 +49,10 @@ some ice bridges over them, like ice tunnels, a spot where you go underneath
 the map and there's a labyrinth of tunnels", with thin ice to see through, "a
 big bridge over a cavern, and then below that there's another bridge
 perpendicular over that same cavern", crow's nest ledges, no grav lifts there,
-and small tunnels to crouch through. He wants it about Sunder's size "maybe a
-little smaller", and "it's gonna be asymmetric". The layout and the numbers
-below are ours.
+and small tunnels to crouch through. On 2027-01-01 he added: "bots should be
+able to crouch and go through the secret tunnels." He wants it about Sunder's
+size "maybe a little smaller", and "it's gonna be asymmetric". The layout and
+the numbers below are ours.
 
 ![plan](ice-level/plan.png)
 
@@ -148,8 +155,13 @@ or jump pad in the cavern.
 
 **7. Crouch tunnels.** Two, 1.2 m wide and 1.3 m high. A straight tunnel
 of that size, 20 m long, was tried with the game's own movement: someone
-crouched gets through, and someone standing cannot get in. Tunnel 1 also goes
-down 10 m, which was not tried.
+crouched gets through, and someone standing cannot get in. Bots use both
+tunnels too (see "Bots").
+
+Tunnel 1 also goes down 10 m, and its floor has to be a smooth slope. With
+steps, even of 13 cm, someone crouched gets down it and not up again: to climb a
+step the game lifts a body by a metre, and the roof is in the way. On a slope
+they got through both ways.
 
 | tunnel | joins                                                   | through it | the way round |
 |--------|---------------------------------------------------------|------------|---------------|
@@ -160,24 +172,25 @@ down 10 m, which was not tried.
 
 | needed for            | today                                                  | what the plan adds |
 |-----------------------|--------------------------------------------------------|--------------------|
-| crouch tunnels        | Crouching works: 1 m tall, at half speed. Nobody stands up under a low roof | nothing |
+| crouch tunnels        | Crouching works: 1 m tall, at half speed. Nobody stands up under a low roof | nothing for people. Tunnel 1 gets sloped ground for a floor, not steps |
 | crow's nest ledges    | No grappling hook. A running jump carries 22 m on the level and rises 3.1 m | nothing, if they are reached by a leap |
 | thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through |
 | thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane |
 | rooms under ground    | Sirocco's bunkers have them: dug out of the ground, closed with boxes, with their light worked out | the same, over a larger area |
-| bots in crouch tunnels | Bots never crouch, and their routes need full height   | nothing: they go round |
+| bots in crouch tunnels | Bots never crouch, and their routes need full height   | routes that say where the roof is low, and bots that crouch there. Wake 1, tried in the Sandbox first |
 | a drop that kills     | Falling 12 m below the lowest floor does                | nothing |
 
-Another job is making player size and jump height into settings of a room.
-Larger players would not fit the crouch tunnels, and a lower jump would not
-reach the north nest. Both are checked again once that job has landed.
+Player size and jump height are settings of a room now. Size does not matter to
+the crouch tunnels: walls and roofs stop everyone as if they had the normal size.
+Jump height matters to the nests: at half of it nobody rises the 2 m to the north
+nest.
 
 ### Thin ice
 
 - **Shots stop.** A pane is an ordinary box to the game, so bullets, beams and
   rockets end there. Aim assist does not pull through it either.
-- **A bouncing Railgun shot comes back.** A host will be able to turn on that
-  the Railgun's shot bounces off surfaces; it is off unless they do. A pane
+- **A bouncing Railgun shot comes back.** A host can turn on that the
+  Railgun's shot bounces off surfaces; it is off unless they do. A pane
   counts as a surface, so the shot does not go through there either.
 - **Blasts stop too.** Today a rocket that bursts on one side of a thin wall
   hurts whoever stands behind it. He said "you can't actually hit them", so a
@@ -249,7 +262,7 @@ Running times in seconds, along the shortest way at 18 m/s:
 | Bomb                    | sites in the labyrinth's chamber and at the north canyon's middle |
 | Advance                 | A west end of the big bridge, B its east end, C the east base |
 | Relic                   | starts on the big bridge                                     |
-| Outbreak                | the crouch tunnels and the labyrinth favour whoever hides. If rounds run to their full time too often, a third way into the chamber helps |
+| Outbreak                | the labyrinth favours whoever hides. The crouch tunnels are no safe place, because infected bots come through them. If rounds run to their full time too often, a third way into the chamber helps |
 
 Every place is checked by the tests that all levels have to pass.
 
@@ -263,15 +276,52 @@ that mode is built with this level.
 
 ## Bots
 
-- They follow routes laid along every line of the plan except the crouch
-  tunnels and the leaps to the nests.
+- They follow routes laid along every line of the plan, both crouch tunnels
+  included. Only the leaps to the nests are left out.
+- They crouch at a tunnel's mouth, stay down all the way, and stand up at the far
+  end as soon as there is room. The next section says what that takes.
 - The labyrinth's routes are listed junction by junction, because bots only
   find points by themselves on open ground.
 - A bot that loses sight of the floor stops at the edge, as on other levels.
   The bridges are 8 and 10 m wide, which is as wide as Sunder's walkways or
   nearly so.
-- The test watches bots alone for eight minutes: none may stand still for 8 s,
-  and falls into the cavern are counted.
+- The test watches bots alone for eight minutes. None may stand still for 8 s,
+  each crouch tunnel has to be used at least once from end to end, no bot may get
+  stuck in one or at its mouth, and falls into the cavern are counted.
+
+### Bots in the crouch tunnels
+
+What has to be written, all of it in wake 1:
+
+- **The level lists its low ways apart from the others.** Each has a point outside
+  either mouth, where there is room to stand, and points along the middle
+  between them. Today's check for a walkable way asks for standing room, so it
+  cannot be used in there.
+- **A metre in a tunnel counts as two,** because they crawl at half speed. They
+  then take a tunnel when it is quicker. By the times above both are: tunnel 1 by
+  5.0 s and tunnel 2 by 1.5 s.
+- **They line up first.** The tunnel leaves 20 cm on either side of a body, so a
+  bot goes to the middle of the mouth before it turns in, and a route that
+  begins beside a tunnel begins at its mouth.
+- **In a tunnel they keep going.** They do not jump or step aside there. They
+  shoot at whoever they see, and go on to the end.
+
+We tried this in a throwaway copy of the game: two bare rooms joined only by a
+tunnel with tunnel 1's length and slope, and 2 to 8 bots for eight minutes at a
+time. Today's bots never came through in five trials. Bots that crouch came
+through in 22 of 24, up as well as down, mostly in 4.1 s. That leaves two faults:
+
+- In several trials a bot leaned on the wall beside a mouth for 9 s, because its
+  route began inside the tunnel. Beginning it at the mouth should cure that, and is
+  not tried yet. The test looks at the mouths.
+- In two trials nobody went through in the eight minutes. If that happens on the
+  level, more of the places bots go to are put near the tunnels' ends.
+
+None of that code is in the game.
+
+The Sandbox's tunnel is level and comes first, in wake 1. Its test sends a bot
+from each end to a place at the other. Bots there otherwise go by sight and would
+never look for a tunnel. The slope is tried in the same wake in a test level of its own.
 
 ## Guns and vehicles
 
@@ -333,7 +383,7 @@ each one.
 | 2     | tunnel bridge 3 with its thin sides                                  |
 | 3     | the ramp into the labyrinth, the first junctions and a pane overhead |
 | 4     | the cavern, both bridges and both nests                              |
-| 5     | crouch tunnel 1                                                      |
+| 5     | crouch tunnel 1, with its sloped floor                               |
 | 6     | the west base                                                        |
 | 7     | the east base                                                        |
 
@@ -342,10 +392,10 @@ yes to its model, and a wake below leaves out what has no yes yet.
 
 | wake | work                                                                          |
 |------|-------------------------------------------------------------------------------|
-| 1    | thin ice and its blast rule, a pane and a crouch tunnel in the Sandbox, tests |
+| 1    | thin ice and its blast rule, bots that crouch, a pane and a crouch tunnel in the Sandbox, tests of both |
 | 2    | both canyons, clefts, approaches and bases, without looks; starts, bot routes |
 | 3    | the cavern with its bridges and nests; its frame time                         |
-| 4    | the labyrinth, its ways in and out, the crouch tunnels; light below           |
+| 4    | the labyrinth, its ways in and out, both crouch tunnels with the bots' routes through them, and the eight-minute test; light below |
 | 5    | the ways on top, the four bridges over the canyons                            |
 | 6    | the look: ice, snow, light, the nest's veins if that is picked                |
 | 7    | guns, match modes, bot matches for fairness, the level's card, dev            |
