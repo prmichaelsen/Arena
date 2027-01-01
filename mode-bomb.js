@@ -20,7 +20,7 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
   const start = () => { const far = (p) => Math.min(...sites().map((z) => flat(p, z.p))); return S.spawns.reduce((a, b) => (far(b) > far(a) ? b : a)); };
   // m.at: where the bomb is; m.by: who has it, 0 for nobody; m.left: when it goes back to the start; m.floor: the last ground its carrier was on
   const home = () => { Object.assign(m, { at: [...start()], by: 0, left: 0, floor: null }); };
-  const under = ([x, y, z]) => { const down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; return down > 30 || y < S.bounds.min[1] ? null : [x, y - down, z]; };
+  const under = ([x, y, z]) => { const down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; return down > 30 || y < S.bounds.min[1] || y - down < S.LOST ? null : [x, y - down, z]; };
   function carry(now) {
     if (!m.at) home(); // a match from before there was a bomb to carry
     const h = st.players[m.by];
