@@ -12,7 +12,7 @@
 //   - "Where can the hill be on Sunder?"
 //   - "Why is the hill smaller on Pocket and Moonshot?"
 //   - "How wide is the hill on Mirewood?"
-  - "Which of Vantage's high platforms can have the hill?"
+//   - "Which of Vantage's high platforms can have the hill?"
 //   - "king of the hill places level"
 // @scry.entry.end
 // Where the circle of King of the Hill is on each level. It is much wider than the circles of the other modes, whose places are
