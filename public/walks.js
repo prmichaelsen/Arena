@@ -16,11 +16,11 @@
 //   - "walks.js walkLook leafless"
 // @scry.entry.end
 // The look of what tree-walks.js builds. What is solid is in the level's boxes; the leaves, struts and mushrooms here are only for show.
-// Like the forest's plants, pieces of one kind are one draw for each square of the map, and squares lost in the fog are skipped.
+// Like the forest's plants, pieces of one kind are one draw for each square of the map, and squares lost in the fog are skipped. The squares are larger than the forest's: there are few pieces, and a phone minds the number of draws more.
 import * as THREE from 'three';
 import * as A from './forest-art.js';
 
-const TILE = 27, CORAL = 0xff6f91;
+const TILE = 66, CORAL = 0xff6f91;
 const planks = () => A.picture('planks', 128, 256, (g, w, h) => { // the grain runs up the picture
   g.fillStyle = 'hsl(30,24%,52%)'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 240; i++) { g.strokeStyle = `hsla(${A.some(20, 36)},${A.some(16, 34)}%,${A.some(22, 70)}%,0.35)`; g.lineWidth = A.some(0.6, 2.4); const x = A.rnd() * w, k = A.some(-5, 5); g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + k, h * 0.3, x - k, h * 0.7, x, h); g.stroke(); }
