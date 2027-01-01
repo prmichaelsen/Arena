@@ -6,8 +6,8 @@
 # tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "blockout"]
 # summary: >
 #   Builds the seven rough pieces of ArenaCraft's ice level from plan.mjs with
-#   manifold3d: an STL and a GLB for each, and pieces.js for the page that turns
-#   them. Also: blockout builder, cut ways out of a block, lid, roof left out of
+#   manifold3d: an STL and a GLB for each, and puts the models and view.js into
+#   the page that turns them (index.html). Also: blockout builder, cut ways out of a block, lid, roof left out of
 #   the STL, resin, veins, figures.
 # rationale: >
 #   The pieces follow the plan's numbers, so a place that moves there moves here.
@@ -264,4 +264,9 @@ if __name__ == '__main__':
         x0, y0, z0, x1, y1, z1 = whole.bounding_box()
         data[name] = {'glb': base64.b64encode(glb).decode(), 'min': [x0, z0, -y1], 'max': [x1, z1, -y0]}
         print(f'{name:20} {n:6} triangles, {x1 - x0:.0f} by {y1 - y0:.0f} by {z1 - z0:.0f} m, {len(glb) // 1024} KB, status {whole.status()}')
-    (HERE / 'pieces.js').write_text('// written by build.py\nwindow.PIECES = ' + json.dumps(data) + ';\n')
+    # the page holds its models and its script itself, because the dashboard shows it where it can load no file beside it
+    page = (HERE / 'index.html').read_text()
+    for slot, text in (('<script id="data">', 'window.PIECES = ' + json.dumps(data) + ';'), ('<script id="view" type="module">', (HERE / 'view.js').read_text().split('@scry.entry.end\n', 1)[1])):
+        at = page.index(slot) + len(slot)
+        page = page[:at] + '\n' + text + '\n' + page[page.index('</script>', at):]
+    (HERE / 'index.html').write_text(page)

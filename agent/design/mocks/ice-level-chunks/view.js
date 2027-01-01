@@ -5,7 +5,7 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "blockout"]
 // summary: >
-//   The page's seven viewers: turn a piece, look from above, lift its roof, stand
+//   The page's seven viewers (build.py copies this into index.html): turn a piece, look from above, lift its roof, stand
 //   in it at eye height. Draws only what is on screen, and a finger that moves up
 //   or down still scrolls the page. Also: three.js, OrbitControls, pan-y,
 //   IntersectionObserver, STL preview on a phone.
