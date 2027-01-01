@@ -71,7 +71,7 @@ export function more({ rules, weapons = {} }) {
       const to = [end[0] - (end[0] - x) / away * 5, 6 - top, end[1] - (end[1] - z) / away * 5]; // short of the middle, to have room to stop
       pads.push(launch([x - 5, top, z - 6], to, 5));
     }
-    return { id: 'moonshot', name: 'Moonshot', card: 'card-moonshot-1.jpg', about: 'Low gravity. Huge jumps between floating islands.', sky: 0x040a1c, rules: own, boxes, pads, items, spawns };
+    return { id: 'moonshot', name: 'Moonshot', card: 'card-moonshot-2.jpg', about: 'Low gravity. Huge jumps between floating islands.', sky: 0x040a1c, rules: own, boxes, pads, items, spawns };
   }
 
   // ---------- Pocket: one small deck and two ledges, for quick matches ----------
@@ -81,7 +81,7 @@ export function more({ rules, weapons = {} }) {
       B(-10, 0, -9, 6, 2.6, 1.4, VIOLET), B(10, 0, 9, 6, 2.6, 1.4, VIOLET), B(-10, 0, 9, 1.4, 2.6, 6, VIOLET), B(10, 0, -9, 1.4, 2.6, 6, VIOLET),
       B(-27, 2, 0, 9, 1, 16, CYAN), B(27, 2, 0, 9, 1, 16, ORANGE),
     ];
-    return { id: 'pocket', name: 'Pocket', card: 'card-pocket-1.jpg', about: 'Tiny and brutal. Nowhere to hide, and an edge on every side.', sky: 0x0d0316, boxes,
+    return { id: 'pocket', name: 'Pocket', card: 'card-pocket-2.jpg', about: 'Tiny and brutal. Nowhere to hide, and an edge on every side.', sky: 0x0d0316, boxes,
       pads: [launch([-15, 0, 0], [-26, 3, 0], 3), launch([15, 0, 0], [26, 3, 0], 3)],
       items: [gun('gravity', 0, 2.4, 0), gun('shotgun', 0, 0, -13), gun('shotgun', 0, 0, 13), gun('grenade', -28, 3, 5), gun('grenade', 28, 3, -5), hp(50, -14, 0, 14), hp(50, 14, 0, -14), hp(100, -28, 3, -5), hp(100, 28, 3, 5)],
       spawns: [[-15, 0, -15], [15, 0, 15], [15, 0, -11], [-15, 0, 11], [-27, 3, 2], [27, 3, -2], [0, 0, -7], [0, 0, 7]] };
@@ -295,7 +295,7 @@ export function more({ rules, weapons = {} }) {
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', name: 'Sandbox', card: 'card-sandbox-1.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches, cranes: [crane],
+    return { id: 'sandbox', name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
