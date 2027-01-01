@@ -49,6 +49,7 @@ export function terrain(g) {
       const p = (min[c] - o[c]) / r[c], q = (max[c] - o[c]) / r[c]; t = Math.max(t, Math.min(p, q)); end = Math.min(end, Math.max(p, q));
     }
     if (t > end || (r[1] >= 0 && o[1] + r[1] * t > high)) return Infinity;
+    if (r[1] > 0) end = Math.min(end, (high + 0.01 - o[1]) / r[1]); // above the highest point there is nothing more to meet
     if (r[1] < 0) t = Math.max(t, Math.min(end, (high + 0.01 - o[1]) / r[1])); // nothing to meet until it is down to the highest point
     const above = (s) => o[1] + r[1] * s - height(o[0] + r[0] * s, o[2] + r[2] * s);
     let gap = above(t); if (gap < 0) return t;

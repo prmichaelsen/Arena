@@ -26,6 +26,7 @@
 //   digs: what it opens, see ice-ground.js.    shape(x, z, y): the last word on the ground's height, to raise or press it.
 import { line } from './ice-plan.js';
 import { digs, height, lid } from './ice-ground.js';
+import { cavern, cavernDigs, chasm } from './ice-cavern.js';
 import { eastBase, rampUp } from './ice-east-base.js';
 import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.js';
 import { HIGH1, canyon, seat } from './ice-canyon.js';
@@ -40,6 +41,7 @@ const PIECES = [
   { make: westBase, digs: westDigs, shape: westShape },
   { make: eastBase, digs: [{ pts: [[101, -10, 0]], half: 12.5 }], shape: rampUp },
   { make: canyon, digs: HIGH1, shape: seat },
+  { make: cavern, digs: cavernDigs },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
 const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];
@@ -60,7 +62,7 @@ export function ice() {
   const open = digs(OPEN), high = digs(HIGH), all = PIECES.map((p) => p.make({ on, CYAN: 0x10c4ec, lid: (list, more) => lid(list, { over: open.filter((o) => o.wild), high, ...more }) }));
   const join = (k) => all.flatMap((p) => p[k] ?? []), boxes = join('boxes'), land = {};
   for (const p of all) for (const [k, v] of Object.entries(p.land ?? {})) land[k] = [...land[k] ?? [], ...v];
-  return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far both bases, one a hall under the ice and one a shelf under the sky, and the north canyon with its bridge.', sky: 0x5f86a0, unfinished: true, look: 'ice',
+  return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far both bases, one a hall under the ice and one a shelf under the sky, and the north canyon with its bridge.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm,
     fog: { colour: 0x7f9fb2, near: 110, far: 620 },
     land: { middle: [0, 0, 0], roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways') };

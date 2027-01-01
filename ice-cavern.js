@@ -1,0 +1,87 @@
+// @scry.entry
+// id: code.arena-ice-cavern~dd64d1ba
+// kind: code
+// status: active
+// weight: 0.55
+// tags: ["topic:arena", "arena", "ice-level", "cavern", "topic:level-design", "level-design"]
+// summary: >
+//   The cavern in the middle of ArenaCraft's ice level: an oval 64 by 54 m with nothing under it, a domed roof 16 m above the big bridge, the lower bridge 10 m
+//   further down at a right angle, two crow's nest ledges, a window of thin ice to the north canyon, the roofs of both approaches, and the stair from the lower
+//   bridge up to the north canyon. Also: big bridge, lower bridge, north nest, south nest, chasm, fall kills, dome, rings, resin veins, north stair, pane a.
+// rationale: >
+//   One file for each piece of the level.
+// applies: >
+//   changing the cavern or its bridges, changing what a fall there does, joining the labyrinth to the lower bridge
+// seeded_questions:
+//   - "Where is the cavern of the ice level built?"
+//   - "What happens to someone who falls into the cavern?"
+//   - "ice level big bridge lower bridge crow's nest code"
+// @scry.entry.end
+// Sizes and places are those of the plan (ice-plan.js) and of agent/design/mocks/ice-level-chunks/cavern/; test-ice-cavern.js checks them.
+import { CAVERN, half, line, nests } from './ice-plan.js';
+import { slabs } from './public/ice-roof.js';
+
+const { rx, rz, roof, x: MID } = CAVERN, AXIS = [[MID - rx + rz, 0], [MID + rx - rz, 0]]; // the oval: everything within rz of a line
+export const PIT = -45, LOST = -28;     // the bottom, which nobody sees; who falls below LOST is out
+const EDGE = rz - 0.6, WALL = rz + 0.5; // the ground's wall begins a little behind where it is dug; what closes the ways in begins at WALL
+export const DOME = { pts: AXIS, half: rz, y0: 4, y1: roof };
+// how high the dome is so far from the oval's middle line, and how far out it is that high
+const wide = (y) => rz * Math.sqrt(1 - ((y - DOME.y0) / (DOME.y1 - DOME.y0)) ** 2);
+export const chasm = { y: LOST, min: [MID - rx - 1, -rz - 1], max: [MID + rx + 1, rz + 1] };
+const WINDOW = { x0: -1, x1: 5, y0: 1, y1: 4, z0: -30, z1: -28.6 }; // between the cavern and the north canyon
+
+export const cavernDigs = [
+  { pts: AXIS.map((p) => [...p, PIT]), half: EDGE, top: roof }, 'north stair',
+  { pts: [[2, -32, 0], [2, -25, 0]], half: 2, top: roof }, // room for the window
+  { pts: [[6, 24, -10], [6, 32, -10]], half: 2 },           // the south door of the lower bridge, where the labyrinth begins
+];
+
+export function cavern({ on, lid }) {
+  const ICE = 0x8ad3ea, RESIN = 0x4a3540, boxes = [], oval = { pts: AXIS, half: WALL }, cleft = (n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: half(n) + 1.7 });
+  const B = (x0, x1, y0, y1, z0, z1, ice = 'fallen', c = ICE) => boxes.push({ min: [x0, y0, z0], max: [x1, y1, z1], c, bare: true, ice });
+
+  // the two bridges. The big one is thicker where it leaves the walls
+  const [bx0, bx1, w] = [MID - rx - 3, MID + rx + 3, half('big bridge')]; B(bx0, bx1, -1.5, 0, -w, w);
+  for (const [i, far] of [7, 5, 3].entries()) for (const s of [-1, 1]) { const a = MID + s * (rx + 2), b = MID + s * (rx - far + 1); B(Math.min(a, b), Math.max(a, b), -3 - i * 1.5, -1.5 - i * 1.5, -3.5, 3.5); }
+  const l = half('lower bridge'), low = line('lower bridge')[0][2]; B(MID - l, MID + l, low - 1.3, low, -rz - 2, rz + 2);
+  // the crow's nest ledges: each goes back into the wall, on a foot
+  for (const { p: [x, z, y], size: [a, b] } of nests) {
+    const s = Math.sign(z), from = z - s * b / 2, to = z + s * 6, put = (x0, x1, y0, y1, near) => B(x0, x1, y0, y1, Math.min(near, to), Math.max(near, to));
+    put(x - a / 2, x + a / 2, y - 0.8, y, from); put(x - 1.2, x + 1.2, y - 1.8, y - 0.8, z); put(x - 1.2, x + 1.2, y - 3, y - 1.8, z + s * 1.6);
+  }
+  // the window of thin ice, in a wall of its own
+  { const { x0, x1, y0, y1, z0, z1 } = WINDOW, mid = (z0 + z1) / 2;
+    B(x0 - 4, x0, -1, roof + 1, z0, z1); B(x1, x1 + 4, -1, roof + 1, z0, z1); B(x0, x1, -1, y0, z0, z1); B(x0, x1, y1, roof + 1, z0, z1);
+    boxes.push({ min: [x0, y0, mid - 0.25], max: [x1, y1, mid + 0.25], c: 0xbfeaff, bare: true, pane: true }); }
+  // the nest's half: an arch of resin round the way in from the east
+  const e = MID + rx - 1.5; B(e, e + 3.5, -0.6, 6, -7, -6, 'resin', RESIN); B(e, e + 3.5, -0.6, 6, 6, 7, 'resin', RESIN); B(e, e + 3.5, 5, 6, -6, 6, 'resin', RESIN);
+
+  // the dome stops people and shots in rings that hang a little under or over what is drawn, and a flat roof closes it from above
+  const rings = [4, 6.5, 9, 11.5, 14, 15.6, roof].flatMap((y, i, all) => (i + 1 === all.length ? [] : [{ add: [{ pts: AXIS, half: i ? wide(y) : rz + 3.4 }], cut: y < 15 ? [{ pts: AXIS, half: wide(all[i + 1]) }] : [], y0: (y + all[i + 1]) / 2, y1: 17, row: 1.5 }]));
+  for (const r of rings) boxes.push(...slabs(r, ICE));
+  const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
+    ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [oval, cleft('west cleft'), cleft('east cleft')] }),
+    // the stair runs under the window, so the ice over it is left out there, and the floor is not
+    ...lid(['north stair'], { cut: [oval] }).map((r) => (r.y0 < 0 ? r : { ...r, cut: [...r.cut, { pts: [[2, -34], [2, -24]], half: 3 }] })), ...lid([cavernDigs[3]], { cut: [oval] })];
+  for (const r of roofs) boxes.push(...slabs(r, ICE));
+
+  const big = (x, z = 0) => [x, 0.02, z], lower = (z, x = MID) => [x, low + 0.02, z];
+  const ways = [
+    [on(-44, 1), on(-32, 0.3), big(-22), big(MID), big(34), on(44, 0), on(54, 2.5)],
+    [on(32, -69), on(25, -52.5), on(18, -34), on(10, -29.5), lower(-22), lower(0), lower(22), on(6, 30)],
+  ];
+  const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000 }))];
+  const spawns = [[-41, 2.5], [-33, -2.5], [45, 2.5], [56, 1], [19, -35.5]].map(([x, z]) => on(x, z, 0.05));
+  return { roofs, boxes, ways, items, spawns, land: { domes: [DOME], veins: veins() } };
+}
+
+// veins of resin up the wall of the eastern half, for the picture: each a list of points. Every fourth glows. Above the way in from the east there are none
+function veins() {
+  const out = [];
+  for (let k = 0; k < 17; k++) {
+    const t0 = -1.5 + 3 * k / 16, glow = k % 4 === 2, pts = [], high = 3 + 8 * Math.abs(Math.sin(k * 2.3)), bend = (y) => 0.1 * Math.sin(y * 0.11 + k * 1.7) + 0.035 * Math.sin(y * 0.31 + k * 4.1);
+    for (let y = -30; y <= high; y += 2.5) { const t = t0 + bend(y), far = (y > DOME.y0 ? wide(y) : rz) + 0.15, p = [AXIS[1][0] + Math.cos(t) * far, y, Math.sin(t) * far]; if (Math.abs(p[2]) < 8 && y > -2) break; pts.push(p); }
+    out.push({ pts, r: glow ? 0.22 : 0.3 + 0.2 * Math.abs(Math.sin(k * 5.1)), glow });
+  }
+  return out;
+}

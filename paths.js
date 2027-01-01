@@ -62,7 +62,7 @@ export function graph(level) {
   const { min, max } = S.bounds;
   const wide = level.rim ?? Infinity; // further east or west than a level's `rim` is only rock, but for what its ways list
   if (S.ground) for (let x = min[0] + 6; x < max[0]; x += 12) for (let z = Math.abs(x) < wide ? min[2] + 6 : Infinity; z < max[2]; z += 12) { // on sloped ground, wherever someone can stand
-    const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, S.ground.height(x + i, z + j) + 0.02, z + j]).find((p) => S.ground.over(p[0], p[2]) && !S.ground.steep(p[0], p[2]) && !S.blocked(p));
+    const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, S.ground.height(x + i, z + j) + 0.02, z + j]).find((p) => S.ground.over(p[0], p[2]) && !S.ground.steep(p[0], p[2]) && !S.blocked(p) && p[1] > S.LOST);
     if (p) node(p, 5);
   } else for (let x = min[0] + 6; x < max[0]; x += level.free ? 7 : 15) for (let z = min[2] + 6; z < max[2]; z += level.free ? 7 : 15) {
     const p = [[0, 0], [4, 0], [0, 4], [-4, 0], [0, -4]].map(([i, j]) => [x + i, 0, z + j]).find((p) => !S.beltAt(p) && !S.blocked([p[0], 0.05, p[2]]) && S.rayWorld([p[0], 0.5, p[2]], [0, -1, 0]) < 0.6);

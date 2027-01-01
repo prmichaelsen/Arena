@@ -17,7 +17,8 @@
 //   - "ice level roof boxes outline"
 // @scry.entry.end
 // A roof: { add, cut, y0, y1 }. `add` and `cut` are round ways, { pts: [[x, z], ...], half }: one point makes a disc. It covers what is
-// in `add` and not in `cut`, from y0 up to y1. `row`: how deep its boxes are, 0.5 m unless given. The server makes its boxes from it, the browser its picture (ice.js).
+// in `add` and not in `cut`, from y0 up to y1. `row`: how deep its boxes are, 0.5 m unless given.
+// For the picture alone: `cell`: how fine its outline is drawn, 0.75 m unless given; `hide`: 'top', 'under' or 'both', what nobody can see of it. The server makes its boxes from it, the browser its picture (ice.js).
 
 // metres from a line of points, seen from above; one point is enough
 export function off(pts, x, z) {
@@ -42,7 +43,8 @@ export function extent({ add }) {
   return [Math.min, Math.max].flatMap((f) => [0, 1].map((k) => f(...all.map((p) => p[k]))));
 }
 // the roof over a place, or undefined; the lowest when there are several
-export const covered = (roofs, x, y, z) => roofs.filter((r) => r.y0 >= y && outside(r, x, z) < 0).sort((a, b) => a.y0 - b.y0)[0];
+const boxed = new WeakMap(), around = (r) => boxed.get(r) ?? (boxed.set(r, extent(r)), boxed.get(r)); // the corners of each, kept
+export const covered = (roofs, x, y, z) => roofs.filter((r) => { if (r.y0 < y) return false; const [x0, z0, x1, z1] = around(r); return x >= x0 && x <= x1 && z >= z0 && z <= z1 && outside(r, x, z) < 0; }).sort((a, b) => a.y0 - b.y0)[0];
 
 // its boxes: strips ROW metres deep (or the roof's own `row`), each as long as the outline is wide there
 export function slabs(roof, colour) {

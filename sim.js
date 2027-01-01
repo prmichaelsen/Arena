@@ -173,7 +173,7 @@ export function create(st, level, { send, cast }) {
     const x = -Math.sin(face) * 7 - p.v[0], z = -Math.cos(face) * 7 - p.v[2];
     p.slowed = slowed(p, now);
     S.move(p, { f: +(Math.hypot(x, z) > 0.7), s: 0, jump: a.burn, yaw: Math.atan2(-x, -z) }, dt);
-    if (p.p[1] < S.bounds.min[1] - 12) launch(p);
+    if (p.p[1] < S.LOST) launch(p);
   }
   // ---------- wanderers ----------
   // A level's `wanderers` walk about to show what others see: one holding each gun and one wearing each power-up, all of them,
@@ -216,7 +216,7 @@ export function create(st, level, { send, cast }) {
     if (p.hitAt && now - p.hitAt > DUMMY_REST) { p.hp = DUMMY_HP; p.hitAt = 0; }
     const pace = PACE * (w.power === 'speed' ? S.SPEED_BOOST : 1) * slowed(p, now), off = () => Math.hypot(a.to[0] - p.p[0], a.to[2] - p.p[2]);
     if (!a.to || off() < 2) { a.to = spot(p, w.area); a.by = now + off() / pace * 2000 + 8000; }
-    if (now > a.by || p.p[1] < S.bounds.min[1] - 12) return place(p); // knocked somewhere it cannot walk back from
+    if (now > a.by || p.p[1] < S.LOST) return place(p); // knocked somewhere it cannot walk back from
     if (a.loose) { // knocked: it slides or flies until it has its feet on the ground again
       S.move(p, STILL, dt); if (p.ground && Math.hypot(p.v[0], p.v[2]) < pace) a.loose = false;
       return;
@@ -246,7 +246,7 @@ export function create(st, level, { send, cast }) {
     S.move(p, STILL, dt);
     for (const i of [0, 2]) if (Math.abs(was[i]) > 4 && p.v[i] === 0) p.v[i] = -0.55 * was[i]; // off a wall
     if (was[1] < -5 && p.ground) { p.v = [p.v[0] * 0.6, -0.45 * was[1], p.v[2] * 0.6]; p.ground = false; } // off the floor
-    if (p.p[1] < S.bounds.min[1] - 12 || (p.hitAt && now - p.hitAt > DUMMY_REST)) stand(p);
+    if (p.p[1] < S.LOST || (p.hitAt && now - p.hitAt > DUMMY_REST)) stand(p);
   }
   function push(p, v) {
     if (p.dummy) return knock(p, v);
@@ -549,7 +549,7 @@ export function create(st, level, { send, cast }) {
   // leaves its flight alone after a jump pad. Changes `input` to suit.
   function mindTheGap(b, input) {
     const a = b.ai, [x, y, z] = b.p, run = S.SPEED * (b.swift ? S.SPEED_BOOST : 1), top = run * (b.slowed ?? 1);
-    if (S.ground) { if (b.ground) a.thrown = false; else if (a.thrown) input.f = input.s = 0; return; } // sloped ground everywhere: there is nothing to fall into
+    if (S.ground && !S.overChasm(x, z)) { if (b.ground) a.thrown = false; else if (a.thrown) input.f = input.s = 0; return; } // sloped ground everywhere: there is nothing to fall into
     const steer = (dx, dz) => { const s = Math.sin(input.yaw), c = Math.cos(input.yaw); input.f = -s * dx - c * dz; input.s = c * dx - s * dz; };
     if (!b.ground) {
       input.jump = false;
@@ -751,7 +751,7 @@ export function create(st, level, { send, cast }) {
     if (b.ground && a.path?.length && leap(now_, b.p, a.path[0]) && (!onShelf(a.path[0]) || runsAt(b, a.path[0]))) input.jump = true;
     if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.
-    if (b.ground && !S.ground && !input.jump && !b.ai.leap && !b.ai.lip) {
+    if (b.ground && (!S.ground || S.overChasm(b.p[0], b.p[2])) && !input.jump && !b.ai.leap && !b.ai.lip) {
       const e = { p: [...b.p], v: [...b.v], ground: true, swift: b.swift, slowed: b.slowed }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
@@ -908,7 +908,7 @@ export function create(st, level, { send, cast }) {
       else if (p.flyer) cruise(p, dt, now);
       else if (p.wander) { stroll(p, dt, now); cars.shove(p); }
       else if (p.bot && !st.overUntil) { think(p, now, dt); if (!p.car) cars.shove(p); }
-      if (p.p[1] < S.bounds.min[1] - 12) { // lost in space: credit whoever knocked them off
+      if (p.p[1] < S.LOST) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
         hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID'); // whoever did it may have changed sides since
       }

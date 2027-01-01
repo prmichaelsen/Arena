@@ -123,7 +123,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
           else for (const o of others(c)) if (Math.hypot(o.p[0] - c.p[0], o.p[2] - c.p[2]) < V.KINDS[c.kind].half + o.half + 0.3 && Math.abs(o.p[1] - c.p[1]) < 1.8) c.still = false;
         } else c.still = false;
         c.seats.forEach((id) => { const p = st.players[id]; if (p) place(p, c); });
-        if (c.p[1] < S.bounds.min[1] - 12) { wreck(c); continue; }
+        if (c.p[1] < S.LOST) { wreck(c); continue; }
         if (c.left && now - c.left > ALONE && len(c.p.map((x, i) => x - c.home.p[i])) > AWAY) Object.assign(c, parked(c.home));
         else if (c.left && now - c.left > ALONE && c.hp < V.KINDS[c.kind].hp) c.hp = V.KINDS[c.kind].hp; // mended while nobody is about
       }

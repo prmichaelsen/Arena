@@ -28,7 +28,7 @@ export function flag(st, { S, here, fighters, spots, gain, cast }) {
   const home = (t) => { m.flags[t] = { p: [...base(t)], by: 0, home: true, left: 0 }; };
   function drop(t, now) { // where whoever had it was last
     const f = m.flags[t], [x, y, z] = f.p, down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5, by = f.by;
-    if (down > 30 || y < S.bounds.min[1]) { home(t); say('back', t); return; } // over the edge
+    if (down > 30 || y < S.bounds.min[1] || y - down < S.LOST) { home(t); say('back', t); return; } // over the edge
     Object.assign(f, { p: [x, y - down, z], by: 0, left: now + LIE }); say('drop', t, by);
   }
   // The jobs of a team's bots: of every four the second guards and the others go for the flag. So one alone attacks, and of two one stays.

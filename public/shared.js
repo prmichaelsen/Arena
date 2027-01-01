@@ -52,6 +52,10 @@ export let VEHICLES = []; // where the level's vehicles stand (vehicles.js)
 export let carGuns = true; // whether vehicles shoot: not in a match with a kit (kits.js)
 export let vehiclesAlways = false; // a level that has them whatever the host's Vehicles setting says (the Sandbox)
 export let GRID = null, LAND = null; // the ground as the level lists it, and its colours (land.js)
+// A level of sloped ground may have one `chasm` to fall into: { y, min: [x, z], max: [x, z] }. Whoever is below y there is lost, as on a level in space.
+export let chasm = null;
+export let LOST = -Infinity; // who falls below this height is lost
+export const overChasm = (x, z) => !!chasm && x > chasm.min[0] && x < chasm.max[0] && z > chasm.min[1] && z < chasm.max[1];
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
 // nothing can be seen, the sky included (game.js), and bots see nobody further off than `sight` (sim.js).
@@ -68,16 +72,17 @@ export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules); SIZE = l.rules.size ?? 1; WIDE = HALF * SIZE;
   for (const [k, w] of Object.entries(l.unlisted ?? {})) if (!Object.hasOwn(l.weapons, k)) Object.defineProperty(l.weapons, k, { value: w }); // guns only some have, as the infected of Outbreak: in no list of guns, as they cannot be counted (kits.js)
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
-  GRID = l.ground ?? null; LAND = l.land ?? null;
+  GRID = l.ground ?? null; LAND = l.land ?? null; chasm = l.chasm ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
   switches = l.switches ?? []; circles = l.circles ?? [];
   const seen = maps.get(boxes);
-  if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; return; }
+  if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; LOST = chasm?.y ?? bounds.min[1] - 12; return; }
   ground = l.ground ? terrain(l.ground) : null;
   bounds = { min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))), max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) };
   if (ground) for (const i of [0, 1, 2]) { bounds.min[i] = Math.min(bounds.min[i], ground.min[i]); bounds.max[i] = Math.max(bounds.max[i], ground.max[i]); }
+  LOST = chasm?.y ?? bounds.min[1] - 12;
   // sort the boxes into squares of the map, so that a big level costs little more than a small one
   gx = Math.floor(bounds.min[0] / CELL); gz = Math.floor(bounds.min[2] / CELL);
   gw = Math.floor(bounds.max[0] / CELL) - gx + 1; gd = Math.floor(bounds.max[2] / CELL) - gz + 1;
@@ -134,6 +139,7 @@ export function checkLevel(l) {
   need(l.boxes.length && l.boxes.length <= 3200, 'needs 1 to 3200 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
+  need(l.chasm === undefined || (num(l.chasm.y) && [...l.chasm.min, ...l.chasm.max].every(num)), 'chasm needs a height y and two corners');
   if (l.vehicles !== undefined) checkVehicles(l.vehicles);
   need(l.land === undefined || (num(l.land.floor) && num(l.land.wall)), 'land needs a floor and a wall colour');
   const land = l.ground && terrain(l.ground), over = (p) => land?.over(p[0], p[2]) ? p[1] - land.height(p[0], p[2]) : Infinity;

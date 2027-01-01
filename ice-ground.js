@@ -74,8 +74,8 @@ export function lid(list, { head = 3.5, cut = [], over = [], high = [] } = {}) {
   const low = [...steps.keys()].sort((a, b) => a - b);
   for (const y of low) {
     const add = steps.get(y), higher = low.filter((v) => v > y).flatMap((v) => steps.get(v).filter((w) => w.butt)).map((w) => ({ ...w, half: w.half - 2 })), less = [...cut, ...higher]; // a lower ceiling ends where the slope up begins
-    if (y < -0.4) roofs.push({ add, cut: less, y0: y, y1: 0, row: 1 });
-    if (y < TOP - 0.4) roofs.push({ add, cut: [...less, ...sky], y0: Math.max(0, y), y1: TOP, row: 1 }, { add, cut: [...less, ...sky, ...trod], y0: TOP, y1: CAP, row: 1 });
+    if (y < -0.4) roofs.push({ add, cut: less, y0: y, y1: 0, row: 1, cell: 1 });
+    if (y < TOP - 0.4) roofs.push({ add, cut: [...less, ...sky], y0: Math.max(0, y), y1: TOP, row: 1, cell: 1.25, hide: high.length ? (y < 0 ? 'under' : undefined) : y < 0 ? 'both' : 'top' }, { add, cut: [...less, ...sky, ...trod], y0: TOP, y1: CAP, row: 1, cell: 2, hide: 'under' });
   }
   return roofs;
 }

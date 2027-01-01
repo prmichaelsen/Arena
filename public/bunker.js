@@ -67,13 +67,24 @@ function edges(foot) {
 // `prisms`: upright blocks on any four-sided footprint, met where the ray is inside all of their faces at once.
 export function quick(boxes, ground, prisms = []) {
   const solid = [-1, 1].map((s) => prisms.filter((q) => q.foot[0][0] * s > 0 && q.mil !== 'glow').map((q) => ({ y0: q.y0, y1: q.y1, sides: edges(q.foot).map(({ n, a }) => [n[0], n[2], n[0] * a[0] + n[2] * a[1]]) })));
-  const flat = [-1, 1].map((s) => Float64Array.from(boxes.filter((b) => (b.min[0] + b.max[0]) * s > 0).flatMap((b) => [...b.min, ...b.max])));
+  // the boxes by squares of the map, looked at in the order the ray comes through them
+  const S = 8, x0 = Math.floor(Math.min(...boxes.map((b) => b.min[0])) / S), z0 = Math.floor(Math.min(...boxes.map((b) => b.min[2])) / S), w = Math.floor(Math.max(...boxes.map((b) => b.max[0])) / S) - x0 + 1, h = Math.floor(Math.max(...boxes.map((b) => b.max[2])) / S) - z0 + 1;
+  const lists = Array.from({ length: w * h }, () => []), cells = boxes.length ? (boxes.forEach((b) => { for (let j = Math.floor(b.min[2] / S); j <= Math.floor(b.max[2] / S); j++) for (let i = Math.floor(b.min[0] / S); i <= Math.floor(b.max[0] / S); i++) lists[(j - z0) * w + i - x0].push(...b.min, ...b.max); }), lists.map((l) => Float64Array.from(l))) : [];
   return (o, d, far = 500) => {
-    const list = flat[+(o[0] > 0)], [ox, oy, oz] = o, ix = 1 / (d[0] || 1e-12), iy = 1 / (d[1] || 1e-12), iz = 1 / (d[2] || 1e-12); let best = far;
-    for (let i = 0; i < list.length; i += 6) {
-      const a = (list[i] - ox) * ix, b = (list[i + 3] - ox) * ix; let t0 = Math.max(0, Math.min(a, b)), t1 = Math.min(best, Math.max(a, b)); if (t0 > t1) continue;
-      const c = (list[i + 1] - oy) * iy, e = (list[i + 4] - oy) * iy; t0 = Math.max(t0, Math.min(c, e)); t1 = Math.min(t1, Math.max(c, e)); if (t0 > t1) continue;
-      const f = (list[i + 2] - oz) * iz, g = (list[i + 5] - oz) * iz; t0 = Math.max(t0, Math.min(f, g)); t1 = Math.min(t1, Math.max(f, g)); if (t0 <= t1) best = t0;
+    const [ox, oy, oz] = o, ix = 1 / (d[0] || 1e-12), iy = 1 / (d[1] || 1e-12), iz = 1 / (d[2] || 1e-12); let best = far;
+    // from where the ray comes over the squares to where it leaves them
+    const ax = (x0 * S - ox) * ix, bx = ((x0 + w) * S - ox) * ix, az = (z0 * S - oz) * iz, bz = ((z0 + h) * S - oz) * iz; let t = Math.max(0, Math.min(ax, bx), Math.min(az, bz)); const end = Math.min(Math.max(ax, bx), Math.max(az, bz));
+    if (boxes.length && t <= end) {
+      const clamp = (v, n) => Math.max(0, Math.min(n - 1, v)); let i = clamp(Math.floor((ox + d[0] * t) / S) - x0, w), j = clamp(Math.floor((oz + d[2] * t) / S) - z0, h); const si = ix > 0 ? 1 : -1, sj = iz > 0 ? 1 : -1;
+      while (i >= 0 && j >= 0 && i < w && j < h && t <= best) {
+        const list = cells[j * w + i];
+        for (let k = 0; k < list.length; k += 6) {
+          const a = (list[k] - ox) * ix, b = (list[k + 3] - ox) * ix; let t0 = Math.max(0, Math.min(a, b)), t1 = Math.min(best, Math.max(a, b)); if (t0 > t1) continue;
+          const c = (list[k + 1] - oy) * iy, e = (list[k + 4] - oy) * iy; t0 = Math.max(t0, Math.min(c, e)); t1 = Math.min(t1, Math.max(c, e)); if (t0 > t1) continue;
+          const f = (list[k + 2] - oz) * iz, g = (list[k + 5] - oz) * iz; t0 = Math.max(t0, Math.min(f, g)); t1 = Math.min(t1, Math.max(f, g)); if (t0 <= t1) best = t0;
+        }
+        const tx = ((x0 + i + (si > 0 ? 1 : 0)) * S - ox) * ix, tz = ((z0 + j + (sj > 0 ? 1 : 0)) * S - oz) * iz; if (tx < tz) { t = tx; i += si; } else { t = tz; j += sj; }
+      }
     }
     for (const { y0, y1, sides } of solid[+(o[0] > 0)]) {
       const c = (y0 - oy) * iy, e = (y1 - oy) * iy; let t0 = Math.max(0, Math.min(c, e)), t1 = Math.min(best, Math.max(c, e));

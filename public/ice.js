@@ -24,6 +24,7 @@ import { arch, block } from './ice-pieces.js';
 import { covered, extent, outside } from './ice-roof.js';
 import { lighter, quick } from './bunker.js';
 
+const DARK = -36, smooth = (v, lo, hi) => THREE.MathUtils.smoothstep(v, lo, hi);
 const C = (x) => new THREE.Color(x), OUT = 0.45; // looked at from this far out: a roof's boxes are steps, and stand out from its smooth side by up to that
 // shade(p, n): the colour of the light on a place that looks along n
 function lights(S) {
@@ -34,15 +35,16 @@ function lights(S) {
 export function shelter(S) {
   const shade = lights(S);
   return (x, y, z) => {
-    if (!covered(S.LAND.roofs, x, Math.min(y, 1), z) && !below(S.LAND.arches, x, y, z)) return null;
-    const [sx, sz] = S.ground.slope(x, z), l = Math.hypot(sx, 1, sz); return shade([x, y + 0.1, z], [-sx / l, 1 / l, -sz / l]);
+    const roof = covered(S.LAND.roofs, x, Math.min(y, 1), z); if (!roof && !below(S.LAND.arches, x, y, z)) return null;
+    if (roof) y = Math.min(y, roof.y0 - 0.5); // a wall is one triangle high, so its upper end is lit as it is under the roof, or daylight would run down it
+    const [sx, sz] = S.ground.slope(x, z), l = Math.hypot(sx, 1, sz); return shade([x, y + 0.1, z], [-sx / l, 1 / l, -sz / l]).multiplyScalar(smooth(y, DARK, DARK + 20)); // nobody sees the bottom of a chasm
   };
 }
 
-const CELL = 0.75, TALL = 2;
+const TALL = 2;
 // a roof as triangles: its outline by marching squares, flat above and below, upright between
 function slab(roof, shade) {
-  const [x0, z0, x1, z1] = extent(roof), nx = Math.ceil((x1 - x0) / CELL) + 2, nz = Math.ceil((z1 - z0) / CELL) + 2, pos = [], nor = [], col = [], known = new Map();
+  const CELL = roof.cell ?? 0.75, under = !/under|both/.test(roof.hide), top = !/top|both/.test(roof.hide), [x0, z0, x1, z1] = extent(roof), nx = Math.ceil((x1 - x0) / CELL) + 2, nz = Math.ceil((z1 - z0) / CELL) + 2, pos = [], nor = [], col = [], known = new Map();
   const X = (i) => x0 + (i - 1) * CELL, Z = (j) => z0 + (j - 1) * CELL, far = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) far.push(outside(roof, X(i), Z(j)));
   const put = (p, n) => { const k = [...p, ...n].map((v) => Math.round(v * 50)).join(); if (!known.has(k)) known.set(k, shade(p, n)); const c = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
   const rows = Math.max(1, Math.round((roof.y1 - roof.y0) / TALL));
@@ -50,7 +52,7 @@ function slab(roof, shade) {
     const four = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: X(a), z: Z(b), d: far[b * (nx + 1) + a] })); if (four.every((q) => q.d >= 0)) continue;
     const ring = [], cut = []; // what is left of the square, and where the outline comes in and goes out
     four.forEach((a, k) => { const b = four[(k + 1) % 4]; if (a.d < 0) ring.push([a.x, a.z]); if (a.d < 0 !== b.d < 0) { const t = a.d / (a.d - b.d), p = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t]; ring.push(p); cut.push([p, a.d < 0]); } });
-    for (let k = 2; k < ring.length; k++) { for (const q of [ring[0], ring[k - 1], ring[k]]) put([q[0], roof.y0, q[1]], [0, -1, 0]); for (const q of [ring[0], ring[k], ring[k - 1]]) put([q[0], roof.y1, q[1]], [0, 1, 0]); }
+    for (let k = 2; k < ring.length; k++) { if (under) for (const q of [ring[0], ring[k - 1], ring[k]]) put([q[0], roof.y0, q[1]], [0, -1, 0]); if (top) for (const q of [ring[0], ring[k], ring[k - 1]]) put([q[0], roof.y1, q[1]], [0, 1, 0]); }
     for (let k = 0; k < cut.length; k++) { // the side: from where the outline is left to where it is met again
       if (!cut[k][1]) continue; const a = cut[k][0], b = cut[(k + 1) % cut.length][0], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) continue;
       const n = [(b[1] - a[1]) / l, 0, -(b[0] - a[0]) / l];
@@ -67,14 +69,28 @@ function lit(geo, shade, tint) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
 }
 
+// a dome over an oval, seen from inside: { pts: the two ends of its middle line, half, y0, y1 }
+function dome({ pts, half, y0, y1 }, shade) {
+  const AROUND = 72, UP = 14, pos = [], nor = [], col = [], spot = (i, j) => {
+    const a = (i + 0.5) / AROUND * 2 * Math.PI, t = j / UP * Math.PI / 2, c = pts[+(Math.cos(a) > 0)], r = Math.cos(t) * half, n = [-Math.cos(a) * Math.cos(t) / half, -Math.sin(t) / (y1 - y0), -Math.sin(a) * Math.cos(t) / half], l = Math.hypot(...n);
+    return [[c[0] + Math.cos(a) * r, y0 + Math.sin(t) * (y1 - y0), c[1] + Math.sin(a) * r], n.map((v) => v / l)];
+  };
+  const known = new Map(), put = (i, j) => { const k = i % AROUND * 100 + j; if (!known.has(k)) { const [p, n] = spot(i % AROUND, j); known.set(k, [p, n, shade(p.map((v, q) => v + n[q] * 1.6), n)]); } const [p, n, c] = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
+  for (let j = 0; j < UP; j++) for (let i = 0; i < AROUND; i++) for (const [a, b] of [[i, j], [i, j + 1], [i + 1, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) put(a, b);
+  return piece(pos, nor, col);
+}
+const path = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+
 // `land`: what landscape() returned
 export function ice(world, S, land) {
   const shade = lights(S), plain = new THREE.MeshLambertMaterial({ vertexColors: true }), add = (g, m) => world.add(new THREE.Mesh(g, m));
   for (const r of S.LAND.roofs) add(slab(r, shade), land.rock);
   for (const { pos, nor } of [...(S.LAND.arches ?? []).map(arch), ...(S.LAND.blocks ?? []).map(block)]) { const col = []; for (let i = 0; i < pos.length; i += 3) col.push(...shade(pos.slice(i, i + 3), nor.slice(i, i + 3)).multiplyScalar(0.8).toArray()); add(piece(pos, nor, col), land.rock); }
+  for (const d of S.LAND.domes ?? []) add(dome(d, shade), land.rock);
+  for (const { pts, r, glow } of S.LAND.veins ?? []) { const g = new THREE.TubeGeometry(path(pts), pts.length * 3, r, 6); add(glow ? g : lit(g, shade, 0x6b4a52), glow ? new THREE.MeshBasicMaterial({ color: 0xd07a1e }) : plain); }
   for (const b of S.boxes) {
     if (!b.ice) continue; const mid = b.min.map((v, i) => (v + b.max[i]) / 2), size = b.min.map((v, i) => b.max[i] - v);
     if (b.ice === 'rib') { add(lit(new THREE.BoxGeometry(0.9, size[1], 1.1, 1, 4, 1).rotateY(b.turn).translate(...mid), shade, b.c), plain); continue; }
-    const g = lit(new THREE.BoxGeometry(1, 1, 1, 2, 2, 2).scale(...size).translate(...mid), shade, b.ice === 'fallen' ? 0xffffff : b.c); add(g, b.ice === 'fallen' ? land.rock : plain);
+    const g = lit(new THREE.BoxGeometry(1, 1, 1, ...size.map((v) => Math.max(2, Math.ceil(v / 2.5)))).scale(...size).translate(...mid), shade, b.ice === 'fallen' ? 0xffffff : b.c); add(g, b.ice === 'fallen' ? land.rock : plain);
   }
 }

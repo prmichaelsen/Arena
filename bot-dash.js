@@ -10,8 +10,8 @@ export const dashTime = (w, dist) => dist / w.range * w.lasts / 1000;
 export const inDash = (b, w, aim, dist) => dist < S.dashFar(w, aim, b.swift);
 // Would a dash along `aim` leave them on something? It is played out to where they stand still, or fall for more than three seconds.
 export function safeDash(b, w, aim) {
-  if (S.ground) return true; // sloped ground everywhere: there is nothing to fall into
+  if (S.ground && !S.chasm) return true; // sloped ground everywhere: there is nothing to fall into
   const e = { p: [...b.p], v: [0, 0, 0], ground: b.ground, swift: b.swift }; S.dash(e, w, aim);
-  for (let i = 0; i < 200; i++) { S.move(e, STILL, 1 / 60); if (!e.dash && e.ground && Math.hypot(e.v[0], e.v[2]) < 1) return true; }
+  for (let i = 0; i < 200; i++) { S.move(e, STILL, 1 / 60); if (e.p[1] < S.LOST) return false; if (!e.dash && e.ground && Math.hypot(e.v[0], e.v[2]) < 1) return true; }
   return false;
 }
