@@ -1,3 +1,17 @@
+// @scry.entry
+// id: code.arena-ice-cavern-test~149526f1
+// kind: code
+// status: active
+// weight: 0.45
+// tags: ["topic:arena", "arena", "ice-level", "topic:testing", "testing"]
+// summary: >
+//   Checks the cavern of ArenaCraft's ice level: its sizes, no gap to the sky, the leaps to the crow's nest ledges, that a fall ends a life, and bots on its bridges for eight minutes. Also: test-ice-cavern.js, leap test, chasm, lip, bots that fall.
+// applies: >
+//   changing the cavern, its bridges or how bots behave at an edge on sloped ground
+// seeded_questions:
+//   - "What checks the cavern of the ice level?"
+//   - "test-ice-cavern.js"
+// @scry.entry.end
 // The cavern of ArenaCraft's ice level (ice-cavern.js): its sizes, the leaps to the crow's nest ledges, that a fall is the end, that it is closed on every side,
 // and what bots do in it. `node test-ice-cavern.js`, about ten seconds.
 import assert from 'node:assert/strict';

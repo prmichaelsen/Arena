@@ -20,12 +20,13 @@
 // The ice level, as far as it is built: see agent/design/design.arena-ice-level~ab1392ab.md. x runs east, z runs south, metres, as on the plan.
 // To add a piece: a file like ice-east-base.js, one import and one line in PIECES. Places the modes use are in flag-places.js, hill-places.js,
 // mode-places.js and advance-spots.js. Whatever has no yes yet is a plain way in the ice, or solid ice.
-//   make(k): { roofs, boxes, ways, spawns, items, land }, any of them left out. k: on(x, z, up) is a place on the ground as it will be walked on, where
+//   make(k): { roofs, boxes, ways, hops, spawns, items, land }, any of them left out. k: on(x, z, up) is a place on the ground as it will be walked on, where
 //     a way runs under another on the lower one; lid(list, { head, cut }) closes a way that runs under something (ice-ground.js); CYAN is the east's colour.
 //     `land` is for the browser: its lists are joined with the other pieces' (ice.js).
 //   digs: what it opens, see ice-ground.js.    shape(x, z, y): the last word on the ground's height, to raise or press it.
 import { line } from './ice-plan.js';
 import { digs, height, lid } from './ice-ground.js';
+import { bridge3, bridge3Digs, bridge3High } from './ice-bridge-3.js';
 import { cavern, cavernDigs, chasm } from './ice-cavern.js';
 import { eastBase, rampUp } from './ice-east-base.js';
 import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.js';
@@ -42,10 +43,11 @@ const PIECES = [
   { make: eastBase, digs: [{ pts: [[101, -10, 0]], half: 12.5 }], shape: rampUp },
   { make: canyon, digs: HIGH1, shape: seat },
   { make: cavern, digs: cavernDigs },
+  { make: bridge3, digs: bridge3Digs },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
 const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];
-const HIGH = [...HIGH1];
+const HIGH = [...HIGH1, ...bridge3High];
 
 const STEP = 1.25, GRID = { x: -120, z: -93.75, w: 195, d: 151 };
 const DUG = digs([...OPEN, ...PIECES.flatMap((p) => p.digs ?? [])]), SHAPES = PIECES.flatMap((p) => p.shape ?? []);
@@ -65,5 +67,5 @@ export function ice() {
   return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far both bases, one a hall under the ice and one a shelf under the sky, and the north canyon with its bridge.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm,
     fog: { colour: 0x7f9fb2, near: 110, far: 620 },
     land: { middle: [0, 0, 0], roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways') };
+    ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways'), hops: join('hops') };
 }
