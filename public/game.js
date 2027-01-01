@@ -129,7 +129,7 @@ export function start(keep) {
   bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = max( luminance( texel.xyz ), ( max( texel.r, max( texel.g, texel.b ) ) - 1.0 ) * 1.4 );');
   bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom);
   const output = new OutputPass(); composer.addPass(output);
-  const last_ = film(output); last_.set({ film: gfx.use.film, blur: gfx.use.rush });
+  const setFilm = film(output); setFilm(gfx.use.film);
   function resize() {
     // the space the page really has, which on a phone changes with turning it and with the browser's bar
     const width = renderer.domElement.clientWidth || innerWidth, height = renderer.domElement.clientHeight || innerHeight;
@@ -229,7 +229,7 @@ export function start(keep) {
     if (S.look === 'swoop') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
     { const set = shade(renderer, sun, air, world, S); setShadows = (on) => { set(on); soften(renderer, sun, gfx.use.soft); }; soften(renderer, sun, gfx.use.soft); }
-    gfx.dress(world, S, { renderer, scene, space });
+    gfx.dress(world, S);
     padRings = S.pads.map((p) => {
       if (S.look === 'swoop') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
@@ -1596,14 +1596,12 @@ export function start(keep) {
   const clouds = dust(scene, gfx.phone()), ochre = new THREE.Color();
   function throwDust(dt, now) {
     if (!gfx.use.dust) { clouds.mesh.visible = false; return; }
-    ochre.set(S.LAND?.floor ?? 0x8a93a3).lerp(new THREE.Color(0xffffff), 0.12);
-    clouds.frame(cars.cars.values(), (c) => c.look.g.position.distanceTo(camera.position) > 90 ? [] : VH.trailing(c), dt, now / 1000 % 1000, ochre, renderer.domElement.height);
+    ochre.set(S.LAND?.floor ?? 0x8a93a3).lerp(new THREE.Color(0xffffff), 0.3).multiplyScalar(0.92);
+    clouds.frame(cars.cars.values(), (c) => c.look.g.position.distanceTo(camera.position) > 90 ? [] : VH.trailing(c), dt, now / 1000, ochre, renderer.domElement.height);
   }
-  // how fast I am going ahead, past a run: 0 on foot, 1 at a buggy's top speed
-  const rushing = () => { if (!alive || watching || !gfx.use.rush) return 0; const v = wheel ? wheel.v : me.v, d = S.dir(yaw, 0); return 0.16 * Math.max(0, Math.min(1, (v[0] * d[0] + v[2] * d[2] - 15) / 16)); };
   // Turns one of the graphics techniques on or off, at once.
   function setGraphics(key, on) {
-    gfx.use[key] = on; if (key === 'film' || key === 'rush') last_.set({ film: gfx.use.film, blur: gfx.use.rush }); else if (key === 'soft') soften(renderer, sun, on); else if (world) gfx.dress(world, S, { renderer, scene, space });
+    gfx.use[key] = on; if (key === 'film') setFilm(on); else if (key === 'soft') soften(renderer, sun, on); else if (world) gfx.dress(world, S);
   }
   let pivotY = 0, beyond = 1; // beyond: how much smaller the gun's rings are in third person
   const up = new THREE.Vector3(0, 1, 0);
@@ -1694,7 +1692,7 @@ export function start(keep) {
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
-    drawPeople(dt); throwDust(dt, now); last_.rush.value = rushing();
+    drawPeople(dt); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }

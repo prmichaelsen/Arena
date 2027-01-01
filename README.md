@@ -88,6 +88,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/terrain.js` | sloped ground: heights, slopes and ray tests, for a level with a `ground` grid. Slopes up to 1.15 m a metre can be walked | "Game updated" |
 | `public/vehicles.js` | the vehicles: what each is, its gun and how it drives. Where they stand is a level's `vehicles`; bots drive round its `track` | "Game updated" |
 | `cars.js` | the vehicles' rules: seats, damage, wrecks, running people over, coming back | code change |
+| `public/graphics.js`, `worn.js`, `contact.js`, `film.js`, `soft.js`, `dust.js`, `headlights.js` | the effects under Graphics in Settings, each with a switch: stains on floors and walls, the shade round whatever stands on a floor, the colours of the whole picture, soft shadow edges, dust and headlight beams of vehicles. `agent/design/design.arena-render-techniques~fcae8086.md` has what each costs; the test is `test-graphics.js` | "Game updated" |
 | `public/garage.js` | how the vehicles look and sound | "Game updated" |
 | `public/bike-gun.js`, `public/bolts.js` | the hover bike's gun and its magenta shots | "Game updated" |
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |

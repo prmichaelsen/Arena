@@ -55,6 +55,6 @@ for (const [name, m, all, body] of [['on the map', dash, gun, 0.07], ['in your o
 { // black blades with a white glow: the black lies on top of the glow and is drawn below black, which the page cuts off at the end
   const read = (x) => fs.readFileSync(new URL(x, import.meta.url), 'utf8'), m = launcher(), part = m.geometry.attributes.part, kinds = []; for (let i = 0; i < part.count; i++) if (kinds.at(-1) !== part.getX(i)) kinds.push(part.getX(i));
   assert.deepEqual(kinds.slice(0, 2), [1, 0], 'the glow first, then the blade'); assert.match(m.material.fragmentShader, /mix\(1\.0, -0\.\d+,/);
-  const line = 'texture2D( tDiffuse, vUv )'; assert(read('./node_modules/three/examples/jsm/shaders/OutputShader.js').includes(line), 'the line of three.js that game.js changes'); assert(read('./public/game.js').includes(`max( ${line}, 0.0 )`));
+  const line = 'texture2D( tDiffuse, vUv )'; assert(read('./node_modules/three/examples/jsm/shaders/OutputShader.js').includes(line), 'the line of three.js that game.js changes'); assert(read('./public/film.js').includes(`max( ${line}, 0.0 )`));
 }
 console.log('dash beam models, blades and jets ok');

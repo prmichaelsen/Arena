@@ -1,12 +1,32 @@
+// @scry.entry
+// id: code.arena-graphics-settings~f22706e4
+// kind: code
+// status: active
+// weight: 0.4
+// tags: ["topic:arena", "arena", "topic:graphics", "graphics", "topic:settings", "settings", "shader"]
+// summary: >
+//   The graphics techniques of ArenaCraft that a player can turn off in Settings, and what puts them on a level: the list with names, the switches, and the lines
+//   added to the shaders for shiny metal and for light that comes through ice and leaves. Also: TECHNIQUES, dress, arena-gfx-, Graphics section, turn off effects,
+//   specular from the picture, roughness, subsurface scattering, translucent leaves, glowing snow, frame rate.
+// rationale: >
+//   One list, so that every technique has a switch and a new one cannot be added without.
+// applies: >
+//   adding a visual effect to ArenaCraft, making an effect a setting, giving a material light that comes through
+// seeded_questions:
+//   - "How do I add a graphics setting to ArenaCraft?"
+//   - "Where are ArenaCraft's visual effects turned on and off?"
+//   - "arena graphics toggle localStorage arena-gfx"
+// depends_on: ["design.arena-render-techniques~fcae8086"]
+// @scry.entry.end
 // The graphics techniques that can be turned off in Settings, and what puts them on a level.
 import * as THREE from 'three';
-import { worn, bumps } from './worn.js';
+import { worn } from './worn.js';
 import { contact } from './contact.js';
 
-// key, name in Settings, whether it is on by itself
+// key, name in Settings, whether it is on by itself, a word more about it
 export const TECHNIQUES = [
-  ['film', 'Film colours', true], ['worn', 'Worn surfaces', true], ['gloss', 'Shine', true], ['relief', 'Bumps', true], ['rims', 'Shade round things', true],
-  ['sky', 'Sky in the floors', true], ['soft', 'Soft shadows', true], ['leaves', 'Light through leaves', true], ['dust', 'Dust', true], ['beams', 'Headlight beams', true], ['rush', 'Blur at speed', true],
+  ['film', 'Film colours', true], ['worn', 'Worn surfaces', true, 'stains and grit'], ['gloss', 'Shiny metal', true], ['rims', 'Shade round things', true],
+  ['soft', 'Soft shadow edges', true], ['leaves', 'Light through ice and leaves', true], ['dust', 'Dust from vehicles', true], ['beams', 'Headlight beams', true],
 ];
 const store = () => { try { return localStorage; } catch { return null; } };
 export const use = Object.fromEntries(TECHNIQUES.map(([k, , by]) => [k, (store()?.getItem(`arena-gfx-${k}`) ?? (by ? '1' : '0')) === '1']));
@@ -19,12 +39,12 @@ const LEAF = `
   #endif
   #ifdef ICE_LIGHT
     { vec3 way = directionalLights[0].direction; float at = dot(geometryNormal, way), through = saturate(0.5 - 0.5 * dot(geometryViewDir, way)), edge = 1.0 - saturate(dot(geometryNormal, geometryViewDir));
-      float round_ = saturate((at + 0.7) / 1.7); // the light comes round to the sides the sun does not reach
-      reflectedLight.directDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb * vec3(0.3, 0.85, 1.15)) * (0.75 * (round_ * round_ - saturate(at) * saturate(at)) + 0.3 * through * through + 0.6 * edge * edge * edge); }
+      float bent = saturate((at + 0.7) / 1.7); // the light comes round to the sides the sun does not reach
+      reflectedLight.directDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb * vec3(0.3, 0.85, 1.15)) * (0.75 * (bent * bent - saturate(at) * saturate(at)) + 0.3 * through * through + 0.6 * edge * edge * edge); }
   #endif`;
 const GLOSS = `
   #ifdef GLOSS
-    specularStrength = clamp(sampledDiffuseColor.g * 8.0 - 0.55, 0.25, 3.4);
+    specularStrength = clamp(sampledDiffuseColor.g * 5.0 - 0.5, 0.2, 1.5);
   #endif`;
 // Adds the lines above to a material's shader, once, whatever else has been added to it. They do nothing until their word is defined.
 function teach(m) {
@@ -36,28 +56,20 @@ function teach(m) {
 }
 const define = (m, word, on) => { m.defines ??= {}; if (on) m.defines[word] = ''; else delete m.defines[word]; };
 
-let cube = null; // the sky, as the floors mirror it
-function skyCube(renderer, scene, space) {
-  const t = new THREE.WebGLCubeRenderTarget(128, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, type: THREE.HalfFloatType }), c = new THREE.CubeCamera(1, 1000, t), own = new THREE.Scene(), at = space.position.clone();
-  const stars = space.children.filter((x) => x.isPoints && x.visible); for (const x of stars) x.visible = false; // a star would be a square a metre wide
-  space.position.set(0, 0, 0); own.add(space); c.update(renderer, own); scene.add(space); space.position.copy(at); for (const x of stars) x.visible = true; cube?.dispose(); cube = t; return t.texture;
-}
-
 // Puts what is turned on onto the fixed parts of a level, and takes the rest off. Call it again after a change.
-export function dress(world, level, { renderer, scene, space }) {
-  const small = phone(), seen = new Set(), sky = use.sky && space.visible ? skyCube(renderer, scene, space) : null; let waiting = false;
+export function dress(world, level) {
+  const small = phone(), seen = new Set(); let waiting = false;
   world.traverse((x) => { for (const m of [x.material].flat()) {
     if (!m || seen.has(m) || !(m.isMeshPhongMaterial || m.isMeshLambertMaterial)) continue; seen.add(m);
     const from = m.userData.own ??= { map: m.map }, named = from.map?.userData.picture, ready = named && from.map.image?.complete && from.map.image.naturalWidth; if (named && !ready) waiting = true;
     if (!named && !m.alphaTest && !m.userData.icy) continue;
     teach(m);
-    if (ready) { m.map = use.worn ? worn(from.map, small) : from.map; m.normalMap = use.relief ? bumps(from.map, small) : null; }
+    if (ready) m.map = use.worn ? worn(from.map, small) : from.map;
     define(m, 'GLOSS', use.gloss && named && m.isMeshPhongMaterial); define(m, 'LEAF_LIGHT', use.leaves && m.alphaTest > 0); define(m, 'ICE_LIGHT', use.leaves && m.userData.icy);
-    if (m.isMeshPhongMaterial) Object.assign(m, { envMap: sky, combine: THREE.AddOperation, reflectivity: 0.5 });
     m.needsUpdate = true;
   } });
   let rims = world.userData.rims; if (use.rims && !rims) world.add(rims = world.userData.rims = contact(level.boxes)); if (rims) rims.visible = use.rims;
-  if (waiting) setTimeout(() => world.parent && dress(world, level, { renderer, scene, space }), 250);
+  if (waiting) setTimeout(() => world.parent && dress(world, level), 250);
 }
 
 // The rows in Settings. set(key, on) puts a change on the screen; it is remembered on this device.

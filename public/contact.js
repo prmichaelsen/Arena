@@ -1,8 +1,27 @@
+// @scry.entry
+// id: code.arena-contact-shade~615405e1
+// kind: code
+// status: active
+// weight: 0.4
+// tags: ["topic:arena", "arena", "topic:graphics", "graphics", "topic:ambient-occlusion", "ambient-occlusion"]
+// summary: >
+//   Draws the soft dark rim on a floor round whatever stands on it in an ArenaCraft level, worked out once from the level's boxes and drawn in one go. Also: ambient
+//   occlusion, AO, contact shadow, rims, Shade round things, baked, decal, octagon, vantage part names.
+// rationale: >
+//   Ambient occlusion worked out for every frame costs too much on a phone; the level stands still, so once is enough.
+// applies: >
+//   changing the shade where walls meet floors, adding a level whose floors look bare, finding a dark patch on a floor
+// seeded_questions:
+//   - "How does ArenaCraft do ambient occlusion?"
+//   - "Why is there a dark rim round a crate?"
+//   - "arena contact shadow baked"
+// depends_on: ["design.arena-render-techniques~fcae8086"]
+// @scry.entry.end
 // The shade on a floor round whatever stands on it: a soft dark rim, worked out once from the level's boxes and drawn as one piece.
 // It lies on floors only, never on people, so nobody is hidden by it.
 import * as THREE from 'three';
 
-const REACH = 1.1, DARK = 0.5, UP = 0.012; // metres from the wall until it is gone, how dark it is at the wall, metres above the floor
+const REACH = 1.1, DARK = 0.62, UP = 0.012; // metres from the wall until it is gone, how dark it is at the wall, metres above the floor
 
 // Cuts a convex shape of [x, z, dark] to the part inside the floor's edges.
 function cut(shape, x0, z0, x1, z1) {

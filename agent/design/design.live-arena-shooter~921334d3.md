@@ -281,7 +281,7 @@ back, so a delayed connection can still aim fairly.
 ## Menu and levels
 
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
-Settings (match mode, weapons, bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, glow, shadows and the camera,
+Settings (match mode, weapons, bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, the camera, and under Graphics glow, shadows and eight more effects (`public/graphics.js`),
 remembered by the browser) and Controls.
 
 ### Third person

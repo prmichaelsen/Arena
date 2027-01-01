@@ -1,5 +1,23 @@
-// Pictures made once, when a level is first drawn, out of the ones in assets/: the same picture with stains and grit on it, and the
-// bumps that its light and dark parts stand for. Nothing is worked out for a frame: the graphics card only reads them.
+// @scry.entry
+// id: code.arena-worn-surfaces~98aa0e2c
+// kind: code
+// status: active
+// weight: 0.4
+// tags: ["topic:arena", "arena", "topic:graphics", "graphics", "topic:textures", "textures", "procedural-noise"]
+// summary: >
+//   Makes a worn copy of ArenaCraft's floor and wall pictures when a level is first drawn: stains and grit from noise that repeats without a seam. Also: procedural
+//   noise, clouds, grime, mirrored picture, 2048 canvas, deck, panel, Worn surfaces.
+// rationale: >
+//   Noise in the shader would be worked out for every pixel of every frame.
+// applies: >
+//   changing how dirty floors and walls look, adding a picture for surfaces, looking for texture memory
+// seeded_questions:
+//   - "Where do the stains on ArenaCraft's floors come from?"
+//   - "arena procedural noise texture baked at load"
+// depends_on: ["design.arena-render-techniques~fcae8086"]
+// @scry.entry.end
+// Pictures made once, when a level is first drawn, out of the ones in assets/: the same picture with stains and
+// grit on it. Nothing is worked out for a frame: the graphics card reads this picture in place of the clean one.
 import * as THREE from 'three';
 
 const canvas = (side) => { const c = Object.assign(document.createElement('canvas'), { width: side, height: side }); return [c, c.getContext('2d', { willReadFrequently: true })]; };
@@ -43,16 +61,6 @@ const keep = (map, what, make) => { const k = `${map.uuid} ${what}`; if (!made.h
 
 export const worn = (map, phone) => keep(map, 'worn', () => {
   const side = phone ? 1024 : 2048, [c, g] = mirrored(map.image, side);
-  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.6; g.drawImage(stains(), 0, 0, side, side);
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.42; g.drawImage(stains(), 0, 0, side, side);
   const t = texture(c, map); t.colorSpace = THREE.SRGBColorSpace; return t;
-});
-
-export const bumps = (map, phone, deep = 2.2) => keep(map, 'bumps', () => {
-  const side = phone ? 512 : 1024, [c, g] = mirrored(map.image, side), d = g.getImageData(0, 0, side, side), p = d.data, n = side - 1, h = new Float32Array(side * side);
-  for (let i = 0; i < h.length; i++) h[i] = (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2]) / 765;
-  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-    const a = h[y * side + (x + 1 & n)] - h[y * side + (x - 1 & n)], b = h[(y - 1 & n) * side + x] - h[(y + 1 & n) * side + x], l = 1 / Math.hypot(a * deep, b * deep, 1), i = (y * side + x) * 4;
-    p[i] = 127.5 - 127.5 * a * deep * l; p[i + 1] = 127.5 - 127.5 * b * deep * l; p[i + 2] = 127.5 + 127.5 * l; p[i + 3] = 255;
-  }
-  g.putImageData(d, 0, 0); return texture(c, map);
 });
