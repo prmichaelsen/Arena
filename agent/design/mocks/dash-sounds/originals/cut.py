@@ -1,7 +1,8 @@
-# Cuts the chosen takes to the length of a dash (420 ms and its end) and brings them to one loudness: python3 cut.py
-# Loudness is the loudest 400 ms as the ear weighs it (EBU R 128, ffmpeg). At the 0.7 dash-sound.js plays them at, LEVEL is -20,
+# Cuts the chosen takes to the length of a dash (420 ms and its end) and brings them to one loudness: python3 cut.py [name ...]
+# Only comet is in the game; the others were candidates and are cut again by name.
+# Loudness is the loudest 400 ms as the ear weighs it (EBU R 128, ffmpeg). At the 0.7 game.js plays it at, LEVEL is -20,
 # the middle of the guns' own shots: sniper -13, shotgun -17, rail and rocket -23, plasma -26. The synthesised dash is -30.
-import array, os, re, subprocess, wave
+import array, os, re, subprocess, sys, wave
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../../../../assets/dash')
 RATE, LEVEL = 44100, -17
 CUTS = {  # the take, where it starts and how long it is (s), how long it fades out
@@ -16,7 +17,8 @@ def loud(path):
     return max(float(v) for v in re.findall(r'M:\s*(-?[\d.]+)', e))
 
 os.makedirs(OUT, exist_ok=True)
-for name, (take, at, long, fade) in CUTS.items():
+for name in sys.argv[1:] or ['comet']:
+    take, at, long, fade = CUTS[name]
     a = array.array('h'); a.frombytes(ff('-v', 'error', '-i', os.path.join(HERE, take + '.mp3'), '-ac', '1', '-ar', str(RATE), '-f', 's16le', '-').stdout)
     x = [v / 32768 for v in a[int(at * RATE):int((at + long) * RATE)]]; n = len(x); inn, out = int(0.002 * RATE), int(fade * RATE)
     x = [v * min(1, i / inn) * min(1, (n - 1 - i) / out) ** 1.5 for i, v in enumerate(x)]

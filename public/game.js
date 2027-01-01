@@ -49,7 +49,6 @@ import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
 import { cones } from './cone.js';
 import { wings } from './dash.js';
-import { dashSound } from './dash-sound.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
@@ -296,7 +295,7 @@ export function start(keep) {
     if (ac) return; ac = new AudioContext(); openMaster();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    loadClips(); loadLaunches(); loadVoice(); ownDash.load();
+    loadClips(); loadLaunches(); loadVoice(); loadDash();
   }
   const clips = {};
   function loadClips() {
@@ -310,10 +309,12 @@ export function start(keep) {
     for (const n of [1, 4]) fetch(`/assets/rocket/rocket-${n}.wav`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { clips[`rocket-${n}`] = c; }).catch((e) => console.error(`rocket sound ${n} not loaded`, e));
   }
   if (ac) loadLaunches();
-  // what my own dash sounds like, if I picked something else on the dev copy
-  const ownDash = dashSound({ beside: $('set-sound').closest('label'), clip: (id) => clip(`dash-${id}`, 0.7), hear() { startAudio(); sfx.dash(); },
-    get: async (id, url) => { startAudio(); const r = await fetch(url); if (!r.ok) throw new Error(r.status); clips[`dash-${id}`] = await ac.decodeAudioData(await r.arrayBuffer()); } });
-  if (ac) ownDash.load();
+  // The Dash Beam's sound, "Comet", Stable Audio 2.5 on Replicate (agent/design/design.arena-dash-beam-sounds). See sfx.dash.
+  function loadDash() {
+    fetch('/assets/dash/comet.wav').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { clips.dash = c; }).catch((e) => console.error('dash sound not loaded', e));
+  }
+  if (ac) loadDash();
+  $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
@@ -375,7 +376,7 @@ export function start(keep) {
   }
   let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
-    dash: (at) => { if (!at && ownDash.play()) return; sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
+    dash: (at) => { if (clip('dash', 0.7, at)) return; sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
     shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.grid ? sfx.volley : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     // the buggy's six railguns at once: the railgun's recording with more bass, and a heavy thump under it
     volley: (at) => { const own = at ? 1 : 0.7; if (!clip('rail', 0.5 * own, at, 9)) sfx.rail(at); sound({ from: 105, to: 28, time: 0.55, vol: 0.75 * own }, at); sound({ noise: true, from: 2600, to: 120, time: 0.35, vol: 0.3 * own }, at); },
