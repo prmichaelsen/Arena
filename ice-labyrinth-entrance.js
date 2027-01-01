@@ -44,8 +44,8 @@ export function labyrinthEntrance({ on, lid }) {
   const cut = [{ pts: [[mid, z0 - E], [mid, z1 + E]], half: (x1 - x0) / 2 + E, butt: true }], top = FLOOR + HEAD;
   const roofs = lid(labyrinthDigs, { head: HEAD, cut });
   for (const r of roofs) boxes.push(...slabs(r, ICE));
-  for (const w of [[x0 - E - 1, x0, z0 - E - 1, z1 + E + 1], [x1, x1 + E + 1, z0 - E - 1, z1 + E + 1], [x0, x1, z0 - E - 1, z0], [x0, x1, z1, z1 + E + 1]]) B(w[0], w[1], top + 0.02, 0.01, w[2], w[3], { ice: 'fallen' });
-  B(x0, x1, -0.5, 0.005, z0, z1, { pane: true });
+  for (const w of [[x0 - E - 1, x0, z0 - E - 1, z1 + E + 1], [x1, x1 + E + 1, z0 - E - 1, z1 + E + 1], [x0, x1, z0 - E - 1, z0], [x0, x1, z1, z1 + E + 1]]) B(w[0], w[1], top + 0.005, 0.004, w[2], w[3], { ice: 'fallen' });
+  B(x0, x1, -0.5, 0.002, z0, z1, { pane: true });
   // the wall the window is in, 0.7 m thick, as far as where the tunnels meet, and the north side of the gap, straight from tunnel to tunnel
   const { x: [a, b], y: [lo, hi], z: [n, s] } = WINDOW, W = [a - 0.1, b + 0.1], under = FLOOR - 1, over = top + 0.1;
   B(-37.3, -31.7, under, over, n - 3, n, { ice: 'fallen' }); B(...W, under, over, s, 53.3, { ice: 'fallen' }); B(...W, hi, over, n, s, { ice: 'fallen' }); B(...W, under, lo, n, s, { ice: 'fallen' });

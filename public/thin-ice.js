@@ -39,11 +39,11 @@ function frost() {
       #include <fog_pars_fragment>
       void main() {
         float rim = min(min(vFrom.x, vFrom.y), min(vTo.x, vTo.y)), big = n3(vAt * 1.1), mid = n3(vAt * 3.7), fine = n3(vAt * 17.0);
-        float creep = smoothstep(0.55 + 0.6 * big, 0.0, rim), patchy = smoothstep(0.5, 0.85, big * 0.65 + mid * 0.45);
-        float crack = smoothstep(0.03, 0.0, abs(n3(vAt * 0.9 + 7.0) - 0.5)) * 0.5;
+        float creep = smoothstep(0.2 + 0.5 * big, 0.0, rim), patchy = smoothstep(0.5, 0.85, big * 0.65 + mid * 0.45);
+        float crack = smoothstep(0.012, 0.0, abs(n3(vAt * 0.9 + 7.0) + 0.12 * mid - 0.55)) * 0.45 * smoothstep(0.35, 0.6, big);
         float edge = pow(1.0 - abs(dot(normalize(vSee), vOut)), 3.0);
         float f = clamp(creep * (0.55 + 0.45 * fine) + patchy * (0.25 + 0.3 * fine) + crack + edge * 0.35, 0.0, 1.0);
-        gl_FragColor = vec4(mix(vec3(0.34, 0.66, 0.82), vec3(0.86, 0.96, 1.0), f) * 0.85, 0.34 + 0.5 * f);
+        gl_FragColor = vec4(mix(vec3(0.07, 0.19, 0.27), vec3(0.40, 0.50, 0.55), f), 0.38 + 0.42 * f); // no brighter, or it glows
         #include <fog_fragment>
       }` });
 }

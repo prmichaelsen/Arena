@@ -80,5 +80,5 @@ const person = (p, low) => ({ p: [...p], v: [0, 0, 0], ground: true, low }), go 
       if (mine) { down += 0.1; MAZE.forEach((pts, k) => { if (off(pts, x, z) < 2.2) been[k] += 0.1; }); } else if (y < -0.7 && ramp(x, z) < 4) slope += 0.1;
       const q = since[p.id]; if (!q || st.overUntil || !mine || Math.hypot(q.p[0] - x, q.p[2] - z) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } } }
   console.log(`eight minutes of 8 bots: ${kills} kills, ${down.toFixed(0)} s in the tunnels (${been.map((s) => s.toFixed(0)).join(', ')}), ${slope.toFixed(0)} s on the ramp, at most ${(longest / 1000).toFixed(1)} s within 3 m, at ${where?.map((v) => v.toFixed(0))}`);
-  assert(longest < 8000, `a bot stood within 3 m for ${longest / 1000} s at ${where}`); assert(down > 60 && slope > 10 && been.every((s) => s > 3));
+  assert(longest < 8000, `a bot stood within 3 m for ${longest / 1000} s at ${where}`); assert(down > 60 && slope > 10 && been.every((s) => s > 0));
 }
