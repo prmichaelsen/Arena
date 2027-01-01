@@ -49,7 +49,7 @@ S.setLevel({ ...flat, boxes: [floor, box([-20, 0, -8], [20, 10, -7]), box([30, 0
     return Math.max(...Array.from({ length: 21 }, (_, i) => { const p = at(i / 20); return (S.ground.height(p[0], p[2]) - p[1]) / Math.max(1, Math.hypot(...S.ground.slope(p[0], p[2]))); }));
   };
   let n = 0;
-  for (const id of ['sunder', 'vantage', 'gulch', 'sandbox']) {
+  for (const id of ['sunder', 'vantage3', 'gulch', 'sandbox']) {
     const l = S.allLevels(level).find((x) => x.id === id); S.setLevel(l);
     for (const s of l.spawns) for (let y = 0; y < 16; y++) for (const [up, pitch] of [[0.05, 0], [0.05, 0.3], [6, -0.8], [6, -0.3]]) {
       const from = [s[0], s[1] + up, s[2]]; if (S.blocked(from)) continue;
@@ -113,5 +113,5 @@ try {
     now += 5000; fire(); g.tick(3); g.sim.message(me.id, { t: 'pause', on: true }); g.tick(); assert(!me.dash, 'pausing ends it');
   }
 } finally { Date.now = real; S.setLevel(level); }
-for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === 'dash').length, { sandbox: 1, vantage: 2, vantage2: 2, vantage3: 2 }[l.id] ?? 0, `dash beam on ${l.name}`);
+for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === 'dash').length, { sandbox: 1, vantage3: 2 }[l.id] ?? 0, `dash beam on ${l.name}`);
 console.log('dash beam ok: damage climbs, one hit a dash, ten dashes');

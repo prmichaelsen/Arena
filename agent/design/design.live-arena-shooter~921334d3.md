@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Vantage V2 (vantage2, look swoop), Vantage V3 (vantage3, build v3, violet, rails that let shots through, alien.js: towers, domes and ships outside it), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
+  Vantage V3 (vantage3, look swoop, violet, rails that let shots through, which took the place of Vantage and Vantage V2 on 2027-01-01; alien.js: towers, domes and ships outside it), what a room on a removed level gets (gone-levels.js), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -26,6 +26,7 @@ applies: >
   changing the arena game, adding a gun or level, planning the live demo
 seeded_questions:
   - "How do private rooms and matchmaking work in Arena?"
+  - "What happened to the levels Vantage and Vantage V2?"
   - "Where is the public copy of Arena hosted?"
   - "How does the arena game work?"
   - "What is the concept of the game project?"
@@ -307,9 +308,7 @@ Both change the same setting. While you drive or zoom, the view stays as it is a
 | Foundry | closed in by 14 m walls and a solid roof, with catwalks and close fights; nobody can fall or be blasted out |
 | Moonshot | gravity 6 instead of 16, islands far apart joined by jumps and pads |
 | Pocket | one small deck and two ledges, for quick matches |
-| Vantage | the largest, 274 m square, three times Orbit's area; made for long shots |
-| Vantage V2 | Vantage's layout as one flowing build, with sunken lounges, rises and a tapering edge; see `mocks/vantage-v2/README.md` |
-| Vantage V3 | Vantage V2 in violet, with thin rails on the outer sides and more room at the top of the centre tower, pits people can run out of, violet jump pads, and alien towers, domes and ships round the map; same page |
+| Vantage V3 | the largest, 274 m square, three times Orbit's area; made for long shots. One flowing violet build with sunken lounges, rises, a tapering edge, pits people can run out of, and alien towers, domes and ships round the map; see below and `mocks/vantage-v2/README.md` |
 | Mirewood | an overgrown forest in fog so thick that nobody can be seen from more than about 30 m, with bogs that slow people; see `design.arena-mirewood-level~8dd7b2da.md` |
 
 - Everyone shares one arena, so choosing a level starts a new match there for
@@ -319,26 +318,33 @@ Both change the same setting. While you drive or zoom, the view stays as it is a
 - The level stays until someone chooses another.
 - Orbit is in `level.js`, the others in `levels.js`. They share the guns. Each can
   set its own gravity, speed, jump and frag limit. A new entry appears in the menu.
+- A level that is taken out gets an entry in `public/gone-levels.js`, which says what took its place: a saved room, a
+  choice or an open vote that names it goes on with that one. `test-gone-levels.js` checks it.
 
-## Vantage
+## Vantage V3
+
+Vantage and the grey Vantage V2, which V3 was made from, were taken out of `main` on 2027-01-01 ("now that Vantage V3 is
+canon", the originator). V3 has the layout of both: what lies where is in `vantage-layout.js`, the shapes of the platforms
+and the floor in `public/vantage2-plan.js`, and `level-vantage3.js` puts them together. How it is built and drawn is in
+`mocks/vantage-v2/README.md`.
 
 Built so that long-range play pays off. One open ground with a ring of walkways 8 to
 12 m above it, joining two bases, two side platforms and four corners, and four spans
 from those in to a centre deck.
 
-- A sniper's nest stands above each corner, at 14 or 18 m, reached by stairs, with low
+- A sniper's nest stands above each corner, at 14 or 18 m, reached by a ramp, with low
   walls to crouch behind. Two opposite corners are higher than the other two.
-- Walkways are 12 m wide (`WALK` in `levels.js`), twice what they were. Stairs from the ground are 7 m
-  wide, the others 5 to 5.5 m. Those to the bases, side platforms and tower each end on a landing wider than the stairs.
-  The nest stairs start in the middle of the corner platform, facing the walkway, and go straight into the nest.
+- Walkways are 12 m wide, twice what they were at first. Ramps from the ground are 7 m
+  wide, the others 5 to 5.5 m. Those to the bases, side platforms and tower each end on a landing wider than the ramp.
+  The nest ramps start in the middle of the corner platform, facing the walkway, and go straight into the nest.
   The originator asked for this on 2026-12-31.
 - The centre tower is at 17 m. It has the large pickup, and everyone can see it.
 - Everything can be walked to without jumping. Jump pads from the ground are quicker.
-- Crates and walls from 1.3 to 5 m, and two stepped hills, give cover on the ground.
+- Crates and walls from 1.3 to 4.5 m, and two hills in half steps, give cover on the ground.
 - The ground has sunken courts 3 m down (level -1), most with a pit 6 m down (level -2), and a trench
-  from one middle court to the other under a bridge. Steps lead in and out, so no jumping is needed.
-  Health and guns sit below. The `dig` and `ramp` calls in `levels.js` place them; the ground is built
-  around them in solid pieces, so there is no gap to space. Vantage lists `ways`, so bots go down and up.
+  from one middle court to the other under a bridge. Steps lead in and out, and their walls are slopes people run up, so no jumping is needed.
+  Health and guns sit below. The `dig` and `ramp` calls in `vantage-layout.js` place them; the ground is built
+  around them in solid pieces, so there is no gap to space. The level lists `ways`, so bots go down and up.
   The originator asked for this on 2026-12-31.
 - Bots do not linger down there. `low` on the level tells them which floors are pits: they go down for a pickup or a
   fight and not to pass through (a way through counts double, `DOWN` in `paths.js`), and one that falls in works out
@@ -349,7 +355,7 @@ from those in to a centre deck.
   lifts his earlier "no new guns on the old maps" for Vantage only). Seismic Pulse: in the trench under each bridge.
   Assault rifle: on each base. Plasma gun: on each side platform. Range beam: on the centre
   deck, where the walkway from each base comes in (moved there on 2026-12-31, because hardly anyone found it in the courts).
-  Energy Laser: on the landing at the top of each stair up the centre tower, which has the longest views outside the
+  Energy Laser: on the landing at the top of each ramp up the centre tower, which has the longest views outside the
   nests; back 90 s after it is taken, like the sniper (the originator, 2026-12-31). Dash beam: on the square half way along each centre span, with the courts below on both sides. The originator
   asked for these two on Vantage on 2026-12-31. Bots leave the dash beam where it lies (`bots: false`).
 - The four pits beside the Seismic Pulse trenches each hold a blue health (100, back after 30 s), as a reward for the
@@ -358,7 +364,7 @@ from those in to a centre deck.
   the two pits by the side platforms that hold health, and the four sunken courts behind the bases.
 - Power-ups (the originator asked for them on 2026-12-31): two jetpacks and two speeds, one in the middle of each of the
   four long side walkways, and one Overdrive on top of the centre tower. Each is back 30 s after it is taken.
-- Bots top it up to 10 fighters instead of 5 (`fill` in `levels.js`).
+- Bots top it up to 10 fighters instead of 5 (`fill` in `level-vantage3.js`).
 - Haze starts further away on large levels, and beams reach 500 m on every level.
 
 ## The arena (Orbit)
@@ -624,7 +630,7 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
 - **Gulch.** The flags stand on the two unfinished bridges, 5 m from the end that
   hangs in the air, at the originator's word. The level's `hops` tell bots that
   they can drop off those ends, and jump onto the south bridge from the mesa.
-- **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, both Vantages and
+- **Places.** On every level. Orbit, Foundry, Moonshot, Pocket, Vantage V3 and
   Sirocco have two matched halves, and the flags match too. Sunder, Gulch,
   Mirewood and the Sandbox do not, so one team may have it a little easier there.
   On Sirocco they stand inside the bunkers, where the corridors of the lower

@@ -15,15 +15,13 @@ const PLACES = {
   foundry: { r: 4.5, at: [[-24, 0, 6], [-3, 0, 9], [24, 0, -3], [3, 0, -3], [-18, 0, 18], [24, 0, -15]], zones: [0, 1, 2], sites: [0, 5], line: [0, 3, 2] },
   moonshot: { r: 4.5, at: [[33, 6, -18], [-33, 6, -18], [3, 6, 39], [0, 16, 0], [-9, 0, -9], [9, 0, 9]], zones: [0, 1, 2], sites: [1, 0], line: [2, 4, 1] },
   pocket: { r: 4, at: [[27, 3, 0], [-27, 3, 0], [3, 0, -6], [-3, 0, 6], [12, 0, 6], [-12, 0, -6]], zones: [1, 2, 0], sites: [1, 0], line: [1, 3, 0] },
-  vantage: { at: [[-6, 8, 9], [0, -3, 45], [0, -3, -45], [57, 10, 96], [-57, 10, -96], [15, 8, -96], [-84, 0, 21], [84, 0, -21]], zones: [0, 1, 2, 6, 7], sites: [1, 2], line: [1, 0, 2] },
+  vantage3: { at: [[-6, 8, 9], [-1.5, 0, 66], [1.5, 0, -66], [57, 10, 96], [-57, 10, -96], [15, 8, -96], [-84, 0, 21], [84, 0, -21]], zones: [0, 1, 2, 6, 7], sites: [1, 2], line: [1, 0, 2] }, // not in the trenches, whose sloping sides leave too little flat floor for the wide circle
   sunder: { at: [[33, 0, 15], [15, 0, 48], [-57, 0, 18], [30, 0, -30], [-15, 0, -36], [-33, 0, 57], [78, 0, -30], [-93, 0, -9]], zones: SUNDER, sites: SUNDER.slice(0, 2), line: SUNDER },
   gulch: { at: [[15, 0, -15], [0, 0, 21], [51, -1, 51], [-63, 1, -57], [60, 0, -63], [-66, 9, 15], [24, 0, -42], [90, 0, 21]], zones: [0, 2, 3, 4, 5], sites: [1, 6], line: [5, 1, 7] },
   sirocco: { at: [[0, -2, 0], [-8, 11, 34], [8, 11, -34], [-97, 0, -4], [97, 0, 4], [-52, 0, -4], [52, 0, 4], [-74, 7, 72], [74, 7, -72]], zones: [0, 1, 2, 5, 6], sites: [5, 6], line: [5, 0, 6] },
   mirewood: { at: [[-12, 1, 18], [18, 1, -18], [39, 0, 39], [-45, 0, -24], [54, 0, 12], [-42, 1, 33], [-18, 1, -39]], zones: [0, 2, 3], sites: [3, 1], line: [3, 0, 2] },
   sandbox: { at: [[-10, 0, -18], [11, 0, -18], [0, 0, 27]], zones: [0, 1, 2], sites: [0, 1], line: [2, 0, 1] },
 };
-PLACES.vantage2 = PLACES.vantage; // the same layout
-PLACES.vantage3 = { ...PLACES.vantage, at: PLACES.vantage.at.map((p) => (p[1] === -3 ? [p[2] > 0 ? -1.5 : 1.5, 0, Math.sign(p[2]) * 66] : p)) }; // its trenches have sloping sides, which leaves too little flat floor for the wide circle: behind them, where the hill is too
 export const hasPlaces = (id) => Object.hasOwn(PLACES, id);
 // for the level in play (S.setLevel): [{ p, r }]. `use`: only the ones for a team mode, 'zones', 'sites' or 'line'.
 // A level without a list uses places where people start, those far from each other first.

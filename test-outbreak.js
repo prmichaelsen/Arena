@@ -51,7 +51,7 @@ console.log('the infected have the Dash Beam, without end and with nothing besid
   assert(safeDash(b(10), W, [0, 0, -1])); assert(!safeDash(b(-10), W, [0, 0, -1])); assert.equal(dashTime(W, W.range), W.lasts / 1000);
 }
 { // bots close in, dash, infect, and stay on the level, on small levels, on big ones and on those with a void beside them
-  for (const id of ['orbit', 'foundry', 'pocket', 'vantage', 'gulch', 'sandbox']) {
+  for (const id of ['orbit', 'foundry', 'pocket', 'vantage3', 'gulch', 'sandbox']) {
     const a = arena(level, { level: id, mode: 'outbreak', bots: 8, botsHere: 8 }); let worst = 0; const was = new Map();
     a.run(150, () => { for (const p of a.all()) if (p.bot && p.sick && !p.dead) { const q = was.get(p.id) ?? { p: [...p.p], at: now }; if (Math.hypot(...p.p.map((x, i) => x - q.p[i])) > 2 || a.st.m.rest) was.set(p.id, { p: [...p.p], at: now }); else { was.set(p.id, q); worst = Math.max(worst, now - q.at); } } else was.delete(p.id); });
     const n = (t, f = () => true) => a.log.filter((m) => m.t === t && f(m)).length, turned = n('outbreak', (m) => m.what === 'turned'), fell = n('kill', (m) => m.w === 'VOID' && m.sick && m.by === m.who); // not those a survivor knocked off

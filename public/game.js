@@ -63,6 +63,7 @@ import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
+import { levelOf } from './gone-levels.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
@@ -215,15 +216,15 @@ export function start(keep) {
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
     // the boxes, drawn as armoured pieces (shapes.js)
-    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk && S.build !== 'v3');
+    const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk && S.look !== 'swoop');
     for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
-    if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
-    if (S.build === 'v3') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
+    if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
+    if (S.look === 'swoop') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
     shade(renderer, sun, air, world, S);
     padRings = S.pads.map((p) => {
-      if (S.build === 'v3') return lift(world, p, clockU);
+      if (S.look === 'swoop') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
       base.position.set(...p.p); if (!p.shelf) world.add(base); else base.geometry.dispose(); // a shelf fungus is drawn in walks.js
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: p.colour ?? 0x7cff4f }));
@@ -304,7 +305,7 @@ export function start(keep) {
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
   const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
-    'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
+    'Orbit', 'Foundry', 'Moonshot', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
     ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
   let saying = null;
@@ -954,6 +955,8 @@ export function start(keep) {
 
   // ---------- menu ----------
   let { tab = 'levels', wish = null, pending = '' } = was, keepId = keep.level.id; // wish: a level chosen before joining
+  const wishFor = (m) => { wish = !m || m.id === keep.level.id ? null : m.id; pending = wish ? `Fight starts a new match on ${m.name}.` : ''; };
+  if (wish && !keep.level.menu?.some((m) => m.id === wish)) wishFor(levelOf(keep.level.menu ?? [], wish)); // it was taken out of the game in the meantime (gone-levels.js)
   function openTab(to) {
     tab = to;
     for (const b of document.querySelectorAll('#menu [data-tab]')) b.toggleAttribute('aria-current', b.dataset.tab === to);
@@ -989,7 +992,7 @@ export function start(keep) {
       b.append(top, tag, m.name, about);
       b.onclick = () => {
         if (keep.connected() && joined) { tell({ t: 'choose', id: m.id }); return; }
-        wish = m.id === l.id ? null : m.id; pending = wish ? `Fight starts a new match on ${m.name}.` : ''; drawLevels(l);
+        wishFor(m); drawLevels(l);
         $('levels').querySelector(`[data-level="${m.id}"]`)?.focus();
       };
       return b;

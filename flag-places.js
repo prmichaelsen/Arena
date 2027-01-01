@@ -9,7 +9,7 @@
 // applies: >
 //   adding a level, moving a flag
 // seeded_questions:
-//   - "Where are the flags on Vantage?"
+//   - "Where are the flags on Vantage V3?"
 //   - "How do I give a new level its two flags?"
 //   - "ctf flag spots level"
 // @scry.entry.end
@@ -25,15 +25,13 @@ const FLAGS = {
   foundry: both([-28, 0, -14]),
   moonshot: [[-36, 0, 27], [36, 0, 27]],
   pocket: both([-14, 0, 14]),
-  vantage: both([0, -3, -44]),
+  vantage3: both([-6.5, -3, -44]), // in the trench, but not under its bridge: the trench's sides slope, and people would hit their heads
   sirocco: both([-161.3, -0.75, 0]), // inside each bunker, where the corridors of its lower floor cross, at the originator's word
   sunder: [[-93, 0, -9], [48, 0, -54]],
   gulch: [[-58, 11, 37], [18, 11, -46]], // on the two unfinished bridges, at the end toward the middle, at the originator's word
   mirewood: [[-45, 0, -24], [54, 0, 12]],
   sandbox: [[-30, 0, -20], [30, 0, -20]],
 };
-FLAGS.vantage2 = FLAGS.vantage; // the same layout
-FLAGS.vantage3 = both([-6.5, -3, -44]); // the same trench, but not under its bridge: its sides slope there, and people would hit their heads
 export const hasFlags = (id) => Object.hasOwn(FLAGS, id);
 // for the level in play (S.setLevel): [{ p }, { p }]. A level without a pair uses two of its other places that are far apart
 export function flags(id) {

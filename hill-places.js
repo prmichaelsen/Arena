@@ -27,7 +27,7 @@ const HILLS = {
   foundry: { at: [[-20.5, 0, 6], [20.5, 0, -6], [3, 0, 12], [-3, 0, -12]] },
   moonshot: { r: 8.5, at: [[0, 0, 0, 12.5], [0, 0, -42], [36, 6, -21], [36, 0, 21], [0, 6, 42], [-36, 0, 21], [-36, 6, -21]] },
   pocket: { r: 10, at: [[8.5, 0, 8.5], [-8.5, 0, -8.5], [8.5, 0, -8.5], [-8.5, 0, 8.5]] },
-  vantage: { at: [[-4.5, 8, 4.5], [-1.5, 0, 66], [1.5, 0, -66], [64.5, 0, 88.5], [-64.5, 0, -88.5], [0, 8, -94.5], [0, 8, 94.5], [-82.5, 0, 13.5], [82.5, 0, -13.5],
+  vantage3: { at: [[-4.5, 8, 4.5], [-1.5, 0, 66], [1.5, 0, -66], [64.5, 0, 88.5], [-64.5, 0, -88.5], [0, 8, -94.5], [0, 8, 94.5], [-82.5, 0, 13.5], [82.5, 0, -13.5],
     // the higher platforms (asked for on 2026-12-31): both sides, then the four corners. The nests (18 and 14 m up), the tower (17 m) and the squares half way along the walkways have room for 6 or 7 m only
     [94.5, 10, 0], [-94.5, 10, 0], [94.5, 12, 94.5], [-94.5, 12, -94.5], [-94.5, 8, 94.5], [94.5, 8, -94.5]] },
   sunder: { at: [[21, 0, 6], [15, 0, 70.5], [-57, 0, 18], [48, 0, -54], [0, 0, -54], [-42, 0, 70.5], [78, 0, -16.5], [-93, 0, -9]] },
@@ -36,7 +36,6 @@ const HILLS = {
   mirewood: { at: [[-12, 1, 18], [18, 1, -18], [34.5, 0, 36], [-49.5, 0, -21], [55.5, 1, 6], [-42, 1, 27], [-13.5, 1, -42]] },
   sandbox: { at: [[-13, 0, -18], [13, 0, -18], [0, 0, 27]] },
 };
-HILLS.vantage2 = HILLS.vantage3 = HILLS.vantage; // the same layout
 export const hasHills = (id) => Object.hasOwn(HILLS, id);
 
 // The floor at x, z near the height y, as far as `up` over it, or null where there is none within `down` under it.

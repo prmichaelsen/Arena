@@ -8,16 +8,16 @@ Three.js in the browser, a Node server, and bots to fill empty places.
 | | |
 |---|---|
 | ![Orbit: a railgun headshot](docs/orbit.jpg) Orbit | ![Sunder: a rocket in flight](docs/sunder.jpg) Sunder |
-| ![Foundry: a shotgun fight under the roof](docs/foundry.jpg) Foundry | ![Vantage: rockets along the long deck](docs/vantage.jpg) Vantage |
+| ![Foundry: a shotgun fight under the roof](docs/foundry.jpg) Foundry | ![Vantage V3: a ramp up the centre tower](docs/vantage-v3.jpg) Vantage V3 |
 | ![Moonshot: the gravity gun among floating islands](docs/moonshot.jpg) Moonshot | ![Sunder: under the ringed planet](docs/sunder-ringed-planet.jpg) The ringed planet |
-| ![Mirewood: along the fallen giant in the fog](docs/mirewood.jpg) Mirewood | ![Vantage V2: under a bridge to the centre](docs/vantage-v2.jpg) Vantage V2 |
-| ![Sirocco: from above](docs/sirocco.jpg) Sirocco | ![Sirocco: the cyan base](docs/sirocco-base.jpg) Sirocco's cyan base |
+| ![Mirewood: along the fallen giant in the fog](docs/mirewood.jpg) Mirewood | ![Sirocco: from above](docs/sirocco.jpg) Sirocco |
+| ![Sirocco: the cyan base](docs/sirocco-base.jpg) Sirocco's cyan base | |
 
     npm install
     npm start          # http://127.0.0.1:3000, this machine only
     npm test           # physics, multiplayer, bots live updates and recording (about 2 minutes)
     npm run balance    # bots with one gun each and endless ammo: which guns are too strong or weak, and what moved since the last run
-    npm run powers     # bots on Sunder and Vantage: how they use the jetpack and speed, and how often they fall
+    npm run powers     # bots on Sunder and Vantage V3: how they use the jetpack and speed, and how often they fall
 
 `HOST=0.0.0.0` opens it to the network, `PORT` changes the port, `FILL` sets how many fighters bots top up to when the menu's number of bots is Automatic.
 `/?watch` is the big screen view; Esc there goes back to the game's menu.
@@ -77,6 +77,8 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 |---|---|---|
 | `level.js` | map, jump pads, health and gun pickups, spawns, guns, speed, gravity, sky | "Arena updated" |
 | `levels.js` | the other levels in the menu; each can have its own gravity and speed | "Arena updated", if they are on it |
+| `level-vantage3.js`, `vantage-layout.js` | Vantage V3: how its boxes are made, and what lies where on it. Its shapes are in `public/vantage2-plan.js` | code change, so pages reload the code |
+| `public/gone-levels.js` | levels that were taken out, and which one a room, choice or vote that names one gets | code change |
 | `level-sunder.js` | Sunder, the large asymmetrical level: areas, walkways, sniper nests, cover | code change, so pages reload the code |
 | `sunder-scenery.js` | Sunder's landmarks; show only, nothing blocks | with `level-sunder.js` |
 | `public/works.js` | the industrial look of Sunder's orange wall, for a box with `works: true` | "Game updated" |

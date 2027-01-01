@@ -23,9 +23,7 @@ export function build(boxes, extra = [], reach = 0, around = true) {
   if (around) monuments(boxes, into, reach);
   for (const { c, kind, pts } of extra) { const out = list(parts, `${c} ${kind}`); for (let i = 2; i < pts.length; i++) out.push(...pts[0], ...pts[i - 1], ...pts[i]); }
 
-  // ground cut into pieces (they have a `rim`) gets one hull under the lot, as a single slab would
-  const earth = boxes.filter((b) => b.rim), hull = earth.length ? [{ c: earth[0].c, min: [-137, -7.1, -137], max: [137, -7, 137] }] : [];
-  for (const b of [...boxes, ...hull]) {
+  for (const b of boxes) {
     if (b.works) { works(b, into); continue; } // the industrial wall on Sunder (works.js)
     const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max, w = x1 - x0, h = y1 - y0, d = z1 - z0, thin = Math.min(w, d);
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -57,14 +55,10 @@ export function build(boxes, extra = [], reach = 0, around = true) {
       ...[[-half + slant, low], [half - slant, low], [half, low + slant], [half, high - slant], [half - slant, high], [-half + slant, high], [-half, high - slant], [-half, low + slant]].map(([q, y]) => side.at(s + q, out, y)));
     const taken = (p) => boxes.some((o) => o !== b && p.every((v, i) => v > o.min[i] - 0.05 && v < o.max[i] + 0.05));
 
-    if (b.rim) { // ---------- a piece of the ground: square cut, so that the pieces meet ----------
-      put(FLOOR, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]);
-      for (const side of sides) put(WALL, side.at(-side.len / 2, 0, y0), side.at(side.len / 2, 0, y0), side.at(side.len / 2, 0, y1), side.at(-side.len / 2, 0, y1));
-      for (const [ax, az, bx, bz] of b.rim) list(lines, `${GLOW} ${LIT}`).push(ax, y1 + 0.02, az, bx, y1 + 0.02, bz);
-    } else if (h <= 1.1 && thin >= 2) { // ---------- something to walk on ----------
+    if (h <= 1.1 && thin >= 2) { // ---------- something to walk on ----------
       // is there a big surface below? then keep the hull so shallow that a jumping player's eyes stay out of it
       const below = Math.min(...boxes.filter((o) => o !== b && o.max[1] <= y0 && o.min[0] < x1 && o.max[0] > x0 && o.min[2] < z1 && o.max[2] > z0
-        && (o.rim || (o.max[0] - o.min[0]) * (o.max[2] - o.min[2]) > 0.3 * w * d)).map((o) => y0 - o.max[1]), Infinity);
+        && (o.max[0] - o.min[0]) * (o.max[2] - o.min[2]) > 0.3 * w * d).map((o) => y0 - o.max[1]), Infinity);
       const deep = below < Infinity ? 0.17 : Math.min(thin * 0.34, 13), cut = Math.min(0.7, thin * 0.1), rim = Math.min(0.14, h * 0.25);
       {
         const small = below < Infinity, step = Math.min(thin * 0.07, 2);

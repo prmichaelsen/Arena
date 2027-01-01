@@ -5,71 +5,71 @@ status: active
 weight: 0.7
 tags: ["topic:arena", "arena", "arenacraft", "topic:vantage-v2", "vantage-v2", "topic:level", "level", "topic:meshy", "meshy", "topic:half-steps", "half-steps", "topic:vantage-v3", "vantage-v3"]
 summary: >
-  Vantage V2, a second version of ArenaCraft's Vantage level: the same
-  layout with its platforms and walkways joined into flowing pearl-white
-  structures made on Meshy, half steps in the floor (sunken lounges, wide
-  rises, a stepped rim) and an edge that tapers away under the platform.
-  How it is built from Vantage, where each shape is set, how a model is
-  made and what it cost. Also Vantage V3, the same build in violet, with
-  thin rails on the outer sides and more room at the top of the centre tower, pits people
-  can run out of, violet jump pads, and curved alien towers, domes and ships
-  outside the map in place of the gates and spires; and the pictures on both levels' cards. Also: vantage2, level-vantage2.js,
+  How ArenaCraft's Vantage V3 is built: a layout of cover, pickups and sunken
+  courts, with platforms and walkways joined into flowing violet structures
+  made on Meshy, half steps in the floor (sunken lounges, wide rises, a stepped
+  rim), pits people can run out of, thin rails on the outer sides of the centre
+  tower, violet jump pads, an edge that tapers away under the platform, and
+  curved alien towers, domes and ships outside the map. Where each shape is set,
+  how a model is made and what it cost. It was made from the grey Vantage V2,
+  and that from Vantage; both were taken out on 2027-01-01. Also: vantage3,
+  level-vantage3.js, vantage-layout.js,
   vantage2-plan.js, swoop.js, look swoop, canopy, pier, bridge span, claws,
-  conversation pit, 70s living room, space platform taper, swap for
-  Vantage, 374 credits, block.py, pack.py, collision from a model, notes
+  conversation pit, 70s living room, space platform taper, vantage2, old Vantage,
+  374 credits, block.py, pack.py, collision from a model, notes
   after the first playtest, pits too dark, floor like the bridges, lag,
   triangles, floating pillar, kerb, ribs, bake.py, baked picture, far
-  version, first-view jerk, initTexture, vantage3, purple, Covenant look,
-  rail, shots go through, slopes, walk out of a pit, PAINTS, BUILDS, card,
+  version, first-view jerk, initTexture, purple, Covenant look,
+  rail, shots go through, slopes, walk out of a pit, card,
   level thumbnail, picture in the Levels menu, alien.js, lift, jump pad
   column of light, scenery, background, loft, skyline, no rail on the inner side.
 rationale: >
-  Vantage V2 may replace Vantage later. Whoever does that, or moves a shape,
-  has to know that V2 takes its pickups, cover and routes from vantage() and
-  that boxes and picture come from one plan.
+  Whoever moves a shape, a pickup or a court of Vantage V3 has to know which of
+  four files it is in, and that boxes and picture come from one plan.
 applies: >
-  changing Vantage V2 or V3, taking a new picture for a level's card,
-  changing Vantage, replacing Vantage with V2, adding a half step or
-  lounge to a floor, building large structures on Meshy, cutting collision boxes from a model
+  changing Vantage V3, taking a new picture for its card, adding a half step or
+  lounge to a floor, building large structures on Meshy, cutting collision boxes
+  from a model, bringing back Vantage or Vantage V2
 seeded_questions:
-  - "How is Vantage V2 different from Vantage?"
-  - "How do I move a walkway or a lounge on Vantage V2?"
-  - "What happens to Vantage V2 when Vantage changes?"
-  - "vantage v2 meshy structures collision boxes"
+  - "How do I move a walkway or a lounge on Vantage V3?"
+  - "Where did Vantage and Vantage V2 go, and how do I get them back?"
+  - "vantage v3 meshy structures collision boxes"
   - "How is the tapered edge of the platform made?"
-  - "Why did Vantage V2 lag, and what was done about it?"
+  - "Why did the level lag, and what was done about it?"
   - "What did the originator change on Vantage V2 after playing it?"
   - "How is Vantage V3 different from Vantage V2?"
-  - "How do I replace the picture of a level in the Levels menu?"
   - "vantage v3 rails slopes violet"
   - "What stands in space round Vantage V3, and how do I change it?"
   - "On which sides do the ramps of Vantage V3 have rails?"
   - "vantage v3 alien scenery purple jump pads"
 @scry.entry.end -->
 
-# Vantage V2 and V3
+# Vantage V3
 
-![The whole map: Vantage left, V2 right](overview.jpg)
+![The tower on V2 and on V3](v3-tower.jpg)
 
-Vantage on the left, V2 on the right. More pairs: [a bridge](bridge.jpg),
-[a sunken lounge](lounge.jpg), [the centre tower](tower.jpg) and
-[the edge](edge.jpg).
+Three levels led to it:
 
-The originator asked for it on 2026-12-31 as a level of its own beside
-Vantage, which stays as it is. Swapping it in for Vantage is his decision,
-to be made after he has played it.
+- **Vantage**, in plain blocks, the first big level.
+- **Vantage V2**, grey, asked for on 2026-12-31: the same layout with its
+  platforms joined into flowing structures. [The whole map, Vantage left and V2
+  right](overview.jpg); pairs of [a bridge](bridge.jpg), [a sunken
+  lounge](lounge.jpg), [the centre tower](tower.jpg) and [the edge](edge.jpg).
+- **Vantage V3**, asked for on the same day: "basically the entire map should
+  be re-trimmed with purples. Make that Vantage V3 though."
 
-## What is the same
+On 2027-01-01 the originator said: "we can remove Vantage and Vantage V2 now
+that Vantage V3 is canon." They are gone from `main`; commit 90ecb91 still has
+them. `vantage2` is still in the names of files that V3 uses. A
+saved room, a choice or a vote that names one of the old two gets V3
+(`public/gone-levels.js`).
 
-`vantage2()` in `level-vantage2.js` is given what `vantage()` returns and
-takes the pickups, spawns, jump pads, cover, sunken courts and bot routes from
-it. A change to any of those on Vantage appears on V2 by itself. If Vantage is
-ever taken out of the menu, keep the function.
+## How it is built
 
-96.7% of the lines of sight between spawns and pickups are as on Vantage
-(`test-vantage2.js` measures it).
-
-## What is new
+`layout()` in `vantage-layout.js` is what is left of Vantage: pickups, spawns,
+jump pads, cover, sunken courts and bot routes. `vantage3()` in
+`level-vantage3.js` puts them together with the shapes of
+`public/vantage2-plan.js`. What V2 brought:
 
 - **One structure.** The deck, walkways and platforms are one floor with
   curves where they meet. Stairs are smooth ramps. Canopies, piers, bridge
@@ -80,17 +80,16 @@ ever taken out of the menu, keep the function.
 - **The edge** has round corners. 68 claws come out over it and curl in
   under it, and the hull narrows to a point 150 m down. The top of a claw can
   be stood on.
-- **Cover** stands where Vantage's does. Two boxes stacked on each other are
+- **Cover** stands where the layout has it. Two boxes stacked on each other are
   one tall piece.
-- **Bots** have routes over every lounge, rise and hill. On Vantage they
-  have none onto the hills.
+- **Bots** have routes over every lounge, rise and hill.
 
 ## After the first playtest
 
 Before and now: [the pits](notes-pits.jpg), [the tops of the bridges](notes-tops.jpg).
-The pictures further up are of the first version.
+The pairs with Vantage further up are of the first version.
 
-The originator played it on 2026-12-31 and had four notes. "Looks pretty
+The originator played V2 on 2026-12-31 and had four notes. "Looks pretty
 slick", but:
 
 - **"The pits are too dark to see in."** Their floors and walls were nearly
@@ -106,25 +105,17 @@ slick", but:
   across. None of it is higher than 8 cm, and nothing of it stops anybody.
 - **"A floating pillar."** The pier at (95, -50) and its twin at (-95, 50) stand
   in sunken courts and ended 3 m above the floor. `foot` in `PIECES` now says how
-  deep a pier goes. On Vantage itself eight posts of the corner nests stood beside
-  their platform; they were moved onto it. `test-vantage2.js` checks on both
-  levels that whatever stands somewhere has something under it.
+  deep a pier goes. `test-vantage3-build.js` checks that whatever
+  stands somewhere has something under it.
 
-## Vantage V3
+## What V3 changed
 
-![The tower on V2 and on V3](v3-tower.jpg)
-
-The originator asked for V3 on 2026-12-31: "basically the entire map should be
-re-trimmed with purples. Make that Vantage V3 though." V2 stays grey. V3 is
-built by the same code, as `build: 'v3'`, so a change to V2 or to Vantage
-appears on V3 too. It differs in these things only:
-
-- **Paint.** `PAINTS.v3` in `public/swoop.js`: dark aubergine to walk on, violet
+- **Paint.** `T` in `public/swoop.js`: dark aubergine to walk on, violet
   shells that shine blue where they turn away, black undersides. The violets
   lean to blue, and the lights along the edges are violet all over, so that
   magenta and cyan belong to the players only. [Both teams on it](v3-teams.jpg)
 - **The top of the centre tower.** There are 10 m of floor where a ramp arrives (V2: 6), and
-  6 m of deck in front of its foot (V2: 1.5). `BUILDS.v3` in
+  6 m of deck in front of its foot (V2: 1.5). `deck` and `uppers` in
   `public/vantage2-plan.js`. The cover up there moved out to the new edge.
 - **Thin rails** on the outer sides only, since 2027-01-01: the side of each
   ramp away from the tower, and the edges of the top from which one falls
@@ -143,8 +134,7 @@ appears on V3 too. It differs in these things only:
   flags 6.5 m along it.
 
 - **Violet jump pads** (`lift` in `public/alien.js`): a dark plate with a violet rim
-  under a short column of light, so that they are found on a violet floor. They
-  stand where V2's do and throw the same way.
+  under a short column of light, so that they are found on a violet floor.
 - **What stands in space round it** (`public/alien.js`), since 2027-01-01, in place
   of the silver gates and spires of the other levels: a tower with a heavy head beyond each
   corner, a dome of three shells between two horns east and west, and a ship
@@ -158,12 +148,11 @@ simpler pads make up for them. `test-alien.js` checks that they stay 18 m
 away from the map.
 
 `test-vantage3.js` runs into every rail and up every wall, and has bots go up
-the ramps.
+the ramps. `test-vantage3-build.js` checks the rest of the level.
 
-The cards of V2 and V3 in the Levels menu are pictures out of the game, as
-[all cards are](../level-cards/README.md),
-`assets/card-vantage2-1.jpg` and `assets/card-vantage3-2.jpg`. They do not
-follow the level by themselves: when it looks different, take a new picture
+Its card in the Levels menu is a picture out of the game, as
+[all cards are](../level-cards/README.md). It does not
+follow the level by itself: when it looks different, take a new picture
 from (-46, 24, 40) towards (4, 12, -2), field of view 52, at 1560x576, cut out
 1000x369 from (330, 60), make it 780x288 and give the file a new number, since browsers keep it for a day.
 
@@ -173,10 +162,11 @@ from (-46, 24, 40) towards (4, 12, -2), field of view 52, at 1560x576, cut out
 |-----------------------------------------------|----------------------------|
 | walkways, platforms, ramps, lounges, claws    | `public/vantage2-plan.js`  |
 | which Meshy piece stands where, and its size  | `PIECES` in the same file  |
-| the boxes people and shots meet               | `level-vantage2.js`        |
+| cover, courts, pickups, spawns, jump pads, routes | `vantage-layout.js`    |
+| the boxes people and shots meet               | `level-vantage3.js`        |
 | the boxes of a Meshy piece                    | `vantage2-solid.js`, written by `originals/solid.py` |
 | the look: rims, floor, hull, lights, colours  | `public/swoop.js`          |
-| V3's jump pads, and what stands round V3      | `public/alien.js`          |
+| the jump pads, and what stands in space round it | `public/alien.js`          |
 
 Boxes and picture are cut from the same plan, so what is drawn is what people
 stand on. The deck is within 0.2 m, and at the foot of a nest's leg within

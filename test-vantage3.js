@@ -1,31 +1,18 @@
-// Vantage V3 (level-vantage2.js, `BUILDS.v3`): it is V2 but for the top of the centre tower and the walls of its pits, its rails keep people in and let
+// What sets Vantage V3 (level-vantage3.js) apart; test-vantage3-build.js checks the rest of it: there is room at the ramps up its tower, its rails keep people in and let
 // shots through, they stand on the outer sides only, nobody sticks on them, bots go up its two ramps, and nobody has to jump to get out of a court or a pit. `node test-vantage3.js`
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import * as S from './public/shared.js';
 import level from './level.js';
 import * as sim from './sim.js';
 import { graph, route } from './paths.js';
-import { BUILDS, RAIL, ramps, rampHigh, slopes } from './public/vantage2-plan.js';
+import { deck, rails, uppers, RAIL, ramps, rampHigh, slopes } from './public/vantage2-plan.js';
 S.checkLevel(level);
-const levels = S.allLevels(level), v2 = levels.find((l) => l.id === 'vantage2'), l = levels.find((x) => x.id === 'vantage3'), { rails, uppers: [top], deck } = BUILDS.v3; S.setLevel(l);
+const levels = S.allLevels(level), l = levels.find((x) => x.id === 'vantage3'), [top] = uppers; S.setLevel(l);
 const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 }, show = (p) => p.map((v) => +v.toFixed(1)).join(', '), bad = [];
 const body = (p) => ({ p: [p[0], p[1] + 0.05, p[2]], v: [0, 0, 0], ground: false }), run = (e, input, sec) => { for (let t = 0; t < sec; t += DT) S.move(e, input, DT); return e; };
 const towards = (e, q) => Math.atan2(e.p[0] - q[0], e.p[2] - q[2]), ups = ramps.filter((r) => r.b[1] === 17);
 
-// ---------- V2 but for the top of the tower ----------
-assert.equal(levels.indexOf(l), levels.indexOf(v2) + 1, 'not next to V2 in the menu');
-for (const k of ['items', 'spawns', 'ways', 'fill', 'rules', 'look', 'low']) assert.deepEqual(l[k], v2[k], `${k} are not V2's`);
-assert.deepEqual(l.pads.map(({ colour, ...p }) => p), v2.pads, 'a jump pad is not where V2 has it, or throws differently'); assert(l.pads.every((p) => p.colour === l.pads[0].colour && (p.colour >> 16) > (p.colour >> 8 & 255) && (p.colour & 255) > (p.colour >> 16)) && v2.pads.every((p) => p.colour === undefined), 'the pads are not violet, or V2 has lost its green ones');
-assert(!v2.boxes.some((b) => b.rail) && v2.build === 'v2' && l.build === 'v3', 'V2 was changed');
-{ const near = (b) => b.max[0] > -26 && b.min[0] < 26 && b.max[2] > -18 && b.min[2] < 18 && b.max[1] > 6, key = (b) => JSON.stringify([b.min, b.max]), rest = (x) => x.boxes.filter((b) => !near(b) && !['deck', 'slope'].includes(b.part)).map(key).sort(); assert.deepEqual(rest(l), rest(v2), 'something else is not as on V2'); }
-const lands = () => l.pads.map((pad) => { const e = body(pad.p); S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 9; t += DT) S.move(e, idle, DT); return e.p; }), here = lands(); S.setLevel(v2); const there = lands(); S.setLevel(l);
-here.forEach((p, i) => { if (Math.hypot(...p.map((v, k) => v - there[i][k])) > 0.5) bad.push(`pad ${l.pads[i].p} lands at ${show(p)}, on V2 at ${show(there[i])}`); });
-
-{ // the menu shows a picture of each (test-level-cards.js checks those of all levels)
-  const menu = sim.create({ level: 'vantage3', bots: 0 }, level, { cast() {}, send() {} }).level.menu;
-  assert(menu.length === levels.length, 'no menu'); assert.equal(new Set(['vantage', 'vantage2', 'vantage3'].map((id) => menu.find((m) => m.id === id).card)).size, 3); S.setLevel(l);
-}
+assert(l.pads.every((p) => p.colour === l.pads[0].colour && (p.colour >> 16) > (p.colour >> 8 & 255) && (p.colour & 255) > (p.colour >> 16)), 'the pads are not violet');
 
 // ---------- room at both ends of the ramps ----------
 for (const r of ups) {
@@ -45,10 +32,10 @@ for (const r of ups) {
   console.log(`walls: ran up ${high.length} of them ${ran} times, ${shut} times into cover or a bridge, else at most ${slowest.toFixed(2)} s`); assert(ran > 400 && shut < 25);
   assert.equal(slopes(courts).filter((w) => !w.run && w.hi - w.lo > 1).length, 4, 'the walls next to the edge of the map are the only ones to stay');
   // from every second metre of their floors, eight ways each
-  const ways = (lev) => { S.setLevel(lev); let n = 0, out = 0; const none = []; for (const c of courts) for (let x = c.min[0] + 1; x < c.max[0]; x += 2) for (let z = c.min[2] + 1; z < c.max[2]; z += 2) { if (S.blocked([x, c.max[1] + 0.05, z])) continue; let free = 0;
+  const ways = () => { let n = 0, out = 0; const none = []; for (const c of courts) for (let x = c.min[0] + 1; x < c.max[0]; x += 2) for (let z = c.min[2] + 1; z < c.max[2]; z += 2) { if (S.blocked([x, c.max[1] + 0.05, z])) continue; let free = 0;
     for (let i = 0; i < 8; i++) { const e = run(body([x, c.max[1], z]), idle, 0.05); for (let t = 0; t < 2.6 && e.p[1] < -1; t += DT) S.move(e, { ...idle, f: 1, yaw: i * Math.PI / 4 }, DT); n++; if (e.p[1] >= -1) { out++; free++; } }
-    if (!free) none.push(show([x, c.max[1], z])); } S.setLevel(l); return { share: Math.round(out / n * 100), none, n }; };
-  const now = ways(l), was = ways(v2); console.log(`courts and pits: ${now.share}% of ${now.n} runs in a straight line lead out, ${was.share}% on V2; places with no way out: ${now.none.length}, on V2 ${was.none.length}`);
+    if (!free) none.push(show([x, c.max[1], z])); } return { share: Math.round(out / n * 100), none, n }; };
+  const now = ways(); console.log(`courts and pits: ${now.share}% of ${now.n} runs in a straight line lead out; places with no way out: ${now.none.length}`);
   assert(!now.none.length, `no way out from ${now.none.join(' | ')}`); assert(now.share > 85, 'too many walls stop people');
 }
 
@@ -89,13 +76,12 @@ assert(!bad.length, bad.join('\n'));
 
 // ---------- bots ----------
 let now_ = 1e12, seed = 7; const real = Date.now, luck = Math.random; Date.now = () => now_; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-const play = (id, secs) => { seed = +(process.env.SEED ?? 7);
-  const lev = levels.find((x) => x.id === id), st = { level: id, bots: 9 }, game = sim.create(st, level, { send() {}, cast() {} }), was = new Map(), still = new Map(); let ups = 0, high = 0, n = 0, worst = 0, off = 0;
+const play = (secs) => { seed = +(process.env.SEED ?? 7);
+  const st = { level: 'vantage3', bots: 9 }, game = sim.create(st, level, { send() {}, cast() {} }), was = new Map(), still = new Map(); let ups = 0, high = 0, n = 0, worst = 0, off = 0;
   for (let t = 0; t < secs * 60; t++) { now_ += 1000 / 60; game.tick(1 / 60, now_); if (t % 12) continue; for (const p of Object.values(st.players)) { if (p.dead) { was.delete(p.id); still.delete(p.id); continue; } n++; const y = p.p[1], on = y > 16.5 && Math.abs(p.p[0]) < 11 && Math.abs(p.p[2]) < 15, q = was.get(p.id); if (on) high++; if (on && q && !q.on) ups++; if (!on && q?.on) off++; was.set(p.id, { on });
     const s = still.get(p.id); if (!s || Math.hypot(p.p[0] - s.p[0], p.p[2] - s.p[2]) > 2) still.set(p.id, { p: [...p.p], t }); else if (on || (Math.abs(Math.abs(p.p[2]) - 8.5) < 3.5 && Math.abs(p.p[0]) < 16 && y > 8.3)) worst = Math.max(worst, (t - s.t) / 60); } }
   return { ups, share: +(high / n * 100).toFixed(1), worst: +worst.toFixed(1), off };
 };
-const secs = +(process.env.SECS ?? 120), now = play('vantage3', secs), before = process.env.BOTH ? play('vantage2', secs) : null;
-Date.now = real; Math.random = luck; console.log(`bots, ${secs} s: V3`, now, before ? 'V2' : '', before ?? ''); assert(now.ups > 0, 'no bot went up'); assert(now.worst < 12, 'a bot stood on a ramp or the top for too long');
-if (fs.existsSync('public/game.js')) assert(/S\.build\)/.test(fs.readFileSync('public/game.js', 'utf8')), 'the page does not draw its build');
+const secs = +(process.env.SECS ?? 120), now = play(secs);
+Date.now = real; Math.random = luck; console.log(`bots, ${secs} s:`, now); assert(now.ups > 0, 'no bot went up'); assert(now.worst < 12, 'a bot stood on a ramp or the top for too long');
 console.log('Vantage V3 OK');

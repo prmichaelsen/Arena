@@ -96,7 +96,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   console.log('whoever gets into a vehicle drops it');
 }
 { // people come back near their own flag, and bots play it everywhere
-  const s = arena(level, { level: 'vantage', mode: 'flag', bots: 8 }); s.run(8); const side = [0, 0], base = s.marks().map((m) => m.base[2]);
+  const s = arena(level, { level: 'vantage3', mode: 'flag', bots: 8 }); s.run(8); const side = [0, 0], base = s.marks().map((m) => m.base[2]);
   for (let i = 0; i < 40; i++) { const p = Object.values(s.st.players).filter((q) => q.team === i % 2)[0]; p.dead = true; p.respawn = 0; s.game.tick(DT, now += 17); side[p.team] += Math.sign(p.p[2]) === Math.sign(base[p.team]) ? 1 : 0; } assert(side[0] > 13 && side[1] > 13, `on their own side: ${side} of 20`);
   let took = 0, home = 0;
   for (const { id } of S.allLevels(level)) { const a = arena(level, { level: id, mode: 'flag', botsHere: 6 }); a.run(100); if (!a.said('flag', 'take').length) a.run(100); /* Gulch's flags are a long way up: one seed in six took none in 100 s */ took += a.said('flag', 'take').length; home += a.said('flag', 'score').length; assert(a.said('flag', 'take').length, `no flag was taken on ${id}`); }

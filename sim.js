@@ -15,6 +15,7 @@ import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { KITS, isKit, outfit } from './public/kits.js';
 import { changes, clean, tuned } from './public/dials.js';
+import { levelOf, updateSaved } from './public/gone-levels.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
 import { dashTime, inDash, safeDash } from './bot-dash.js';
 import { twoTeams } from './teams.js';
@@ -33,7 +34,7 @@ export function create(st, level, { send, cast }) {
   if (!(Number.isInteger(st.assist) && st.assist >= 0 && st.assist <= 10)) st.assist = 0; // projectile assist, 0 is off
   delete st.aim; // aim assist, which it replaced
   st.driving ??= false; // vehicles are off until the host turns them on (question 1578)
-  const levels = S.allLevels(level);
+  const levels = S.allLevels(level); updateSaved(st, levels);
   // What the page is given: the level being played, and enough about the others to draw the menu: a level's `card`, a picture in assets/, or a plan of it.
   // sloped ground as whole metres of height, at most 48 squares along its longer side
   const relief = (g) => {
@@ -871,8 +872,8 @@ export function create(st, level, { send, cast }) {
     cast({ t: 'start', name: now_.name }); // not `level`: the page keeps whatever comes under that name as the level (main.js)
   }
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
-  function choose(me, id) {
-    const now = Date.now(), to = levels.find((l) => l.id === id);
+  function choose(me, asked) {
+    const now = Date.now(), to = levelOf(levels, asked), id = to?.id;
     if (!to || now < (me.chose || 0) + 1000) return;
     me.chose = now; if (voting(me)) return;
     if (id === st.level) { if (st.next) { st.next = null; cast({ t: 'next', id: null, by: me.name, name: to.name }); } return; }

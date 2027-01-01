@@ -134,31 +134,6 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
     const e = body([pad.p[0], pad.p[1] + 0.05, pad.p[2]]); S.move(e, idle, DT); let t = 0; for (; !e.ground && t < 9; t += DT) S.move(e, idle, DT);
     assert(e.ground && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) > 3, `${b}: pad ${pad.p} ended at ${e.p}`); run(e, idle, 1); assert(e.ground, `${b}: pad ${pad.p} slid off`);
   }
-  if (l.id === 'vantage') { // every part can be walked to, both ways, without jumping
-    for (const s of [1, -1]) for (const path of [[[51, 0, 86.5], [18, 8, 87.5]], [[-51, 0, 86.5], [-18, 8, 87.5]], [[51, 0, 13.5], [84, 10, 13.5]], [[51, 0, -13.5], [84, 10, -13.5]], [[16, 8, 95], [54, 10, 95], [70, 11, 94], [90, 12, 94]], [[-16, 8, 95], [-54, 10, 95], [-70, 9, 96], [-90, 8, 96]],
-      [[95, 10, 14], [96.5, 11, 40], [93.5, 11.5, 64], [95, 12, 86]], [[95, 10, -14], [96.5, 9, -36], [93.5, 8.5, -62], [95, 8, -86]], [[0, 8, 86], [0, 6, 61], [0, 6, 47], [0, 8, 15]], [[86, 10, 0], [54, 12, 0], [15, 8, 0]],
-      [[-16.3, 8, 8.5], [3, 17, 8.5], [3, 17, 3]], [[80, 11.5, 99.5], [86, 12, 101.5], [99, 18, 101.5], [103, 18, 103]], [[-80, 8.4, 99.5], [-86, 8, 101.5], [-99, 14, 101.5], [-103, 14, 103]]]) for (const way of [path, [...path].reverse()]) {
-      const e = run(body([way[0][0] * s, way[0][1] + 0.05, way[0][2] * s]), idle, 0.3);
-      for (const q of way.slice(1)) {
-        const x = q[0] * s, z = q[2] * s; let t = 0;
-        for (; t < 14 && Math.hypot(e.p[0] - x, e.p[2] - z) > 0.7; t += DT) S.move(e, { ...idle, f: 1, yaw: Math.atan2(e.p[0] - x, e.p[2] - z) }, DT);
-        assert(t < 14 && Math.abs(e.p[1] - q[1]) < 1.01, `vantage walk to ${q} (${s}) ended at ${e.p}`);
-      }
-    }
-    assert(S.rayWorld([104, 19.6, 100], [-1, 0, 0]) > 200, 'a long shot reaches across vantage');
-    // every way (stairs, and the steps into and out of each sunken court and pit) walks both ways without jumping
-    for (const way of l.ways) for (const path of [way, [...way].reverse()]) {
-      const e = run(body([path[0][0], path[0][1] + 0.05, path[0][2]]), idle, 0.3);
-      for (const q of path.slice(1)) {
-        let t = 0;
-        for (; t < 14 && Math.hypot(e.p[0] - q[0], e.p[2] - q[2]) > 0.7; t += DT) { S.move(e, { ...idle, f: 1, yaw: Math.atan2(e.p[0] - q[0], e.p[2] - q[2]) }, DT); assert(e.p[1] > -6.1, `fell through the ground at ${e.p}`); }
-        assert(t < 14 && Math.abs(e.p[1] - q[1]) < 1.01, `vantage way to ${q} ended at ${e.p}`);
-      }
-    }
-    for (const depth of [-3, -6]) assert(l.ways.some((w) => w.some((p) => p[1] === depth)), `no way to ${depth}`);
-    // the ground has no gap: something is under every point of it
-    for (let x = -136.7; x < 137; x += 1.9) for (let z = -136.7; z < 137; z += 1.9) assert(S.rayWorld([x, 0.5, z], [0, -1, 0]) < 6.6, `a gap in the ground at ${x}, ${z}`);
-  }
   if (l.id === 'foundry') { // closed in, and the stairs work
     for (const x of [-1, 1]) for (const z of [-1, 1]) { const e = run(body([31 * x, 0.51, 21.5 * z]), { ...idle, f: 1, yaw: x * Math.PI / 2 }, 1.2); assert(e.p[1] > 3.9, `foundry stairs ended at ${e.p}`); }
     for (let k = 0; k < 100; k++) { const e = run(body([0, 0.01, 14]), { ...idle, f: 1, jump: true, yaw: k }, 4); assert(e.p[1] > -0.1, `left the foundry at ${e.p}`); }
@@ -176,10 +151,10 @@ for (const l of S.allLevels(level).slice(1)) { // the other levels: every spawn,
 }
 S.setLevel(level);
 { // the sniper: one in every Vantage nest, three on Sunder, and Gulch's own; one shot kills; wide, but never through walls; its own cooldown
-  const all = S.allLevels(level), has = all.filter((l) => !['sandbox', 'vantage2', 'vantage3', 'sirocco'].includes(l.id)).flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
-  assert.deepEqual(has, [['vantage', 100.5, 18, 101], ['vantage', -100.5, 18, -101], ['vantage', -100.5, 14, 101], ['vantage', 100.5, 14, -101], ['sunder', -110, 22, -84], ['sunder', 24, 26, -74], ['sunder', 117, 26, -11], ...level.levels.find((l) => l.id === 'gulch').items.filter((i) => i.gun === 'sniper').map((i) => ['gulch', ...i.p])]);
+  const all = S.allLevels(level), has = all.filter((l) => !['sandbox', 'sirocco'].includes(l.id)).flatMap((l) => l.items.filter((i) => i.gun === 'sniper').map((i) => [l.id, ...i.p]));
+  assert.deepEqual(has, [['vantage3', 100.5, 18, 101], ['vantage3', -100.5, 18, -101], ['vantage3', -100.5, 14, 101], ['vantage3', 100.5, 14, -101], ['sunder', -110, 22, -84], ['sunder', 24, 26, -74], ['sunder', 117, 26, -11], ...level.levels.find((l) => l.id === 'gulch').items.filter((i) => i.gun === 'sniper').map((i) => ['gulch', ...i.p])]);
   const real = Date.now; let now = real(); Date.now = () => now;
-  const st = { level: 'vantage' }, sent = [], game = sim.create(st, level, { send() {}, cast: (m) => sent.push(m) });
+  const st = { level: 'vantage3' }, sent = [], game = sim.create(st, level, { send() {}, cast: (m) => sent.push(m) });
   const [a, b] = ['a', 'b'].map((n) => { const { id } = game.join(n, n); game.enter(id); return st.players[id]; });
   const put = (p, at, low) => Object.assign(p, { p: [...at], v: [0, 0, 0], dead: false, hp: 150, low: !!low, hist: [] });
   const shot = (from, to, w = 'sniper', crouched) => { // from a's feet towards a point
@@ -260,7 +235,7 @@ console.log('physics ok');
     heal(); hold(9000); hold(3000); assert(Math.abs(ticks.length - 3000 / (w.refill / w.burst)) <= 2 && Math.max(...ticks) < 0.2, `empty, it only sputters: ${ticks}`);
     now += 1500; assert(hold(400) >= 3, 'a part-filled bar fires at once');
     ring.ahead.p = [-10, 0.01, -14]; me.p = [-10, 0.01, -4]; heal(); now += 9000; hold(300); assert.equal(ring.ahead.hp, 1e6, 'not through a wall');
-    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage', 'vantage2', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'cone'), `cone on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'cone'), `cone on ${l.id}`);
     for (const p of [me, ...others]) p.away = 1; sim.tick(1 / 60, now); // bots use it, in bursts
     st.bots = 6; ticks = []; let frags = 0; for (let i = 0; i < 60 * 60; i++) { now += 1000 / 60; for (const b of Object.values(st.players)) if (i % 600 === 0) b.ammo.cone = 1; sim.tick(1 / 60, now); }
     assert(ticks.length > 50 && ticks.some((k) => k > 0.5), `bots fired it ${ticks.length} times`); console.log(`range beam ok: kills in ${kill} ms, bots fired it ${ticks.length} times`);
@@ -283,7 +258,7 @@ console.log('physics ok');
     const edge = 100 - ring.edge.hp; assert(edge >= w.damage * 0.4 - 1 && edge < near[0], `weaker at the edge: ${edge}`); assert.equal(ring.far.hp, 100, 'out of reach');
     assert(shoves.get(ring.east.id)[0] > 5 && shoves.get(ring.west.id)[0] < -5, 'pushed away');
     go(); assert.equal(pulses, 1, 'cooling down'); now += w.reload; go(); assert.equal(pulses, 2, 'ready again'); assert.equal(me.ammo.pulse, w.ammo - 2);
-    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage', 'vantage2', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'pulse'), `pulse on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'pulse'), `pulse on ${l.id}`);
     for (const p of [me, ...Object.values(ring)]) p.away = 1; sim.tick(1 / 60, now); // bots use it without breaking anything
     st.bots = 6; let used = 0; for (let i = 0; i < 60 * 90; i++) { now += 1000 / 60; for (const b of Object.values(st.players)) if (i % 600 === 0) b.ammo.pulse = 8; const was = pulses; sim.tick(1 / 60, now); used += pulses - was; }
     assert(used > 5, `bots fired it ${used} times`); console.log(`seismic pulse ok: ${near[0]} at 3 m, ${edge} at the edge, bots fired it ${used} times`);
@@ -302,7 +277,7 @@ console.log('physics ok');
     hold(8000); const slow = hold(4000); assert(Math.abs(slow - 4000 / each) <= 2, `drained: ${slow} shots in 4 s`); // only as fast as it refills, even for a page that fires early
     now += each * 5; const some = hold(500); assert(some >= 4, `a part refill fires at once: ${some}`);
     assert.equal(p.ammo.plasma, 1, 'never runs out');
-    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage', 'vantage2', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'plasma'), `plasma on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'plasma'), `plasma on ${l.id}`);
     const { charge, drain } = S; let c = null, t = 0; for (let i = 0; i < 40; i++) { t += w.reload; if (!charge(w, c, t).dry) c = drain(w, c, t); }
     assert(charge(w, c, t + each).dry === false && charge(w, c, t + each).left < 3, 'ready again after one shot of refill');
   } finally { Date.now = real; S.setLevel(level); }
@@ -335,15 +310,15 @@ console.log('physics ok');
       assert(top(early) < tight && top(again) < tight, `steady at first, and again after a pause: ${top(early)} ${top(again)}`);
       assert(top(late) > w.spray * 0.85 && top(late) < w.spray * 1.15, `wide at the end: ${top(late)}`);
     }
-    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage', 'vantage2', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'rifle'), `rifle on ${l.id}`);
+    for (const l of S.allLevels(level).filter((l) => !['sandbox', 'vantage3', 'gulch', 'sirocco', 'mirewood'].includes(l.id))) assert(!l.items.some((i) => i.gun === 'rifle'), `rifle on ${l.id}`);
   } finally { Date.now = real; S.setLevel(level); }
   console.log('assault rifle ok');
 }
 { // the originator asked for none of the four new guns on the maps that were there before them, and later for every gun on Vantage
-  const old = [level, ...level.levels.filter((l) => ['Foundry', 'Moonshot', 'Pocket'].includes(l.name))], vantage = S.allLevels(level).find((l) => l.id === 'vantage');
+  const old = [level, ...level.levels.filter((l) => ['Foundry', 'Moonshot', 'Pocket'].includes(l.name))], vantage = S.allLevels(level).find((l) => l.id === 'vantage3');
   assert.equal(old.length, 4);
   const here = ['laser', 'dash']; // guns for the Sandbox and Vantage only, so far, but that Sirocco has the laser
-  for (const l of [level, ...level.levels]) for (const i of l.items) assert(!here.includes(i.gun) || ['sandbox', 'vantage', 'vantage2', 'vantage3', ...(i.gun === 'laser' ? ['sirocco'] : [])].includes(l.id), `${l.name} has ${i.gun}`);
+  for (const l of [level, ...level.levels]) for (const i of l.items) assert(!here.includes(i.gun) || ['sandbox', 'vantage3', ...(i.gun === 'laser' ? ['sirocco'] : [])].includes(l.id), `${l.name} has ${i.gun}`);
   S.setLevel(vantage); // one of each on both halves, away from where people appear, and a walk from the way beside it takes you onto it
   for (const [k, from] of [['laser', [-10, 12.1, 8.5]], ['dash', [0, 6, 47]]]) {
     const at = vantage.items.filter((i) => i.gun === k).map((i) => i.p); assert.equal(at.length, 2, `Vantage needs two of ${k}`); assert.deepEqual(at[1], [-at[0][0], at[0][1], -at[0][2]], `${k} on both halves`);
@@ -467,7 +442,7 @@ console.log('physics ok');
   } finally { Date.now = real; S.setLevel(level); }
 }
 { // bots with the sniper: half hold the high place they found it in and shoot from there, half run up close, and both shoot slowly
-  const { create } = await import('./sim.js'), real = Date.now, l = S.allLevels(level).find((x) => x.id === 'vantage'); let now = real(); Date.now = () => now;
+  const { create } = await import('./sim.js'), real = Date.now, l = S.allLevels(level).find((x) => x.id === 'vantage3'); let now = real(); Date.now = () => now;
   try {
     const shots = [], st = { level: l.id, bots: 6 }, sim = create(st, level, { cast(m) { if (m.t === 'rail' && m.w === 'sniper') { const p = st.players[m.by]; shots.push([now, p, len3(st.players[p.ai.foe].p, p.p)]); } }, send() {} });
     const len3 = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), bots = () => Object.values(st.players).filter((p) => p.bot), tick = () => { now += 1000 / 60; sim.tick(1 / 60, now); };

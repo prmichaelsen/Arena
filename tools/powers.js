@@ -1,12 +1,12 @@
 // How well do bots use the jetpack and the speed power-up? Bot matches on a clock of their own, much faster than real
 // time, with the pickups where the level has them, and what the bots did with them added up. It never touches the running game.
 //   npm run powers                                        Sunder and Vantage, 6 matches of 5 minutes each
-//   npm run powers -- --give speed --levels vantage       every bot has speed all the time, for a fair count of falls
+//   npm run powers -- --give speed --levels vantage3      every bot has speed all the time, for a fair count of falls
 // --give is none (default: only what they pick up), bare (nothing at all to pick up but guns and health), speed or jetpack.
 import * as S from '../public/shared.js';
 import level from '../level.js';
 const arg = (k, or) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? or : process.argv[i + 1]; };
-const set = { levels: arg('levels', 'sunder,vantage').split(','), skill: arg('skill', 'normal'), matches: +arg('matches', 6), seconds: +arg('seconds', 300), fighters: +arg('fighters', 8), give: arg('give', 'none') };
+const set = { levels: arg('levels', 'sunder,vantage3').split(','), skill: arg('skill', 'normal'), matches: +arg('matches', 6), seconds: +arg('seconds', 300), fighters: +arg('fighters', 8), give: arg('give', 'none') };
 const { create } = await import(new URL(arg('sim', '../sim.js'), import.meta.url)); // --sim: another copy of the rules, to compare with
 let seed = +arg('seed', 1) >>> 0, clock = 1e12;
 Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };

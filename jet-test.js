@@ -13,9 +13,8 @@ import * as sim from './sim.js';
 
 // Power-ups lie only where the originator has asked for them: on Sunder, speed near its Yard
 // shotgun, the jetpack on top of the orange pyramid and Overdrive on the crane cab;
-// on Vantage, jetpacks and speed on the side walkways and Overdrive on the centre tower.
-const WITH_POWERS = { sandbox: ['haste', 'jetpack', 'speed'], sunder: ['speed', 'jetpack', 'haste'], vantage: ['jetpack', 'jetpack', 'speed', 'speed', 'haste'] };
-WITH_POWERS.vantage2 = WITH_POWERS.vantage3 = WITH_POWERS.vantage;
+// on Vantage V3, jetpacks and speed on the side walkways and Overdrive on the centre tower.
+const WITH_POWERS = { sandbox: ['haste', 'jetpack', 'speed'], sunder: ['speed', 'jetpack', 'haste'], vantage3: ['jetpack', 'jetpack', 'speed', 'speed', 'haste'] };
 for (const l of S.allLevels(level)) assert.deepEqual(l.items.filter((it) => it.power).map((it) => it.power), WITH_POWERS[l.id] || [], `power-ups on ${l.name}`);
 {
   const s = S.allLevels(level).find((l) => l.id === 'sunder'), at = s.items.find((it) => it.power === 'speed').p;
@@ -74,7 +73,7 @@ console.log('speed running ok');
   Date.now = () => now;
   Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
   try {
-    for (const id of ['vantage', 'sunder']) for (const power of ['jetpack', 'speed']) {
+    for (const id of ['vantage3', 'sunder']) for (const power of ['jetpack', 'speed']) {
       const n = { flights: 0, up: 0, shots: 0, dry: 0, lost: 0 }, was = {};
       const st = { level: id, bots: 8 }, game = sim.create(st, level, { send() {}, cast(m) { if (['rail', 'rocket'].includes(m.t) && st.players[m.by]?.ai.fly) n.shots++; if (m.t === 'kill' && m.w === 'VOID') n.lost++; } });
       for (let i = 0; i < 60 * 60; i++) {

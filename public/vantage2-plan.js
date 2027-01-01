@@ -1,4 +1,4 @@
-// The shape of Vantage V2 and V3, worked out from curves. The level (level-vantage2.js) cuts its boxes from this and the picture
+// The shape of Vantage V3, worked out from curves. The level (level-vantage3.js) cuts its boxes from this and the picture
 // (swoop.js) is drawn from it, so what you see is what you stand on. x is east, z is south, metres. Everything is there
 // twice, turned half round: (x, z) and (-x, -z).
 export const HALF_SIZE = 137, CORNER = 26, STEP_UP = 0.45; // the platform's half width, how round its corners are, and one half step
@@ -32,11 +32,12 @@ function layer(joined, added, k) { // { sd(x, z): metres outside its edge, y(x, 
     y(x, z) { const d = near(x, z), low = Math.min(...d); let sum = 0, n = 0; all.forEach((r, i) => { if (d[i] > low + 8 && d[i] > 0) return; const w = Math.exp(-Math.max(d[i], -4) / 0.5); sum += w * high(r, x, z); n += w; }); return sum / n; },
     area: [Math.min(...all.map((r) => r[0])) - 3, Math.max(...all.map((r) => r[1])) + 3, Math.min(...all.map((r) => r[2])) - 3, Math.max(...all.map((r) => r[3])) + 3] };
 }
-export const deck = layer(DECK, LANDINGS, 7);
-// Smaller floors above it: the top of the centre tower with the landings of its two stairs, and the four nests.
+// 6 m of floor lie before the foot of each ramp up the centre tower (asked for on 2026-12-31)
+export const deck = layer(DECK, [...LANDINGS, ...twice([[-21.5, -14, 3.5, 13.5, 2, 8]])], 7);
+// Smaller floors above it: the top of the centre tower, with 10 m of floor where each of its two ramps arrives, and the four nests.
 export const NESTS = [[1, 12], [-1, 8]].flatMap(([s, top]) => [[103 * s, 103, s, 1, top], [-103 * s, -103, -s, -1, top]]); // middle, which way it faces along x and z, and the height of the platform under it
-const nests = NESTS.map(([x, z, , , top]) => layer([[x - 6, x + 6, z - 6, z + 6, 2.5, top + 6]], [], 1));
-export const uppers = [layer([[-6, 6, -6, 6, 2.5, 17], [0, 6, 3, 12, 1.5, 17], [-6, 0, -12, -3, 1.5, 17]], [], 3), ...nests];
+const roomy = layer([[-6, 6, -6, 6, 2.5, 17], ...twice([[0, 10, 3, 14, 2.5, 17]])], [], 3);
+export const uppers = [roomy, ...NESTS.map(([x, z, , , top]) => layer([[x - 6, x + 6, z - 6, z + 6, 2.5, top + 6]], [], 1))];
 
 // The sloping ways up, each a ribbon from a to b that is `foot` metres wider where it leaves the floor below.
 const both = (r) => [r, { ...r, a: [-r.a[0], r.a[1], -r.a[2]], b: [-r.b[0], r.b[1], -r.b[2]] }];
@@ -57,15 +58,9 @@ export function ribs(floor = deck) {
   return out;
 }
 
-// ---------- the two builds ----------
-// V3 is V2 with these changes (asked for on 2026-12-31): slopes in place of the walls of the courts and pits (`slopes` below); 10 m of floor where a ramp arrives, not 6, and
-// 6 m of deck in front of its foot, not 1.5; and thin rails on the outer side of both ramps and round the top.
+// ---------- thin rails on the outer side of both ramps up the tower and round its top, and slopes down into the courts and pits ----------
 export const RAIL = { high: 1.05, stops: 1.15, in: 0.3 }; // how high it is drawn, how high it stops people (over 1 m, or they would walk up onto it) and how far inside the edge it stands
-const roomy = layer([[-6, 6, -6, 6, 2.5, 17], ...twice([[0, 10, 3, 14, 2.5, 17]])], [], 3);
-export const BUILDS = {
-  v2: { deck, uppers, rails: [] },
-  v3: { sloped: true, deck: layer(DECK, [...LANDINGS, ...twice([[-21.5, -14, 3.5, 13.5, 2, 8]])], 7), uppers: [roomy, ...nests], rails: railing(roomy, ramps.filter((r) => r.b[1] === 17)) },
-};
+export const rails = railing(roomy, ramps.filter((r) => r.b[1] === 17));
 // The walls of the sunken courts and pits that are too high to step up, as slopes to run up: `courts` are the boxes of their floors, on whole metres.
 // Each { a, b, n, hi, lo, run, ends }: along its top from a to b ([x, z]), n points to the lower side, it goes down from hi to lo within `run` metres (0: it stays upright, as a step or a wall). `ends`, at a and at b:
 // 'wide' where it goes round a corner and is `run` longer at its foot, 'shut' where its side can be seen, or null where it meets another wall.
@@ -113,7 +108,7 @@ const steps = (cx, cz, hw, hd, r, n, each, inset, from = 0, more = []) => { // n
 };
 const U = STEP_UP, turned = (s) => ({ ...spot(-s.at[0], -s.at[1], ...s.at.slice(2), s.h), in: s.in.map(turned) });
 export const LOUNGES = [ // in the south half; the north has the same, turned round
-  steps(49, 46, 16, 13, 6, 6, U, 1.2), steps(-50, 48, 17, 17, 9, 10, U, 1), // the two hills of Vantage, now rounded
+  steps(49, 46, 16, 13, 6, 6, U, 1.2), steps(-50, 48, 17, 17, 9, 10, U, 1), // the two hills
   // sunken lounges, two half steps deep
   steps(54, 70, 11, 7, 5, 2, -U, 1.6), steps(98, 66, 12, 9, 6, 2, -U, 1.6), steps(-31, 103, 9, 7, 5, 2, -U, 1.6), steps(0, 70, 10, 6, 5, 2, -U, 1.6), steps(34, 0, 8, 7, 5, 2, -U, 1.6), steps(120, -12, 8, 8, 6, 2, -U, 1.6),
   steps(90, 119, 12, 7.5, 6, 2, -U, 1.6, 0, [spot(90, 119, 4, 2, 2, -U)]), steps(-122, 50, 7, 9, 5, 2, -U, 1.6, 0, [spot(-122, 50, 2, 3.5, 2, -U)]), // with an island in the middle
@@ -122,7 +117,7 @@ export const LOUNGES = [ // in the south half; the north has the same, turned ro
 ];
 const edge = (inset, h, ...inside) => ({ ...spot(0, 0, HALF_SIZE - inset, HALF_SIZE - inset, CORNER - inset * 0.5, h), in: inside });
 export const floor = edge(0, -2 * U, edge(2.2, -U, edge(4.6, 0, ...LOUNGES, ...LOUNGES.map(turned))));
-export function floorAt(x, z) { // without the sunken courts, which the level takes from Vantage; null in space
+export function floorAt(x, z) { // without the sunken courts, which are in vantage-layout.js; null in space
   if (floor.sd(x, z) >= 0) return null;
   let s = floor; for (let next = s; next; next = s.in.find((c) => c.sd(x, z) < 0)) s = next; return s.h;
 }
@@ -152,13 +147,11 @@ export const CLAWS = (() => {
   return list;
 })();
 
-// ---------- colours of the light along the edges, by place: those of Vantage, and Vantage V3's violets ----------
-const LIGHTS = [[0, 0, 0x9fb4e8], [0, 95, 0xff8a1f], [95, 0, 0xff2bd6], [95, 95, 0xff2bd6], [-95, 95, 0xff8a1f], [0, 54, 0xffc23f], [54, 95, 0xffc23f], [-54, 95, 0xffc23f], [54, 0, 0xffc23f],
-  [0, -95, 0x00e5ff], [-95, 0, 0x9b6bff], [-95, -95, 0x9b6bff], [95, -95, 0x00e5ff], [0, -54, 0x7cff4f], [-54, -95, 0x7cff4f], [54, -95, 0x7cff4f], [-54, 0, 0x7cff4f]];
+// ---------- colours of the light along the edges, by place ----------
 // blue-violet in the north, lilac in the south, violet in the east, indigo in the west, so that it still tells people where they are
-export const VIOLETS = [[0, 0, 0xa878ff], [0, 95, 0xc08cff], [95, 95, 0xa860ff], [95, 0, 0x9a50ff], [95, -95, 0x8060ff], [0, -95, 0x7078ff], [-95, -95, 0x6268ff], [-95, 0, 0x7050ff], [-95, 95, 0x9c78ff]];
-export function lightAt(x, z, lights = LIGHTS) { // red, green and blue, 0 to 1, going over into one another
+const VIOLETS = [[0, 0, 0xa878ff], [0, 95, 0xc08cff], [95, 95, 0xa860ff], [95, 0, 0x9a50ff], [95, -95, 0x8060ff], [0, -95, 0x7078ff], [-95, -95, 0x6268ff], [-95, 0, 0x7050ff], [-95, 95, 0x9c78ff]];
+export function lightAt(x, z) { // red, green and blue, 0 to 1, going over into one another
   const c = [0, 0, 0]; let n = 0;
-  for (const [a, b, hex] of lights) { const w = 1 / (60 + (x - a) ** 2 + (z - b) ** 2) ** 2; n += w; [16, 8, 0].forEach((s, i) => { c[i] += w * (hex >> s & 255) / 255; }); }
+  for (const [a, b, hex] of VIOLETS) { const w = 1 / (60 + (x - a) ** 2 + (z - b) ** 2) ** 2; n += w; [16, 8, 0].forEach((s, i) => { c[i] += w * (hex >> s & 255) / 255; }); }
   return c.map((v) => v / n);
 }

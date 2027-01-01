@@ -117,7 +117,7 @@ function aimed({ off, far = 10, k = 1, walls = [], as = 'person', lock = w.lock,
   assert(!aimed({ ...no, off: 0.045, walls: [box(0.2, 3, -9, -8.8)] }).hit, 'wide through a wall');
 }
 { // it lies in the Sandbox and on Vantage, and walking over it gives six shots
-  for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === GUN).length, { sandbox: 1, vantage: 2, vantage2: 2, vantage3: 2, sirocco: 1 }[l.id] ?? 0, l.name);
+  for (const l of S.allLevels(level)) assert.equal(l.items.filter((i) => i.gun === GUN).length, { sandbox: 1, vantage3: 2, sirocco: 1 }[l.id] ?? 0, l.name);
   const x = game({ level: 'sandbox' }, level), me = x.join('Ann'), it = S.items.find((i) => i.gun === GUN);
   me.p = [...it.p]; x.pass(50); assert.equal(me.ammo[GUN], 6);
   assert(!('zoom' in w || 'closer' in w), 'the originator wants no zoom on it: it is strong enough without'); // 2026-12-31

@@ -1,24 +1,21 @@
-// How a level with `look: 'swoop'` (Vantage V2 and V3) is drawn: platforms and bridges as one build, a floor in half
+// How a level with `look: 'swoop'` (Vantage V3) is drawn: platforms and bridges as one build, a floor in half
 // steps, and a hull that tapers away under the edge. The shapes come from vantage2-plan.js, which the boxes people stand on
 // are cut from too. The canopies, piers, bridge spans, the tower, the claws of the rim and the cover are Meshy models
 // (agent/design/mocks/vantage-v2/); until they have loaded, or if they do not, plain blocks stand in their place.
 import * as THREE from 'three';
 import { fetchModel } from './stands.js';
-import { BUILDS, RAIL, slopes, ramps, rampWide, rampHigh, floor, rounded, lightAt, VIOLETS, ribs, PIECES, CLAWS, HALF_SIZE, CORNER } from './vantage2-plan.js';
+import { deck, uppers, rails, RAIL, slopes, ramps, rampWide, rampHigh, floor, rounded, lightAt, ribs, PIECES, CLAWS, HALF_SIZE, CORNER } from './vantage2-plan.js';
 import { outline, flat, wall, loops, field, rounder, fewer } from './swoop-shapes.js';
 
 const PLATE = 0.045;
-// What it is painted in: by the level's `build`.
+// What it is painted in: violets that lean to blue, and no magenta or cyan in its lights, so that both teams stand out from it.
 //   shell, walk, dark: hulls, rims and kerbs; what people walk on; seams and undersides. skin: what the models' own picture is multiplied with, red, green and blue
-//   warm, cool: the light along the half steps, down into a lounge and up onto a rise. lights: the light along the edges, by place (lightAt), and `glow` how it leans in the pits
+//   warm, cool: the light along the half steps, down into a lounge and up onto a rise. glow: how the light along the edges (lightAt) leans in the pits
 //   floor: the floor is the same surface as the top of the bridges, and this is how much of its red, green and blue each part keeps: another tone down in the lounges, brighter in the courts and pits
 //   lining, lit: the walls of the pits, and the glow they have of their own. sheen: what a shell shines in where it is seen from the side
-const PAINTS = {
-  v2: { shell: 0x9ba3b0, walk: 0x5d6b84, dark: 0x3a4352, skin: [0.52, 0.52, 0.52], warm: [0.85, 0.46, 0.14], cool: [0.36, 0.56, 0.75], glow: [0.62, 0.8, 0.95], cover: 0xbfe4ff, lining: 0xa3abbb, lit: 0x6f86a8,
-    floor: { plain: [1, 1, 1], rim: [1.04, 1.04, 1.05], step: [1.08, 1.02, 0.98], lounge: [1.28, 1.04, 0.92], rise: [1.1, 1.11, 1.12], court: [1.12, 1.12, 1.12], pit: [1.32, 1.3, 1.26] } },
-  // violets that lean to blue, and no magenta or cyan in its lights, so that both teams stand out from it
-  v3: { shell: 0x8a55c8, walk: 0x452a70, dark: 0x1a1130, skin: [0.35, 0.125, 0.8], warm: [0.72, 0.42, 1], cool: [0.4, 0.34, 1], glow: [0.7, 0.45, 1], cover: 0xa078ff, lining: 0x9a62dc, lit: 0x6a3fb8, sheen: 0x5a55d8, lights: VIOLETS,
-    floor: { plain: [1, 1, 1], rim: [1.06, 1.05, 1.05], step: [1.08, 1.1, 1.06], lounge: [1.2, 1.24, 1.14], rise: [1.12, 1.14, 1.1], court: [1.14, 1.14, 1.12], pit: [1.34, 1.36, 1.26] } },
+const T = {
+  shell: 0x8a55c8, walk: 0x452a70, dark: 0x1a1130, skin: [0.35, 0.125, 0.8], warm: [0.72, 0.42, 1], cool: [0.4, 0.34, 1], glow: [0.7, 0.45, 1], cover: 0xa078ff, lining: 0x9a62dc, lit: 0x6a3fb8, sheen: 0x5a55d8,
+  floor: { plain: [1, 1, 1], rim: [1.06, 1.05, 1.05], step: [1.08, 1.1, 1.06], lounge: [1.2, 1.24, 1.14], rise: [1.12, 1.14, 1.1], court: [1.14, 1.14, 1.12], pit: [1.34, 1.36, 1.26] },
 };
 const FAR = { pier: 38, nest: 38, span: 42 }, FAR_ELSE = 55, VEC = new THREE.Vector3();
 // The rim of every deck, from its top inwards and down: metres outside its edge, metres below its top, what it is made of from there on.
@@ -27,8 +24,8 @@ const RIM = [[-0.45, 0.055, 'shell'], [-0.12, -0.02, 'shell'], [0, -0.2, 'shell'
 // The top of every deck, from its rim inwards: a kerb with a line of light sunk in it, a pale margin, a groove, and the raised plate people walk on. Inside its edge, above the deck.
 const KERB = [[-0.25, -0.02, 'shell'], [-0.45, 0.05, 'shell'], [-0.62, 0.06, 'dark'], [-0.65, 0.022, 'light'], [-0.77, 0.022, 'dark'], [-0.8, 0.06, 'shell'], [-0.98, 0.05, 'shell'], [-1.06, 0.006, 'shell'], [-1.42, 0.006, 'dark'], [-1.52, 0.006, 'shell'], [-1.62, PLATE, 'shell'], [-1.76, PLATE - 0.006, 'shell']];
 
-export function swoop(world, boxes, art, ready, build = 'v2') {
-  const { deck, uppers, rails, sloped } = BUILDS[build], T = PAINTS[build], FLOOR = T.floor, light = (x, z) => lightAt(x, z, T.lights);
+export function swoop(world, boxes, art, ready) {
+  const FLOOR = T.floor, light = lightAt;
   const out = { shell: [], light: [], dark: [], walk: [], floor: [], pit: [] }, tint = { light: [], floor: [] }, inside = [];
   const lay = (pts, c) => { out.floor.push(...pts); for (let i = 0; i < pts.length; i += 3) tint.floor.push(...c); };
   const add = (kind, pts, colour) => { out[kind].push(...pts); if (kind === 'light') for (let i = 0; i < pts.length; i += 3) tint.light.push(...(colour ?? light(pts[i], pts[i + 2]))); };
@@ -94,21 +91,15 @@ export function swoop(world, boxes, art, ready, build = 'v2') {
   const glow = (x, z, k) => light(x, z).map((v, i) => (v * 0.55 + T.glow[i] * 0.45) * k);
   for (const loop of loops(courts)) { // the walls of the courts, down from the floor
     const strip = (kind, o0, y0, o1, y1, colour) => add(kind, wall(loop.map((q) => [[q.x - q.nx * o0, y0, q.z - q.nz * o0], [q.x - q.nx * o1, y1, q.z - q.nz * o1]]), true), colour);
-    strip('shell', 0, 0, 0.02, -0.14); strip('light', 0.02, -0.14, 0.02, -0.24, glow(loop[0].x, loop[0].z, 1)); if (!sloped) strip('pit', 0, -0.24, 0, -7);
+    strip('shell', 0, 0, 0.02, -0.14); strip('light', 0.02, -0.14, 0.02, -0.24, glow(loop[0].x, loop[0].z, 1));
     add('shell', wall(loop.map((q) => [[q.x + q.nx * 0.3, 0.012, q.z + q.nz * 0.3], [q.x, 0.012, q.z]]), true));
   }
   for (const b of courts) {
     const [x0, , z0] = b.min, [x1, y, z1] = b.max, c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
     lay([0, 1, 2, 0, 2, 3].flatMap((i) => [c[i][0], y, c[i][1]]), y < -3 ? FLOOR.pit : FLOOR.court);
-    if (sloped) continue;
-    if (b.rim?.length) add('pit', wall([...c, c[0]].map(([x, z]) => [[x, y, z], [x, -7, z]])));
-    for (const [ax, az, bx, bz] of b.rim ?? []) { // its edges over a lower floor: pale on top, and a band of light on the side
-      const t = ax === bx, across = t ? [0.09, 0] : [0, 0.09], p = [[ax - across[0], az - across[1]], [ax + across[0], az + across[1]], [bx + across[0], bz + across[1]], [bx - across[0], bz - across[1]]], q = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]; add('shell', q.flatMap((i) => [p[i][0], y + 0.015, p[i][1]]));
-      for (const s of [1, -1]) { const o = 0.015 * s, w = [[ax + (t ? o : 0), az + (t ? 0 : o)], [bx + (t ? o : 0), bz + (t ? 0 : o)]].map(([x, z]) => [[x, y - 0.07, z], [x, y - 0.13, z]]), c = glow(ax, az, 0.85); add('light', wall(w), c); add('light', wall(w, true), c); }
-    }
   }
 
-  if (sloped) for (const { a, b, n, hi, lo, run, ends } of slopes(courts)) { // the same as slopes to run up: a pale line and a band of light along the top, and closed at the side where it can be seen
+  for (const { a, b, n, hi, lo, run, ends } of slopes(courts)) { // their walls are slopes to run up: a pale line and a band of light along the top, and closed at the side where it can be seen
     const u = [Math.abs(n[1]), Math.abs(n[0])], at = (p, along, out, y) => [p[0] + u[0] * along + n[0] * out, y, p[1] + u[1] * along + n[1] * out], [w0, w1] = ends.map((e) => (e === 'wide' ? 1 : 0)), steep = run / (hi - lo);
     const face = (kind, q, way, colour) => { const [p, r, s] = q, e = r.map((v, i) => v - p[i]), f = s.map((v, i) => v - p[i]), out = (e[1] * f[2] - e[2] * f[1]) * way[0] + (e[2] * f[0] - e[0] * f[2]) * way[1] + (e[0] * f[1] - e[1] * f[0]) * way[2]; if (out < 0) q = q.toReversed(); add(kind, (q.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]).flatMap((i) => q[i]), colour); };
     const y = hi === 0 ? hi - 0.24 : hi, o = hi === 0 ? 0.02 : 0, look = [n[0], 0.5, n[1]], [e0, e1] = [w0 * run, w1 * run];
@@ -123,7 +114,7 @@ export function swoop(world, boxes, art, ready, build = 'v2') {
   // ---------- the hull: a lip, a dark seam with light in it, then long curves in and down to a point ----------
   const HULL = [[0, -0.9, 'shell'], [0.5, -1.05, 'shell'], [1.3, -1.8, 'shell'], [1.5, -2.9, 'shell'], [0.9, -3.9, 'dark'], [-0.4, -4.1, 'light'], [-0.5, -4.6, 'dark'], [0.6, -5, 'shell'], [0.2, -7, 'shell'], [-3, -11, 'shell'], [-9, -15, 'shell'], [-18, -18.5, 'dark'], [-19, -19.6, 'light'], [-19.4, -20.2, 'dark'], [-20, -21, 'shell'],
     [-34, -26, 'shell'], [-52, -30.5, 'dark'], [-53, -31.6, 'light'], [-53.5, -32.2, 'dark'], [-55, -33, 'shell'], [-80, -40, 'shell'], [-104, -49, 'dark'], [-105, -50.4, 'light'], [-105.4, -51, 'dark'], [-108, -53, 'shell'], [-122, -70, 'shell'], [-131, -98, 'shell'], [-136.6, -150, 'shell']];
-  const ring = ([o]) => outline(0, 0, HALF_SIZE + o, HALF_SIZE + o, Math.max(CORNER + o * 0.75, 0.3 + (HALF_SIZE + o) * 0.6 * Math.min(1, -Math.min(o, 0) / 90)), ...(sloped ? [9, 4] : [16, 12])); // rounder and rounder on the way down
+  const ring = ([o]) => outline(0, 0, HALF_SIZE + o, HALF_SIZE + o, Math.max(CORNER + o * 0.75, 0.3 + (HALF_SIZE + o) * 0.6 * Math.min(1, -Math.min(o, 0) / 90)), 9, 4); // rounder and rounder on the way down
   for (let i = 1; i < HULL.length; i++) { const a = ring(HULL[i - 1]), b = ring(HULL[i]); add(HULL[i - 1][2], wall(a.map((p, k) => [[p.x, HULL[i - 1][1], p.z], [b[k].x, HULL[i][1], b[k].z]]))); }
 
   // the shoulders of the claws: they come out of the edge, curl over it and go down into the claw, with a light along the top
@@ -148,10 +139,10 @@ export function swoop(world, boxes, art, ready, build = 'v2') {
     const part = new Map(); for (let i = 0; i < pos.length; i += 9) { const k = [0, 2].map((a) => Math.max(-1, Math.min(1, Math.round((pos[i + a] + pos[i + 3 + a] + pos[i + 6 + a]) / 3 / 75)))).join(' '); if (!part.has(k)) part.set(k, []); part.get(k).push(i); }
     for (const list of part.values()) { const take = (l, n) => { const x = new Float32Array(list.length * 3 * n); list.forEach((i, j) => { for (let c = 0; c < 3 * n; c++) x[j * 3 * n + c] = l[i / 3 * n + c]; }); return new THREE.BufferAttribute(x, n); }, g = new THREE.BufferGeometry(); g.setAttribute('position', take(pos, 3)); for (const [k, [l, n]] of Object.entries(more)) g.setAttribute(k, take(l, n)); g.computeVertexNormals(); put(done(g), m); }
   };
-  squares(out.shell, shiny(new THREE.MeshLambertMaterial({ color: T.shell }), T)); squares(out.dark, new THREE.MeshLambertMaterial({ color: T.dark }));
+  squares(out.shell, shiny(new THREE.MeshLambertMaterial({ color: T.shell }))); squares(out.dark, new THREE.MeshLambertMaterial({ color: T.dark }));
   squares(out.light, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(0.85) }), { color: [tint.light, 3] });
-  squares(out.walk, walkway(art, T), { inside: [inside, 1] }, (g) => mapped(g, 6));
-  const ground = mapped(geometry(out.floor), 6); ground.computeVertexNormals(); ground.setAttribute('color', new THREE.Float32BufferAttribute(tint.floor, 3)); ground.setAttribute('inside', new THREE.Float32BufferAttribute(new Float32Array(out.floor.length / 3).fill(-9), 1)); put(ground, walkway(art, T, true)); // -9: no margin and no seams
+  squares(out.walk, walkway(art), { inside: [inside, 1] }, (g) => mapped(g, 6));
+  const ground = mapped(geometry(out.floor), 6); ground.computeVertexNormals(); ground.setAttribute('color', new THREE.Float32BufferAttribute(tint.floor, 3)); ground.setAttribute('inside', new THREE.Float32BufferAttribute(new Float32Array(out.floor.length / 3).fill(-9), 1)); put(ground, walkway(art, true)); // -9: no margin and no seams
   const lining = mapped(geometry(out.pit), 6, true); lining.computeVertexNormals(); put(lining, new THREE.MeshLambertMaterial({ color: T.lining, map: art, emissive: T.lit, emissiveMap: art, emissiveIntensity: 0.26 }));
 
   // ---------- the models ----------
@@ -163,7 +154,7 @@ export function swoop(world, boxes, art, ready, build = 'v2') {
   Promise.all(names.map((n) => fetchModel(`v2-${n}-b`))).then((all) => {
     if (!world.parent) return; // the level has changed meanwhile
     const file = Object.fromEntries(names.map((n, i) => { const m = {}; all[i].scene.traverse((x) => { if (x.isMesh) m[x.name] = x; }); return [n, m]; }));
-    const skin = (n, k, colour) => shiny(new THREE.MeshLambertMaterial({ map: file[n][k].material.map, color: new THREE.Color(...T.skin), emissiveMap: file[n][k].material.emissiveMap, emissive: colour, emissiveIntensity: 0.95 }), T); // near and far each have a picture of their own
+    const skin = (n, k, colour) => shiny(new THREE.MeshLambertMaterial({ map: file[n][k].material.map, color: new THREE.Color(...T.skin), emissiveMap: file[n][k].material.emissiveMap, emissive: colour, emissiveIntensity: 0.95 })); // near and far each have a picture of their own
     for (const p of PIECES) {
       const lod = new THREE.LOD(), glows = new THREE.Color(...light(p.at[0], p.at[2])).lerp(new THREE.Color(0xffffff), 0.25);
       for (const [k, from] of [['near', 0], ['far', FAR[p.piece] ?? FAR_ELSE]]) lod.addLevel(new THREE.Mesh(file[p.piece][k].geometry, skin(p.piece, k, glows)), from, 0.05);
@@ -178,14 +169,13 @@ export function swoop(world, boxes, art, ready, build = 'v2') {
     many('low', cover.filter((c) => c.piece === 'low').map((c) => c.m)); many('tall', cover.filter((c) => c.piece === 'tall').map((c) => c.m)); many('fin', fins);
     stand.dispose(); stand.geometry.dispose(); stand.material.dispose(); world.remove(plain);
     if (ready) names.flatMap((n) => ['near', 'far'].flatMap((k) => [file[n][k].material.map, file[n][k].material.emissiveMap])).forEach((t, i) => setTimeout(() => world.parent && ready(t), 40 * i)); // sent to the graphics card now, one at a time, and not when a piece first comes into view: that was a jerk in the middle of a fight
-  }).catch((e) => console.warn('Vantage V2 stays in plain blocks', e));
+  }).catch((e) => console.warn('Vantage V3 stays in plain blocks', e));
 }
 
 // A shell that shines in another colour where it turns away from whoever looks at it, like the wing case of a beetle.
-function shiny(m, { sheen }) {
-  if (sheen === undefined) return m;
+function shiny(m) {
   m.onBeforeCompile = (s) => {
-    s.uniforms.sheen = { value: new THREE.Color(sheen) };
+    s.uniforms.sheen = { value: new THREE.Color(T.sheen) };
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 sheen;').replace('#include <opaque_fragment>', 'outgoingLight += sheen * diffuseColor.b * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'swoop-sheen';
@@ -193,7 +183,7 @@ function shiny(m, { sheen }) {
 }
 
 // The top of the decks: a darker walk with a pale margin that follows the edge, and thin seams that run along it further in.
-function walkway(art, T, tinted) {
+function walkway(art, tinted) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: art, vertexColors: !!tinted }); // tinted: the floor, which takes on a colour in some places
   m.onBeforeCompile = (s) => {
     s.uniforms.pearl = { value: new THREE.Color(T.shell) }; s.uniforms.walk = { value: new THREE.Color(T.walk) };

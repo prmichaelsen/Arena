@@ -23,7 +23,7 @@ function arena(l, st) {
 }
 
 { // even teams, with people spread over both and bots making up the numbers
-  for (const id of ['orbit', 'sunder', 'gulch', 'vantage', 'mirewood', 'pocket']) {
+  for (const id of ['orbit', 'sunder', 'gulch', 'vantage3', 'mirewood', 'pocket']) {
     const a = arena(level, { level: id, mode: 'teams' }), ann = a.join('Ann'); a.run(12);
     let [m, c] = a.sizes(); assert(m === c && m >= 3, `${id}: ${m} against ${c}`);
     const bob = a.join('Bob'); a.run(3); assert.notEqual(ann.team, bob.team, 'the second person goes to the other side');

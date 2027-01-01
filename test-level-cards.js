@@ -28,7 +28,7 @@ function size(b) {
 }
 
 const { menu } = sim.create({ level: 'orbit', bots: 0 }, level, { cast() {}, send() {} }).level, seen = new Map();
-assert(menu.length >= 12, 'no menu');
+assert(menu.length >= 10, 'no menu');
 for (const { id, card } of menu) {
   assert(card, `${id} has no \`card\`: agent/design/mocks/level-cards/README.md says how to take its picture`);
   assert(fs.existsSync(`assets/${card}`), `${id}: assets/${card} is missing`);

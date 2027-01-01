@@ -1,0 +1,156 @@
+// @scry.entry
+// id: code.arena-vantage-layout~8df10bca
+// kind: code
+// status: active
+// weight: 0.55
+// tags: ["topic:arena", "arena", "topic:vantage-v3", "vantage-v3", "topic:levels", "levels"]
+// summary: >
+//   The layout of ArenaCraft's Vantage V3: its sunken courts and pits, cover, guns, health, power-ups, spawns, jump pads and the bots' routes, laid
+//   out for one half and turned half round for the other. level-vantage3.js builds the level on it. It is what is left of the first Vantage, which
+//   was taken out with Vantage V2 on 2027-01-01. Also: layout(), digs, ways, crates, pickups on Vantage, sniper nests, move a gun on Vantage.
+// applies: >
+//   moving a pickup, a spawn, a jump pad, cover or a court of Vantage V3, adding a gun to it, changing how bots get about there
+// seeded_questions:
+//   - "Where are the guns and the health of Vantage V3 placed?"
+//   - "What is left of the first Vantage in the code?"
+//   - "vantage layout courts cover pickups"
+// @scry.entry.end
+// What lies where on Vantage V3. Its platforms, walkways and ramps, and the shape of its floor, are in public/vantage2-plan.js.
+// The south half is laid out here and turned half way round to make the north half, in its own colours.
+//   a ring of walkways, 8 to 12 m up: base - corner - side platform - corner - base
+//   four spans from the bases and side platforms in to the centre, whose tower is the highest ground
+//   a sniper's nest above each corner; a ramp or a jump pad up from the ground to every part
+const CYAN = 0x00e5ff, PINK = 0xff2bd6, ORANGE = 0xff8a1f, GREEN = 0x7cff4f, VIOLET = 0x9b6bff, GOLD = 0xffc23f, PALE = 0x9fb4e8;
+const TURNED = new Map([[ORANGE, CYAN], [GOLD, GREEN], [PINK, VIOLET]]);
+
+// { courts: the floors below the ground, cover, bridges: over the trenches, pads, items, spawns, ways }, made with the helpers of levels.js
+export function layout({ B, launch, hp, gun }) {
+  const courts = [], cover = [], pads = [], items = [], spawns = [];
+  const box = (x, y, z, w, h, d, c) => cover.push(B(x, y, z, w, h, d, c), B(-x, y, -z, w, h, d, TURNED.get(c) ?? c));
+  const pad = (from, to, clear) => { for (const s of [1, -1]) { const end = [to[0] * s, to[1], to[2] * s]; pads.push({ ...launch([from[0] * s, from[1], from[2] * s], end, clear), to: end }); } };
+  const item = (it) => items.push(it, { ...it, p: [-it.p[0], it.p[1], -it.p[2]] });
+  const spawn = (x, y, z) => spawns.push([x, y, z], [-x, y, -z]);
+
+  // The ground has sunken courts (level -1, 3 m down) with deeper pits (level -2, 6 m down) in some.
+  // `digs` are [x0, z0, x1, z1, floor] in the south half, a later one winning; steps lead in and out.
+  // `ways` are the routes bots follow, up to the high places and down into the courts.
+  const digs = [], ways = [];
+  const dig = (x0, z0, x1, z1, floor) => digs.push([x0, z0, x1, z1, floor], [-x1, -z1, -x0, -z0, floor]);
+  const floorAt = (x, z) => digs.findLast((d) => x > d[0] && x < d[2] && z > d[1] && z < d[3])?.[4] ?? 0;
+  const way = (...pts) => ways.push(pts, pts.map(([x, y, z]) => [-x, y, -z]));
+  // Steps 3 m down from the middle of an edge at (x, z), going the way (dx, dz).
+  const ramp = (x, z, dx, dz, top, wide = 6) => {
+    for (let i = 0; i < 3; i++) {
+      const ax = x + dx * i * 2, az = z + dz * i * 2, bx = ax + dx * 2, bz = az + dz * 2, side = wide / 2;
+      dig(Math.min(ax, bx) - (dz ? side : 0), Math.min(az, bz) - (dx ? side : 0), Math.max(ax, bx) + (dz ? side : 0), Math.max(az, bz) + (dx ? side : 0), top - 0.75 * (i + 1));
+    }
+    way([x - dx * 1.5, top, z - dz * 1.5], [x + dx * 7.5, top - 3, z + dz * 7.5]);
+  };
+  // west of the middle: a court with a pit
+  dig(-30, 26, -8, 56, -3); dig(-26, 34, -14, 48, -6);
+  ramp(-14, 26, 0, 1, 0); ramp(-19, 56, 0, -1, 0); ramp(-26, 44, 1, 0, -3, 4); ramp(-14, 36, -1, 0, -3, 4);
+  // east of the middle: another, joined to it by a trench that runs under the centre span
+  dig(10, 32, 28, 62, -3); dig(13, 40, 25, 54, -6); dig(-8, 40, 10, 48, -3);
+  ramp(19, 32, 0, 1, 0); ramp(19, 62, 0, -1, 0); ramp(13, 52, 1, 0, -3, 4); ramp(25, 42, -1, 0, -3, 4);
+  way([-13, -3, 41.5], [-5, -3, 41.5], [0, -3, 44], [11.5, -3, 44]);
+  // beside the side platforms
+  dig(82, 24, 112, 46, -3); dig(90, 29, 104, 41, -6);
+  ramp(82, 35, 1, 0, 0); ramp(112, 35, -1, 0, 0); ramp(90, 31, 1, 0, -3, 4); ramp(104, 39, -1, 0, -3, 4);
+  dig(-112, 26, -84, 68, -3); dig(-108, 34, -88, 46, -6);
+  ramp(-105, 26, 0, 1, 0); ramp(-91, 68, 0, -1, 0); ramp(-108, 36, 1, 0, -3, 4); ramp(-88, 44, -1, 0, -3, 4);
+  // behind the bases
+  for (const x of [54, -54]) { dig(x - 12, 108, x + 12, 132, -3); ramp(x - 12, 120, 1, 0, 0); ramp(x + 12, 120, -1, 0, 0); }
+
+  { // the floors of the courts and pits: solid from 7 m down up to each
+    const cuts = (i) => [...new Set([-137, 137, ...digs.flatMap((d) => [d[i], d[i + 2]])])].sort((a, b) => a - b);
+    const xs = cuts(0), zs = cuts(1), SHADE = { '-0.75': 0x2d4166, '-1.5': 0x2b3e62, '-2.25': 0x293a5e, '-3': 0x27375a, '-3.75': 0x253456, '-4.5': 0x233152, '-5.25': 0x212e4e, '-6': 0x1f2b4a };
+    const rows = [], open = new Map();
+    for (let j = 1; j < zs.length; j++) {
+      const z = (zs[j - 1] + zs[j]) / 2, run = [];
+      for (let i = 1; i < xs.length; i++) {
+        const h = floorAt((xs[i - 1] + xs[i]) / 2, z), last = run.at(-1);
+        if (last?.h === h) last.x1 = xs[i]; else run.push({ x0: xs[i - 1], x1: xs[i], h });
+      }
+      for (const r of run) { // one piece for rows that match
+        const k = `${r.x0} ${r.x1} ${r.h}`, o = open.get(k);
+        if (o?.z1 === zs[j - 1]) o.z1 = zs[j]; else { const n = { ...r, z0: zs[j - 1], z1: zs[j] }; open.set(k, n); rows.push(n); }
+      }
+    }
+    for (const p of rows) if (p.h) courts.push(B((p.x0 + p.x1) / 2, -7, (p.z0 + p.z1) / 2, p.x1 - p.x0, p.h + 7, p.z1 - p.z0, SHADE[p.h]));
+  }
+  const bridges = [44, -44].map((z) => B(0, -0.6, z, 6, 0.6, 8, PALE)); // over the trenches, with room to walk beneath
+  // something to go down for, and cover once there; all the health down here is blue, as the reward for going down (asked for on 2026-12-31)
+  item(hp(100, -20, -6, 41)); item(hp(100, 19, -6, 47)); item(gun('shotgun', 97, -6, 35)); item(hp(100, -98, -6, 40)); item(hp(100, 54, -3, 126)); item(hp(100, -54, -3, 126));
+  for (const [x, z, w, d] of [[-20, 38, 2.4, 1.4], [19, 44, 2.4, 1.4], [101, 35, 1.4, 2.4], [-102, 40, 1.4, 2.4], [-101, 55, 4, 2], [23, 36, 2, 3], [86, 27, 3, 2], [54, 113, 4, 2], [-54, 113, 4, 2]]) box(x, floorAt(x, z), z, w, 1.3, d, GOLD);
+
+  // cover. In the centre, on the wide deck and on the tower that sees everything and is seen by everyone
+  box(3, 17, 11.2, 5, 1.3, 1.4, PALE); box(-14.5, 8, 14, 2.6, 1.3, 4, GOLD); box(9, 8, 15.4, 6, 1.3, 1.4, GOLD); box(13.6, 8, 12.4, 2.6, 2.4, 2.6, GOLD);
+
+  // on the bases
+  box(-10, 8, 84.5, 9, 1.3, 1.4, ORANGE); box(10, 8, 84.5, 9, 1.3, 1.4, ORANGE); box(-8, 8, 101, 4, 2.4, 4, GOLD); box(8, 8, 102, 3, 1.4, 3, GOLD); box(0, 0, 97, 5, 2.4, 3, GOLD);
+
+  // on the side platforms
+  box(83, 10, 7.8, 1.4, 1.3, 3.2, PINK); box(83, 10, -7.8, 1.4, 1.3, 3.2, PINK); box(101, 10, 8, 4, 2.4, 4, GOLD); box(102, 10, -9, 3, 3.4, 3, GOLD); box(95, 0, 0, 8, 3, 8, GOLD);
+
+  // in the corners, each with a nest above it; the south-east one and its opposite stand higher
+  for (const [s, top] of [[1, 12], [-1, 8]]) {
+    const c = s > 0 ? PINK : ORANGE, up = top + 6;
+    box(103 * s, up, 97.4, 11, 1.05, 0.8, c); box(97.4 * s, up, 106.6, 0.8, 1.05, 4.6, c); // walls to crouch behind
+    box(87 * s, top, 88, 3, 1.3, 3, GOLD); box(103 * s, top, 90, 2.4, 2.4, 2.4, GOLD);
+    pad([74 * s, 0, 74], [91 * s, top, 91], 3);
+    item(hp(100, 104 * s, up, 102)); item({ p: [100.5 * s, up, 101], gun: 'sniper', wait: 90000 }); // a sniper rifle in every nest
+    item(gun(s > 0 ? 'gravity' : 'grenade', 93 * s, top, 95));
+    spawn(125 * s, 0, 122); spawn(86 * s, top, 104);
+  }
+
+  // along the walkways, somewhere to hide every so often
+  box(51, 10, 91.5, 4, 1.3, 1.4, GOLD); box(-51, 10, 91.5, 4, 1.3, 1.4, GOLD); box(4.8, 6, 50, 3, 2.4, 3, GOLD); box(-5.2, 6, 57, 1.4, 1.3, 5, GOLD); box(50, 12, 5, 3, 1.3, 3, GOLD); box(58, 12, -5, 3, 2.4, 3, GOLD);
+  for (const [x, y, z] of [[72, 11, 97.1], [-72, 9, 92.9], [92.9, 11, 40], [97.1, 11, 64], [92.9, 9, -36], [97.1, 8.5, -62]]) box(x, y - 0.6, z, 1.6, 1.9, 1.6, GOLD);
+  // on the hills
+  box(46, 2.7, 46, 5, 2.4, 3, GOLD); box(53, 2.7, 43, 2.4, 1.3, 2.4, GOLD); box(-50, 4.5, 48, 3, 1.3, 6, GOLD);
+
+  // crates: x, z, width, depth, height, and what is stacked on top
+  for (const [x, z, w, d, h, more] of [
+    [22, 34, 5, 3, 1.3], [27, 37, 3, 3, 2.6, 1.3], [-20, 30, 3, 6, 2.4], [-24, 36, 3, 3, 1.3], [16, 66, 4, 4, 2.4, 2], [21, 68, 3, 3, 1.3], [-16, 70, 6, 3, 3.2], [-22, 66, 3, 3, 1.6],
+    [36, 14, 3, 6, 2.4], [40, 21, 3, 3, 1.3], [-34, 12, 4, 4, 3.4, 1.4], [-39, 16, 3, 3, 1.6], [-70, 24, 5, 5, 2.4, 2.4], [-75, 29, 3, 3, 1.3], [-66, 20, 3, 3, 1.3], [72, 32, 6, 3, 2.4], [77, 36, 3, 3, 1.3],
+    [70, 62, 3, 6, 2.4], [-74, 58, 6, 3, 2.4], [-80, 62, 3, 3, 1.3], [36, 72, 8, 2, 4.5], [-38, 74, 8, 2, 4.5], [30, 118, 6, 3, 2.4], [36, 121, 3, 3, 1.3], [-32, 120, 3, 6, 3.2, 1.6], [-37, 116, 3, 3, 1.4], [70, 116, 4, 4, 2.4, 2.4], [-72, 118, 8, 2, 4.5],
+    [118, 24, 3, 6, 2.4], [122, 30, 3, 3, 1.3], [120, 66, 2, 8, 4.5], [116, 92, 4, 4, 2.4], [-118, 28, 4, 4, 2.4, 2], [-123, 34, 3, 3, 1.3], [-120, 70, 3, 6, 3.2], [-116, 94, 3, 3, 1.4], [12, 22, 2, 5, 2.4], [-10, 44, 5, 2, 1.3], [30, 56, 2, 5, 3.2],
+  ]) { const y = floorAt(x, z); box(x, y, z, w, h, d, GOLD); if (more) box(x - 0.3, y + h, z + 0.2, w * 0.6, more, d * 0.6, GOLD); }
+
+  // up to the centre, over the hills and from the ground beside it
+  pad([24, 0, 24], [11, 8, 9], 3); pad([-14, 0, 78], [-9, 8, 13.5], 9);
+  items.push(hp(100, 3.5, 17, 0), gun('grenade', -9, 8, 0), gun('grenade', 9, 8, 0));
+  item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
+  item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));
+  spawn(0, 0, 118); spawn(14, 8, 95); spawn(-60, 0, 108); spawn(124, 0, 10); spawn(66, 0, 48); spawn(-28, 0, 60); spawn(95, 10, 12); spawn(40, 0, 32);
+  // the newer guns, so that every gun is somewhere here (asked for on 2026-12-31); last, so the other pickups keep their numbers
+  item(gun('pulse', 0, -3, 44)); // in the trench, under the bridge
+  item(gun('rifle', -13, 8, 95)); item(gun('plasma', 95, 10, 7)); // on the bases and the side platforms
+  item(gun('cone', 0, 8, 13)); // on the centre deck, where the walkway from each base comes in (moved on 2026-12-31: hardly anyone found it in the courts behind the bases)
+  // power-ups (asked for on 2026-12-31): on the four long walkways at the sides, a jetpack on two and speed on two, and one Overdrive on top of the centre tower
+  item({ p: [95, 11, 50], power: 'jetpack', wait: 30000 }); item({ p: [95, 9, -50], power: 'speed', wait: 30000 });
+  items.push({ p: [-3.5, 17, 0], power: 'haste', wait: 30000 });
+  // the Energy Laser and the dash beam (asked for on 2026-12-31); last, so the other pickups keep their numbers
+  item({ p: [3, 17, 9], gun: 'laser', wait: 90000 }); // at the top of each ramp up the centre tower: the longest views outside the nests, and everyone sees you charge; back as late as the sniper
+  item(gun('dash', 4, 6, 57)); // on the square half way along each centre span: dash along it, up to the decks or down into the courts
+  // the ways up, for bots
+  for (const x of [1, -1]) {
+    way([51 * x, 0, 86.5], [18 * x, 8, 87.5]); way([51 * x, 0, 13.5], [84 * x, 10, 13.5]);
+  }
+  way([16, 8, 95], [54, 10, 95], [70, 11, 94], [90, 12, 94]); way([-16, 8, 95], [-54, 10, 95], [-70, 9, 96], [-90, 8, 96]);
+  way([95, 10, 14], [96.5, 11, 40], [93.5, 11.5, 64], [95, 12, 86]); way([95, 10, -14], [96.5, 9, -36], [93.5, 8.5, -62], [95, 8, -86]);
+  way([0, 8, 86], [0, 6, 61], [0, 6, 47], [0, 8, 15]); way([86, 10, 0], [54, 12, 0], [15, 8, 0]);
+  way([-16.3, 8, 8.5], [3, 17, 8.5], [3, 17, 3]);
+  // round each court and pit in the middle, so that wherever a bot lands down there it knows the way out: two of the pits' steps
+  // joined nothing, and from a tenth of the floor no route led anywhere (test-pits.js)
+  way([-24, -3, 30], [-28, -3, 28], [-28, -3, 40], [-27.5, -3, 44], [-28, -3, 49], [-11, -3, 49], [-11, -3, 47], [-13.2, -3, 45], [-13.2, -3, 42], [-11, -3, 40], [-9.3, -3, 33], [-9.3, -3, 28]);
+  way([-28, -3, 49], [-28, -3, 54]); way([-11, -3, 49], [-11, -3, 54]);
+  way([-18.5, -6, 44], [-17, -6, 41], [-17, -6, 39.6], [-24, -6, 39.6], [-24, -6, 41]); way([-18.5, -6, 44], [-18.5, -6, 47], [-24, -6, 47]); way([-22.5, -6, 39.6], [-21.7, -6, 36]);
+  way([12, -3, 34], [12, -3, 39], [11.5, -3, 44], [11.5, -3, 55], [26.5, -3, 55], [26.5, -3, 42], [26.5, -3, 39.3], [12, -3, 39]);
+  way([11.5, -3, 55], [13, -3, 60]); way([26.5, -3, 55], [25, -3, 60]); way([25, -3, 39.3], [25, -3, 33]);
+  way([17.5, -6, 42], [15, -6, 42], [15, -6, 47], [23.5, -6, 47], [23.5, -6, 52], [20.5, -6, 52]);
+  // along the strip between the west court and the hill, and up both hills to what lies on them
+  way([-31.5, 0, 24.5], [-31.5, 0, 48], [-31.5, 0, 60]); way([30.5, 0, 30], [30.5, 0, 50]); way([-31.5, 0, 48], [-45, 4.5, 48]); way([50.1, 0, 60.5], [50.1, 2.7, 50], [50.1, 2.7, 41], [50.1, 0, 31.5]);
+  way([80, 11.5, 99.5], [86, 12, 101.5], [99, 18, 101.5], [103, 18, 103]); way([-80, 8.4, 99.5], [-86, 8, 101.5], [-99, 14, 101.5], [-103, 14, 103]);
+  return { courts, cover, bridges, pads, items, spawns, ways };
+}

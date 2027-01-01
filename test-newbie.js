@@ -60,8 +60,8 @@ function hurt(skill, minutes) {
 if (process.argv.includes('--all')) {
   for (const s of ['newbie', 'easy', 'normal', 'hard', 'brutal']) {
     console.log(s, 'damage a minute to a runner', hurt(s, 4));
-    for (const id of ['orbit', 'foundry', 'vantage', 'sunder', 'canyon', 'forest']) if (S.allLevels(level).some((l) => l.id === id)) console.log(' ', id, JSON.stringify(play(s, id, 120)));
-    for (const id of ['vantage', 'sunder']) console.log('  jetpack', id, JSON.stringify(play(s, id, 120, 'jetpack')));
+    for (const id of ['orbit', 'foundry', 'vantage3', 'sunder', 'canyon', 'forest']) if (S.allLevels(level).some((l) => l.id === id)) console.log(' ', id, JSON.stringify(play(s, id, 120)));
+    for (const id of ['vantage3', 'sunder']) console.log('  jetpack', id, JSON.stringify(play(s, id, 120, 'jetpack')));
   }
   process.exit(0);
 }
@@ -72,7 +72,7 @@ if (process.argv.includes('--all')) {
   console.log(`newbie bots hit less: ${soft} damage a minute to a runner, easy ${easy}`);
 }
 { // it jumps and steps aside less, stands about, and still picks things up and frags
-  for (const id of ['orbit', 'vantage']) {
+  for (const id of ['orbit', 'vantage3']) {
     const n = play('newbie', id, 90), e = play('easy', id, 90);
     assert(n.jumps < e.jumps * 0.6 && n.aside < e.aside * 0.75, `on ${id}, jumps ${n.jumps} and ${e.jumps}, aside ${n.aside} and ${e.aside}`);
     assert(n.still > 0.1 && n.still < 0.6 && n.rests > 3 && n.rests > e.rests * 5, `on ${id} it stands still ${n.still} of the time, ${n.rests} times a minute; easy ${e.still}, ${e.rests}`);
@@ -81,7 +81,7 @@ if (process.argv.includes('--all')) {
   }
 }
 { // with a jetpack it stays up longer than anybody
-  const up = (s) => { const r = ['vantage', 'sunder'].map((id) => play(s, id, 60, 'jetpack')); return { aloft: (r[0].aloft + r[1].aloft) / 2, flight: (r[0].flight + r[1].flight) / 2, lost: r[0].lost + r[1].lost }; };
+  const up = (s) => { const r = ['vantage3', 'sunder'].map((id) => play(s, id, 60, 'jetpack')); return { aloft: (r[0].aloft + r[1].aloft) / 2, flight: (r[0].flight + r[1].flight) / 2, lost: r[0].lost + r[1].lost }; };
   const n = up('newbie'), e = up('easy'), b = up('brutal');
   assert(n.aloft > e.aloft * 1.8 && n.flight > b.flight * 1.2 && n.lost < 1, `in the air: newbie ${JSON.stringify(n)}, easy ${JSON.stringify(e)}, brutal ${JSON.stringify(b)}`);
   console.log(`newbie bots with a jetpack: in the air ${Math.round(n.aloft * 100)}% of the time (easy ${Math.round(e.aloft * 100)}%), ${n.flight.toFixed(1)} s a flight (brutal ${b.flight.toFixed(1)} s)`);
