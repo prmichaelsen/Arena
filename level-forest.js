@@ -4,8 +4,13 @@
 // What stops people and shots: the ground, trunks, logs, boulders, standing stones and the ruins, all of them here. What does
 // not, and is only for show: ferns, grass, bushes, reeds, leaves, vines and moss. The browser grows those itself (public/forest.js).
 import { terrain } from './public/terrain.js';
+import { treeWalks } from './tree-walks.js';
 
 export const EDGE = 66; // the forest is this far from the middle to each side
+// The walkways in the trees: a chain of great trees from the north-west to the south, and four ways up, [A, B, D] (tree-walks.js): one beside each
+// team's flag, one in the north and one in the south, the last two about as far from either flag.
+export const DECK = 18, WALK = [[-25, -33], [-25, -17], [-5, -18], [10, -17], [11, 3], [34, 4], [35, 17], [17, 18], [-5, 17], [-5, 36]];
+const CLIMBS = [[[-38, -16], [-38, -29], [-25, -17]], [[48, 3], [48, -9], [34, 4]], [[9, -28], [-4, -28], [10, -17]], [[-17, 37], [-18, 50], [-5, 36]]];
 export const FOG = { colour: 0x566a66, near: 3, far: 38, sight: 25 };
 
 // ---------- the ground ----------
@@ -126,13 +131,13 @@ export function forest(rules) {
     return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
   })));
   const inBog = (x, z, m = 0) => bogs.some((b) => Math.hypot(x - b.x, z - b.z) < b.r + m);
-  const grown = [];
+  const grown = [], trunks = [];
   for (let n = 0; n < 9000 && wood.trees.length < 330; n++) {
     const x = (rnd() * 2 - 1) * (E - 2), z = (rnd() * 2 - 1) * (E - 2), r = 0.42 + rnd() ** 3 * 0.75, swamp = inBog(x, z);
     if (!free(x, z, r) || clearOf(x, z) < 2.6 + r || (swamp && rnd() < 0.8)) continue;
     if (grown.some(([a, b, s]) => Math.hypot(x - a, z - b) < 3.6 + r + s)) continue; // always room to run between two trunks
     const g = high(x, z), tall = swamp ? 5 + rnd() * 5 : 15 + rnd() * 9;
-    grown.push([x, z, r]); solid(x - r, x + r, g - 1.5, g + tall, z - r, z + r, swamp ? 0x5a5348 : BARK);
+    grown.push([x, z, r]); solid(x - r, x + r, g - 1.5, g + tall, z - r, z + r, swamp ? 0x5a5348 : BARK); trunks.push(boxes.at(-1));
     wood.trees.push([r2(x), r2(z), r2(r), r2(g), r2(tall), swamp ? 1 : 0]);
   }
   for (let n = 0; n < 4000 && wood.logs.length < 22; n++) { // fallen trunks, low enough to run over or crouch behind
@@ -147,7 +152,31 @@ export function forest(rules) {
     const g = high(x, z); solid(x - w, x + w, g - 1.5, g + up, z - d, z + d, ROCK); wood.rocks.push([r2(x), r2(z), r2(w), r2(d), r2(g), r2(up)]); keep(x, z, s + 1);
   }
 
+  // ---------- walkways between great trees ----------
+  const W = treeWalks({ high, gravity: rules.gravity });
+  for (const t of WALK) { W.tree(...t, DECK + 8); W.nest(...t, DECK); }
+  for (let i = 1; i < WALK.length; i++) W.span(WALK[i - 1], WALK[i], DECK);
+  for (const c of CLIMBS) W.way(...c, DECK);
+  W.stroll(WALK, DECK);
+  const up = W.finish(), { floors } = up.walks;
+  {
+    const off = ([a, b], [c, d], x, z) => { const dx = c - a, dz = d - b, k = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - dx * k, z - b - dz * k); };
+    const gone = new Set(), stays = wood.trees.filter((t, i) => { // the trees that were there: none in the way of a great tree or a jump, those under a walkway end below it, and those near one end high above it
+      const [x, z, r, g, tall] = t, over = floors.filter((f) => x > f.x0 - r - 0.9 && x < f.x1 + r + 0.9 && z > f.z0 - r - 0.9 && z < f.z1 + r + 0.9), low = Math.min(Infinity, ...over.map((f) => f.y));
+      if (up.walks.trees.some(([a, b, s]) => Math.hypot(x - a, z - b) < 2 + r + s) || up.clear.some(([p, q, w]) => off(p, q, x, z) < w + r) || low < DECK) { gone.add(trunks[i]); return false; }
+      const end = (y) => { t[4] = r2(y - g); trunks[i].max[1] = r2(y); };
+      if (g + tall > low - 1.5) end(low - 1.5);
+      else if (!t[5] && low === Infinity && floors.some((f) => x > f.x0 - 24 && x < f.x1 + 24 && z > f.z0 - 24 && z < f.z1 + 24)) end(Math.max(g + tall, DECK + 4.5)); // or its top would be a perch to jump to
+      return true;
+    });
+    for (let i = boxes.length - 1; i >= 0; i--) if (gone.has(boxes[i])) boxes.splice(i, 1);
+    wood.trees = stays; boxes.push(...up.boxes);
+    const roomy = (x, z) => !inBog(x, z, 1) && boxes.every((b) => b.min[1] > 8 || x < b.min[0] - 1 || x > b.max[0] + 1 || z < b.min[2] - 1 || z > b.max[2] + 1);
+    for (let i = 1; i < WALK.length; i++) W.down(WALK[i - 1], WALK[i], DECK, roomy);
+    pads.push(...up.pads); ways.push(...up.ways);
+  }
+
   for (const t of trails) ways.push(t.map(([x, z]) => on(x, z)));
   return { id: 'mirewood', name: 'Mirewood', about: 'An overgrown forest in thick fog. You hear them before you see them, and the bogs slow you down.', sky: FOG.colour, fill: 8, soloBots: 4,
-    fog: FOG, bogs, ground, boxes, pads, items, spawns, ways, wood };
+    fog: FOG, bogs, ground, boxes, pads, items, spawns, ways, hops: up.hops, wood, walks: up.walks };
 }

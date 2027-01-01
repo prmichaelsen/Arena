@@ -4,7 +4,7 @@
 import * as S from './public/shared.js';
 import { lockOn, wayOf } from './public/bend.js';
 import { HEAD, headOf } from './public/head.js';
-import { graph, leap, route, walkable } from './paths.js';
+import { graph, leap, route, walkable, onShelf, runsAt } from './paths.js';
 import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
 import { botDrivers } from './bot-drive.js';
@@ -723,7 +723,7 @@ export function create(st, level, { send, cast }) {
       return;
     }
     mindTheGap(b, input);
-    if (b.ground && a.path?.length && leap(now_, b.p, a.path[0])) input.jump = true;
+    if (b.ground && a.path?.length && leap(now_, b.p, a.path[0]) && (!onShelf(a.path[0]) || runsAt(b, a.path[0]))) input.jump = true;
     if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.
     if (b.ground && !S.ground && !input.jump && !b.ai.leap && !b.ai.lip) {
@@ -734,7 +734,7 @@ export function create(st, level, { send, cast }) {
       if (!e.ground && !e.flung && (drop(...e.p) > 8 || !lands(e.p, e.v))) {
         e.v = b.v; Object.assign(input, brake()); if (!b.ai.to) b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
     }
-    if (S.move(b, input, dt) === 'pad') b.ai.thrown = true;
+    if (S.move(b, input, dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,

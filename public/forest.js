@@ -4,6 +4,7 @@
 // Plants of one kind are drawn in one go for each square of the map, and squares lost in the fog are skipped, so a phone can cope.
 import * as THREE from 'three';
 import * as A from './forest-art.js';
+import { leafless } from './walks.js';
 
 const TILE = 27; // metres along one square
 const LAMPS = [[0, 0, 0x35e6ff], [-42, -40, 0xffc23f], [42, -38, 0xa678ff], [-40, 38, 0xff8a1f], [34, 36, 0x7cff6a]]; // the mushrooms are the colour of the nearest landmark, to find the way by
@@ -49,7 +50,9 @@ export function grow(S, wood, world, clockU) {
   const kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), R = new THREE.Euler();
   const kind = (name, geo, mat, high_ = false) => kinds.set(name, { geo, mat, high: high_, tiles: new Map() });
   // `at` its foot, turned by [x, y, z] radians, stretched by [x, y, z], and tinted
+  const open = leafless(S.walks, S.pads), HANGS = new Set(['crown', 'spray', 'vine', 'branch']); // leaves keep clear of walkways in the trees
   const put = (name, at, turn, size, tint = 0xffffff) => {
+    if (HANGS.has(name) && open(...at, name === 'vine' ? 1 : name === 'branch' ? 2 : Math.max(size[0], size[2]), name === 'crown')) return;
     const k = kinds.get(name), key = `${Math.floor((at[0] + E) / TILE)} ${Math.floor((at[2] + E) / TILE)}`; if (!k.tiles.has(key)) k.tiles.set(key, []);
     k.tiles.get(key).push([M.compose(P.set(...at), Q.setFromEuler(R.set(turn[0], turn[1], turn[2], 'YXZ')), Z.set(...size)).toArray(), tint]);
   };

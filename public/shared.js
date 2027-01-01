@@ -58,12 +58,13 @@ export let circles = []; // places on the floor that play music (music.js)
 export let switches = []; // boxes that open a menu when shot (chooser.js)
 export let look, build; // how a level is drawn, when it has a way of its own: 'swoop' (swoop.js), and which of its builds: 'v2' or 'v3'
 export let wood = null; // a forest's trunks and stones, for the browser to draw (forest.js)
+export let walks = null; // wooden walkways between trees (tree-walks.js), for the browser to draw (walks.js)
 export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules);
   for (const [k, w] of Object.entries(l.unlisted ?? {})) if (!Object.hasOwn(l.weapons, k)) Object.defineProperty(l.weapons, k, { value: w }); // guns only some have, as the infected of Outbreak: in no list of guns, as they cannot be counted (kits.js)
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
   GRID = l.ground ?? null; LAND = l.land ?? null;
-  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; look = l.look; build = l.build;
+  fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look; build = l.build;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
   switches = l.switches ?? []; circles = l.circles ?? [];
@@ -273,7 +274,7 @@ export function onto(e, from) {
 function across(p, dx, dz) {
   let best = null;
   for (const b of boxes) {
-    if (Math.abs(b.max[1] - p[1]) > STEP + 0.01) continue;
+    if (b.slim || Math.abs(b.max[1] - p[1]) > STEP + 0.01) continue; // `slim`: a bar or post of a rail, nothing to walk on
     const gx = Math.max(b.min[0] - p[0], p[0] - b.max[0], HALF) - HALF, gz = Math.max(b.min[2] - p[2], p[2] - b.max[2], HALF) - HALF;
     if (Math.hypot(gx, gz) > GAP - 2 * HALF) continue; // the body is already its own width out from the edge
     const far = rayBox([p[0], 0, p[2]], [dx, 0, dz], [b.min[0] - HALF, -1, b.min[2] - HALF], [b.max[0] + HALF, 1, b.max[2] + HALF]);
@@ -349,11 +350,11 @@ function rush(e, dt) {
   e.ground = e.v[1] <= 0 && stood(e);
   return thrown(e);
 }
-// A jump pad underfoot throws whoever is on it, and ends a dash.
+// A jump pad underfoot throws whoever is on it, and ends a dash. One with `shelf` is high over a floor, and leaves those below it alone.
 function thrown(e) {
   let event = null;
   for (const pad of pads) {
-    if (e.p[1] < pad.p[1] + 0.4 && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
+    if (e.p[1] < pad.p[1] + 0.4 && !(pad.shelf && e.p[1] < pad.p[1] - 0.1) && Math.hypot(e.p[0] - pad.p[0], e.p[2] - pad.p[2]) < 1.5) {
       e.v = [...pad.v]; e.ground = false; e.flung = true; delete e.dash; event = 'pad';
     }
   }

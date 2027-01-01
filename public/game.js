@@ -52,6 +52,7 @@ import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
+import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { armColour, ownArms } from './own-arms.js';
@@ -161,7 +162,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
-  let world = null, forest = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {};
+  let world = null, forest = null, walks = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {};
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
@@ -194,7 +195,7 @@ export function start(keep) {
     if (misty !== open) { misty = open; const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); setFog(scene, S.fog, S.murk, open, Math.max(90, wide * 1.3), Math.max(260, wide * 4)); // a big level is clear from end to end
       camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); }
     if (S.murk && !open) veil(scene, space);
-    forest?.update(camera, open || !S.murk ? Infinity : S.fog.far);
+    forest?.update(camera, open || !S.murk ? Infinity : S.fog.far); walks?.update(camera, open || !S.murk ? Infinity : S.fog.far);
   }
   function buildWorld() {
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
@@ -213,10 +214,10 @@ export function start(keep) {
     for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
-    forest = S.wood ? grow(S, S.wood, world, clockU) : null;
+    forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
     padRings = S.pads.map((p) => {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
-      base.position.set(...p.p); world.add(base);
+      base.position.set(...p.p); if (!p.shelf) world.add(base); else base.geometry.dispose(); // a shelf fungus is drawn in walks.js
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: p.colour ?? 0x7cff4f }));
       ring.rotation.x = Math.PI / 2; ring.position.set(...p.p); world.add(ring);
       if (p.path !== undefined) flightPath(p);

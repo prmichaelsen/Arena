@@ -7,7 +7,7 @@ export const some = (a, b) => a + (b - a) * rnd();
 
 // ---------- pictures ----------
 const drawn = new Map(); // each is drawn once and kept
-function picture(name, w, h, paint, still) {
+export function picture(name, w, h, paint, still) {
   if (drawn.has(name)) return drawn.get(name);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const before = seed; seed = name.length * 7919 + w;
   paint(c.getContext('2d'), w, h); seed = before;

@@ -6,6 +6,7 @@ import { sirocco } from './level-sirocco.js';
 import { vantage2, vantage3 } from './level-vantage2.js';
 import { KINDS } from './public/vehicles.js';
 import { PACE } from './sunder-belts.js';
+import { treeWalks } from './tree-walks.js';
 import { musicFloor } from './public/music.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
@@ -288,6 +289,9 @@ export function more({ rules, weapons = {} }) {
       { p: [14, 0, 40], menu: 'music', name: 'Jukebox' }]; // every track on the music floor, in a list; both are for choosing the game's music (public/music.js)
     for (const { p } of switches) boxes.push(B(...p, 1.6, 1.6, 1.6, CYAN));
     const crane = [-36, 0, -62]; boxes.push(...craneBoxes(crane, GOLD)); // Sunder's crane, in the far corner on the left, its load over the range
+    // Mirewood's wooden walkway between trees and the fungus that throws whoever jumps onto it, in the far corner on the right, 9 m up
+    const wood = treeWalks({ high: () => 0, gravity: rules.gravity }), [A, D, E] = [[10, -60], [22, -60], [35.5, -60]];
+    wood.tree(...A, 15); for (const t of [D, E]) { wood.tree(...t, 20); wood.nest(...t, 9); } wood.span(D, E, 9); wood.shelf(A, [0, 1], 2.3, [20.1, 9, -58.5], 3.2, 0); wood.finish(); boxes.push(...wood.made.boxes);
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
@@ -295,7 +299,7 @@ export function more({ rules, weapons = {} }) {
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
-      pads: [launch([-30, 0, 2], [-30, 6, -20], 3)],
+      pads: [launch([-30, 0, 2], [-30, 6, -20], 3), ...wood.made.pads], walks: wood.made.walks,
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       shows: [], // models to be looked at, while the originator picks one of several
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6]], // 10, 25 and 50 m from the guns, between the posts

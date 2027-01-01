@@ -76,6 +76,11 @@ export function graph(level) {
 // `hops` of a level: [from, to, jump], one way: down off an end, or with a jump over a gap. Should someone at p, whose next point is `next`, jump now?
 export const leap = (level, p, next) => !!level.hops?.some(([from, to, jump]) => jump && flat(from, p) < 2 && Math.abs(from[1] - p[1]) < 1.2 && flat(to, next) < 1.1 && Math.abs(to[1] - next[1]) < 1);
 
+// Is this point of a route the top of a shelf fungus (tree-walks.js)?
+export const onShelf = (at) => S.pads.some((q) => q.shelf && flat(q.p, at) < 1.1 && Math.abs(q.p[1] - at[1]) < 1);
+// Is this body running towards it? One that has just been thrown somewhere still goes the way it was thrown, and would jump that way.
+export const runsAt = (b, to) => !b.flung && b.v[0] * (to[0] - b.p[0]) + b.v[2] * (to[2] - b.p[2]) > 6 * flat(b.p, to);
+
 // The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
 function join(g, p, back) {
   const all = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]), close = all.slice(0, g.pits ? 60 : 12);

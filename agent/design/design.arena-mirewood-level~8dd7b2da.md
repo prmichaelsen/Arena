@@ -7,7 +7,9 @@ summary: >
   Mirewood, Arena's foggy, overgrown forest level: its landmarks and
   trails, how thick fog works (how far players and bots see), how bogs
   slow people, what is solid and what is only for show, and how the
-  plants are drawn cheaply. Also: forest level, fog, bog, swamp, wading,
+  plants are drawn cheaply, and the wooden walkways 18 m up in the trees
+  with their four ways up of two trick jumps each. Also: tree walkways,
+  tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level, fog, bog, swamp, wading,
   level-forest.js, public/forest.js, public/fog.js, forest-art.js,
   test-forest.js, fog sight distance, wood, bogs, SIGHT, veil.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "mirewood", "forest", "fog", "bogs"]
@@ -16,12 +18,15 @@ rationale: >
   share, so the reasons have to be in one place.
 applies: >
   changing the Mirewood level, giving another level thick fog or water
-  that slows people, adding an effect with a shader of its own
+  that slows people, adding an effect with a shader of its own, moving a
+  tree walkway or a way up to one, changing the height of the hills
 seeded_questions:
   - "How far can players and bots see in Mirewood?"
   - "How do bogs slow a player?"
   - "Which plants in the forest stop shots?"
   - "How do I give an Arena level fog?"
+  - "How do players get up to the walkways in Mirewood's trees?"
+  - "mirewood tree walkways height rails fall damage"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -109,6 +114,57 @@ applies them, so the browser and the server agree.
 Wading makes a splash that others hear, and rings on the water. Bots count
 a stretch of bog as 2.2 times as long when they choose a way (`paths.js`),
 so they go round a big one and cut across a small one.
+
+## Walkways in the trees
+
+The originator, on 2026-12-31: "kind of like wooden walkways between trees
+that you have to do a trick jump to get up to [...] You can get up to it
+from several areas", with "very thin or very short thin rails so that you
+don't fly off". He set the height at 15 to 20 m and two jumps by way of a
+platform half way.
+
+`WALK` in `level-forest.js` is a chain of ten great trees from the
+north-west to the south, past the shrine. Planks join them at a height of
+18, which is 15 to 19 m over the ground. `CLIMBS` are the four ways up. Each
+is the same shape, turned (`tree-walks.js`):
+
+| step          | from                    | onto                                | and it throws them to           |
+|---------------|-------------------------|-------------------------------------|---------------------------------|
+| first jump    | the ground              | a fungus 2 to 3 m up, on a stem     | a platform, 9 m over the ground |
+| second jump   | that platform's open side | a fungus 2.2 m higher, across a gap of 6 m | the walkway              |
+
+```
+   walkway 18 m  ====[D]====
+                      ^
+                      | thrown
+        fungus 12 m  (o)|A|  <- - jump - -  [B] platform 10 m
+                        |A|                  ^
+                        |A|(o) fungus 3.5 m -+ thrown
+    ground  ____________|A|_|_____ <- jump ________
+```
+
+- **Why a fungus that springs.** A jump rises 3.1 m here (jump 10,
+  gravity 16), so two plain jumps end 6 m up. The fungus is a jump pad
+  (`shelf: true`) on a solid too high to step onto, so it takes a jump to
+  set it off and nobody is thrown by walking past or under it.
+- **Where.** One way up is 11 m from each team's flag. The one in the north
+  is 54 and 61 m from the two flags, the one in the south 67 and 75 m.
+- **Rails** are drawn 0.75 m high. They stop people up to 1.05 m, or they
+  would walk up onto them (`STEP`), and a jump clears them. Shots hit the bar,
+  the posts and the planks and pass between them. The platforms half way
+  have no rail on the side where the second jump starts.
+- **A fall does no damage,** as everywhere in the game.
+- **Leaves keep away** from a strip 7 m wide on both sides of a walkway
+  (`leafless` in `public/walks.js`), so that people on it and on the ground
+  can see each other. Trunks under a walkway end below it. Trunks near one
+  end at 22.5 or higher, or their tops would be perches to jump to.
+- **Bots** know the ways up and down (`hops`) and use them now and then.
+  They see and shoot someone on a walkway, and from it, as far as the fog
+  allows: 25 m.
+- **A rocket jump** straight under a walkway can also just reach it, for
+  about 39 health.
+- **After a change to the ground** run `test-tree-walks.js`. The first
+  fungus and the platform follow the ground, the walkway stays at 18.
 
 ## Solid, or only for show
 
