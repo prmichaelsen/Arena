@@ -51,7 +51,7 @@ import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
-import { MODES, RUN, TEAMS } from './modes.js';
+import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
@@ -352,8 +352,7 @@ export function start(keep) {
   let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
     dash: (at) => { sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
-    claw: (at) => { sound({ noise: true, from: 3200, to: 500, time: 0.14, vol: 0.3 }, at); sound({ type: 'sawtooth', from: 210, to: 70, time: 0.16, vol: 0.14 }, at); },
-    shot: (w, at, k) => w === S.WEAPONS.claw ? sfx.claw(at) : w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.grid ? sfx.volley : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
+    shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.grid ? sfx.volley : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     // the buggy's six railguns at once: the railgun's recording with more bass, and a heavy thump under it
     volley: (at) => { const own = at ? 1 : 0.7; if (!clip('rail', 0.5 * own, at, 9)) sfx.rail(at); sound({ from: 105, to: 28, time: 0.55, vol: 0.75 * own }, at); sound({ noise: true, from: 2600, to: 120, time: 0.35, vol: 0.3 * own }, at); },
     // the energy laser: a bright fall in pitch, longer, louder and with more weight under it the longer it was charged
@@ -427,14 +426,6 @@ export function start(keep) {
     const dome = glow(ballGeo, 0.16); effect(dome, 0.42, (k) => { const r = grow(k); dome.scale.set(r, r * 0.45, r); dome.material.opacity = 0.16 * (1 - k); });
     burst([at[0], at[1] + 0.3, at[2]], colour, 30, 13);
     const l = lights[lightAt++ % lights.length]; l.position.set(at[0], at[1] + 1, at[2]); l.color.set(colour); l.intensity = 160;
-  }
-  // claws: three short curved slashes all round, close to the body
-  function clawed(at, colour, radius) {
-    for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.62, 0.05, 5, 24, Math.PI * 0.9), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      m.position.set(at[0], at[1] + 0.75 + i * 0.3, at[2]); m.rotation.set(Math.PI / 2 + 0.25, 0, i * 2.1 + Math.random());
-      effect(m, 0.24, (k) => { m.rotation.z += 0.16; m.scale.setScalar(0.7 + 0.5 * k); m.material.opacity = 1 - k * k; });
-    }
   }
   // the Range Beam (cone.js), and its hum, which climbs as it heats up
   const behind = sightLayer(renderer, composer, camera); // both are drawn behind the gun
@@ -606,7 +597,7 @@ export function start(keep) {
   const nameOf = (id) => people.get(id)?.name ?? '?';
   // on my side, in a team mode: my shots pass through them
   const mate = (w) => w?.side !== undefined && w.side === people.get(myId)?.side;
-  const sick = () => people.get(myId)?.side === 'sick'; // infected, in Outbreak: claws and no guns
+  const sick = () => people.get(myId)?.side === 'sick'; // infected, in Outbreak: a Dash Beam without end and no other gun
   const yourTeam = (before) => { const t = TEAMS[people.get(myId)?.team]; return t ? `${before}: you are ${t.name}` : before; };
   // At the start: which team I am on. In Capture the Flag it goes in the small line under the score, with where to bring the flag
   let hintEnds = 0; const greetTeam = (before) => { if (mode === 'flag') hintEnds = performance.now() + 14000; else big(yourTeam(before), 2600); };
@@ -830,7 +821,7 @@ export function start(keep) {
       if (w.burst && !near) { const from = beamFrom(m.by); if (from) muzzles.other(from.at, m.b); }
       (w.burst ? tracer : w.grid ? volleyShot : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
-    pulse(m) { if (m.w === 'claw') { clawed(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.claw(m.p); return; } pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
+    pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
     // what happens in a match mode, for everyone to hear of
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
     relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
@@ -1360,10 +1351,10 @@ export function start(keep) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); if (onPad) stopPlaying(); touchOff(); setLoose(false); } }, { signal });
   addEventListener('blur', () => { leave(); if (onPad) stopPlaying(); touchOff(); setLoose(false); if (locked()) document.exitPointerLock(); firing = false; for (const k in keys) keys[k] = false; }, { signal });
   // guns without ammo are everyone's; the rest have to be found on the map
-  const usable = (k) => (sick() || k === 'claw') ? sick() && k === 'claw' : !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
-  const starter = () => (sick() ? 'claw' : Object.keys(S.WEAPONS).find(usable));
+  const usable = (k) => sick() ? k === SICK_GUN : !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
+  const starter = () => (sick() ? SICK_GUN : Object.keys(S.WEAPONS).find(usable));
   function swap(to) {
-    if (sick()) to = 'claw';
+    if (sick()) to = SICK_GUN;
     const all = Object.keys(S.WEAPONS).filter((k) => k === weapon || usable(k));
     const next = to || all[(all.indexOf(weapon) + 1) % all.length];
     if (next !== weapon) { unload(); zooming = 0; unzoomed = -1e9; } // the scope does not stay open through a change of gun
@@ -1419,7 +1410,7 @@ export function start(keep) {
     if (w.kind === 'cone') beams.fire(myId, w, d, undefined, hum); else sfx.shot(w, undefined, power);
     if (w.burst && w.kind === 'beam' && !third()) muzzles.mine();
     if (w.kind === 'dash') { S.dash(me, w, d); const [x, , z] = me.dash.d, l = Math.hypot(x, z); dashes.start(myId, w, me.dash.d, l > 0.01 ? [-z / l, 0, x / l] : [Math.cos(yaw), 0, -Math.sin(yaw)]); }
-    if (w.ammo && !w.burst && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
+    if (w.ammo && !w.burst && !sick() && --ammo[weapon] <= 0) swap(starter()); // empty: back to a gun that never runs out
     const box = S.switches.length && struck(S, o, d); if (box) openChoice(box.menu);
   }
 
@@ -1435,7 +1426,7 @@ export function start(keep) {
     $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
     const pickKey = PICKS[Object.keys(S.WEAPONS).indexOf(weapon)];
-    const shots = w.burst ? 'Never runs out' : `${ammo[weapon]} shots`;
+    const shots = w.burst || sick() ? 'Never runs out' : `${ammo[weapon]} shots`;
     $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${pickKey ? `${pickKey[1]} picks this gun  ·  ` : ''}Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
@@ -1467,7 +1458,7 @@ export function start(keep) {
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
     if (wheel) $('gun').firstElementChild.textContent = S.carGuns ? VH.GUNS[drives().gun].name : 'NO GUN';
-    else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst ? ` ${ammo[weapon] ?? 0}` : '')
+    else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst && !sick() ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
     if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));

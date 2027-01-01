@@ -39,6 +39,5 @@ for (const [id, file, long, grip] of [['rocket', 'rocket-2', 1.3, [0.03, -0.03]]
   const g = model(`./assets/gun-${file}.glb`).attributes.position, k = long * 0.62, gun = Array.from({ length: g.count }, (_, i) => [-g.getZ(i) * k, (g.getY(i) - grip[1]) * k, (g.getX(i) - grip[0]) * k]);
   for (const s of ['right', 'left']) { const h = fold(arm, GRIPS[id][s], s === 'left').attributes.position; let on = 0; for (let i = 0; i < points; i += 5) { const q = [h.getX(i), h.getY(i), h.getZ(i)]; if (gun.some((p) => Math.abs(p[0] - q[0]) < 0.006 && Math.abs(p[1] - q[1]) < 0.006 && Math.abs(p[2] - q[2]) < 0.006)) on++; } assert(on > 30, `the ${s} hand holds the ${id}: ${on} points on it`); }
 }
-assert.equal(armsOn(arm, 'claw'), null, 'the infected have arms of their own');
 assert.deepEqual([0, 1, undefined].map((t) => armColour(t, TEAMS)), [TEAMS[0].colour, TEAMS[1].colour, NEUTRAL]);
 console.log(`own arms: ${Object.keys(GRIPS).length} guns held, ${triangles} triangles an arm`);

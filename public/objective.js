@@ -43,7 +43,7 @@ export function status(mode, gm, who, mine, side) {
     if (!gm.round) return 'The teams swap sides';
     const done = gm.marks.find((z) => z.take)?.take; return `${side === undefined ? `${team} attacks ${gm.name}` : `${ours ? 'Attack: take' : 'Defend'} ${gm.name}`}${done ? `  ·  ${done}% taken` : ''}  ·  ${clockText(gm.round)}`;
   }
-  if (mode === 'outbreak') return `${gm.round ? `${side === 'sick' ? 'You are infected: get close and claw' : 'Survive'}  ·  ` : ''}${gm.sick} infected  ·  ${gm.well} ${gm.well === 1 ? 'survivor' : 'survivors'}${gm.round ? `  ·  ${clockText(gm.round)}` : '  ·  next round'}`;
+  if (mode === 'outbreak') return `${gm.round ? `${side === 'sick' ? 'You are infected: dash at the survivors' : 'Survive'}  ·  ` : ''}${gm.sick} infected  ·  ${gm.well} ${gm.well === 1 ? 'survivor' : 'survivors'}${gm.round ? `  ·  ${clockText(gm.round)}` : '  ·  next round'}`;
   return '';
 }
 // The line at the top: my points and the best of the others.

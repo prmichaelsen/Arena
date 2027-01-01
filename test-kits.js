@@ -63,7 +63,7 @@ const hp = (it) => !it.gun && !it.power;
     const a = arena(level, { level: 'orbit', kit: id, bots: 3 }), me = a.join('Me'); a.run(4); const all = Object.values(a.st.players); assert.equal(all.length, 4);
     for (const again of [false, true]) {
       if (again) { for (const p of all) { put(p, [0, -200, 0]); } a.run(0.05); assert(all.every((p) => p.dead)); a.run(2); }
-      for (const p of all) { put(p, [p.id * 8, 60, 0], { hp: 100 }); assert.deepEqual([...every, ...Object.keys(GUNS), 'claw'].filter((w) => a.fire(p, w).length), k.guns, `${id}: ${p.name}${again ? ' after dying' : ''}`); }
+      for (const p of all) { put(p, [p.id * 8, 60, 0], { hp: 100 }); assert.deepEqual([...every, ...Object.keys(GUNS)].filter((w) => a.fire(p, w).length), k.guns, `${id}: ${p.name}${again ? ' after dying' : ''}`); }
     }
     put(me, [0, 60, -40], { hp: 100 }); for (let i = 0; i < 30; i++) assert(a.fire(me, k.guns.at(-1)).length, 'endless shots'); me.dead = false; a.run(0.05); assert(k.guns.includes(a.seen(me)[13]), 'and others see that gun');
     a.log.length = 0; a.run(60); const used = new Set(a.log.filter((m) => m.t === 'kill').map((m) => m.w)); for (const w of used) assert([...k.guns.map((g) => level.weapons[g].name), 'VOID'].includes(w), `${id}: killed by ${w}`);
@@ -81,7 +81,7 @@ const hp = (it) => !it.gun && !it.power;
   const t = arena(flat, { mode: 'titan', kit: 'insta', bots: 0 }), p = t.join('P'); t.join('Q'); t.run(5); const big = t.st.players[t.st.m.by], other = Object.values(t.st.players).find((o) => o !== big); assert(big.big);
   put(other, [0, 0.01, 0]); put(big, [0, 0.01, -10], { hp: 100 }); t.fire(other, 'rail', S.dir(0, -0.05)); assert(big.dead, 'a Titan too'); assert.equal(t.st.m.by, other.id); assert(p);
   const o = arena(flat, { mode: 'outbreak', kit: 'insta', bots: 0 }), four = ['A', 'B', 'C', 'D'].map((n) => o.join(n)); o.st.nextMode = { id: 'outbreak', at: now }; o.run(0.1); const sick = four.find((f) => f.sick), [w1, w2] = four.filter((f) => !f.sick);
-  assert.deepEqual([...every, 'claw'].filter((w) => o.fire(sick, w).length), ['claw'], 'the infected have their claws'); put(w1, [0, 0.01, 0]); put(w2, [0, 0.01, -5], { hp: 100 }); put(sick, [0, 0.01, -10], { hp: 100 }); o.fire(w1, 'rail', S.dir(0, -0.05)); assert(sick.dead && !w2.dead, 'through a fellow survivor');
+  assert.deepEqual(every.filter((w) => o.fire(sick, w).length), ['dash'], 'the infected have their Dash Beam, and only they'); sick.dash = null; put(w1, [0, 0.01, 0]); put(w2, [0, 0.01, -5], { hp: 100 }); put(sick, [0, 0.01, -10], { hp: 100 }); o.fire(w1, 'rail', S.dir(0, -0.05)); assert(sick.dead && !w2.dead, 'through a fellow survivor');
   const m = arena(flat, { mode: 'teams', kit: 'insta', bots: 0 }), ps = ['A', 'B', 'C', 'D'].map((n) => m.join(n)); m.run(0.1); const [a1, a2] = ps.filter((f) => f.team === 0), foe = ps.find((f) => f.team === 1); put(a1, [0, 0.01, 0]); put(a2, [0, 0.01, -5], { hp: 100 }); put(foe, [0, 0.01, -10], { hp: 100 }); m.fire(a1, 'rail', S.dir(0, -0.05)); assert(foe.dead && a2.hp === 100, 'never a teammate');
   console.log('Insta-kill: one hit kills at any health, a Titan too, and never a teammate');
 }
@@ -96,7 +96,7 @@ const hp = (it) => !it.gun && !it.power;
 }
 { // every mode is played with every set, on a small level and a big one, and in the Sandbox
   for (const mode of Object.keys(MODES)) for (const [id, k] of given) for (const at of ['pocket', 'gulch', 'sandbox']) {
-    const a = arena(level, { level: at, mode, kit: id, bots: 6, botsHere: 6 }); a.run(25); const names = [...k.guns.map((g) => level.weapons[g].name), 'VOID', 'BOMB', 'CLAWS', 'CRATE'];
+    const a = arena(level, { level: at, mode, kit: id, bots: 6, botsHere: 6 }); a.run(25); const names = [...k.guns.map((g) => level.weapons[g].name), 'VOID', 'BOMB', ...(mode === 'outbreak' ? [level.weapons.dash.name] : []), 'CRATE'];
     for (const m of a.log) if (m.t === 'kill') assert(names.includes(m.w), `${mode}, ${id}, ${at}: killed by ${m.w}`);
     assert(a.log.some((m) => m.t === 'rail' && m.w === k.guns.at(-1)) || a.log.some((m) => m.t === 'rail'), `${mode}, ${id}, ${at}: nobody shot`); assert.equal(a.log.findLast((m) => m.t === 's').items.length, S.items.length);
   }

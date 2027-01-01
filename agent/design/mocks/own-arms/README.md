@@ -38,7 +38,6 @@ without looking for it. The joints and the inside of the glove are black.
 |-------------------------|---------------------------------------------------|
 | team modes              | `TEAMS[team].colour`: magenta or cyan             |
 | everyone for themselves | a neutral light grey, as no side is meant by it   |
-| Outbreak, infected      | no such arms: the claws come with an arm          |
 
 Nothing about the guns changed: size, place on the screen, sights, where shots
 land and how others see you. The one exception is the Dash Beam in your own

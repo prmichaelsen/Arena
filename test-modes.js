@@ -2,7 +2,7 @@
 // handed on, that bots play it, and that there is a place for it on every level. `node test-modes.js`. Drives sim.js directly.
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
-import { BIG, CLAW, HIDE, MODES, MOST, RUN, TOUGH } from './public/modes.js';
+import { BIG, HIDE, MODES, MOST, RUN, TOUGH } from './public/modes.js';
 import { outline, status, pointsLine } from './public/objective.js';
 import { graph, route } from './paths.js';
 import { places } from './mode-places.js';
@@ -91,22 +91,22 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   const sick = () => four.filter((p) => p.sick), well = () => four.filter((p) => !p.sick); assert.equal(sick().length, 1, 'one in four starts infected'); const [z] = sick(), [p, q, r] = well(), started = new Set([z.id]);
   const apart = () => four.forEach((f, i) => put(f, [i * 20 - 30, 0.01, 40], { hp: 100 }));
   apart(); const from = a.pts(p); a.run(2); near(a.pts(p) - from, 2, 0.05, 'surviving is a point a second'); assert.equal(a.pts(z), 0);
-  // the infected have claws and nothing else; survivors have no claws and cannot hurt each other
+  // the infected have a Dash Beam that never runs out and nothing else; survivors have none and cannot hurt each other
   a.log.length = 0; for (const w of ['rail', 'rocket', 'sniper']) { z.ammo = { sniper: 5 }; put(z, [0, 0.01, 0]); a.game.message(z.id, { t: 'fire', w, d: [0, 0, -1] }); } assert(!a.log.some((m) => m.t === 'rail' || m.t === 'rocket')); z.ammo = {};
-  put(p, [0, 0.01, 0]); put(q, [0, 0.01, -2], { hp: 100 }); a.game.message(p.id, { t: 'fire', w: 'claw', d: [0, 0, -1] }); a.game.message(p.id, { t: 'fire', w: 'rail', d: S.dir(0, -0.05) }); assert.equal(q.hp, 100);
+  put(p, [0, 0.01, 0]); put(q, [0, 0.01, -2], { hp: 100 }); a.game.message(p.id, { t: 'fire', w: 'dash', d: [0, 0, -1] }); assert(!p.dash); a.game.message(p.id, { t: 'fire', w: 'rail', d: S.dir(0, -0.05) }); assert.equal(q.hp, 100);
   put(z, [0, 0.01, -10], { hp: 100 }); put(q, [40, 0.01, 0]); put(p, [0, 0.01, 0]); a.game.message(p.id, { t: 'fire', w: 'rail', d: S.dir(0, -0.05) }); assert.equal(z.hp, 100 - Math.round(level.weapons.rail.damage * HIDE), 'the infected are tougher');
   a.game.roster(); assert.equal(a.log.findLast((m) => m.t === 'who').ps.filter((w) => w.side === 'sick').length, 1);
   // it spreads, and only through them
   put(p, [0, 0.01, 0], { hp: 1 }); a.game.message(p.id, { t: 'fire', w: 'rocket', d: [0, -1, 0] }); a.run(0.2); assert(p.dead && !p.sick, 'dying by your own hand does not infect'); a.run(2); assert(!p.sick);
-  const claw = (by, who) => { put(by, [0, 0.01, 0]); put(who, [0, 0.01, -CLAW.radius + 0.6], { hp: 30 }); a.game.message(by.id, { t: 'fire', w: 'claw', d: [0, 0, -1] }); assert(who.dead, 'the claws did not kill'); };
-  const kept = a.pts(p); apart(); claw(z, p); assert(p.sick, 'whoever they kill turns'); a.run(2); assert(!p.dead && p.sick); near(a.pts(p), kept, 0.3, 'and scores no more');
-  apart(); claw(p, q); assert(q.sick, 'and passes it on'); a.log.length = 0; claw(q, r); a.run(0.1); assert.equal(a.log.find((m) => m.t === 'outbreak' && m.what === 'end')?.left, 0, 'all infected ends the round');
+  const strike = (by, who) => { put(by, [0, 0.01, 0]); put(who, [0, 0.01, -12], { hp: 60 }); a.game.message(by.id, { t: 'fire', w: 'dash', d: [0, 0, -1] }); a.run(0.5); assert(who.sick, 'the dash did not kill'); };
+  const kept = a.pts(p); apart(); strike(z, p); assert(p.sick, 'whoever they kill turns'); a.run(2); assert(!p.dead && p.sick); near(a.pts(p), kept, 0.3, 'and scores no more');
+  apart(); strike(p, q); assert(q.sick, 'and passes it on'); a.log.length = 0; strike(q, r); a.run(0.1); assert.equal(a.log.find((m) => m.t === 'outbreak' && m.what === 'end')?.left, 0, 'all infected ends the round');
   for (let i = 0; i < 3; i++) { a.run(REST / 1000 + 0.2); assert.equal(sick().length, 1, 'a new round'); started.add(sick()[0].id); apart(); a.log.length = 0; a.st.m.pts = {}; a.run(ROUND / 1000); assert.equal(a.log.find((m) => m.t === 'outbreak' && m.what === 'end')?.left, 3, 'or the time does'); }
   assert.equal(started.size, 4, 'everyone has started infected once before anyone does twice');
   a.run(REST / 1000 + 0.2); apart(); { const w = well()[0]; a.st.m.pts[w.id] = MODES.outbreak.to - 0.2; } a.run(0.5); assert(a.log.some((m) => m.t === 'over'));
   // someone who comes in half way joins the infected; the infected run faster
   const b = arena(flat, { mode: 'outbreak', bots: 5 }); b.join('A'); b.run(20); assert(b.join('Late').sick); assert(RUN > 1);
-  console.log('Outbreak: claws only, it spreads, a round ends when all are infected or the time is up, and everyone has a turn');
+  console.log('Outbreak: the infected have the Dash Beam only, it spreads, a round ends when all are infected or the time is up, and everyone has a turn');
 }
 { // bots play for the points on small levels and big ones, with somebody on the server who only watches
   for (const mode of ['hill', 'relic', 'titan', 'outbreak']) for (const id of ['orbit', 'sunder', 'gulch', 'mirewood', 'sandbox']) {

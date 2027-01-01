@@ -445,7 +445,8 @@ levels after. `public/kits.js` has the three, and `test-kits.js` tests them.
 - **Vehicles** are left to drive because their guns are weapons too. A passenger
   fires the gun they carry. A rail hit on the vehicle itself wrecks it.
 - **Modes keep their own rules**, but for a Titan's toughness, which does not
-  count against the railgun. The infected of Outbreak have claws and no guns.
+  count against the railgun. The infected of Outbreak have their Dash Beam and
+  no other gun.
   Crates still explode, and so does the bomb.
 - **The vote after a match.** The match just played keeps its weapons. Of the seven
   other matches one, drawn by lot, has Shotty Snipers and one Railgun Insta-kill;
@@ -490,14 +491,21 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   shot. Whoever kills the Titan is the next. If the Titan dies by their own hand
   or leaves, someone is chosen by lot.
 - **Outbreak.** A match has rounds of up to 75 s. One in four starts infected,
-  those who have least often been. The infected have claws (3.5 m, one hit kills
-  at full health) and no guns, run 1.3 times as fast and take 40% of the damage.
+  those who have least often been. The infected have a Dash Beam and no other
+  gun, run 1.3 times as fast and take 40% of the damage. It is the one from the map
+  (0.9 s between dashes, more damage the further it has come, all of it after 17 m)
+  but never runs out, also in Shotty Snipers and Insta-kill, where no map has it.
+  They cannot pick up guns. Until 2027-01-01 they had claws instead.
   Whoever they kill turns. Survivors cannot hurt each other. Whoever joins in the
   middle of a round is infected. The infected see a pointer over every living
   survivor, through walls and at any distance, with the metres to them; out of
   view only the nearest has one, at the edge of the screen (`public/survivors.js`,
   test `test-survivors.js`). Survivors have no such mark over anyone. Bots are
   not changed by it: they always knew where the nearest survivor is.
+- **Infected bots** (`bot-dash.js`) run at the nearest survivor and dash at them
+  from as far as a dash reaches, aiming where the survivor will be. They do not dash
+  where it would take them off the level. `node tools/outbreak-bots.js` shows how
+  rounds go with bots alone, and the test is `test-outbreak.js`.
 - **Bots** go for the circle, the relic, the Titan or the survivors. On levels
   that list no ways for bots they find routes for this all the same.
 - **Bots on the hill** (`bot-hold.js`). Every bot goes for the circle, each to a

@@ -49,15 +49,6 @@ MODELS.laser = { as: 'laser-manta-2', src: '/assets/laser-manta-2.glb', shine: 1
   glow: () => [seam(0.0055, [0.24, 0.094, 0], [0.16, 0.1, 0], [0.08, 0.092, 0], [0, 0.066, 0], [-0.12, 0.058, 0], [-0.3, 0.05, 0], [-0.38, 0.064, 0]),
     ...[1, -1].map((s) => seam(0.005, [0.2, 0.026, s * 0.042], [0.1, 0.04, s * 0.04], [0, 0.043, s * 0.03], [-0.15, 0.037, s * 0.024], [-0.3, 0.033, s * 0.024], [-0.42, 0.026, s * 0.042]))] };
 Object.assign(MODELS, DASH_GUN); // the Dash Beam (dash-gun.js)
-// The claws of the infected (Outbreak): three curved blades out of a fist.
-MODELS.claw = { as: 'claw-1', long: 1, grip: [0, 0], tint: 0x24331c, strips: [], built: () => {
-  const plain = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); return x; };
-  const blade = (z, r) => { const path = new THREE.CatmullRomCurve3([[0.02, 0.01, z], [-0.12, 0.045, z * 1.25], [-0.26, 0.03, z * 1.4], [-0.38, -0.05, z * 1.3]].map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(path, 18, r, 6), at = g.attributes.position, p = new THREE.Vector3(), mid = new THREE.Vector3();
-    for (let i = 0; i < at.count; i++) { const k = Math.floor(i / 7) / 18; path.getPointAt(k, mid); p.fromBufferAttribute(at, i).lerp(mid, k ** 2 * 0.96); at.setXYZ(i, p.x, p.y, p.z); }
-    return g; };
-  const zs = [-0.055, 0, 0.055];
-  return { shape: mergeGeometries([...zs.map((z) => blade(z, 0.019)), box(0.05, 0, 0, 0.11, 0.08, 0.14), new THREE.CylinderGeometry(0.042, 0.055, 0.5, 12).rotateZ(-Math.PI / 2 - 0.35).translate(0.3, -0.09, 0)].map(plain)), strips: mergeGeometries(zs.map((z) => blade(z, 0.007).translate(0, 0.016, 0)).map(plain)) };
-} };
 export const inView = (id) => MODELS[id]?.view ?? id; // what your own view shows for it
 const PLAIN = { long: 1, grip: [0.1, -0.05], strips: [...both(-0.1, 0.03, 0.06, 0.7, 0.03), [-0.1, 0.085, 0, 0.7, 0.02, 0.03]] };
 

@@ -32,7 +32,7 @@ export function fold(geo, { at, turn, bend, close }, left) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setAttribute('normal', new THREE.BufferAttribute(dir, 3)); g.setAttribute('uv', uv); g.setIndex(new THREE.BufferAttribute(index, 1));
   return g;
 }
-// Both arms on one gun as one shape; null for what is held without them (the claws of the infected are an arm already).
+// Both arms on one gun as one shape; null for what is held without them.
 export function armsOn(geo, id) {
   const grip = GRIPS[id]; if (!grip) return null;
   const all = Object.keys(grip).map((s) => fold(geo, grip[s], s === 'left')); if (all.length === 1) return all[0];

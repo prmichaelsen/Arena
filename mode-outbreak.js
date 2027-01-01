@@ -1,11 +1,11 @@
-// Outbreak: a round starts with one in four infected. The infected have claws and run faster; whoever they kill turns. Survivors score
+// Outbreak: a round starts with one in four infected. The infected have a Dash Beam that never runs out, and run faster; whoever they kill turns. Survivors score
 // a point a second. All infected, or ROUND ms gone: a new round, in which those who have started infected least often start.
-import { CLAW, HIDE, SICK, WELL } from './public/modes.js';
+import { HIDE, SICK, SICK_GUN, WELL } from './public/modes.js';
 export const ROUND = 75000, REST = 4000; // REST: ms between the end of a round and the next one
 
 export function outbreak(st, { here, fighters, add, cast, respawn, stop }) {
   const m = st.m, sick = () => fighters().filter((p) => p.sick), well = () => fighters().filter((p) => !p.sick && !p.away && !p.paused);
-  const turn = (p) => { p.sick = true; p.ammo = {}; p.hold = 'claw'; p.has = {}; p.charging = null; };
+  const turn = (p) => { p.sick = true; p.ammo = {}; p.hold = SICK_GUN; p.has = {}; p.charging = null; };
   function round(now, first_) { // first_: a match begins, which brings everyone back anyway
     const all = fighters(), n = Math.max(1, Math.round(all.length / 4)); m.round = (m.round ?? 0) + 1; m.until = now + ROUND; m.rest = 0; m.began ??= {};
     for (const p of all) delete p.sick;
@@ -33,7 +33,7 @@ export function outbreak(st, { here, fighters, add, cast, respawn, stop }) {
     goal(b) { // the infected run at whoever is nearest, wherever they are
       if (!b.sick) return null;
       const near = well().filter(here).sort((x, y) => Math.hypot(...x.p.map((v, i) => v - b.p[i])) - Math.hypot(...y.p.map((v, i) => v - b.p[i])))[0];
-      return near ? { p: near.p, r: CLAW.radius * 0.6, push: true } : null;
+      return near ? { p: near.p, r: 2, push: true } : null;
     },
     end() { for (const p of fighters()) delete p.sick; },
   };

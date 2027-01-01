@@ -19,6 +19,8 @@
 //   - "Do vehicles shoot in Shotty Snipers?"
 //   - "arena shotty snipers instagib kits"
 // @scry.entry.end
+import { SICK_GUN } from './modes.js';
+
 // The guns a match is played with, beside its mode and its level. `guns`: what everyone has from the start, in the order of their keys,
 // with endless shots; no gun lies on the map then, and vehicles only drive. `health: false`: no health on the map either.
 // `kills`: one hit with that gun kills, whatever anyone's health, a Titan too. Power-ups stay. What bots make of it is in bot-kit.js.
@@ -33,5 +35,5 @@ export const isKit = (id) => typeof id === 'string' && Object.hasOwn(KITS, id);
 export function outfit(level, id) {
   const kit = KITS[id]; if (!kit?.guns) return level;
   const gun = (k) => { const { ammo, ...w } = level.weapons[k]; return k === kit.kills ? { ...w, damage: 1000, kills: true, how: 'Left-click to fire. One hit kills, at any distance.' } : w; };
-  return { ...level, carGuns: false, weapons: Object.fromEntries(kit.guns.map((k) => [k, gun(k)])), items: level.items.filter((it) => it.power || (!it.gun && kit.health !== false)) };
+  return { ...level, carGuns: false, unlisted: { [SICK_GUN]: level.weapons[SICK_GUN] }, weapons: Object.fromEntries(kit.guns.map((k) => [k, gun(k)])), items: level.items.filter((it) => it.power || (!it.gun && kit.health !== false)) };
 }

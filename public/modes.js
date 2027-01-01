@@ -14,7 +14,7 @@ export const MODES = {
   hill: { name: 'King of the Hill', to: 60, time: 480, unit: 'seconds', about: 'Stand in the glowing circle alone and you score a point a second. With someone else in it, nobody scores. It moves every 40 seconds. First to 60, or the most after 8 minutes.' },
   relic: { name: 'Relic', to: 60, time: 480, unit: 'seconds', about: 'Pick up the relic and you score a point for every second you hold it. Everyone can see where you are, and you drop it when you die. First to 60, or the most after 8 minutes.' },
   titan: { name: 'Titan', to: 15, time: 480, unit: 'points', about: 'One player is the Titan: bigger, and three times as tough. Only the Titan scores, a point for every frag. Kill the Titan for a point, and you are the next one. First to 15, or the most after 8 minutes.' },
-  outbreak: { name: 'Outbreak', to: 240, time: 600, unit: 'seconds', about: 'Some start infected: fast, with claws and no guns. Whoever they kill turns too. You score a point for every second you survive. A round ends when all are infected or after 75 seconds, and others start infected in the next. First to 240, or the most after 10 minutes.' },
+  outbreak: { name: 'Outbreak', to: 240, time: 600, unit: 'seconds', about: 'Some start infected: fast, with a Dash Beam that never runs out and no other gun. Whoever they kill turns too. You score a point for every second you survive. A round ends when all are infected or after 75 seconds, and others start infected in the next. First to 240, or the most after 10 minutes.' },
   teams: { name: 'Teams', teams: true, frags: true, limit: 2, about: 'Magenta against cyan. Your shots pass through teammates, and every frag scores for your team.' },
   flag: { name: 'Capture the Flag', teams: true, to: 3, time: 600, about: 'Magenta against cyan. Touch the other team’s flag to take it and bring it to your own flag, which has to be on its stand. Die and you drop it. Touch your own flag where it lies and it is home again. First to 3, or the most after 10 minutes.' },
   territories: { name: 'Territories', teams: true, to: 500, time: 480, about: 'Magenta against cyan. Stand in a circle for 3 seconds without an enemy to take it. Your team scores a point a second for every circle it holds. First to 500, or the most after 8 minutes.' },
@@ -27,8 +27,8 @@ export const limitOf = (id, frags) => MODES[id]?.to ?? frags * (MODES[id]?.limit
 // Titan: how much bigger one is, and what share of the damage gets through, with the most one hit can do before that.
 export const BIG = 1.35, TOUGH = 1 / 3, MOST = 100;
 // Outbreak: what the infected have instead of guns, how much faster they run, what share of the damage they take, and what colour both sides are.
-// It is in S.WEAPONS on every level but in no list of guns there (setLevel in shared.js), so nobody finds one or starts with one.
-export const CLAW = { name: 'CLAWS', kind: 'pulse', reload: 450, damage: 100, radius: 3.5, push: 3, colour: 0x8dff2a, how: 'Left-click to claw at everyone right beside you.' };
+// It is the level's Dash Beam, and theirs never runs out. In a match with a kit (kits.js) it is in no list of guns, so nobody else has one.
+export const SICK_GUN = 'dash';
 export const RUN = 1.3, HIDE = 0.4, SICK = 0x7dff2e, WELL = 0xe6ecff;
 // how wide the circles are, to each side: those of Territories, Bomb and Advance, and the one of King of the Hill
 export const HILL_R = 5, HILL_WIDE = 12.5;

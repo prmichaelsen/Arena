@@ -11,9 +11,10 @@ import { botDrivers } from './bot-drive.js';
 import { beside } from './public/vehicles.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
-import { MODES, RUN, TEAMS, isMode, limitOf } from './public/modes.js';
+import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { KITS, isKit, outfit } from './public/kits.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
+import { dashTime, inDash, safeDash } from './bot-dash.js';
 import { twoTeams } from './teams.js';
 import { matchModes } from './modes.js';
 import { nextVote } from './next-vote.js';
@@ -283,7 +284,7 @@ export function create(st, level, { send, cast }) {
   // A blast all round whoever fires it: strongest right beside them, 40% as strong at its edge, and nothing to them.
   function pulse(p, w) {
     const mid = [p.p[0], p.p[1] + S.tall(p) / 2, p.p[2]];
-    cast({ t: 'pulse', by: p.id, w: w === S.WEAPONS.claw ? 'claw' : undefined, p: round(p.p), c: w.colour, r: w.radius });
+    cast({ t: 'pulse', by: p.id, p: round(p.p), c: w.colour, r: w.radius });
     crates.shake(mid, w.radius, p.id);
     for (const e of all()) {
       if (e === p || !here(e) || mates(e, p)) continue;
@@ -376,9 +377,9 @@ export function create(st, level, { send, cast }) {
   };
   const has = (p, power, now = Date.now()) => (p.has?.[power] || 0) > now;
   const hurry = (p) => (has(p, 'haste') ? 0.5 : 1); // overdrive halves every wait for a gun
-  const loaded = (p, k) => (p.sick || k === 'claw' ? !!p.sick && k === 'claw' : !S.WEAPONS[k].ammo || p.ammo[k] > 0); // guns from the map hold a few shots; the infected have claws and nothing else
+  const loaded = (p, k) => (p.sick ? k === SICK_GUN : !S.WEAPONS[k].ammo || p.ammo[k] > 0); // guns from the map hold a few shots; the infected have a Dash Beam without end and nothing else
   // the gun others see in someone's hands
-  const inHand = (p) => (p.sick ? 'claw' : S.WEAPONS[p.hold] && loaded(p, p.hold) ? p.hold : Object.keys(S.WEAPONS).find((k) => loaded(p, k)));
+  const inHand = (p) => (p.sick ? SICK_GUN : S.WEAPONS[p.hold] && loaded(p, p.hold) ? p.hold : Object.keys(S.WEAPONS).find((k) => loaded(p, k)));
   // A wide beam also hits whoever it passes within `wide` metres of. Never through walls: the shooter must be
   // able to see the part of them it passed, and so must the shot where it went by.
   const clear = (a, b) => { const v = sub(b, a), l = len(v); return l < 0.01 || S.rayWorld(a, unit(v)) >= l - 0.01; };
@@ -427,7 +428,7 @@ export function create(st, level, { send, cast }) {
     if (w.burst) { // a little early is allowed, as the player's own clock may run ahead of the messages
       const bars = p.bars ??= {}; if (S.charge(w, bars[weapon], now + 150, hurry(p)).dry) return;
       bars[weapon] = S.drain(w, bars[weapon], now, hurry(p), 150);
-    } else if (w.ammo) p.ammo[weapon]--;
+    } else if (w.ammo && !p.sick) p.ammo[weapon]--;
     p.hold = weapon;
     // a gun with `swap` cools on its own: the others are ready after that long, and putting it away does not hurry it
     if (w.swap) (p.cool ??= {})[weapon] = now + w.reload * hurry(p);
@@ -668,7 +669,7 @@ export function create(st, level, { send, cast }) {
       const dist = len(sub(foe.p, b.p));
       // a gun found on the map first, if it reaches; otherwise rockets up close and beams far off
       const found = Object.keys(S.WEAPONS).filter((k) => S.WEAPONS[k].ammo && loaded(b, k) && dist < (k === 'sniper' ? how.range : S.WEAPONS[k].range ?? 200) && !(S.WEAPONS[k].burst && S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)).dry));
-      const guns = b.sick ? ['claw'] : given ? [hand(b, dist)] : found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
+      const guns = b.sick ? [SICK_GUN] : given ? [hand(b, dist)] : found.length ? found : Object.keys(S.WEAPONS).filter((k) => !S.WEAPONS[k].ammo && S.WEAPONS[k].kind === (dist > 16 ? 'beam' : 'rocket'));
       // a cone is only worth firing with something in its bar: once empty, let it fill well up first
       for (const k of guns.filter((k) => S.WEAPONS[k].kind === 'cone')) {
         const { left } = S.charge(S.WEAPONS[k], b.bars?.[k], now, hurry(b)); a.rest = left < 1.5 || (a.rest && left < S.WEAPONS[k].burst * 0.6);
@@ -677,19 +678,21 @@ export function create(st, level, { send, cast }) {
       const weapon = guns[(b.id + b.deaths) % guns.length] || Object.keys(S.WEAPONS).find((k) => loaded(b, k)), w = S.WEAPONS[weapon], flies = w.kind === 'rocket';
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; if (given) a.shoot = Math.min(a.shoot || 0, now + 500); }
       // rockets lead the target and aim at its feet
-      const lead = flies ? dist / w.speed : 0, ahead = lead * skill.lead;
+      const lead = flies ? dist / w.speed : b.sick ? dashTime(w, dist) : 0, ahead = lead * skill.lead;
       const body = foe.low ? 0.6 : 1.1, shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
       const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : shown ? body : S.eyeUp(foe) - 0.05) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
-      input.f = w.kind === 'pulse' ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;
+      input.f = w.kind === 'pulse' || b.sick ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;
       const careful = b.sick ? null : care(st.kit, weapon) ?? (weapon === 'sniper' ? how : null);
       // a gun that charges: they start as they would shoot, and let go at a charge picked anew each time
       if (w.charge && now - a.since > skill.react && now > (a.shoot || 0) && now >= b.ready && !b.charging) { chargeUp(b, weapon, now); a.charge = 0.5 + Math.random() * 0.5; }
-      if (now - a.since > skill.react + (careful ? careful.react ?? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready && (!w.charge || charged(b, now) >= a.charge) && (!b.sick || dist < w.radius + 0.5)) {
+      if (now - a.since > skill.react + (careful ? careful.react ?? SNIPE.react : 0) && now > (a.shoot || 0) && now >= b.ready && (!w.charge || charged(b, now) >= a.charge) && (!b.sick || inDash(b, w, d, dist))) {
         a.shoot = now + w.reload * hurry(b) + (w.burst ? 0 : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0])) + (careful ? resting(careful.rest ?? SNIPE.rest) : 0); // an automatic gun rests when its bar is empty
         const miss = () => (Math.random() - 0.5) * (flies ? 0.12 : 0.09) * (careful ? careful.miss * (0.6 + 0.4 * skill.miss) : skill.miss);
-        fire(b, weapon, S.dir(face + miss(), pitch + miss()));
+        const shot = S.dir(face + miss(), pitch + miss());
+        if (b.sick && !safeDash(b, w, shot)) a.shoot = now + 150; // not off the level: it looks again from where it is then
+        else { fire(b, weapon, shot); if (b.dash) { a.path = a.goal = null; a.next = 0; a.thrown = true; return; } } // rush() has it now. It comes down as it was tried out, and finds its way from there
       }
     }
     else if (camps && near()) face = b.yaw + 0.08; // nobody about: it looks round
