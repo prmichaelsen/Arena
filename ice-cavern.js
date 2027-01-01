@@ -26,6 +26,7 @@ export const PIT = -45, LOST = -28;     // the bottom, which nobody sees; who fa
 const EDGE = rz - 0.6, WALL = rz + 0.5; // the ground's wall begins a little behind where it is dug; what closes the ways in begins at WALL
 export const DOME = { pts: AXIS, half: rz, y0: 4, y1: roof };
 // how high the dome is so far from the oval's middle line, and how far out it is that high
+export const HOLLOW = { pts: AXIS, half: WALL }; // what the ice round it leaves free
 const wide = (y) => rz * Math.sqrt(1 - ((y - DOME.y0) / (DOME.y1 - DOME.y0)) ** 2);
 export const chasm = { y: LOST, min: [MID - rx - 1, -rz - 1], max: [MID + rx + 1, rz + 1] };
 const WINDOW = { x0: -1, x1: 5, y0: 1, y1: 4, z0: -30, z1: -28.6 }; // between the cavern and the north canyon
@@ -37,7 +38,7 @@ export const cavernDigs = [
 ];
 
 export function cavern({ on, lid }) {
-  const ICE = 0x8ad3ea, RESIN = 0x4a3540, boxes = [], oval = { pts: AXIS, half: WALL }, cleft = (n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: half(n) + 1.7 });
+  const ICE = 0x8ad3ea, RESIN = 0x4a3540, boxes = [], cleft = (n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: half(n) + 1.7 });
   const B = (x0, x1, y0, y1, z0, z1, ice = 'fallen', c = ICE) => boxes.push({ min: [x0, y0, z0], max: [x1, y1, z1], c, bare: true, ice });
 
   // the two bridges. The big one is thicker where it leaves the walls
@@ -61,10 +62,10 @@ export function cavern({ on, lid }) {
   for (const r of rings) boxes.push(...slabs(r, ICE));
   // the roofs of the approaches begin where those of the two bases end
   const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
-    ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [oval, cleft('west cleft'), cleft('east cleft'),
+    ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [cleft('west cleft'), cleft('east cleft'),
       { pts: [[-72, 5.1], [-52.3, 2.05]], half: 14, butt: true }, { pts: [[67, -2.3], [80, -14]], half: 8.7 }] }),
     // the stair runs under the window, so the ice over it is left out there, and the floor is not
-    ...lid(['north stair'], { cut: [oval] }).map((r) => (r.y0 < 0 ? r : { ...r, cut: [...r.cut, { pts: [[2, -34], [2, -24]], half: 3 }] })), ...lid([cavernDigs[3]], { cut: [oval] })];
+    ...lid(['north stair']).map((r) => (r.y0 < 0 ? r : { ...r, cut: [...r.cut, { pts: [[2, -34], [2, -24]], half: 3 }] })), ...lid([cavernDigs[3]])];
   for (const r of roofs) boxes.push(...slabs(r, ICE));
 
   const big = (x, z = 0) => [x, 0.02, z], lower = (z, x = MID) => [x, low + 0.02, z];
