@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import { line } from './ice-plan.js';
 import { APPROACH, CLIMB, COVER, HIGH, LEVEL, NORTH, ROOFS, ROOM, SHELF, SOUTH, TOP, W, beside, floor as planned } from './ice-west-base.js';
-import { outside } from './public/ice-roof.js';
+import { off, outside } from './public/ice-roof.js';
 import { flags } from './flag-places.js';
 import { graph, route } from './paths.js';
 import level from './level.js';
@@ -43,7 +43,7 @@ const round = (r) => [...Array(72)].map((_, i) => [W[0] + Math.sin(i * Math.PI /
 { // the ways: as wide and as high as on the plan, and roofed or not
   const along = (way, step, f) => { for (let i = 2; i < way.length; i++) { const [a, b] = [way[i - 1], way[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step); for (let k = 0; k <= n; k++) f(a.map((v, c) => v + (b[c] - v) * k / n), [-(b[1] - a[1]), b[0] - a[0]].map((v) => v / Math.hypot(b[0] - a[0], b[1] - a[1]))); } };
   for (const [name, way, half] of [['north', NORTH, 9], ['south', SOUTH, 9], ['approach', APPROACH, 5.5], ['climb', CLIMB, 3]]) along(way, 2, ([x, z, y], n) => { for (const k of [-half, -half / 2, 0, half / 2, half]) {
-    const u = x + n[0] * k, v = z + n[1] * k, c = beside(CLIMB, u, v); if (name !== 'climb' && c.along > LEVEL - 1 && c.side < 5.2) continue; if (v > 46 || v < -34 && name === 'climb') continue;
+    const u = x + n[0] * k, v = z + n[1] * k, c = beside(CLIMB, u, v); if (name !== 'climb' && c.along > LEVEL - 1 && c.side < 5.2) continue; if (v > 46 || v < -34 && name === 'climb') continue; if (name === 'south' && off(line('west mouth'), u, v) < 5) continue; // the labyrinth's ramp begins there
     assert(Math.abs(floor(u, v) - y) < 1.3, `${name}: ${floor(u, v).toFixed(2)} and not ${y.toFixed(2)} high at ${u.toFixed(1)}, ${v.toFixed(1)}`);
     if (name !== 'approach') assert(S.rayWorld([u, floor(u, v) + 2.9, v], [0, 1, 0]) > 100 || ROOFS.some((r) => outside(r, u, v) < 0.3) || v < -34 || v > 34, `${name}: no open sky at ${u}, ${v}`); } });
   let low = 99, high = 0; along(APPROACH, 0.5, ([x, z], n) => { if (outside(ROOFS[0], x, z) > -4 || x > -53) return; for (const k of [-5, 0, 5]) { const t = up(x + n[0] * k, z + n[1] * k); low = Math.min(low, t); high = Math.max(high, t); } });
