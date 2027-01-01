@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- @scry.entry
+id: design.arena-ice-level-concept-art~75c62664
+kind: design
+status: active
+weight: 0.7
+tags: ["topic:arena", "arena", "topic:concept-art", "concept-art", "topic:level-design", "level-design", "ice-level"]
+summary: >
+  Concept art for ArenaCraft's planned ice level, 16 pictures in four looks:
+  half and half, glacier, station and hive. Each look has the whole level;
+  the canyon, tunnel bridge, labyrinth entrance, cavern with two crossing
+  bridges, crouch tunnel and both bases are painted in one or two looks.
+  Says where a picture differs from the plan. Also: ice cavern, ice caves,
+  hive nest, art page, gallery, which look, nano banana, Replicate pictures.
+rationale: >
+  The rough models of the level follow the look that is picked here.
+applies: >
+  picking the look of the ice level, building its blockouts or its ice,
+  asking what the level should look like
+seeded_questions:
+  - "What will the ice level look like?"
+  - "ice level concept art page"
+  - "Which looks can be picked for the ice level?"
+depends_on:
+  - "design.arena-ice-level~ab1392ab"
+extras:
+  lifecycle: open
+@scry.entry.end -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ice level: concept art</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b1c2a; color: #e6f6fb; font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; } h2 { font-size: 24px; margin: 48px 0 4px; }
+  p { max-width: 72ch; margin: 6px 0 14px; } a { color: #8fd6ef; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+  nav a { border: 1px solid #3c6b82; border-radius: 6px; padding: 9px 14px; text-decoration: none; font-size: 16px; }
+  figure { margin: 0; } figure.whole { margin-bottom: 16px; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 893; border-radius: 6px; background: #14303f; }
+  figcaption { padding: 8px 2px 0; } figcaption b { display: block; }
+  .places { display: grid; gap: 22px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+</style></head><body><main>
+<h1>Ice level: concept art</h1>
+<p>Sixteen pictures painted from the description of the level, in four looks. Nothing here is built. Pick the look that the rough models should follow. Tap a picture to see it larger.</p>
+<p>The pictures set colours, light and materials. Sizes and positions come from the plan, and where a picture differs from it, the caption says so.</p>
+<nav><a href="#half">Half and half</a><a href="#glacier">Glacier</a><a href="#station">Station</a><a href="#hive">Hive</a></nav>
+<div id="looks"></div>
+</main>
+<script>
+const LOOKS = [
+  ['half', 'Half and half (our pick)', 'The west half is bare glacier and the nest has taken over the east half. A glance at a wall tells you which half you are in. The places look as they do in Glacier and in Hive below.', [
+    ['whole-half', 'The whole level', 'The canyon floors look like frozen rivers here. In the plan they are snow and ice to run on.']]],
+  ['glacier', 'Glacier', 'Nobody built anything. Blue and turquoise ice, snow on the ledges, daylight through thin ice.', [
+    ['whole-glacier', 'The whole level', 'The canyon floors look like frozen rivers here too.'],
+    ['canyon-glacier', 'A canyon stretch', 'With a pane of thin ice on the left and a bridge above. The plan has such a pane here only towards the cavern.'],
+    ['tunnel-bridge-glacier', 'A tunnel bridge', 'You can see who is inside, and cannot hit them.'],
+    ['cavern-glacier', 'The cavern', 'The big bridge, the second bridge below it, and the small ledges. The plan has two ledges.'],
+    ['base-east-glacier', 'The east base', 'A hall inside the ice. In the plan its three ways out are level, and only the stair goes up.']]],
+  ['station', 'Station', 'A drilling station, frozen in. Orange steel and floodlights against dark ice, at dusk.', [
+    ['whole-station', 'The whole level', 'Both cavern bridges came out at the same height. In the plan one is 10 m below the other.'],
+    ['tunnel-bridge-station', 'A tunnel bridge', 'The same bridge, held up by steel.'],
+    ['labyrinth-station', 'The way into the labyrinth', 'Someone stands on the thin ice overhead, which is the canyon floor. The pit in the middle is not in the plan.'],
+    ['crouch-tunnel-station', 'A crouch tunnel', 'In the plan it is narrower, 1.2 m wide and 1.3 m high.'],
+    ['base-west-station', 'The west base', 'Open to the sky. In the plan a ramp leads down from it into the canyon, and a stair up to the ledge.']]],
+  ['hive', 'Hive', 'A nest has grown through all of the ice: dark veins with glowing amber in them, resin round the archways, eggs.', [
+    ['whole-hive', 'The whole level', 'The second cavern bridge is missing in this picture.'],
+    ['canyon-hive', 'A canyon stretch', 'Veins on the floor would be flat, so that nobody trips over them.'],
+    ['labyrinth-hive', 'The way into the labyrinth', 'The ramp down from the canyon, and the thin ice overhead.'],
+    ['cavern-hive', 'The cavern', 'Closest to the plan: both bridges, and two ledges that only a leap reaches. The third bridge at the back is not in the plan, and its ledges are at two heights.'],
+    ['crouch-tunnel-hive', 'A crouch tunnel', 'In the plan it is narrower, 1.2 m wide and 1.3 m high.']]],
+];
+const figure = ([file, name, note], whole) => `<figure class="${whole ? 'whole' : ''}"><a href="${file}.jpg"><img src="${file}.jpg" alt="${name}" loading="${whole ? 'eager' : 'lazy'}"></a><figcaption><b>${name}</b>${note}</figcaption></figure>`;
+document.getElementById('looks').innerHTML = LOOKS.map(([id, name, text, pics]) => `<section id="${id}"><h2>${name}</h2><p>${text}</p>${figure(pics[0], true)}<div class="places">${pics.slice(1).map((p) => figure(p)).join('')}</div></section>`).join('');
+</script></body></html>

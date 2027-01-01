@@ -1,0 +1,359 @@
+<!-- @scry.entry
+id: design.arena-ice-level~ab1392ab
+kind: design
+status: active
+weight: 0.8
+summary: >
+  The plan for ArenaCraft's ice level, not built: two winding ice canyons
+  20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
+  10 m under the south canyon, thin ice that can be seen through and not
+  shot through, a cavern with two crossing bridges and two crow's nest
+  ledges, and two crouch tunnels. 230 by 180 m, two unlike halves. Has the
+  layout, running times from both bases, what the game lacks today, match
+  modes, bots, frame cost, names and the build plan. Also: ice level, Ice
+  Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
+  ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
+  nest, nests for the creature, rough STL chunks, blockout.
+tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
+rationale: >
+  The originator wants to see and accept the plan, the look and each rough
+  piece before anything is built in the game.
+applies: >
+  building the ice level or a rough model of it, answering what it will look
+  like, adding a wall that can be seen through, making a level with two
+  different halves fair, putting tunnels under a level
+seeded_questions:
+  - "What is planned for the ice level, and is it built?"
+  - "How big is the ice level compared with Sunder and Sirocco?"
+  - "How does thin ice stop shots but not sight?"
+  - "How do players get onto the crow's nest ledges?"
+  - "How are two unlike halves kept fair?"
+  - "ice level layout canyons cavern labyrinth"
+  - "ice level build plan wakes chunks"
+extras:
+  lifecycle: proposed
+@scry.entry.end -->
+
+# The ice level: a plan
+
+Nothing of this is in the game. The originator, on a voice call on
+2026-12-31, asked for "an ice level that has a lot of almost like ice
+canyons, like, that are maybe 20, 25 meters wide and kind of winding, and then
+some ice bridges over them, like ice tunnels, a spot where you go underneath
+the map and there's a labyrinth of tunnels", with thin ice to see through, "a
+big bridge over a cavern, and then below that there's another bridge
+perpendicular over that same cavern", crow's nest ledges, no grav lifts there,
+and small tunnels to crouch through. He wants it about Sunder's size "maybe a
+little smaller", and "it's gonna be asymmetric". The layout and the numbers
+below are ours.
+
+![plan](ice-level/plan.png)
+
+The same as text, north at the top. One letter is 3.3 m wide and 6.9 m high:
+
+```
+###########++++++++++++++++++++++++++++++++++++++T+###################
+#########+++###########...####++###########...###TT###################
+########++###########........#++#########........TT###################
+######+++##########...........++#######..........TT###################
+####+++##########.............++.###.............TT..#################
+##+++##########.........###...++...........###...TT....###############
+##++##................#######.++.........########TT.........##########
+##++#...............##########++.......##########TT...c..........#####
+##++#..........#..###########+++##..#############T+##c............####
+##++#......######..########+++###   ||   ########++#c#######.......###
+##++#......######..#####+++##       ||    n #####++c######---...EEE.##
+##++.......######...###++###        ||        ###++####-------.EEEEE.#
+###++.....########..---++--===================--c++-#------###..EEEE##
+###WWWW..---------..---++--===================---++-..--######....++##
+##WWWWWW-------########++###        ||        ###++##..#######.....++#
+###.WWW..###############++c##  n    ||      #####++###..####.......++#
+###......#################++#####   ||   #######++#####..##.......#++#
+####......#############...##+T#############...##++######.........##++#
+####........#########.......#T##########.......+++######........##+++#
+######.......#####...........T.#######.........+++#####........###++##
+#######........#.............T...###...........+++..#........####+++##
+#########..............###...T............###..+++.........####+++####
+##########...........########T..........#######+++.......####+++######
+############......###########T#.......#########+++.....####+++########
+#############################T####.############+++#######+++##########
+#############################T++++++++++++++++++++++++++++############
+```
+
+`W` `E` bases, `.` canyons and clefts, `-` roofed approaches, `=` big bridge,
+`|` lower bridge, `n` crow's nest ledges, `+` ways on top of the ice, `T`
+tunnel bridges, `c` crouch tunnels, `#` solid ice. The labyrinth lies under
+the south canyon and shows only on the picture.
+
+## Size
+
+|                    | this level             | Sunder               | Sirocco            |
+|--------------------|------------------------|----------------------|--------------------|
+| length by width    | 230 by 180 m           | 250 by 200 m         | not a rectangle    |
+| seen from above    | 41,400 m²              | 43,000 m² of ground  | 74,600 m² of ground |
+| floor to run on    | about 23,400 m²        | 43,000 m², and its decks | 60,600 m²      |
+| lowest to highest  | 22 m, and the drop     | 26 m                 | 23 m               |
+| longest clear view | about 115 m, before cover is put in | 174 m   | not measured       |
+
+The outline is a little smaller than Sunder's. The floor is about half of
+Sunder's, because much of the block is solid ice. We expect people to meet
+more often than on Sunder, and would let bots fill it up to 8 fighters, not 10.
+
+## Heights
+
+```
+  +12 m   on top of the ice, the four bridges over the canyons
+   +6 m   west base
+   +2 m   north nest
+    0 m   canyon floors, roofed approaches, big bridge, east base
+   -4 m   south nest
+  -10 m   lower bridge, labyrinth
+          nothing below
+```
+
+## The seven things asked for
+
+**1. Winding canyons.** Two canyons, 20 m wide with walls 12 m high, run from
+base to base. They swing from side to side by more than their own width, so
+nobody can look along more than one stretch: the longest view is about 115 m,
+and blocks of fallen ice break that up. A narrow cleft joins each to the
+middle: the west cleft to the north canyon, the east cleft to the south one.
+
+**2. Ice bridges and tunnel bridges.** Four bridges cross the canyons 12 m up.
+Bridges 1 and 4 are open arches, 8 m wide. Bridges 2 and 3 are closed tunnels
+of ice, 6 m wide, with thin ice in their sides. Ledges on top of the ice, 7 m
+wide, join them. The west base has the stair to the northern ledge, and the
+east base the stair to the southern one. Ridges of ice between the two ledges
+keep people from shooting across the whole level up there.
+
+**3. The labyrinth under the map.** Tunnels 4 m wide and 3.5 m high lie 10 m
+below the south canyon, on about 90 by 40 m. There are no dead ends. In the
+middle is a chamber 12 m wide. Ways in: a ramp from the south canyon on the
+west side, another on the east side, the south end of the lower bridge, and a
+hole in the canyon floor that leads down only. The lower bridge's north end has
+a stair up into the north canyon.
+
+**4. Thin ice.** Panes 0.5 m thick, in six places (`a` to `f` on the
+picture): between the north canyon and the cavern, twice in the floor of the
+south canyon with the labyrinth under it, in the sides of both tunnel bridges,
+and in one wall of the labyrinth. The next section says how they work.
+
+**5. The cavern.** An oval 64 by 54 m with a roof 16 m above the big bridge.
+The big bridge is 10 m wide and crosses it from west to east. The lower bridge
+is 8 m wide, 10 m further down, and crosses from north to south.
+
+**6. Crow's nest ledges.** Two ledges of 4 by 3.8 m, each room for two
+people, one on the north wall and one on the south wall. There is no grav lift
+or jump pad in the cavern.
+
+**7. Crouch tunnels.** Two, 1.2 m wide and 1.3 m high. A straight tunnel
+of that size, 20 m long, was tried with the game's own movement: someone
+crouched gets through, and someone standing cannot get in. Tunnel 1 also goes
+down 10 m, which was not tried.
+
+| tunnel | joins                                                   | through it | the way round |
+|--------|---------------------------------------------------------|------------|---------------|
+| 1      | west end of the big bridge and the labyrinth            | 4.2 s      | 9.2 s         |
+| 2      | east end of the big bridge and the north canyon         | 5.0 s      | 6.5 s         |
+
+## What has to be added to the game
+
+| needed for            | today                                                  | what the plan adds |
+|-----------------------|--------------------------------------------------------|--------------------|
+| crouch tunnels        | Crouching works: 1 m tall, at half speed. Nobody stands up under a low roof | nothing |
+| crow's nest ledges    | No grappling hook. A running jump carries 22 m on the level and rises 3.1 m | nothing, if they are reached by a leap |
+| thin ice: shots       | Every box stops shots and bots' eyes                    | a box that is drawn see-through |
+| thin ice: blasts      | Blasts reach through any wall                           | a blast does not reach through a pane |
+| rooms under ground    | Sirocco's bunkers have them: dug out of the ground, closed with boxes, with their light worked out | the same, over a larger area |
+| bots in crouch tunnels | Bots never crouch, and their routes need full height   | nothing: they go round |
+| a drop that kills     | Falling 12 m below the lowest floor does                | nothing |
+
+Another job is making player size and jump height into settings of a room.
+Larger players would not fit the crouch tunnels, and a lower jump would not
+reach the north nest. Both are checked again once that job has landed.
+
+### Thin ice
+
+- **Shots stop.** A pane is an ordinary box to the game, so bullets, beams and
+  rockets end there. Aim assist does not pull through it either.
+- **A bouncing Railgun shot comes back.** A host will be able to turn on that
+  the Railgun's shot bounces off surfaces; it is off unless they do. A pane
+  counts as a surface, so the shot does not go through there either.
+- **Blasts stop too.** Today a rocket that bursts on one side of a thin wall
+  hurts whoever stands behind it. He said "you can't actually hit them", so a
+  blast, and the gravity gun's pull, must not pass a pane. That is a new rule
+  for panes only. Each gun gets a test that fires at somebody through one.
+- **People see through it.** The pane is drawn light blue with frost on it, and
+  whoever is behind it shows as a dim figure. There is no real blur, because that
+  would need the scene drawn twice.
+- **Bots do not see through it.** They would otherwise turn to face people they
+  cannot hit.
+- The Sandbox gets a pane and a crouch tunnel as well, as the repo's rules ask.
+
+### Getting onto the crow's nest ledges
+
+In the film scene he means, they swing over the drop. Here players jump. All of
+this was tried with the game's own movement:
+
+- The big bridge to either nest is a running leap over 13.5 m of nothing. The
+  north nest lies 2 m higher than the bridge, the south nest 4 m lower.
+- From the north nest you can leap back to the big bridge, or down to the lower
+  bridge.
+- From the south nest you can only go down, to the lower bridge.
+- Both nests can be shot at from both bridges, and neither has a wall in front.
+
+A hook to swing with would be a new feature for the whole game: a place to hang
+on to, the swing itself, a rope that others see, and bots that leave it alone.
+We put that at two more wakes.
+
+## Fairness between the two sides
+
+Running times in seconds, along the shortest way at 18 m/s:
+
+| to                                    | from the west | from the east |
+|---------------------------------------|---------------|---------------|
+| middle of the big bridge              | 5.8           | 5.7           |
+| middle of the lower bridge            | 9.6           | 9.8           |
+| middle of the labyrinth               | 7.4           | 7.9           |
+| middle of the north canyon            | 9.0           | 7.8           |
+| middle of the south canyon            | 8.6           | 9.8           |
+| bridge 1, high in the north           | 9.3           | 20.6          |
+| bridge 4, high in the south           | 19.2          | 7.6           |
+| the other base, by the big bridge     | 11.5          | 11.5          |
+| the other base, by the north canyon   | 16.8          | 16.8          |
+| the other base, by the south canyon   | 18.4          | 18.4          |
+
+- **Each side has the same number of things, in other places.** A canyon that
+  is a second shorter, one high ledge that is its own, one cleft, one ramp down
+  to the labyrinth and one crouch tunnel near its end of the big bridge. The
+  hole in the canyon floor is the one extra, in the east half.
+- **The bases differ in kind.** The west base is a shelf 6 m up under the open
+  sky: a good view down both canyons, and little overhead cover. The east base
+  is a hall at canyon level: nobody can shoot into it from above, and it sees
+  less. Both have three ways in from below and a stair up.
+- **These are times along lines, not matches.** When the level is rough but
+  playable, lone bots are timed from both bases, and then bots play 20 matches
+  of Teams and 20 of Capture the Flag. We move walls until neither side wins
+  more than 55% of them. If that cannot be reached, we ask whether the teams
+  should change sides at half time.
+
+## Match modes
+
+| mode                    | where                                                        |
+|-------------------------|--------------------------------------------------------------|
+| Deathmatch, Titan       | everywhere. 10 starts in and around each base, 6 in the canyons and the labyrinth |
+| Teams                   | a side for each team, as on Sirocco                          |
+| Capture the Flag        | a flag in each base. The big bridge is the short way home and the exposed one |
+| King of the Hill        | its circle is 25 m wide, so it moves between three bends of the canyons. The circle fills a canyon from wall to wall |
+| Territories             | A north canyon, B middle of the big bridge, C the labyrinth's chamber |
+| Bomb                    | sites in the labyrinth's chamber and at the north canyon's middle |
+| Advance                 | A west end of the big bridge, B its east end, C the east base |
+| Relic                   | starts on the big bridge                                     |
+| Outbreak                | the crouch tunnels and the labyrinth favour whoever hides. If rounds run to their full time too often, a third way into the chamber helps |
+
+Every place is checked by the tests that all levels have to pass.
+
+**Nests, later.** The level can hold the nests of the creature he sketched, for
+a campaign or firefight mode: the labyrinth's chamber, the big bridge's east
+end and the eastern bends of both canyons. The rough model of the creature is
+4.9 m wide with its arms spread and 6.3 m long. At that size it has room in the
+canyons, the approaches and the cavern, and not in the labyrinth's tunnels,
+which are 4 m wide. Smaller stages of its life would fit there. Nothing for
+that mode is built with this level.
+
+## Bots
+
+- They follow routes laid along every line of the plan except the crouch
+  tunnels and the leaps to the nests.
+- The labyrinth's routes are listed junction by junction, because bots only
+  find points by themselves on open ground.
+- A bot that loses sight of the floor stops at the edge, as on other levels.
+  The bridges are 8 and 10 m wide, which is as wide as Sunder's walkways or
+  nearly so.
+- The test watches bots alone for eight minutes: none may stand still for 8 s,
+  and falls into the cavern are counted.
+
+## Guns and vehicles
+
+No vehicles. A hover bike would fit the canyons, and could neither cross the
+bridges nor use anything below. No power-ups either, because he has not asked
+for any here, and a jetpack would make the cavern an ordinary room.
+
+Shotguns, the Seismic Pulse and the plasma gun lie in the labyrinth, a sniper
+on each high ledge, grenades and a gravity gun by the big bridge's ends, a
+large health on the lower bridge and something worth the leap on each nest.
+
+## Frame cost
+
+This is a forecast, and nothing has been measured.
+
+- Sirocco draws about 125,000 to 136,000 triangles at a base, and Mirewood
+  141,000 to 173,000. We aim for at most 150,000 in any view here.
+- The bends and solid ice help: most of the level is out of sight from any
+  place. Rooms below are left out of the picture when nobody is near, as
+  Sirocco's bunkers are.
+- Thin ice costs extra, because what lies behind it is drawn as well. We want
+  at most two of the six places in view together, and check that on the rough
+  level.
+- The cavern is the likely worst view. It is measured first, against
+  Sirocco's base.
+
+## The look
+
+[Concept art](mocks/ice-level-art/index.html): a glacier that nobody touched, a
+drilling station, a nest that has grown through the ice, and one with the
+glacier in the west half and the nest in the east half. We recommend the last
+one. The halves are meant to differ, and with it a glance at a wall says which
+half you are in. It also matches his words about the name Hive Nest: "It's gonna
+be, like, half of the nest thingies." Each picture that differs from this plan
+says so.
+
+## Names
+
+The list puts his three names first. No level has any of these names today.
+
+| name       | from | what speaks for or against it                                   |
+|------------|------|-----------------------------------------------------------------|
+| Ice Cavern | him  | names the best room                                             |
+| Ice Caves  | him  | covers the canyons, labyrinth and cavern. Our pick              |
+| Hive Nest  | him  | fits the nest look. Players would expect creatures, which are not there yet |
+| Crevasse   | us   | one word, like Sunder and Sirocco                               |
+| Underfrost | us   | one word, and says that half of it lies below                   |
+
+## Build plan
+
+Rough models come before the game. Each is a plain shape at true size with a
+1.8 m figure in it, as an STL and on a page where it turns. They follow the look
+that is picked, and go to `mocks/<level name>-chunks/`. He says yes or no to
+each one.
+
+| piece | what it shows                                                       |
+|-------|---------------------------------------------------------------------|
+| 1     | a stretch of canyon with a bend, fallen ice and bridge 1             |
+| 2     | tunnel bridge 3 with its thin sides                                  |
+| 3     | the ramp into the labyrinth, the first junctions and a pane overhead |
+| 4     | the cavern, both bridges and both nests                              |
+| 5     | crouch tunnel 1                                                      |
+| 6     | the west base                                                        |
+| 7     | the east base                                                        |
+
+Then, once he has agreed to build it at all. A piece is built only after his
+yes to its model, and a wake below leaves out what has no yes yet.
+
+| wake | work                                                                          |
+|------|-------------------------------------------------------------------------------|
+| 1    | thin ice and its blast rule, a pane and a crouch tunnel in the Sandbox, tests |
+| 2    | both canyons, clefts, approaches and bases, without looks; starts, bot routes |
+| 3    | the cavern with its bridges and nests; its frame time                         |
+| 4    | the labyrinth, its ways in and out, the crouch tunnels; light below           |
+| 5    | the ways on top, the four bridges over the canyons                            |
+| 6    | the look: ice, snow, light, the nest's veins if that is picked                |
+| 7    | guns, match modes, bot matches for fairness, the level's card, dev            |
+
+It goes on arena.us.org only after he has played it on dev and says so.
+
+## Changing this plan
+
+Every place is in `ice-level/plan.mjs`. `node agent/design/ice-level/plan.mjs`
+prints the times, the floor, the leaps and the text plan above, and draws
+`plan.svg`. `plan.png` is that drawing as a picture.

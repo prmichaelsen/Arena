@@ -1,0 +1,110 @@
+[
+ {
+  "name": "whole-glacier",
+  "model": "google/nano-banana-pro",
+  "usd": 0.15,
+  "id": "590j0qta55rmy0d2sve8ppev3r"
+ },
+ {
+  "name": "whole-station",
+  "model": "google/nano-banana-pro",
+  "usd": 0.15,
+  "id": "18yy4zfa1drmr0d2sve80e40tc"
+ },
+ {
+  "name": "whole-hive",
+  "model": "google/nano-banana-pro",
+  "usd": 0.15,
+  "id": "59yfpnjj11rmy0d2sver0qdrw0"
+ },
+ {
+  "name": "canyon-glacier",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "jgdc6vqgzhrmw0d2svf9emxb2r"
+ },
+ {
+  "name": "canyon-hive",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "z1wdty1ge9rmy0d2svfr4pactm"
+ },
+ {
+  "name": "tunnel-bridge-glacier",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "2zwe643htnrmt0d2svfsqfc0b4"
+ },
+ {
+  "name": "tunnel-bridge-station",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "j31spddd9xrmt0d2svfva7gamc"
+ },
+ {
+  "name": "labyrinth-station",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "cpttybqe7srmy0d2svfvx5ps94"
+ },
+ {
+  "name": "labyrinth-hive",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "sb7q9b9js1rmt0d2svg8vhr16m"
+ },
+ {
+  "name": "cavern-glacier",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "4xkthw3mfnrmw0d2svgbjyzf3m"
+ },
+ {
+  "name": "cavern-hive",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "9v94m9nja9rmr0d2svgagn0v48"
+ },
+ {
+  "name": "crouch-tunnel-station",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "g2t61ezg2nrmy0d2svg9gxap10"
+ },
+ {
+  "name": "crouch-tunnel-hive",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "20jk8wsjksrmy0d2svgsng57w0"
+ },
+ {
+  "name": "base-west-station",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "0qh278bemnrmy0d2svgsk7x6km"
+ },
+ {
+  "name": "base-east-glacier",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "4r1zwn59fxrmr0d2svgt5n4s1c"
+ },
+ {
+  "name": "whole-glacier",
+  "model": "google/nano-banana-pro",
+  "usd": 0.15,
+  "id": "e039bk3fwsrmw0d2svh9g3ktj8"
+ },
+ {
+  "name": "cavern-hive",
+  "model": "google/nano-banana-2",
+  "usd": 0.101,
+  "id": "nq71t7e3t9rmy0d2svhat2vfrm"
+ },
+ {
+  "name": "whole-half",
+  "model": "google/nano-banana-pro",
+  "usd": 0.15,
+  "id": "fee2w488j9rmr0d2svhvw163q8"
+ }
+]
