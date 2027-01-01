@@ -5,7 +5,7 @@ import * as S from './public/shared.js';
 import { MODES, TEAMS } from './public/modes.js';
 import { status } from './public/objective.js';
 import * as THREE from 'three';
-import { FLASH, bombMarks, bombNews, bombPose, flashing, ringLeft } from './public/bomb.js';
+import { FLASH, beside, bombMarks, bombNews, bombPose, flashing, ringLeft } from './public/bomb.js';
 import { places } from './mode-places.js';
 import * as B from './mode-bomb.js';
 import level from './level.js';
@@ -97,5 +97,6 @@ const shoot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp
   // the flash: only in the last 5 s, under three a second, over every part of whatever model there is
   assert(![0, 100, 200, 300].some((t) => flashing({ left: FLASH + 1 }, t) || flashing({}, t) || flashing({ left: 900, off: true }, t))); const on = Array.from({ length: 1000 }, (_, t) => flashing({ left: 900 }, t)), starts = on.filter((x, t) => x && !on[t - 1]).length; assert(starts === 3 && on.some((x) => !x));
   const box = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()), g = new THREE.Group().add(box(), box()); g.userData.lamp = new THREE.MeshBasicMaterial(); const white = () => { const w = []; g.traverse((x) => { if (x.userData.flash) w.push(x.visible); }); return w; }, parts = () => { let n = 0; g.traverse((x) => { if (x.isMesh && !x.userData.flash) n++; }); return n; }, pose = (left, t) => bombPose(g, { k: 'bomb', p: [1, 2, 3], left }, [1, 2, 3], { now: t }); pose(9000, 0); assert.equal(white().filter(Boolean).length, 0); pose(900, 0); assert(parts() > 0); assert.deepEqual(white(), Array(parts()).fill(true)); pose(900, 200); assert(white().every((v) => !v)); g.add(box()); pose(900, 340); assert.equal(white().filter(Boolean).length, parts(), 'also over a model that came later');
+  assert.equal(beside(100, 300, [[300, 300], [100, 400]]), 300); assert.equal(beside(100, 300, [[110, 310]]), 260, 'above the mark of a site'); assert.equal(beside(100, 120, [[110, 130]]), 180, 'below it at the top of the screen'); assert.equal(beside(100, 300, [[100, 300], [100, 260]]), 210, 'clear of both');
   console.log('the attackers always see where the bomb is; planted, everyone sees the seconds and the ring');
 }

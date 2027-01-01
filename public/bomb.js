@@ -58,6 +58,13 @@ export function bombFace(d) {
 }
 export const ringLeft = (take = 0) => Math.max(0, Math.min(100, 100 - take)); // per cent of the ring that is still there
 
+// Where on the screen the bomb's mark goes so that it covers no other: above those it would touch, or below them when there is no room. `others`: their middles, in px.
+export function beside(x, y, others, apart = 50) {
+  const near = others.filter((q) => Math.abs(q[0] - x) < 40), hits = (h) => near.some((q) => Math.abs(q[1] - h) < apart); if (!hits(y)) return y;
+  const free = near.flatMap((q) => [q[1] - apart, q[1] + apart]).filter((h) => !hits(h)), above = free.filter((h) => h < y && h > 110), all = above.length ? above : free.filter((h) => h > y);
+  return all.length ? all.reduce((a, h) => (Math.abs(h - y) < Math.abs(a - y) ? h : a)) : y;
+}
+
 // The line under the score. `side`: my team, or undefined for someone who watches; `clock`: writes a time.
 export function bombStatus(gm, who, mine, side, clock) {
   if (!gm.round) return 'The teams swap sides';

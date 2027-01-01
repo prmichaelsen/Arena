@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { BIG, MODES, TEAMS } from './modes.js';
 import { bombModel } from './bomb-model.js';
-import { bombFace, bombPose, bombStatus } from './bomb.js';
+import { beside, bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
 import { FREE, ring } from './ring.js';
 export { outline } from './ring.js';
@@ -98,8 +98,9 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         // over it on the screen, or at the edge on the side it is on
         v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.by ? 3.5 : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
-        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb' && !m.planted) v.y += 40 / innerHeight * 2; } // all may be the same way: one above the other
-        t.display = ''; t.color = css; t.transform = `translate(-50%,-50%) translate(${((v.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - v.y) * innerHeight / 2).toFixed(1)}px)`; o.tag.classList.toggle('out', out);
+        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb') v.y = Math.max(-0.5, v.y); } // all may be the same way: one above the other
+        const x = (v.x + 1) * innerWidth / 2; let y = (1 - v.y) * innerHeight / 2; if (o.face) y = beside(x, y, [...shown.values()].filter((q) => q !== o && q.px && q.tag.style.display !== 'none').map((q) => q.px)); o.px = [x, y];
+        t.display = ''; t.color = css; t.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
         if (o.face) return o.face(m, far, now);
         const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
         if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
