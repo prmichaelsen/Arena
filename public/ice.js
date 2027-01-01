@@ -27,7 +27,7 @@ import { lighter, quick } from './bunker.js';
 const C = (x) => new THREE.Color(x), OUT = 0.45; // looked at from this far out: a roof's boxes are steps, and stand out from its smooth side by up to that
 // shade(p, n): the colour of the light on a place that looks along n
 function lights(S) {
-  const sun = new THREE.Vector3(...S.LAND.sun).normalize().toArray(), at = lighter(S.boxes, quick(S.boxes, S.ground), sun), day = C(S.LAND.light), dark = C(S.LAND.shade);
+  const sun = new THREE.Vector3(...S.LAND.sun).normalize().toArray(), solid = S.boxes.filter((b) => !b.pane), at = lighter(solid, quick(solid, S.ground), sun), day = C(S.LAND.light), dark = C(S.LAND.shade);
   return (p, n) => { const [sky, sunny] = at(p.map((v, i) => v + n[i] * OUT), n); return dark.clone().lerp(day, sunny > 0 ? 1 : 0).multiplyScalar(0.5 + 0.7 * sky + (sunny > 0 ? 0.2 : 0)); };
 }
 // for landscape() in land.js: the light on the ground where a roof is over it, and null anywhere else

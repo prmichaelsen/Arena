@@ -74,6 +74,7 @@ import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
+import { panes } from './thin-ice.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -227,6 +228,7 @@ export function start(keep) {
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
     if (S.look === 'swoop') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
+    panes(world, S);
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
     { const set = shade(renderer, sun, air, world, S); setShadows = (on) => { set(on); soften(renderer, sun, gfx.use.soft); }; soften(renderer, sun, gfx.use.soft); }
     gfx.dress(world, S);
