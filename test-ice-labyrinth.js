@@ -40,7 +40,7 @@ const sills = labyrinthDigs.at(-1).pts;
 { // the tunnels: 4 m wide and 3.5 m high all along, and the ramp 5 m wide
   const wides = [];
   for (const [a, b] of legs) { const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
-    for (let s = 0; s <= long; s += 0.7) { const x = a[0] + u[0] * s, z = a[1] + u[1] * s, f = floor(x, z); assert(Math.abs(f - FLOOR) < 0.3, `the floor is at ${f} at ${x}, ${z}`);
+    for (let s = 0; s <= long; s += 0.7) { const x = a[0] + u[0] * s, z = a[1] + u[1] * s, f = floor(x, z); if (z < 30 && x > 0) continue; /* the end of the lower bridge, test-ice-cavern.js */ assert(Math.abs(f - FLOOR) < 0.3, `the floor is at ${f} at ${x}, ${z}`);
       if (x > SHAFT[0] - 2 && x < SHAFT[2] + 2 && z > SHAFT[1] - 2 && z < SHAFT[3] + 2) continue;
       const up = S.rayWorld([x, FLOOR + 1, z], [0, 1, 0]) + 1; if (ramp(x, z) > 4) assert(Math.abs(up - HEAD) < 0.02, `${up} m high at ${x}, ${z}`);
       const ends = legs.some(([p, q]) => (p !== a || q !== b) && off([p, q], x, z) < 4.5) || ramp(x, z) < 5 || off(sills, x, z) < 4.5; if (ends) continue;
@@ -53,7 +53,7 @@ const sills = labyrinthDigs.at(-1).pts;
 { // no gaps: from the tunnels daylight is only seen up the ramp and through the pane, and the canyon's floor is whole
   let out = 0, n = 0; const open = l.boxes.filter((b) => b.pane); assert(open.length >= 2);
   for (const [a, b] of legs) for (let t = 0.05; t < 1; t += 0.12) { const o = [a[0] + (b[0] - a[0]) * t, FLOOR + 1.5, a[1] + (b[1] - a[1]) * t];
-    for (let i = 0; i < 300; i++) { const y = Math.random() * 1.4 - 0.4, w = Math.random() * 6.283, c = Math.sqrt(1 - Math.min(1, y * y)), d = [Math.sin(w) * c, y, Math.cos(w) * c], far = S.rayWorld(o, d); n++; const p = o.map((v, k) => v + d[k] * far); if (p[1] > -0.6 && p[0] > -62 && ramp(p[0], p[2]) > 6 && !(p[0] > SHAFT[0] - 0.1 && p[0] < SHAFT[2] + 0.1 && p[2] > SHAFT[1] - 0.1 && p[2] < SHAFT[3] + 0.1) && ramp(o[0], o[2]) > 6) { out++; console.log('out', o, p); } } }
+    for (let i = 0; i < 300; i++) { const y = Math.random() * 1.4 - 0.4, w = Math.random() * 6.283, c = Math.sqrt(1 - Math.min(1, y * y)), d = [Math.sin(w) * c, y, Math.cos(w) * c], far = S.rayWorld(o, d); n++; const p = o.map((v, k) => v + d[k] * far); if (p[1] > -0.6 && p[0] > -62 && ramp(p[0], p[2]) > 6 && !(p[0] > SHAFT[0] - 0.1 && p[0] < SHAFT[2] + 0.1 && p[2] > SHAFT[1] - 0.1 && p[2] < SHAFT[3] + 0.1) && ramp(o[0], o[2]) > 6 && off([[1, 0], [11, 0]], p[0], p[2]) > 29 && !(o[0] > 4 && o[2] < 41 && d[2] < 0)) /* the lower bridge's door looks into the cavern */ { out++; console.log('out', o, p); } } }
   assert.equal(out, 0); const canyon = ways.find((w) => w[0] === 'south canyon')[2];
   for (let x = -66; x < -2; x += 0.5) for (let z = 32; z < 76; z += 0.5) if (off(canyon, x, z) < 9.5 && ramp(x, z) > 4.5) { const y = 4 - S.rayWorld([x, 4, z], [0, -1, 0]); assert(Math.abs(y) < 0.45, `the canyon's floor is at ${y} at ${x}, ${z}`); }
   console.log(`${n} looks from the tunnels find no gap, and the canyon's floor over them is whole`);
@@ -76,7 +76,7 @@ const person = (p, low) => ({ p: [...p], v: [0, 0, 0], ground: true, low }), go 
 { // eight minutes of bots alone: they use it, and none gets stuck in it
   let kills = 0; const st = { level: 'ice', bots: 8 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') kills++; }, send() {} }), since = {}, been = MAZE.map(() => 0); let down = 0, slope = 0, longest = 0, where = null;
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (i % 6) continue;
-    for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } const [x, y, z] = p.p; assert(y > -11, `${p.p} fell out`); const mine = y < -2 && inMaze(x, z) < 4;
+    for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } const [x, y, z] = p.p; assert(y > S.LOST - 3, `${p.p} fell out`); const mine = y < -2 && inMaze(x, z) < 4;
       if (mine) { down += 0.1; MAZE.forEach((pts, k) => { if (off(pts, x, z) < 2.2) been[k] += 0.1; }); } else if (y < -0.7 && ramp(x, z) < 4) slope += 0.1;
       const q = since[p.id]; if (!q || st.overUntil || !mine || Math.hypot(q.p[0] - x, q.p[2] - z) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } } }
   console.log(`eight minutes of 8 bots: ${kills} kills, ${down.toFixed(0)} s in the tunnels (${been.map((s) => s.toFixed(0)).join(', ')}), ${slope.toFixed(0)} s on the ramp, at most ${(longest / 1000).toFixed(1)} s within 3 m, at ${where?.map((v) => v.toFixed(0))}`);

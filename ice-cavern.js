@@ -84,6 +84,7 @@ function veins() {
   for (let k = 0; k < 17; k++) {
     const t0 = -1.5 + 3 * k / 16, glow = k % 4 === 2, pts = [], high = 3 + 8 * Math.abs(Math.sin(k * 2.3)), bend = (y) => 0.1 * Math.sin(y * 0.11 + k * 1.7) + 0.035 * Math.sin(y * 0.31 + k * 4.1);
     for (let y = -30; y <= high; y += 2.5) { const t = t0 + bend(y), far = (y > DOME.y0 ? wide(y) : rz) + 0.15, p = [AXIS[1][0] + Math.cos(t) * far, y, Math.sin(t) * far]; if (Math.abs(p[2]) < 8 && y > -2) break; pts.push(p); }
+    for (const p of [pts[0], pts.at(-1)]) { const c = AXIS[1]; p[0] += (p[0] - c[0]) * 0.05; p[2] *= 1.05; } // both ends run into the ice
     out.push({ pts, r: glow ? 0.22 : 0.3 + 0.2 * Math.abs(Math.sin(k * 5.1)), glow });
   }
   return out;

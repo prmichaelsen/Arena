@@ -65,7 +65,7 @@ export function height(list, shapes, x, z) {
 // down, `head` metres above it, in steps of a metre, and begins where there is room for it: a ramp is open to the sky until then.
 // `cut`: round ways left open, for a pane or a hole. `over`: the open ways above it, `high`: the ways on top of the ice; both as digs.
 export function lid(list, { head = 3.5, cut = [], over = [], high = [] } = {}) {
-  const roofs = [], sky = over.map((d) => ({ pts: d.pts, half: d.half + 1.7 })), trod = high.map((d) => ({ pts: d.pts, half: d.half + 1 }));
+  const roofs = [], sky = over.map((d) => ({ pts: d.pts, half: d.half + 2.2 })), trod = high.map((d) => ({ pts: d.pts, half: d.half + 1 }));
   const steps = new Map(); // ceiling height: the parts of the ways under it
   for (const { pts, half } of digs(list)) for (let i = 1; i < pts.length; i++) {
     const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(Math.abs(b[2] - a[2]))), mix = (t) => a.map((v, k) => v + (b[k] - v) * t);

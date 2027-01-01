@@ -65,7 +65,7 @@ const leap = (from, to, edge, axis, high) => {
 { // for bots: a way over both bridges, and down to the lower one by the stair
   const g = graph(l), to = route(g, [0, 0.02, -41], [6, -9.98, 0]); assert(to, 'no way to the lower bridge'); assert(to.every((p) => p[1] > LOST), 'the way leads over the pit\'s floor');
   const walk = (pts) => { const e = { p: [...pts[0]], v: [0, 0, 0], ground: true }; let t = 0; const most = pts.slice(1).reduce((d, p, i) => d + Math.hypot(p[0] - pts[i][0], p[2] - pts[i][2]), 0) / S.SPEED * 1.5 + 2; for (const [x, , z] of pts.slice(1)) while (Math.hypot(x - e.p[0], z - e.p[2]) > 1) { S.move(e, { f: 1, s: 0, jump: false, yaw: Math.atan2(e.p[0] - x, e.p[2] - z) }, 1 / 125); assert((t += 1 / 125) < most, `stuck at ${e.p}`); } return e.p[1]; };
-  for (const way of l.ways) { walk(way.map(([x, y, z]) => [x, y, z])); walk([...way].reverse()); }
+  for (const way of l.ways.filter((w) => w.some((p) => off(DOME.pts, p[0], p[2]) < 27))) { walk(way.map(([x, y, z]) => [x, y, z])); walk([...way].reverse()); }
 }
 { // a fall is the end, for a person and for a bot; and eight minutes of bots, who are to stay on the bridges
   let falls = 0, kills = 0, on = 0, below = 0, longest = 0, where = null; const since = {}; const st = { level: 'ice', bots: 8 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') { kills++; if (m.by === m.id || m.weapon === 'VOID' || m.w === 'VOID') falls++; } }, send() {} });

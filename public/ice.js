@@ -47,7 +47,7 @@ const TALL = 2;
 function slab(roof, shade) {
   const CELL = roof.cell ?? 0.75, under = !/under|both/.test(roof.hide), top = !/top|both/.test(roof.hide), [x0, z0, x1, z1] = extent(roof), nx = Math.ceil((x1 - x0) / CELL) + 2, nz = Math.ceil((z1 - z0) / CELL) + 2, pos = [], nor = [], col = [], known = new Map();
   const X = (i) => x0 + (i - 1) * CELL, Z = (j) => z0 + (j - 1) * CELL, far = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) far.push(outside(roof, X(i), Z(j)));
-  const put = (p, n) => { const k = [...p, ...n].map((v) => Math.round(v * 50)).join(); if (!known.has(k)) known.set(k, shade(p, n)); const c = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
+  const put = (p, n) => { const k = [...p, ...n].map((v) => Math.round(v * 50)).join(); if (!known.has(k)) known.set(k, shade(p, n).multiplyScalar(n[1] > 0 ? 0.8 : 1)); const c = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
   const rows = Math.max(1, Math.round((roof.y1 - roof.y0) / TALL));
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const four = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: X(a), z: Z(b), d: far[b * (nx + 1) + a] })); if (four.every((q) => q.d >= 0)) continue;
@@ -77,7 +77,7 @@ function dome({ pts, half, y0, y1 }, shade) {
     return [[c[0] + Math.cos(a) * r, y0 + Math.sin(t) * (y1 - y0), c[1] + Math.sin(a) * r], n.map((v) => v / l)];
   };
   const known = new Map(), put = (i, j) => { const k = i % AROUND * 100 + j; if (!known.has(k)) { const [p, n] = spot(i % AROUND, j); known.set(k, [p, n, shade(p.map((v, q) => v + n[q] * 1.6), n)]); } const [p, n, c] = known.get(k); pos.push(...p); nor.push(...n); col.push(c.r, c.g, c.b); };
-  for (let j = 0; j < UP; j++) for (let i = 0; i < AROUND; i++) for (const [a, b] of [[i, j], [i, j + 1], [i + 1, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) put(a, b);
+  for (let j = 0; j < UP; j++) for (let i = 0; i < AROUND; i++) for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j], [i + 1, j + 1], [i, j + 1]]) put(a, b);
   return piece(pos, nor, col);
 }
 const path = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
