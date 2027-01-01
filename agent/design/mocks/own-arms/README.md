@@ -70,11 +70,30 @@ The Seismic Pulse and the Dash Beam are held in one hand.
    prints how deep a finger or the palm is in the gun; up to 2 mm cannot be
    seen.
 4. Raise `VERSION` in `own-arms.js`, as open pages keep the arms they folded.
-5. Look at it: `shoot.py <folder> -g <gun>`. Then `node test-own-arms.js`.
+5. Look at it: `see.py <out.jpg> <gun>` draws it from four sides in three
+   seconds without a browser, `shoot.py <folder> -g <gun>` in the game. Then
+   `node test-own-arms.js`.
 
 When the solver ends in a bad place, move the start: `yaw` turns the hand round
 the grip, `roll` tips the left palm, `palm` says how far to the side and to the
 back it lies, `cut` leaves out a part of the gun.
+
+## What it costs to draw
+
+One more draw call and 16,056 more triangles (half of that for the two guns
+held in one hand). `shoot.py --time 24 -l sunder` drew the same moment with and
+without the arms, in turn, at 24 places on Sunder with ten fighters. The box
+has no graphics card, so these times are only good for comparing:
+
+| a frame            | without the arms | with them |
+|--------------------|------------------|-----------|
+| median of 24       | 528 ms           | 531 ms    |
+| mean of 24         | 519 ms           | 525 ms    |
+| triangles, median  | 312,000          | 328,000   |
+
+Moment by moment the arms cost 1.0% at the median. In 15 of the 24 they were
+slower and in 9 faster, so this is about as large as the spread of the
+measurement. A real graphics card was not measured.
 
 ## How it was made
 
