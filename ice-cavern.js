@@ -70,7 +70,7 @@ export function cavern({ on, lid }) {
     [on(-44, 1), on(-32, 0.3), big(-22), big(MID), big(34), on(44, 0), on(54, 2.5)],
     [on(32, -69), on(25, -52.5), on(18, -34), on(10, -29.5), lower(-22), lower(0), lower(22), on(6, 30)],
   ];
-  const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000 }))];
+  const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000, leap: true }))];
   const spawns = [[-41, 2.5], [-33, -2.5], [45, 2.5], [56, 1], [19, -35.5]].map(([x, z]) => on(x, z, 0.05));
   return { roofs, boxes, ways, items, spawns, land: { domes: [DOME], veins: veins() } };
 }

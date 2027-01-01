@@ -525,7 +525,8 @@ export function create(st, level, { send, cast }) {
     st.skill = id; cast({ t: 'skill', id, by: me.name });
   }
   // where bots go when they have nothing better to do; on a level with routes, its high places too
-  const places = () => [...S.spawns, ...bare().items.map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
+  // where bots go: not to what can only be reached by a leap over nothing (an item's `leap`), which is for people
+  const places = () => [...S.spawns, ...bare().items.filter((i) => !i.leap).map((i) => i.p), ...S.pads.map((i) => i.p), ...(playing().ways?.flat().filter((p) => p[1] > 5) ?? [])];
   let goals = places(), paths, pathsOf; // made when a bot first needs them, and again for another level
   // `must`: for a bot that has somewhere to be, also on a level that lists no `ways`, where bots otherwise go by sight
   const routes = (must) => {
@@ -549,7 +550,7 @@ export function create(st, level, { send, cast }) {
   // leaves its flight alone after a jump pad. Changes `input` to suit.
   function mindTheGap(b, input) {
     const a = b.ai, [x, y, z] = b.p, run = S.SPEED * (b.swift ? S.SPEED_BOOST : 1), top = run * (b.slowed ?? 1);
-    if (S.ground && !S.overChasm(x, z)) { if (b.ground) a.thrown = false; else if (a.thrown) input.f = input.s = 0; return; } // sloped ground everywhere: there is nothing to fall into
+    if (S.ground && !S.overChasm(x, z)) { if (b.ground) { a.thrown = false; a.safe = [x, y, z]; } else if (a.thrown) input.f = input.s = 0; return; } // sloped ground everywhere: there is nothing to fall into
     const steer = (dx, dz) => { const s = Math.sin(input.yaw), c = Math.cos(input.yaw); input.f = -s * dx - c * dz; input.s = c * dx - s * dz; };
     if (!b.ground) {
       input.jump = false;

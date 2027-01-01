@@ -66,12 +66,12 @@ const floor = (x, z) => S.ground.height(x, z), up = (x, z, y = floor(x, z) + 0.1
 }
 assert(l.boxes.some((b) => b.ice === 'rib') && !l.boxes.some((b) => b.ice === 'egg'), 'the nest is resin, and has no eggs: its creatures are born as live larvae');
 { // for bots, modes and the vote
-  const g = graph(l); for (const a of l.spawns) for (const b of [...l.spawns, ...l.items.map((i) => i.p)]) assert(route(g, a, b), `no way from ${a} to ${b}`);
+  const g = graph(l); for (const a of l.spawns) for (const b of [...l.spawns, ...l.items.filter((i) => !i.leap).map((i) => i.p)]) assert(route(g, a, b), `no way from ${a} to ${b}`);
   for (const mode of Object.keys(MODES)) assert(!suits(mode, l), 'it comes up in the vote while it is being built');
   let kills = 0, stuck = 0, longest = 0, where = null; const st = { level: 'ice', bots: 6 }, sim = create(st, level, { cast(m) { if (m.t === 'kill') kills++; }, send() {} }), since = {}, been = { hall: 0, ledge: 0, north: 0, south: 0, approach: 0 };
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (i % 6) continue;
-    for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } const [x, y, z] = p.p; assert(y > -3, `${p.p} fell out`);
-      been[y > 5 ? 'ledge' : Math.hypot(x - E[0], z - E[1]) < HALL ? 'hall' : outside(l.land.roofs.at(-1), x, z) < 0 ? 'approach' : z < -10 ? 'north' : 'south'] += 0.1;
+    for (const p of Object.values(st.players)) { if (p.dead) { delete since[p.id]; continue; } const [x, y, z] = p.p; assert(y > S.LOST - 3, `${p.p} fell out`);
+      been[y > 5 ? 'ledge' : Math.hypot(x - E[0], z - E[1]) < HALL ? 'hall' : off(APPROACH, x, z) < 6 ? 'approach' : z < -10 ? 'north' : 'south'] += 0.1;
       const q = since[p.id]; if (!q || st.overUntil || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } if (q && now - q.t > 8000 && !q.told) { q.told = true; stuck++; } } }
   assert(kills > 60, `${kills} kills`); assert(stuck <= 2, `${stuck} times a bot stood within 3 m for 8 s, the longest ${longest / 1000} s at ${where}`); for (const [k, s] of Object.entries(been)) assert(s > 20, `bots were in the ${k} for ${s} s`);
   console.log(`eight minutes of bots: ${kills} kills, at most ${(longest / 1000).toFixed(1)} s within 3 m, seconds in each part: ${Object.entries(been).map(([k, s]) => `${k} ${Math.round(s)}`).join(', ')}`);
