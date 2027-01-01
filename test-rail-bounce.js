@@ -99,6 +99,17 @@ assert(!PLAIN.pierce && !PLAIN.bounces && !PLAIN.reach, 'off unless a room turns
   }
   assert(back < n * 0.01, `${back} of ${n} bounces went nowhere`); console.log(`${n} bounces on ${S.allLevels(level).length} levels, ${back} of them into a corner`);
 }
+{ // the room setting: off until the host turns it on, for the host alone to turn, and the same for everyone, with the insta-kill Railgun too
+  for (const kit of ['normal', 'insta']) {
+    RAIL = PLAIN; const t = match(room(box([-20, 0, -21], [20, 9, -20])), ['A', 'B', 'C'], { bots: 0, kit }), [a, b, c] = t.all; assert.deepEqual([t.st.dials.pierce, t.st.dials.bounces], [0, 0]);
+    const row = (from = a) => { t.put(from, [0, 0.01, 0]); const two = t.all.filter((p) => p !== from); two.forEach((p, i) => t.put(p, [0, 0.01, -10 - 4 * i], { hp: 300 })); const m = t.fire(from, [0, -0.04, -1]); return [two.filter((p) => p.hp < 300 || p.dead).length, m.way?.length ?? 0]; };
+    assert.deepEqual(row(), [1, 0], `${kit}: off`); t.game.message(b.id, { t: 'dials', set: { pierce: 1, bounces: 2 } }); assert.deepEqual(row(), [1, 0], 'not for a guest to change');
+    t.game.message(a.id, { t: 'dials', set: { pierce: 1 } }); assert.deepEqual(row(), [2, 0], `${kit}: through`); t.game.message(a.id, { t: 'dials', set: { bounces: 2 } }); assert.deepEqual(row(), [2, 2], `${kit}: and off the wall and the floor`); assert.deepEqual(row(c), [2, 2], 'a guest’s too');
+    t.game.message(a.id, { t: 'dials', set: { bounces: 1 } }); assert.deepEqual(row(), [2, 1]); t.game.message(a.id, { t: 'dials', set: { pierce: 0, bounces: 0 } }); assert.deepEqual(row(), [1, 0], 'off again'); assert.equal(t.game.level.weapons.rail.reach, undefined); assert.equal(a.hp, 100);
+    for (const bad of [{ pierce: true }, { pierce: 2 }, { bounces: 3 }, { bounces: 0.5 }]) { t.game.message(a.id, { t: 'dials', set: bad }); assert.deepEqual([t.st.dials.pierce, t.st.dials.bounces], [0, 0]); }
+  }
+  RAIL = { ...PLAIN, ...ON };
+}
 S.setLevel(level);
 const g = { ...level, levels: undefined }; for (const bad of [{ bounces: 9 }, { reach: 0 }, { kind: 'rocket', speed: 9, radius: 1 }]) assert.throws(() => S.checkLevel({ ...g, weapons: { ...level.weapons, rail: { ...RAIL, ...bad } } }), /goes through/);
 console.log('railgun ok: through everyone, two bounces, 500 m');

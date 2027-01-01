@@ -427,8 +427,11 @@ teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
 
 The Railgun stops at the first body or wall. On 2027-01-01 the originator tried
 it going through people and bouncing, and wants it as an advanced room setting:
-"I don't want that in the main game". The code stays, and is on for a room
-whose Railgun has `pierce`, or `bounces` with a `reach`. With both on, one shot
+"I don't want that in the main game". The host of a room turns it on in Settings,
+Room settings, Advanced room settings, under Guns: **Railgun goes through
+players** (on or off) and **Railgun bounces** (off, once or twice). Both are
+dials (`public/dials.js`) and hold for everyone in the room, bots too, at once,
+and for the Railgun of Insta-kill as well. With both on, one shot
 hits everybody on its line, each for the full damage and each once. Walls,
 floors, slopes, crates and vehicles throw it back at the angle it came in, twice
 at most, and it goes 500 m in all. It never hurts the shooter and passes through

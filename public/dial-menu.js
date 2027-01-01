@@ -1,4 +1,4 @@
-// The sliders of the room's dials (dials.js) in Settings: player speed, size and jump under Room settings, the rocket's blast under Advanced room
+// The sliders of the room's dials (dials.js) in Settings: player speed, size and jump under Room settings, the guns' under Advanced room
 // settings. Only the host can move them (showHost in game.js). `send(set)` gets what was moved, a moment after the last move.
 import { DIALS, clean, fits, normal, says } from './dials.js';
 
@@ -6,15 +6,18 @@ const WAIT = 250; // ms: a slider pushed along with a controller or the arrow ke
 export function dialMenu(root, { now, wish = {}, send, ready }) { // wish: what was chosen before joining, kept until it can be sent
   let set = clean(now), timer = 0, moved = {};
   const rows = {}, reset = root.querySelector('[data-dials=reset]');
-  for (const more of [false, true]) root.querySelector(`[data-dials=${more ? 'more' : 'room'}]`).replaceChildren(...Object.entries(DIALS).filter(([, d]) => !!d.more === more).map(([k, d]) => {
+  const at = (k) => (rows[k].tick ? +rows[k].input.checked : +rows[k].input.value), put = (k, v) => { if (rows[k].tick) rows[k].input.checked = !!v; else rows[k].input.value = v; };
+  for (const more of [false, true]) root.querySelector(`[data-dials=${more ? 'more' : 'room'}]`).replaceChildren(...Object.entries(DIALS).filter(([, d]) => !!d.more === more).flatMap(([k, d], i, all) => {
     const row = document.createElement('label'), name = document.createElement('span'), input = document.createElement('input'), out = document.createElement('output');
     name.textContent = d.name; if (d.about) { const s = document.createElement('small'); s.textContent = d.about; name.append(' ', s); }
-    Object.assign(input, { type: 'range', min: d.min, max: d.max, step: d.step }); input.dataset.dial = k; input.setAttribute('aria-label', d.name);
-    input.oninput = () => say(k); input.onchange = () => move({ [k]: +input.value });
-    row.append(name, input, out); rows[k] = { input, out }; return row;
+    const tick = d.words?.length === 2; Object.assign(input, tick ? { type: 'checkbox' } : { type: 'range', min: d.min, max: d.max, step: d.step }); input.dataset.dial = k; input.setAttribute('aria-label', d.name);
+    input.oninput = () => say(k); input.onchange = () => move({ [k]: at(k) });
+    row.append(name, input); if (!tick) row.append(out); rows[k] = { input, out, tick };
+    if (!d.group || all[i - 1]?.[1].group === d.group) return [row];
+    const head = document.createElement('h3'); head.textContent = d.group; return [head, row];
   }));
-  function say(k) { const { input, out } = rows[k], text = says(k, +input.value); out.textContent = text; input.setAttribute('aria-valuetext', text); reset.hidden = Object.keys(DIALS).every((x) => +rows[x].input.value === DIALS[x].normal); }
-  function draw() { const at = { ...set, ...wish, ...moved }; for (const k in rows) rows[k].input.value = at[k]; for (const k in rows) say(k); }
+  function say(k) { const { input, out } = rows[k], text = says(k, at(k)); out.textContent = text; if (!rows[k].tick) input.setAttribute('aria-valuetext', text); reset.hidden = Object.keys(DIALS).every((x) => at(x) === DIALS[x].normal); }
+  function draw() { const now = { ...set, ...wish, ...moved }; for (const k in rows) put(k, now[k]); for (const k in rows) say(k); }
   function move(some) {
     for (const k in some) if (fits(k, some[k])) moved[k] = some[k];
     draw(); clearTimeout(timer); timer = setTimeout(flush, WAIT);
