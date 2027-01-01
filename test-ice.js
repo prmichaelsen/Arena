@@ -64,6 +64,7 @@ const floor = (x, z) => S.ground.height(x, z), up = (x, z, y = floor(x, z) + 0.1
   const walk = (pts) => { const e = { p: [pts[0][0], floor(...pts[0]) + 0.02, pts[0][1]], v: [0, 0, 0], ground: true }; let t = 0; for (const [x, z] of pts.slice(1)) while (Math.hypot(x - e.p[0], z - e.p[2]) > 1) { S.move(e, { f: 1, s: 0, jump: false, yaw: Math.atan2(e.p[0] - x, e.p[2] - z) }, 1 / 125); assert((t += 1 / 125) < 8, `stuck at ${e.p}`); } return e.p[1]; };
   const way = [[101.5, -6], [102.9, -4.4], [109, 14], [107.6, 30]]; assert(walk(way) > 8.5); assert(walk([...way].reverse()) < 0.3); console.log('the ramp goes up to the southern ledge and down again');
 }
+assert(l.boxes.some((b) => b.ice === 'rib') && !l.boxes.some((b) => b.ice === 'egg'), 'the nest is resin, and has no eggs: its creatures are born as live larvae');
 { // for bots, modes and the vote
   const g = graph(l); for (const a of l.spawns) for (const b of [...l.spawns, ...l.items.map((i) => i.p)]) assert(route(g, a, b), `no way from ${a} to ${b}`);
   for (const mode of Object.keys(MODES)) assert(!suits(mode, l), 'it comes up in the vote while it is being built');

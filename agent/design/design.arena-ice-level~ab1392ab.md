@@ -19,7 +19,7 @@ summary: >
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
-  nest, nests for the creature, rough STL chunks, blockout.
+  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -42,6 +42,7 @@ seeded_questions:
   - "ice level layout canyons cavern labyrinth"
   - "bots crouch secret tunnels"
   - "ice level build plan wakes chunks"
+  - "Are there eggs in the nest on the ice level?"
 extras:
   lifecycle: proposed
 @scry.entry.end -->
@@ -280,6 +281,11 @@ end and the eastern bends of both canyons. The rough model of the creature is
 canyons, the approaches and the cavern, and not in the labyrinth's tunnels,
 which are 4 m wide. Smaller stages of its life would fit there. Nothing for
 that mode is built with this level.
+
+**No eggs.** The creatures are born as live larvae and do not lay eggs (the
+originator, 2027-01-01). No piece of the level has eggs in it, and a nest shows by
+its resin, veins and amber. The concept art and three of the rough models were made
+before he said so and still show some.
 
 ## Bots
 

@@ -7,7 +7,7 @@ tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level"
 summary: >
   The rough 3D model of tunnel bridge 3 for ArenaCraft's ice level, one of seven pieces
   to accept or change before they are built in the game, with its sizes, two
-  pictures, an STL and a GLB. Also: tunnel bridge, thin ice, pane, resin, eggs, ice level chunk, blockout.
+  pictures, an STL and a GLB. Also: tunnel bridge, thin ice, pane, resin, no eggs, ice level chunk, blockout.
 rationale: >
   Each piece is accepted on its own, and is built as shown here.
 applies: >
@@ -32,7 +32,8 @@ extras:
 - Four panes of thin ice in either side, 6 m long and 2.1 m high. You see who is
   inside, and cannot hit them.
 - East half of the level: resin arches hold the bridge, and veins tie it to the
-  walls. The eggs by its ends are in the way like any rock.
+  walls. The model also shows eggs by its ends. They are not built: the creatures are
+  born as live larvae (the originator, 2027-01-01).
 
 The figures in orange are players. The shapes show where things are and how big
 they are; ice, snow, light and most of the cover come later.

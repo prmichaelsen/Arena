@@ -37,7 +37,8 @@ extras:
   over 13.5 m. Whether there is a grappling hook as well is question 1680.
 - A pane of thin ice towards the north canyon.
 - Nothing is under the lower bridge here. Whether a fall kills is question 1679.
-- The glacier and the nest meet in the middle.
+- The glacier and the nest meet in the middle. The eggs in the model are not built: the
+  creatures are born as live larvae (the originator, 2027-01-01).
 
 The figures in orange are players. The shapes show where things are and how big
 they are; ice, snow, light and most of the cover come later.

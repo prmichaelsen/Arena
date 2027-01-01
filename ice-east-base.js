@@ -6,8 +6,8 @@
 // tags: ["topic:arena", "arena", "ice-level", "east-base", "topic:level-design", "level-design"]
 // summary: >
 //   The east base of ArenaCraft's ice level, the first piece built in the game: a round hall in the ice, 25 m across and 6.5 m high, with three
-//   ways in and a ramp up to the southern ledge. Gives the ways cut into the ice, the roofs, the cover, the nest's eggs and arches, where
-//   people start and the bots' routes, all in the plan's coordinates. Also: hall, collar, roofed approach, flag stand, ramp, eggs, cover, EAST.
+//   ways in and a ramp up to the southern ledge. Gives the ways cut into the ice, the roofs, the cover, the nest's ribs of resin, where
+//   people start and the bots' routes, all in the plan's coordinates. Also: hall, collar, roofed approach, flag stand, ramp, resin ribs, no eggs, cover, EAST.
 // rationale: >
 //   One file for each piece, so that a piece the originator accepts later goes in beside it.
 // applies: >
@@ -54,12 +54,7 @@ export function eastBase({ on, SNOW, CYAN }) {
   B(95, 0, -14, 3, 1.8, 1.2, ICE, { ice: 'fallen' }); B(106.4, 0, -6.5, 1.2, 1.4, 3, ICE, { ice: 'fallen' });
   // the flag's stand, two low steps
   B(...[E[0], 0, E[1]], 2.4, 0.25, 2.4, CYAN, { ice: 'stand' }); B(E[0], 0, E[1], 1.6, 0.5, 1.6, CYAN, { ice: 'stand' });
-  // the nest: eggs in three heaps, [x, z, half width]
-  for (const [x, z, r] of [[92.1, -2.6, 0.75], [93.3, -3.2, 0.55], [92.6, -1.5, 0.5], [91.4, -1.6, 0.6], [93.6, -2, 0.45],
-    [108.4, -18, 0.75], [109.6, -17.1, 0.6], [107.3, -18.9, 0.55], [109.3, -18.6, 0.45], [107.6, -17.1, 0.45], [110, -15.9, 0.5],
-    [97.5, -33.4, 0.7], [98.7, -32.7, 0.55], [98.2, -34.3, 0.5], [97, -32.3, 0.45]]) { const y = on(x, z)[1] - 0.15; B(x, y, z, r * 1.7, r * 2.1, r * 1.7, 0xd9cdb6, { ice: 'egg' }); }
-
-  // and its ribs of resin, wherever the hall has a wall. `turn`: which way one faces, for the picture; the box that stops people is not turned
+  // the nest's ribs of resin, wherever the hall has a wall. `turn`: which way one faces, for the picture; the box that stops people is not turned
   for (let i = 0; i < 18; i++) { const a = (i + 0.5) * Math.PI / 9, x = E[0] + Math.sin(a) * (HALL + 0.35), z = E[1] + Math.cos(a) * (HALL + 0.35); if (solid(x, z)) B(x, -0.5, z, 1, DOOR + 1, 1, 0x4a3540, { ice: 'rib', turn: a }); }
 
   const ways = [

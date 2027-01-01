@@ -7,7 +7,7 @@ tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level"
 summary: >
   The rough 3D model of the east base for ArenaCraft's ice level, one of seven pieces.
   It was accepted as shown and is in the game on dev (ice-east-base.js). With its sizes, two
-  pictures, an STL and a GLB. Also: hall, flag stand, roof, resin arches, ice level chunk, blockout.
+  pictures, an STL and a GLB. Also: hall, flag stand, roof, resin arches, no eggs, live larvae, ice level chunk, blockout.
 rationale: >
   Each piece is accepted on its own, and is built as shown here.
 applies: >
@@ -31,7 +31,9 @@ extras:
   its middle. Nobody can shoot into it from above.
 - Three ways in at ground level: the north canyon, the middle approach and the
   south canyon. A ramp 5 m wide climbs to the southern ledge.
-- The nest has grown through it: resin arches round the wall, and eggs.
+- The nest has grown through it: resin arches round the wall. The pictures and the
+  model also show eggs. They are not in the game: the creatures are born as live
+  larvae (the originator, 2027-01-01).
 - It is safer than the west base and sees less.
 
 The figures in orange are players. The shapes show where things are and how big

@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:rendering", "rendering", "topic:lighting", "lighting"]
 // summary: >
 //   Draws what stands over and on the ground of ArenaCraft's ice level: the roofs of ice, smooth along the outline their boxes are cut from, the nest's ribs of
-//   resin and eggs, fallen ice and the flag's stand, and works out the light under a roof. Rough for now. Also: shelter(), marching squares,
+//   resin, fallen ice and the flag's stand, and works out the light under a roof. Rough for now. Also: shelter(), marching squares,
 //   ceiling, baked light, indoor ground light, boxes marked `ice`, look: 'ice'.
 // rationale: >
 //   land.js lights the ground as if nothing were over it, so a hall would be as bright as a canyon.
@@ -75,7 +75,6 @@ export function ice(world, S, land) {
   for (const b of S.boxes) {
     if (!b.ice) continue; const mid = b.min.map((v, i) => (v + b.max[i]) / 2), size = b.min.map((v, i) => b.max[i] - v);
     if (b.ice === 'rib') { add(lit(new THREE.BoxGeometry(0.9, size[1], 1.1, 1, 4, 1).rotateY(b.turn).translate(...mid), shade, b.c), plain); continue; }
-    const shape = b.ice === 'egg' ? new THREE.SphereGeometry(0.56, 14, 10) : new THREE.BoxGeometry(1, 1, 1, 2, 2, 2);
-    const g = lit(shape.scale(...size).translate(...mid), shade, b.ice === 'fallen' ? 0xffffff : b.c); add(g, b.ice === 'fallen' ? land.rock : plain);
+    const g = lit(new THREE.BoxGeometry(1, 1, 1, 2, 2, 2).scale(...size).translate(...mid), shade, b.ice === 'fallen' ? 0xffffff : b.c); add(g, b.ice === 'fallen' ? land.rock : plain);
   }
 }

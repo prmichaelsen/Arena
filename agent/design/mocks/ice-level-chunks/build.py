@@ -31,6 +31,7 @@ from manifold3d import Manifold
 from solids import box, chain, disc, eggs, figure, strip, sweep, turned, union, write_glb, write_stl
 
 HERE = Path(__file__).parent
+# The eggs below are only in these models, made on 2027-01-01 before the originator said that the creature has none: it is born as a live larva. Build none in the game.
 READ = 'const p = await import(process.env.PLAN); console.log(JSON.stringify({ ways: p.ways, nests: p.nests, cavern: p.CAVERN, W: p.W, E: p.E }))'
 plan = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', READ], env={**os.environ, 'PLAN': str((HERE / '../../ice-level/plan.mjs').resolve())}))
 WAY = {}
