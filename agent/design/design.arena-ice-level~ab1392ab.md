@@ -339,8 +339,8 @@ get from one side to the other in 3.6 s, leaning on a wall or not.
 The Sandbox has a level tunnel 14 m long, beside the stairs to the orange deck.
 `test-crawl.js` sends a bot through it from 70 places in front of its mouths.
 
-Tunnel 2 is not built: no rough model showed it. It needs one line in
-`ice-crouch-tunnel.js` and one in `level-ice.js`.
+Tunnel 2 is level, 26 m long, and crossed in 3.3 s. Bots use it less, 0 to 3 times in
+eight minutes, as it saves only 1.5 s.
 
 ## Guns and vehicles
 
@@ -440,6 +440,9 @@ It goes on arena.us.org only after he has played it on dev and says so.
 | crouch tunnel 1               | 2027-01-01, 1710 | `ice-crouch-tunnel.js`                          |
 | the west base                 | 2027-01-01, 1711 | `ice-west-base.js`                              |
 | the labyrinth's east half     | 2027-01-01, 1748 | `ice-labyrinth-east.js`                         |
+| bridge 4, southern ledge, east crust | 2027-01-01, 1748 | `ice-south-ledge.js`                     |
+| bridge 2, west crust          | 2027-01-01, 1748 | `ice-west-crust.js`                             |
+| crouch tunnel 2               | 2027-01-01, 1748 | `ice-crouch-tunnel.js`                          |
 
 What no model showed but the pieces need to join up is cut bare on the plan's lines:
 the rest of both canyons, the clefts and the approaches. The northern ledge runs from
@@ -459,17 +462,26 @@ lands unhurt, and cannot jump back up. Bots use it about 5 to 11 times in eight 
 with 8 of them. The canyon's route for bots goes round it, and round the head of the
 east mouth's ramp.
 
-Not built, because no piece he has seen shows them: bridges 2 and 4, the southern
-ledge beyond the east base's ramp, and crouch tunnel 2. They are solid ice.
+The southern ledge runs from the east base's ramp to x = -22, where bridge 2 comes down.
+Bridge 4 leads from it over the south canyon to the east crust, and that to bridge 3.
+One can drop down from the ledge at two bends of the canyon, and from the crust into the
+east cleft. Ridges stand beside all three: `test-ice-south-ledge.js` tries 4,700 times to
+jump up on them.
+
+Bridge 2 is bridge 3 turned half round, and both are made by `ice-tunnel-bridge.js`. The
+west crust leads to it from bridge 1, so the ways on top of the ice are one ring now. Near
+bridge 2 the crust is open towards the canyon: one can drop down there and not get up.
+
+Everything on the plan is in the game. The looks, the guns and the bot matches for
+fairness (wakes 6 and 7 of the build plan) are not.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
 Levels menu, and every mode can be played there. Each base has its flag,
 and the circles lie over the whole level: King of the Hill moves between the bends of
-both canyons and the hall, Territories and Bomb use the two canyons and the big bridge,
-and Advance goes from the big bridge's west end over its east end into the hall. Where
-the table under "Match modes" puts something in the labyrinth's chamber, it is in the
-south canyon until the chamber is built. In 17 matches of Capture the Flag between
+both canyons and the hall, Territories and Bomb use the north canyon and the labyrinth's chamber, Territories also
+the big bridge, and Advance goes from the big bridge's west end over its east end into the
+hall. Before the chamber was built, in 17 matches of Capture the Flag between
 bots, six at a time, the west won 10 and the east 7, with 45 flags against 41.
 
 The ground is one height at each place, on a grid of 1.25 m. Whatever has something
@@ -492,7 +504,8 @@ cover that stood in the foot of the ramp stands beside it.
 
 Each answer is written into the section it belongs to. Answered on 2027-01-01: 1677,
 the look, half glacier and half nest; 1681, built on dev, a piece at a time after his
-yes to each; 1706 to 1712, all seven pieces, built as shown.
+yes to each; 1706 to 1712, all seven pieces, built as shown; 1748, the rest built straight
+from the plan.
 
 | question | what it settles                                                  | our pick          |
 |----------|------------------------------------------------------------------|-------------------|
