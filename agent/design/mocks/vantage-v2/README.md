@@ -11,8 +11,9 @@ summary: >
   rises, a stepped rim) and an edge that tapers away under the platform.
   How it is built from Vantage, where each shape is set, how a model is
   made and what it cost. Also Vantage V3, the same build in violet, with
-  thin rails and more room at the top of the centre tower and pits people
-  can run out of; and the pictures on both levels' cards. Also: vantage2, level-vantage2.js,
+  thin rails on the outer sides and more room at the top of the centre tower, pits people
+  can run out of, violet jump pads, and curved alien towers, domes and ships
+  outside the map in place of the gates and spires; and the pictures on both levels' cards. Also: vantage2, level-vantage2.js,
   vantage2-plan.js, swoop.js, look swoop, canopy, pier, bridge span, claws,
   conversation pit, 70s living room, space platform taper, swap for
   Vantage, 374 credits, block.py, pack.py, collision from a model, notes
@@ -20,7 +21,8 @@ summary: >
   triangles, floating pillar, kerb, ribs, bake.py, baked picture, far
   version, first-view jerk, initTexture, vantage3, purple, Covenant look,
   rail, shots go through, slopes, walk out of a pit, PAINTS, BUILDS, card,
-  level thumbnail, picture in the Levels menu.
+  level thumbnail, picture in the Levels menu, alien.js, lift, jump pad
+  column of light, scenery, background, loft, skyline, no rail on the inner side.
 rationale: >
   Vantage V2 may replace Vantage later. Whoever does that, or moves a shape,
   has to know that V2 takes its pickups, cover and routes from vantage() and
@@ -40,6 +42,9 @@ seeded_questions:
   - "How is Vantage V3 different from Vantage V2?"
   - "How do I replace the picture of a level in the Levels menu?"
   - "vantage v3 rails slopes violet"
+  - "What stands in space round Vantage V3, and how do I change it?"
+  - "On which sides do the ramps of Vantage V3 have rails?"
+  - "vantage v3 alien scenery purple jump pads"
 @scry.entry.end -->
 
 # Vantage V2 and V3
@@ -121,8 +126,11 @@ appears on V3 too. It differs in these things only:
 - **The top of the centre tower.** There are 10 m of floor where a ramp arrives (V2: 6), and
   6 m of deck in front of its foot (V2: 1.5). `BUILDS.v3` in
   `public/vantage2-plan.js`. The cover up there moved out to the new edge.
-- **Thin rails** along both ramps and round the top. They stop people who
-  walk, and a jump clears them. Shots, looks and rockets go through: a box
+- **Thin rails** on the outer sides only, since 2027-01-01: the side of each
+  ramp away from the tower, and the edges of the top from which one falls
+  outwards. There are none between a ramp and the top beside it, and none on the
+  two 4 m edges of the top that face the middle (`railing` in the plan). They
+  stop people who walk, and a jump clears them. Shots, looks and rockets go through: a box
   marked `rail` is skipped by `rayWorld` in `public/shared.js`. Anything
   lower than 1 m would not stop anybody, as people walk up onto it.
 - **Pits you can run out of.** The walls of the courts and pits are slopes of
@@ -134,11 +142,26 @@ appears on V3 too. It differs in these things only:
   floor in the trenches: the wide circles stand behind the trench, and the
   flags 6.5 m along it.
 
+- **Violet jump pads** (`lift` in `public/alien.js`): a dark plate with a violet rim
+  under a short column of light, so that they are found on a violet floor. They
+  stand where V2's do and throw the same way.
+- **What stands in space round it** (`public/alien.js`), since 2027-01-01, in place
+  of the silver gates and spires of the other levels: a tower with a heavy head beyond each
+  corner, a dome of three shells between two horns east and west, and a ship
+  north and south. The originator asked for "something that looks a little more
+  Covenant-like". [From the walkways](v3-sky.jpg)
+
+Each of those structures is drawn in code, not on Meshy: smooth skins round a bent line,
+whose seams, windows and lines of light are painted by one shader. All eight are
+6,400 triangles. The rails that went, a plainer underside of the hull and
+simpler pads make up for them. `test-alien.js` checks that they stay 18 m
+away from the map.
+
 `test-vantage3.js` runs into every rail and up every wall, and has bots go up
 the ramps.
 
 The cards of V2 and V3 in the Levels menu are pictures out of the game,
-`assets/card-vantage2-1.jpg` and `assets/card-vantage3-1.jpg`. They do not
+`assets/card-vantage2-1.jpg` and `assets/card-vantage3-2.jpg`. They do not
 follow the level by themselves: when it looks different, take a new picture
 from (-46, 24, 40) towards (4, 12, -2), field of view 52, at 1560x576, cut out
 1000x369 from (330, 60), make it 780x288 and give the file a new number, since browsers keep it for a day. Levels without a `card` have a
@@ -153,6 +176,7 @@ plan drawn from their boxes.
 | the boxes people and shots meet               | `level-vantage2.js`        |
 | the boxes of a Meshy piece                    | `vantage2-solid.js`, written by `originals/solid.py` |
 | the look: rims, floor, hull, lights, colours  | `public/swoop.js`          |
+| V3's jump pads, and what stands round V3      | `public/alien.js`          |
 
 Boxes and picture are cut from the same plan, so what is drawn is what people
 stand on. The deck is within 0.2 m, and at the foot of a nest's leg within

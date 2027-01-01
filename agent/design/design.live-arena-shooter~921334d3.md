@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Vantage V2 (vantage2, look swoop), Vantage V3 (vantage3, build v3, violet, rails that let shots through), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
+  Vantage V2 (vantage2, look swoop), Vantage V3 (vantage3, build v3, violet, rails that let shots through, alien.js: towers, domes and ships outside it), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -308,7 +308,7 @@ Both change the same setting. While you drive or zoom, the view stays as it is a
 | Pocket | one small deck and two ledges, for quick matches |
 | Vantage | the largest, 274 m square, three times Orbit's area; made for long shots |
 | Vantage V2 | Vantage's layout as one flowing build, with sunken lounges, rises and a tapering edge; see `mocks/vantage-v2/README.md` |
-| Vantage V3 | Vantage V2 in violet, with thin rails and more room at the top of the centre tower, and pits people can run out of; same page |
+| Vantage V3 | Vantage V2 in violet, with thin rails on the outer sides and more room at the top of the centre tower, pits people can run out of, violet jump pads, and alien towers, domes and ships round the map; same page |
 | Mirewood | an overgrown forest in fog so thick that nobody can be seen from more than about 30 m, with bogs that slow people; see `design.arena-mirewood-level~8dd7b2da.md` |
 
 - Everyone shares one arena, so choosing a level starts a new match there for
