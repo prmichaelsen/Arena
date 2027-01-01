@@ -58,6 +58,7 @@ import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { bombMarks, bombNews } from './bomb.js';
+import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
@@ -794,7 +795,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(bombMarks(gm, people.get(myId)?.side), gm?.round);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red

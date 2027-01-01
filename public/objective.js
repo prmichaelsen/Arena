@@ -4,7 +4,7 @@
 //   a mark: { k: 'zone', p, r, by, left } or { k: 'relic', p } or { k: 'relic', by } or { k: 'titan', by }
 //   (by: whose it is: a player's id, 0 for nobody, -1 for fought over), or in a team mode
 //   { k: 'zone', name, p, r, team, take, taker, off } or { k: 'bomb', p or by, left, planted, take, off }: bomb.js; team: 0, 1, -1 for neither, -2 for fought over; take: per cent done, taker: by which team;
-//   off: not its turn; or { k: 'flag', team, base, p or by, home, left }: flag.js
+//   off: not its turn; or { k: 'human', by, near }: a survivor, as the infected see them: survivors.js; or { k: 'flag', team, base, p or by, home, left }: flag.js
 import * as THREE from 'three';
 import { BIG, MODES, TEAMS } from './modes.js';
 import { bombModel } from './bomb-model.js';
@@ -12,6 +12,7 @@ import { beside, bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
 import { hillLight } from './hill-blink.js';
 import { FREE, ring } from './ring.js';
+import { TOP, inView, pointAt } from './survivors.js';
 export { outline } from './ring.js';
 
 // Lucide's icons (ISC licence)
@@ -21,6 +22,7 @@ const ICONS = {
   bomb: ['M20 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95', 'm22 2-1.5 1.5'],
   home: ['M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8', 'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],
   flag: ['M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'],
+  human: ['M12 21 3 5h18z'], // pointing down at them
   titan: ['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'], // shield
 };
 const FIGHT = 0xff4040, GOLD = 0xffc861;
@@ -98,11 +100,12 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         }
         const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; return; }
         // over it on the screen, or at the edge on the side it is on
-        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.by ? 3.5 : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
+        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'human' ? 2.7 : m.by ? 3.5 : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
-        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = back || k > 1; if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb') v.y = Math.max(-0.5, v.y); } // all may be the same way: one above the other
+        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = m.k === 'human' ? !inView(v, back, far) : back || k > 1; if (out && m.near === false) { t.display = 'none'; return; } if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb') v.y = Math.max(-0.5, v.y); } // all may be the same way: one above the other
         const x = (v.x + 1) * innerWidth / 2; let y = (1 - v.y) * innerHeight / 2; if (o.face) y = beside(x, y, [...shown.values()].filter((q) => q !== o && q.px && q.tag.style.display !== 'none').map((q) => q.px)); o.px = [x, y];
-        t.display = ''; t.color = css; t.opacity = light < 1 ? 0.12 : ''; t.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
+        if (m.k === 'human') { pointAt(o.tag, out, v.x * innerWidth, v.y * innerHeight); y = Math.max(y, TOP); }
+        t.display = ''; t.color = css; t.opacity = light < 1 ? 0.12 : ''; t.transform = `translate(-50%,${m.k === 'human' && !out ? -100 : -50}%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
         if (o.face) return o.face(m, far, now);
         const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
         if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;

@@ -493,7 +493,11 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   those who have least often been. The infected have claws (3.5 m, one hit kills
   at full health) and no guns, run 1.3 times as fast and take 40% of the damage.
   Whoever they kill turns. Survivors cannot hurt each other. Whoever joins in the
-  middle of a round is infected.
+  middle of a round is infected. The infected see a pointer over every living
+  survivor, through walls and at any distance, with the metres to them; out of
+  view only the nearest has one, at the edge of the screen (`public/survivors.js`,
+  test `test-survivors.js`). Survivors have no such mark over anyone. Bots are
+  not changed by it: they always knew where the nearest survivor is.
 - **Bots** go for the circle, the relic, the Titan or the survivors. On levels
   that list no ways for bots they find routes for this all the same.
 - **Bots on the hill** (`bot-hold.js`). Every bot goes for the circle, each to a
