@@ -5,7 +5,8 @@
 //   killed(who, by)      someone died; `by` is themselves when nobody did it
 //   harm(p, amount, weapon)   how much of some damage gets through
 //   mates(a, b), side(p), colour(p)     who cannot hurt whom, and what the page is told of it
-//   near(p)              { p, k }: where someone who comes back should be near, and how much each metre counts
+//   near(p)              { p, k }: where someone who comes back should be near, and how much each metre counts;
+//                        or { among, face }: the only places they may start at, and what they look at
 //   view(now)            what the page is shown: { marks, ... }
 //   goal(b, now)         where a bot should be: { p, r: how near will do, push: also past enemies it sees, hold: a circle to stay in while it fights }, or null
 //   bias(b, e)           how much nearer an enemy counts when a bot picks one: below 1 is sooner

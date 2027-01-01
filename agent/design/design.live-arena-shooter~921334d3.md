@@ -541,8 +541,17 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
 - **Advance.** Attackers take circle A, which opens B, and then C: 8 s in a circle
   with no defender in it, and what is done stays done. They have 2 minutes, and
   45 s more for each circle. Then the teams swap. More circles wins; with as many,
-  the faster team; with neither, it is a draw. Attackers come back behind the
-  last circle they took, defenders behind the next one.
+  the faster team; with neither, it is a draw.
+- **Where people start in Advance.** A rule, asked for on 2026-12-31. Attackers
+  never start near the circle they attack: 45 m off at least, on the smaller
+  levels 28 m or more, and 22 m for B on Pocket, which is too small for more. Defenders start outside the circle they defend, 5 m
+  from its edge at least, and nearer to it than any attacker. A bot needs about
+  4 s from an attacker's start and 2 s from a defender's. On Moonshot it is 8 s
+  and 4 s for A and C, which are on islands that can only be jumped to. The rule
+  is in `advance-starts.js` and the places in `advance-spots.js`, which
+  `node tools/advance-starts.js` writes from the circles in `mode-places.js`. Run
+  it again for a level whose ground or circles change; `test-advance-starts.js`
+  says when.
 - **Where Advance is played.** On every level. Gulch suits it best: its circles
   run the length of the canyon, from west to east.
 

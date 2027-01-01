@@ -80,17 +80,18 @@ export function create(st, level, { send, cast }) {
     if (p.wander) return place(p);
     if (p.car) cars.drop(p);
     // the spawn point furthest from any living enemy, with a little luck
-    let best = S.spawns[0], score = -Infinity; const by = modes.ask('near', p);
+    const by = modes.ask('near', p), among = by?.among ?? S.spawns, face = by?.face ?? [0, 0, 0]; let best = among[0], score = -Infinity;
     const home = !by && sides.on() && now_.sides?.[p.team]?.spawns; // on a level with a side for each team, theirs, unless an enemy is on top of it
-    for (const s of S.spawns) {
+    for (const s of among) {
       let near = 40;
       for (const o of all()) if (o !== p && !prop(o) && here(o) && !mates(o, p)) near = Math.min(near, len(sub(o.p, s)));
       if (home && home.some((h) => h[0] === s[0] && h[2] === s[2])) near += 30;
-      near += Math.random() * 8 - (by ? by.k * Math.hypot(s[0] - by.p[0], s[2] - by.p[2]) : 0);
+      if (by?.among && all().some((o) => o !== p && !prop(o) && here(o) && len(sub(o.p, s)) < 2)) near -= 20; // not where someone stands
+      near += Math.random() * 8 - (by?.p ? by.k * Math.hypot(s[0] - by.p[0], s[2] - by.p[2]) : 0);
       if (near > score) { score = near; best = s; }
     }
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null,
-      yaw: Math.atan2(best[0], best[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
+      yaw: Math.atan2(best[0] - face[0], best[2] - face[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
   function hurt(p, amount, by, weapon, head = 0) {
