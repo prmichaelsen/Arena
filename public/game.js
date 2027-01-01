@@ -215,6 +215,7 @@ export function start(keep) {
     for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t), S.build);
+    if (S.build === 'v3') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
     padRings = S.pads.map((p) => {
       if (S.build === 'v3') return lift(world, p, clockU);
