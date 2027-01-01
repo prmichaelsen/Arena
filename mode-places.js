@@ -20,7 +20,7 @@ const PLACES = {
   gulch: { at: [[15, 0, -15], [0, 0, 21], [51, -1, 51], [-63, 1, -57], [60, 0, -63], [-66, 9, 15], [24, 0, -42], [90, 0, 21]], zones: [0, 2, 3, 4, 5], sites: [1, 6], line: [5, 1, 7] },
   sirocco: { at: [[0, -2, 0], [-8, 11, 34], [8, 11, -34], [-97, 0, -4], [97, 0, 4], [-52, 0, -4], [52, 0, 4], [-74, 7, 72], [74, 7, -72]], zones: [0, 1, 2, 5, 6], sites: [5, 6], line: [5, 0, 6] },
   mirewood: { at: [[-12, 1, 18], [18, 1, -18], [39, 0, 39], [-45, 0, -24], [54, 0, 12], [-42, 1, 33], [-18, 1, -39]], zones: [0, 2, 3], sites: [3, 1], line: [3, 0, 2] },
-  ice: { at: [[8, 0, -49.5], [6, 0, 0], [-2, 0, 69], [-34, 0, 0.5], [46, 0, 0], [98, 0, -11]], zones: [0, 1, 2], sites: [0, 2], line: [3, 4, 5] }, // the north canyon, the middle of the big bridge, the south canyon; both ends of that bridge and the hall of the east base
+  ice: { at: [[8, 0, -49.5], [6, 0, 0], [-2, -10, 49], [-34, 0, 0.5], [46, 0, 0], [98, 0, -11]], zones: [0, 1, 2], sites: [0, 2], line: [3, 4, 5] }, // the north canyon, the middle of the big bridge, the labyrinth's chamber; both ends of that bridge and the hall of the east base
   sandbox: { at: [[-10, 0, -18], [11, 0, -18], [0, 0, 27]], zones: [0, 1, 2], sites: [0, 1], line: [2, 0, 1] },
 };
 export const hasPlaces = (id) => Object.hasOwn(PLACES, id);
