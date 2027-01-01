@@ -40,11 +40,11 @@ export function seat(x, z, y) {
 export function canyon({ on }) {
   const boxes = [...archBoxes(BRIDGE, ICE), ...BLOCKS.flatMap((b) => blockBoxes(b, ICE))], deck = (x, z) => [x, TOP + 0.02, z];
   const ways = [
-    [on(-86, -38), on(-68, -41), on(-59, -44), on(-54.5, -51), on(-51, -60), on(-41, -69), on(-35, -74), on(-27, -71), on(-16, -57), on(-6.5, -43.5), on(-0.5, -41.5), on(5, -46.5), on(18, -58), on(32, -71), on(48, -56), on(64, -40), on(72, -38.5)], // along the canyon, clear of the fallen ice
+    [on(-86, -38), on(-68, -41), on(-59, -44), on(-54.5, -51), on(-51, -60), on(-41, -69), on(-35, -74), on(-27, -71), on(-16, -57), on(-6.5, -43.5), on(-0.5, -41.5), on(5, -46.5), on(17, -57), on(23, -69), on(29, -77), on(35, -77), on(42, -67), on(48, -56), on(64, -40), on(72, -38.5)], // along the canyon, clear of the fallen ice and round the head of the stair that comes up at (32, -71)
     [on(-104.9, -35), on(-104, -50), on(-76, -85), on(-45, -85), on(-14, -84), on(5, -85), on(24, -85)],   // the northern ledge
     [on(-14, -84), deck(-14, -75), deck(-14, -53), deck(-14, -33), on(-20.5, -26.5)],            // over bridge 1
   ];
-  const spawns = [[-62, -40], [-48, -58], [-38, -75], [-12, -46], [12, -49], [26, -69], [40, -64], [58, -43], [-95, -61], [-60, -85], [14, -85]].map(([x, z]) => on(x, z, 0.05));
-  const items = [{ p: on(-31, -75), hp: 50, wait: 15000 }, { p: on(34, -74), hp: 50, wait: 15000 }, { p: deck(-14, -53), hp: 100, wait: 30000 }, { p: on(20, -85), hp: 50, wait: 15000 }];
+  const spawns = [[-62, -40], [-48, -58], [-38, -75], [-12, -46], [12, -49], [21, -65], [40, -64], [58, -43], [-95, -61], [-60, -85], [14, -85]].map(([x, z]) => on(x, z, 0.05));
+  const items = [{ p: on(-31, -75), hp: 50, wait: 15000 }, { p: on(40, -71), hp: 50, wait: 15000 }, { p: deck(-14, -53), hp: 100, wait: 30000 }, { p: on(20, -85), hp: 50, wait: 15000 }];
   return { roofs: [], boxes, ways, spawns, items, land: { arches: [BRIDGE], blocks: BLOCKS } };
 }
