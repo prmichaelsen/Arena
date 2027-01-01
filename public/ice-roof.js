@@ -17,7 +17,7 @@
 //   - "ice level roof boxes outline"
 // @scry.entry.end
 // A roof: { add, cut, y0, y1 }. `add` and `cut` are round ways, { pts: [[x, z], ...], half }: one point makes a disc. It covers what is
-// in `add` and not in `cut`, from y0 up to y1. The server makes its boxes from it, the browser its picture (ice.js).
+// in `add` and not in `cut`, from y0 up to y1. `row`: how deep its boxes are, 0.5 m unless given. The server makes its boxes from it, the browser its picture (ice.js).
 
 // metres from a line of points, seen from above; one point is enough
 export function off(pts, x, z) {
@@ -28,8 +28,14 @@ export function off(pts, x, z) {
   }
   return best;
 }
+// metres outside one way. `butt`: a way of two points with square ends, not round ones
+function past({ pts, half, butt }, x, z) {
+  if (!butt) return off(pts, x, z) - half;
+  const [[ax, az], [bx, bz]] = pts, l = Math.hypot(bx - ax, bz - az), u = (bx - ax) / l, v = (bz - az) / l, t = (x - ax) * u + (z - az) * v;
+  return Math.max(Math.abs((x - ax) * v - (z - az) * u) - half, -t, t - l);
+}
 // metres outside a roof's outline, below 0 under it
-export const outside = ({ add, cut = [] }, x, z) => Math.max(Math.min(...add.map((w) => off(w.pts, x, z) - w.half)), ...cut.map((w) => w.half - off(w.pts, x, z)));
+export const outside = ({ add, cut = [] }, x, z) => Math.max(Math.min(...add.map((w) => past(w, x, z))), ...cut.map((w) => -past(w, x, z)));
 // the corners of a box round it: [x0, z0, x1, z1]
 export function extent({ add }) {
   const all = add.flatMap(({ pts, half }) => pts.flatMap(([x, z]) => [[x - half, z - half], [x + half, z + half]]));
@@ -38,10 +44,9 @@ export function extent({ add }) {
 // the roof over a place, or undefined; the lowest when there are several
 export const covered = (roofs, x, y, z) => roofs.filter((r) => r.y0 >= y && outside(r, x, z) < 0).sort((a, b) => a.y0 - b.y0)[0];
 
-// its boxes: strips ROW metres deep, each as long as the outline is wide there
-export const ROW = 0.5;
+// its boxes: strips ROW metres deep (or the roof's own `row`), each as long as the outline is wide there
 export function slabs(roof, colour) {
-  const [x0, z0, x1, z1] = extent(roof), out = [], round = (v) => Math.round(v * 100) / 100;
+  const [x0, z0, x1, z1] = extent(roof), ROW = roof.row ?? 0.5, out = [], round = (v) => Math.round(v * 100) / 100;
   for (let z = z0; z < z1 - 0.01; z += ROW) {
     let from = null;
     for (let x = x0; x <= x1 + 0.1; x += 0.1) {

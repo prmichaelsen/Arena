@@ -19,6 +19,7 @@
 // @scry.entry.end
 // The sizes are those of agent/design/mocks/ice-level-chunks/east-base/, and every line is the plan's (agent/design/ice-level/plan.mjs); test-ice.js
 // compares them. What the plan shows further off is solid ice until the originator has accepted it: the ways end at WEST and SOUTH.
+import { smooth } from './canyon-ground.js';
 import { slabs } from './public/ice-roof.js';
 
 export const E = [101, -10], HALL = 12.5, HIGH = 6.5, DOOR = 5, TOP = 12; // the flag's place; the hall's half width; the ceiling; the top of the ways in; the top of the ice
@@ -37,6 +38,9 @@ export function ramp(x, z) {
   }
   return best;
 }
+
+// the ground with the ramp on it, for level-ice.js: it is higher than the canyon's edge beside it
+export function rampUp(x, z, y) { const r = ramp(x, z); return r.along > 4 && z <= SOUTH ? y + (r.y - y) * smooth(3.6, 2.5, r.side) : y; }
 
 export function eastBase({ on, SNOW, CYAN }) {
   const hall = { pts: [E], half: HALL }, boxes = [], ICE = 0x8ad3ea;
