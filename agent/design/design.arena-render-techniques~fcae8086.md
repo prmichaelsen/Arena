@@ -16,6 +16,7 @@ summary: >
   are dropped because they cost 7 to 13%: normal maps, a mirrored sky, a
   planar mirror, motion blur. The list is from a reel the originator sent
   (drop 0325, "Say these twelve words"). Also: public/graphics.js,
+  all effects off at once, the G key, compare with and without,
   Glow costs 30%, results table, frame time off and on,
   twelve words, make it look real, procedural noise, normal maps,
   roughness map, ambient occlusion, SSAO, GTAO, HDRI sky, environment map,
@@ -123,6 +124,10 @@ picks the way it thinks cheapest.
 Tried on 2027-01-01 by arenacraft-worker. Eight techniques are kept and
 four dropped. Each kept one has its own switch under **Graphics** in
 Settings, next to Glow and Shadows, and all are on unless turned off.
+**All effects below**, above them, turns the eight off and on together, and
+so does the G key while you play. Each switch keeps what it says while they
+are off. In the menu that one clears the way to the level for two and a
+half seconds, so that the two can be compared with tap after tap.
 Nothing was spent on generated pictures.
 
 Read the numbers with this in mind: the box they come from has no graphics

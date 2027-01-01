@@ -5,7 +5,7 @@
 // weight: 0.4
 // tags: ["topic:arena", "arena", "topic:graphics", "graphics", "topic:testing", "testing"]
 // summary: >
-//   Test of ArenaCraft's graphics techniques (public/graphics.js and what it uses): each can be turned off and leaves nothing behind, no two materials end
+//   Test of ArenaCraft's graphics techniques (public/graphics.js and what it uses): each can be turned off, by itself or all at once, and leaves nothing behind, no two materials end
 //   up with one shader, the shade round things lies on floors only, film colours do not darken the dark, and dust comes only from wheels on the ground.
 //   Also: test-graphics.js, contact shade, film colours, dust, headlight beams, switch in Settings.
 // rationale: >
@@ -63,6 +63,14 @@ for (const own of [orbit, ...orbit.levels]) {
   assert.match(THREE.ShaderChunk.map_fragment, /vec4 sampledDiffuseColor/); assert.match(THREE.ShaderChunk.lights_fragment_begin, /vec3 geometryViewDir/); // the names the lines use
   for (const k of Object.keys(gfx.use)) gfx.use[k] = false; gfx.dress(world, { boxes: [] });
   for (const m of [a, b, leaf, ice]) assert.deepEqual(Object.keys(m.defines), []); assert.equal(world.userData.rims.visible, false);
+}
+
+// ---------- the switch for all of them ----------
+{
+  for (const k of Object.keys(gfx.use)) gfx.choose(k, true); gfx.choose('dust', false);
+  gfx.choose('all', false); assert.ok(!gfx.allOn() && Object.values(gfx.use).every((on) => !on), 'all off');
+  gfx.choose('film', false); assert.ok(!gfx.use.film); gfx.choose('film', true); assert.ok(!gfx.use.film, 'one switch does not bring its effect back while all are off');
+  gfx.choose('all', true); assert.deepEqual(Object.keys(gfx.use).filter((k) => !gfx.use[k]), ['dust'], 'what was off by itself before stays off');
 }
 
 // ---------- film colours ----------

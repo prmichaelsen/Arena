@@ -5,9 +5,9 @@
 // weight: 0.4
 // tags: ["topic:arena", "arena", "topic:graphics", "graphics", "topic:settings", "settings", "shader"]
 // summary: >
-//   The graphics techniques of ArenaCraft that a player can turn off in Settings, and what puts them on a level: the list with names, the switches, and the lines
+//   The graphics techniques of ArenaCraft that a player can turn off in Settings, one by one or all at once (the G key), and what puts them on a level: the list with names, the switches, and the lines
 //   added to the shaders for shiny metal and for light that comes through ice and leaves. Also: TECHNIQUES, dress, arena-gfx-, Graphics section, turn off effects,
-//   specular from the picture, roughness, subsurface scattering, translucent leaves, glowing snow, frame rate.
+//   choose, allOn, all effects off, compare with and without, specular from the picture, roughness, subsurface scattering, translucent leaves, glowing snow, frame rate.
 // rationale: >
 //   One list, so that every technique has a switch and a new one cannot be added without.
 // applies: >
@@ -15,6 +15,7 @@
 // seeded_questions:
 //   - "How do I add a graphics setting to ArenaCraft?"
 //   - "Where are ArenaCraft's visual effects turned on and off?"
+//   - "How do I turn all of ArenaCraft's graphics effects off at once?"
 //   - "arena graphics toggle localStorage arena-gfx"
 // depends_on: ["design.arena-render-techniques~fcae8086"]
 // @scry.entry.end
@@ -29,7 +30,18 @@ export const TECHNIQUES = [
   ['soft', 'Soft shadow edges', true], ['leaves', 'Light through ice and leaves', true], ['dust', 'Dust from vehicles', true], ['beams', 'Headlight beams', true],
 ];
 const store = () => { try { return localStorage; } catch { return null; } };
-export const use = Object.fromEntries(TECHNIQUES.map(([k, , by]) => [k, (store()?.getItem(`arena-gfx-${k}`) ?? (by ? '1' : '0')) === '1']));
+const kept = (k, by) => (store()?.getItem(`arena-gfx-${k}`) ?? (by ? '1' : '0')) === '1', names = TECHNIQUES.map(([k]) => k);
+const asked = Object.fromEntries(TECHNIQUES.map(([k, , by]) => [k, kept(k, by)])); // what each switch says
+let all = kept('all', true); // the switch for all of them: off, none is drawn, and each switch keeps what it says
+export const use = {}; // what is drawn
+const settle = () => { for (const k of names) use[k] = all && asked[k]; }; settle();
+export const allOn = () => all;
+// Sets one switch, or with 'all' the one for all of them. It is remembered on this device.
+export function choose(key, on) {
+  if (key === 'all') all = on; else asked[key] = on;
+  try { store()?.setItem(`arena-gfx-${key}`, +on); } catch { /* kept until the page is closed */ }
+  settle();
+}
 export const phone = () => matchMedia('(pointer: coarse)').matches;
 
 const LEAF = `
@@ -72,13 +84,16 @@ export function dress(world, level) {
   if (waiting) setTimeout(() => world.parent && dress(world, level), 250);
 }
 
-// The rows in Settings. set(key, on) puts a change on the screen; it is remembered on this device.
+// The rows in Settings, the one for all of them first. set(key, on) puts a change on the screen. What comes back shows the switches as they are now.
 export function rows(box, set) {
-  box.replaceChildren(...TECHNIQUES.map(([key, name, , hint]) => {
+  const row = (key, name, hint, kind) => {
     const row = document.createElement('label'), text = document.createElement('span'), tick = document.createElement('input');
-    tick.type = 'checkbox'; tick.checked = use[key]; tick.dataset.gfx = key; text.textContent = name;
-    if (hint) { const small = document.createElement('small'); small.textContent = `(${hint})`; text.append(' ', small); }
-    tick.onchange = () => { try { localStorage.setItem(`arena-gfx-${key}`, +tick.checked); } catch { /* kept until the page is closed */ } set(key, tick.checked); };
+    tick.type = 'checkbox'; tick.dataset.gfx = key; text.textContent = name;
+    if (hint) { const small = document.createElement('small'); small.textContent = `(${hint})`; if (kind) small.className = kind; text.append(' ', small); }
+    tick.onchange = () => set(key, tick.checked);
     row.append(text, ' ', tick); return row;
-  }));
+  };
+  box.replaceChildren(row('all', 'All effects below', 'G', 'mouse'), ...TECHNIQUES.map(([key, name, , hint]) => row(key, name, hint)));
+  const show = () => { for (const tick of box.querySelectorAll('[data-gfx]')) { const k = tick.dataset.gfx; tick.checked = k === 'all' ? all : asked[k]; tick.disabled = k !== 'all' && !all; } };
+  show(); return show;
 }

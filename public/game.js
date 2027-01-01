@@ -1162,7 +1162,7 @@ export function start(keep) {
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
   $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked); $('set-shadows').onchange = (e) => setShadows(e.target.checked);
-  gfx.rows(document.querySelector('[data-graphics]'), setGraphics);
+  const showGraphics = gfx.rows(document.querySelector('[data-graphics]'), setGraphics);
   showSettings();
   $('name').value ||= localStorage.getItem('arena-name') || '';
   $('menu').onsubmit = (e) => {
@@ -1416,6 +1416,7 @@ export function start(keep) {
     const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else if (!sick()) big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap(); if (e.code === 'KeyE') askRide();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
     if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey) otherCamera();
+    if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.altKey) setGraphics('all', !gfx.allOn());
   }, { signal });
   document.addEventListener('keyup', (e) => {
     keys[e.code] = false;
@@ -1599,9 +1600,14 @@ export function start(keep) {
     ochre.set(S.LAND?.floor ?? 0x8a93a3).lerp(new THREE.Color(0xffffff), 0.3).multiplyScalar(0.92);
     clouds.frame(cars.cars.values(), (c) => c.look.g.position.distanceTo(camera.position) > 90 ? [] : VH.trailing(c), dt, now / 1000, ochre, renderer.domElement.height);
   }
-  // Turns one of the graphics techniques on or off, at once.
+  // Turns one of the graphics techniques on or off, at once; 'all': all of them. In the menu that one clears the way to the level for a moment, to see what it does.
+  let peeking = 0;
   function setGraphics(key, on) {
-    gfx.use[key] = on; if (key === 'film') setFilm(on); else if (key === 'soft') soften(renderer, sun, on); else if (world) gfx.dress(world, S);
+    gfx.choose(key, on); showGraphics(); const all = key === 'all';
+    if (all || key === 'film') setFilm(gfx.use.film); if (all || key === 'soft') soften(renderer, sun, gfx.use.soft); if (world && key !== 'film' && key !== 'soft') gfx.dress(world, S);
+    if (!all) return;
+    if (locked()) return big(on ? 'Effects on' : 'Effects off', 1100);
+    clearTimeout(peeking); $('menu').classList.add('peek'); peeking = setTimeout(() => $('menu').classList.remove('peek'), 2500);
   }
   let pivotY = 0, beyond = 1; // beyond: how much smaller the gun's rings are in third person
   const up = new THREE.Vector3(0, 1, 0);

@@ -119,6 +119,9 @@
   #touch [data-do=view] { left: calc(136px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px } #touch [data-do=view] svg { display: block; width: 24px; height: 24px; margin: auto }
   @media (max-width: 600px) { #touch [data-do=view] { left: calc(100px + env(safe-area-inset-left)); top: auto; bottom: calc(210px + env(safe-area-inset-bottom)) } }
   .touch #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); bottom: auto; width: min(300px, 40vw); font-size: 13px } .touch #log div:nth-last-child(n+5) { display: none }
+  /* all effects turned off or on in the menu: for a moment the level shows, with that switch where it was */
+  #menu.peek { background: none } #menu.peek * { visibility: hidden } #menu.peek label:has([data-gfx=all]), #menu.peek label:has([data-gfx=all]) * { visibility: visible } #menu.peek label:has([data-gfx=all]) { background: #0a0d1fe0; box-shadow: 0 0 0 10px #0a0d1fe0 }
+  label:has([data-gfx]:disabled) { opacity: .45 }
   .touch #menu { touch-action: pan-y } body:not(.touch) .fingers, .touch .mouse { display: none !important }
   .touch #hp { min-width: 0; min-height: 34px; font-size: 32px; line-height: 34px } .touch #gun { min-width: 0; font-size: 17px } .touch #speed { display: none } .touch #dash { bottom: 10px; column-gap: 14px } .touch #how { max-width: 28vw; font-size: 11px } .touch #how small { font-size: 10px }
   .touch #score { font-size: 10px } .touch #pain { box-shadow: inset 0 0 22px 0 #f009 } /* on a small screen the full red edge hides the map */ .touch #feed { font-size: 8px; right: calc(12px + env(safe-area-inset-right)) } .touch #board { min-width: 0 !important; max-height: 96vh; padding: 8px 12px; font-size: 14px }
