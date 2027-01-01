@@ -4,7 +4,8 @@ kind: design
 status: active
 weight: 0.8
 summary: >
-  The plan for ArenaCraft's ice level, not built: two winding ice canyons
+  The plan for ArenaCraft's ice level, of which the east base is built, on dev
+  only: two winding ice canyons
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice that can be seen through and not
   shot through, a cavern with two crossing bridges and two crow's nest
@@ -13,7 +14,8 @@ summary: >
   what the game lacks today, match modes, how bots are to crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
   glacier, half nest (question 1677), and seven rough 3D pieces wait for a yes
-  or no each. Also: bots crouch,
+  or no each. Says which piece is in the game and how the next is added. Also:
+  level-ice.js, unfinished, bots crouch,
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
@@ -21,7 +23,7 @@ summary: >
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
-  piece before anything is built in the game.
+  piece before that piece is built in the game.
 applies: >
   building the ice level or a rough model of it, answering what it will look
   like, adding a wall that can be seen through, making a level with two
@@ -35,6 +37,8 @@ seeded_questions:
   - "How are two unlike halves kept fair?"
   - "Do bots go through the crouch tunnels?"
   - "Why must a crouch tunnel that climbs have a smooth floor?"
+  - "Which pieces of the ice level are in the game?"
+  - "How do I add a piece to the ice level?"
   - "ice level layout canyons cavern labyrinth"
   - "bots crouch secret tunnels"
   - "ice level build plan wakes chunks"
@@ -44,7 +48,8 @@ extras:
 
 # The ice level: a plan
 
-Nothing of this is in the game. The originator, on a voice call on
+The east base is in the game, and nothing else of this (see "Build plan"). The
+originator, on a voice call on
 2026-12-31, asked for "an ice level that has a lot of almost like ice
 canyons, like, that are maybe 20, 25 meters wide and kind of winding, and then
 some ice bridges over them, like ice tunnels, a spot where you go underneath
@@ -404,11 +409,35 @@ yes to its model (question 1681), and a wake below leaves out what has no yes ye
 
 It goes on arena.us.org only after he has played it on dev and says so.
 
+### What is in the game
+
+| piece         | accepted              | in the game                                 |
+|---------------|-----------------------|---------------------------------------------|
+| the east base | 2027-01-01, 1712      | yes, on dev: `ice-east-base.js`             |
+| the other six | questions 1706 to 1711 | no: solid ice, and the ways end in a wall  |
+
+The level is called "Ice level" until question 1678 is answered. It is marked
+`unfinished`, so the vote between matches leaves it out. It can be picked in the
+Levels menu, and every mode can be played there. The flags
+and circles lie in this one piece for now, and move when the level grows.
+`test-advance-starts.js` leaves it out: on one piece there is no place far enough
+from the middle circle to attack from.
+
+The ground is one height at each place, on a grid of 1.25 m. Whatever has something
+over it gets a roof, which is an outline and two heights (`public/ice-roof.js`): the
+server cuts its boxes from that, and the browser its picture. **To add a piece:** a
+file like `ice-east-base.js`, its ways in `iceHeight()` and its boxes in `ice()`
+(`level-ice.js`), and a larger grid. Move the walls at `WEST` and `SOUTH` out to
+where the new piece begins. Keep the piece's sizes in `test-ice.js`.
+
+Two things differ from the rough model. Walls lean back by about a metre on their
+way up, and the cover that stood in the foot of the ramp stands beside it.
+
 ## Open questions
 
 Each answer is written into the section it belongs to. Answered on 2027-01-01: 1677,
 the look, half glacier and half nest; 1681, built on dev, a piece at a time after his
-yes to each.
+yes to each. 1712, the east base, built as shown.
 
 | question | what it settles                                                  | our pick          |
 |----------|------------------------------------------------------------------|-------------------|

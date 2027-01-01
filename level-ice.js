@@ -46,8 +46,8 @@ export function ice() {
   };
   const on = (x, z, up = 0.02) => [x, Math.round((at(x, z) + up) * 100) / 100, z];
   const { roofs, boxes, ways, spawns, items } = eastBase({ on, CYAN: 0x10c4ec });
-  return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far the east base: a hall under the ice, with the ends of two canyons.', sky: 0x9cc3d8, unfinished: true, look: 'ice',
-    fog: { colour: 0xa9c9d9, near: 110, far: 620 },
-    land: { middle: [92, 0, -9], roofs, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0xbcd8e4, 0x78a9c6, 0x2f5f86] },
+  return { id: 'ice', name: 'Ice level', card: 'card-ice-1.jpg', about: 'Being built, a piece at a time. So far the east base: a hall under the ice, with the ends of two canyons.', sky: 0x5f86a0, unfinished: true, look: 'ice',
+    fog: { colour: 0x7f9fb2, near: 110, far: 620 },
+    land: { middle: [92, 0, -9], roofs, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items, spawns, ways };
 }
