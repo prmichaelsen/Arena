@@ -19,7 +19,7 @@ const gun = points(dash).at, arm = points(fist).at, off = (all, q) => Math.min(.
 
 const [front, back] = span(gun, 0); near(back - front, 0.84, 0.01, 'its length'); near(front, -0.48, 0.02, 'its nose'); assert.deepEqual([dash.long, dash.grip, dash.view], [1, [0.3, -0.05], 'dash-fist']);
 const handle = gun.filter((p) => p[1] < -0.12); assert(handle.length > 100); near(handle.reduce((s, p) => s + p[0], 0) / handle.length, 0.25, 0.06, 'its handle');
-assert(arm.some((p) => p[0] > 0.44 && p[1] < -0.15), 'the arm goes on back and down, out of the view');
+assert(!arm.some((p) => p[0] > 0.1), 'no arm of its own: your hands are own-arms.js'); near(...span(arm.filter((p) => Math.hypot(p[0] - 0.017, p[1] + 0.032) < 0.014), 2).map(Math.abs), 0.005, 'the bar the fist closes round, as long to both sides');
 assert.equal(points(dash).meshes, 2, 'a coarser one for far away');
 
 for (const [name, m, all, body] of [['on the map', dash, gun, 0.07], ['in your own view', fist, arm, 0.05]]) {

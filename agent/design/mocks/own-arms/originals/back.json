@@ -1,0 +1,11 @@
+{
+ "id": "01a2ce6c-6da7-73e7-bc56-61a37035d135",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "This picture shows a black armoured science-fiction gauntlet holding a device. Draw only a gauntlet of the same design, without the device: a RIGHT hand and forearm in armour, the hand OPEN and completely flat, seen straight from above onto the back of the hand. The four fingers point straight up in the picture, straight and stretched out, slightly spread so that there is a clear gap of background between every two fingers from tip to root; the thumb points up and to the LEFT, away from the hand at 45 degrees, with a clear gap to the first finger. A strong hand with thick fingers, human proportions. Each finger has three armour plates, one on each bone, with a clearly visible black ribbed rubber joint between them; the thumb has two. A large plate with knuckle guards on the back of the hand, a black ribbed wrist, then a straight forearm guard of overlapping plates as in the picture, only a little wider than the wrist, which ends in a clean flat cuff. The forearm is as long as the hand. Colours: every armour plate is painted plain light grey, nearly white, with fine wear on its edges, thin dark panel lines and a few small screws; everything between the plates (joints, wrist, inner glove) is black rubber and dark graphite metal. No coloured parts and no lights. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain mid grey background, soft even studio light, no cast shadow, no ground, no weapon, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

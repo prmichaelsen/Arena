@@ -1,0 +1,11 @@
+{
+ "id": "01a2ce6c-f03b-7133-85a3-00f55c32299a",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "Draw exactly the same armoured glove and forearm again, unchanged in design, proportions, colours and pose, only seen from another side. Now seen straight from the side of the THUMB, at the level of the flat hand: the hand and forearm are one straight level line with the fingertips on the LEFT end of the picture and the cuff on the right, the back of the hand facing UP and the palm facing down. The hand is flat and stretched out, so the fingers hide each other and only the first finger is seen, with the thumb in front of it, lying in the same flat plane as the palm. The hand is about a third as thick as it is wide; the forearm is as thick as it is wide. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain mid grey background, soft even studio light, no cast shadow, no ground, no weapon, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}

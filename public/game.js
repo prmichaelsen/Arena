@@ -53,6 +53,7 @@ import { setFog, veil } from './fog.js';
 import { grow } from './forest.js';
 import { MODES, RUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
+import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { bombMarks, bombNews } from './bomb.js';
@@ -262,6 +263,7 @@ export function start(keep) {
   // view weapon
   const gun = holder(guns, 0.62); gun.position.set(0.28, -0.23, -0.42);
   if (!watching) camera.add(gun);
+  const arms = ownArms(guns); gun.add(arms); // my hands on it, in my team's colour (own-arms.js)
 
   // ---------- sound: synthesised, apart from the recordings in sounds.js ----------
   const saved = (k, or) => { const x = parseFloat(localStorage.getItem(`arena-${k}`)); return Number.isFinite(x) ? x : or; };
@@ -1590,6 +1592,7 @@ export function start(keep) {
     }
     document.body.classList.toggle('behind', camBy === 'third' && !wheel && joined);
     kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel && !third(); gun.dark = beamLook.dark; gun.show(inView(weapon), S.WEAPONS[weapon].colour);
+    arms.show(weapon, armColour(people.get(myId)?.team, TEAMS));
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
       if (charging) gun.charge(charging.k); }

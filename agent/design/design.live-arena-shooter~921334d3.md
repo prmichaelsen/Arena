@@ -193,8 +193,8 @@ Guns found on the map:
   the dash), and that bots leave it. Standing on the ground, aiming down goes along the floor. A push while dashing is
   felt when it ends. The dash is part of `move()` in `public/shared.js`; the server makes the same dash itself (`rush` in `sim.js`) and
   decides the hits from that; the beams others see are `public/dash.js`. The weapon is two Meshy models (`public/dash-gun.js`),
-  black with white light lines: a pistol with a heavy crossbow head for the map and other fighters' hands, and the same head on a gauntlet
-  for your own view. On 2026-12-31 the originator took the solid wings off: the arms are to be beams, "a curved lightsaber", that come out of
+  black with white light lines: a pistol with a heavy crossbow head for the map and other fighters' hands, and the same head with a bar behind it,
+  which your own hand holds, for your own view. On 2026-12-31 the originator took the solid wings off: the arms are to be beams, "a curved lightsaber", that come out of
   the weapon and not out of the body, and the crossbow had to be bigger, with firing jets. So each arm ends in a socket with a curved blade
   of light, and a rocket nozzle stands behind each arm (`public/launcher.js`). At rest the blades are short; they grow back as it reloads. In a
   dash their tips are where the server has the beams, and they start at the weapon, so near the body the picture runs up to about half a
@@ -234,7 +234,12 @@ Guns found on the map:
 
 A new gun is an entry in `level.js`: `rocket` or `beam`, plus damage, reload,
 pellets, spread, drop, push and colour. Up to nine guns. Any other behaviour,
-such as a grappling hook, needs code.
+such as a grappling hook, needs code. It also needs a grip, so that your hands
+are on it in first person (`agent/design/mocks/own-arms/README.md`).
+
+Your own hands and forearms are on the gun in first person, with plates in your
+team's colour, so that you can tell which side you are on. Asked for by the
+originator on 2026-12-31. Outside the team modes they are a neutral light grey.
 
 Rail shots are checked against where the shooter saw the target, up to 0.4 s
 back, so a delayed connection can still aim fairly.

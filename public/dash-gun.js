@@ -23,12 +23,11 @@ const DASH = { as: 'dash-launcher', src: '/assets/dash-gun-2.glb', long: 1, grip
   ...both(0.0036, [[-0.038, 0.012, 0.0566], [0.004, 0.048, 0.0535], [0.018, 0.06, 0.0546], [0.036, 0.0607, 0.0545], [0.09, 0.063, 0.0508], [0.1153, 0.093, 0.054], [0.128, 0.108, 0.044]])],
   launch: { root: [-0.257, 0.043, 0.38], out: [0.2, 0, 0.98], rest: 0.3, thick: [0.013, 0.036], jet: [-0.142, 0.033, 0.154], wide: 0.056, flame: [1.3, 0.38, 1.3] } };
 
-// In your own view: the same head, held straight ahead in one gauntlet in the middle of the screen, with a nozzle on each side of the fist.
-// Lights: along the top of the front of the arms, where you see them; two lines over the housing; and a ring round the wrist.
+// In your own view: the same head, held straight ahead by a bar behind it in the middle of the screen, with a nozzle on each side of the fist. The fist is
+// your own (own-arms.js). Lights: along the top of the front of the arms, where you see them, and two lines over the housing.
 DASH.view = 'dash-fist';
-const FIST = { as: 'dash-gauntlet-2', src: '/assets/dash-fist-2.glb', long: 1, grip: [0, 0], day: 1.1, strips: [], glow: () => [
+const FIST = { as: 'dash-gauntlet-3', src: '/assets/dash-fist-3.glb', long: 1, grip: [0, 0], day: 1.1, strips: [], glow: () => [
   ...both(0.0034, [[-0.1412, 0.0212, 0.05], [-0.14, 0.0205, 0.0662], [-0.137, 0.0203, 0.0824], [-0.133, 0.0202, 0.0987], [-0.128, 0.0199, 0.1149], [-0.122, 0.0146, 0.1311], [-0.11, 0.0146, 0.1473], [-0.0995, 0.0115, 0.1636], [-0.0855, 0.0106, 0.1798], [-0.066, 0.009, 0.196]], 0.7),
-  ...both(0.002, [[-0.16, -0.03, 0.0145], [-0.1613, -0.019, 0.0145], [-0.1613, 0.023, 0.0145], [-0.1597, 0.0334, 0.0145], [-0.1525, 0.044, 0.0145], [-0.1456, 0.0468, 0.0145], [-0.1351, 0.0502, 0.0145], [-0.1038, 0.0504, 0.0145], [-0.0933, 0.049, 0.0145], [-0.062, 0.049, 0.0145]]),
-  new THREE.TorusGeometry(1, 0.07, 8, 48).rotateY(Math.PI / 2).scale(0.03, 0.0378, 0.0385).translate(0.088, 0, 0)],
+  ...both(0.002, [[-0.16, -0.03, 0.0145], [-0.1613, -0.019, 0.0145], [-0.1613, 0.023, 0.0145], [-0.1597, 0.0334, 0.0145], [-0.1525, 0.044, 0.0145], [-0.1456, 0.0468, 0.0145], [-0.1351, 0.0502, 0.0145], [-0.1038, 0.0504, 0.0145], [-0.0933, 0.049, 0.0145], [-0.062, 0.049, 0.0145]])],
   launch: { root: [-0.031, 0, 0.231], out: [0.17, 0, 0.98], rest: 0.2, thick: [0.0068, 0.0095], jet: [0.046, -0.003, 0.118], wide: 0.036, flame: [0.3, 0.2, 0.5] } };
 export const DASH_GUN = { dash: DASH, 'dash-fist': FIST };

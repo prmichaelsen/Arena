@@ -1,0 +1,11 @@
+{
+ "id": "01a2ce6c-f055-73ef-8d77-59b1e3226c1f",
+ "type": "image-to-image",
+ "credits": 4,
+ "asked": {
+  "ai_model": "nano-banana-3",
+  "aspect_ratio": "1:1",
+  "background": "opaque",
+  "prompt": "Draw exactly the same armoured glove and forearm again, unchanged in design, proportions, colours and pose, only seen from another side. Now seen straight from the other side, onto the PALM: the fingers still point straight up, and the thumb now points up and to the RIGHT. The palm and the inside of the fingers are black grippy rubber with a fine pattern and seams, and only the edges of the light grey plates show at the sides of the fingers. The underside of the forearm has light grey plates too. Exact flat orthographic view, no perspective. The object alone, complete and centred with an empty margin all round, on a plain mid grey background, soft even studio light, no cast shadow, no ground, no weapon, no text, no letters, no logo. Photorealistic, highly detailed hard-surface video game asset."
+ }
+}
