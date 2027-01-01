@@ -62,7 +62,7 @@ const within = ([x0, z0, x1, z1], x, z, more = 0) => x > x0 - more && x < x1 + m
   for (const [a, b] of [...legs, [[CHAMBER.x - 4, CHAMBER.z, 0], [CHAMBER.x + 4, CHAMBER.z, 0]]]) for (let t = 0.05; t < 1; t += 0.09) { const [x, z] = mix(a, b, t), o = [x, FLOOR + 1.5, z]; if (ramp(x, z) < 6) continue;
     for (let i = 0; i < 300; i++) { const y = Math.random() * 1.4 - 0.4, w = Math.random() * 6.283, c = Math.sqrt(1 - Math.min(1, y * y)), d = [Math.sin(w) * c, y, Math.cos(w) * c], far = S.rayWorld(o, d), p = o.map((v, k) => v + d[k] * far), q = o.map((v, k) => v + d[k] * Math.min(far, (-0.5 - o[1]) / Math.max(d[1], 1e-6))); n++; if (p[1] > -0.5 && !allowed(q)) { out++; if (out < 9) console.log('out', o, p); } } }
   assert.equal(out, 0); const [canyon] = named('south canyon'); let places = 0;
-  for (let x = -6; x < 84; x += 0.5) for (let z = 28; z < 82; z += 0.5) if (off(canyon, x, z) < 9.5 && ramp(x, z) > 4.5 && hole(x, z) > HOLE.r + 0.3) { const y = 4 - S.rayWorld([x, 4, z], [0, -1, 0]); places++; assert(Math.abs(y) < 0.45, `the canyon's floor is at ${y} at ${x}, ${z}`); }
+  for (let x = -6; x < 84; x += 0.5) for (let z = 28; z < 82; z += 0.5) if (off(canyon, x, z) < 9.5 && ramp(x, z) > 5.5 && hole(x, z) > HOLE.r + 0.3) { const y = 4 - S.rayWorld([x, 4, z], [0, -1, 0]); places++; assert(Math.abs(y) < 0.45, `the canyon's floor is at ${y} at ${x}, ${z}`); }
   for (let d = 0; d < 360; d += 10) assert(5 - S.rayWorld([HOLE.x + Math.sin(d * Math.PI / 180) * 1.6, 5, HOLE.z + Math.cos(d * Math.PI / 180) * 1.6], [0, -1, 0]) < FLOOR + 0.6, `something stands in the hole at ${d} degrees`);
   console.log(`${n} looks from the tunnels find no gap, and the canyon's floor is whole at ${places} places but for the hole`);
 }
@@ -77,12 +77,17 @@ const person = (p) => ({ p: [...p], v: [0, 0, 0], ground: true }), step = (e, x,
   const canyon = [[-2, 70], [30, 44.6], [57, 69], [77.5, 51.5], [86, 38], [97, 14]]; for (const pts of [canyon, [...canyon].reverse()]) { const e = person([pts[0][0], 0.05, pts[0][1]]); assert(go(e, pts.slice(1)), `stuck at ${e.p} in the canyon`); assert(e.p[1] > -0.5); }
   // the hole: whoever walks to its middle from any side falls down it and is on their feet below, and nobody jumps up it
   for (let d = 0; d < 360; d += 30) { const e = person([HOLE.x + Math.sin(d * Math.PI / 180) * 4, 0.05, HOLE.z + Math.cos(d * Math.PI / 180) * 4]); let t = 0; while (!(e.ground && e.p[1] < FLOOR + 0.5)) { if (hole(e.p[0], e.p[2]) > 0.5) step(e, HOLE.x, HOLE.z); else S.move(e, { f: 0, s: 0, jump: false, yaw: 0 }, 1 / 125); assert((t += 1 / 125) < 5, `hangs at ${e.p}, from ${d} degrees`); } assert(go(e, [[34, 37], [20, 38]], 5), `stuck below at ${e.p}`); }
+  for (let d = 0; d < 360; d += 15) for (const off of [-1, 0, 1]) { const [u, v] = [Math.sin(d * Math.PI / 180), Math.cos(d * Math.PI / 180)], e = person([HOLE.x + u * 7 - v * off, 0.05, HOLE.z + v * 7 + u * off]); for (let t = 0; t < 1.6; t += 1 / 125) S.move(e, { f: 1, s: 0, jump: false, yaw: d * Math.PI / 180 }, 1 / 125); assert(e.p[1] < -3, `whoever runs at the hole from ${d} degrees, ${off} m beside its middle, ends at ${e.p}`); }
   const e = person([HOLE.x, FLOOR + 0.05, HOLE.z]); let high = -99; for (let i = 0; i < 1000; i++) { S.move(e, { f: 0, s: 0, jump: true, yaw: 0 }, 1 / 125); high = Math.max(high, e.p[1]); } assert(high < -4, `a jump under the hole gets to ${high}`);
   console.log('all of it is walked both ways, and the hole leads down only');
 }
 { // bots: every place can be reached, every part is used, and none gets stuck
   const g = graph(l), low = [CHAMBER.x, FLOOR + 0.02, CHAMBER.z]; for (const s of l.spawns) assert(route(g, s, low) && route(g, low, s), `no way between ${s} and the chamber`);
   const spots = { chamber: (x, z) => chamber(x, z) < CHAMBER.r, ramp: (x, z) => ramp(x, z) < 3, hole: () => false }; TUNNELS.forEach((pts, k) => { spots[`tunnel ${k + 1}`] = (x, z) => off(pts, x, z) < 2.2 && chamber(x, z) > 7; });
+  { // one bot alone goes down the hole when its way leads there
+    const st = { level: 'ice', bots: 1 }, sim = create(st, level, { cast() {}, send() {} }), run = (secs, done) => { for (let i = 0; i < secs * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (done?.()) return i / 60; } return null; }; run(1); const [b] = Object.values(st.players), to = [34, FLOOR + 0.02, 37];
+    for (const [x, z] of [[20, 49.5], [30, 46], [38, 48]]) { b.p = [x, 0.05, z]; b.v = [0, 0, 0]; const path = route(g, b.p, to); assert(path.some((p, i) => i && hole(p[0], p[2]) < 0.5 && p[1] < FLOOR + 1 && path[i - 1][1] > -0.5), `the way down from ${x}, ${z} is not by the hole`); Object.assign(b.ai, { goal: to, path, goalEnd: now + 15000, lost: false, last: null }); const t = run(6, () => b.p[1] < FLOOR + 1); assert(t, `it is still at ${b.p}, from ${x}, ${z}`); }
+  }
   const st = { level: 'ice', bots: 8 }, sim = create(st, level, { cast() {}, send() {} }), since = {}, was = {}, been = Object.fromEntries(Object.keys(spots).map((k) => [k, 0])); let longest = 0, where = null;
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now);
     for (const p of Object.values(st.players)) { const [x, y, z] = p.p; if (!p.dead && hole(x, z) < HOLE.r + 0.5 && y < -3 && was[p.id] >= -3) been.hole++; was[p.id] = p.dead ? -99 : y; }

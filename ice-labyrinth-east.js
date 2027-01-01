@@ -49,21 +49,27 @@ export function labyrinthEast({ on, lid }) {
   B(x0 - E - 1, x1 + E + 1, top + 0.007, 0.004, z0 - E - 1, z0, { ice: 'fallen' });
   B(x0, x1, -0.5, 0.002, z0, z1, { pane: true });
 
+  const COVER = [[106, 1, 1.5, 1.8], [212, 1.9, 1.5, 1], [337, 1.9, 1.5, 1]]; // where, and its width, height and depth
   // the chamber: cover beside the ways through it, and ribs of resin wherever it has a wall. Angles are in degrees from the south, turning east
   const spot = (deg, far) => [CHAMBER.x + Math.sin(deg * Math.PI / 180) * far, CHAMBER.z + Math.cos(deg * Math.PI / 180) * far];
-  for (const [deg, w, h, d] of [[106, 1, 1.5, 1.8], [212, 1.9, 1.5, 1], [337, 1.9, 1.5, 1]]) { const [x, z] = spot(deg, 3.9); B(x - w / 2, x + w / 2, FLOOR - 0.6, FLOOR + h, z - d / 2, z + d / 2, { ice: 'fallen' }); }
+  for (const [deg, w, h, d] of COVER) { const [x, z] = spot(deg, 3.6); B(x - w / 2, x + w / 2, FLOOR - 0.6, FLOOR + h, z - d / 2, z + d / 2, { ice: 'fallen' }); }
   for (const deg of [51.5, 97, 116, 166, 189, 212, 235, 258, 311, 329, 347, 5]) { const [x, z] = spot(deg, CHAMBER.r + 0.45); B(x - 0.5, x + 0.5, FLOOR - 0.6, top + 0.3, z - 0.5, z + 0.5, { c: RESIN, ice: 'rib', turn: deg * Math.PI / 180 }); }
+
+  // Whoever walks off an edge with a floor within 6 m ahead is carried over the gap (across() in shared.js), and would run over the hole as if it were not there.
+  // `slim` takes a box out of that
+  for (const b of boxes) if (Math.abs(b.max[1]) < 0.1 && Math.hypot(Math.max(b.min[0] - HOLE.x, HOLE.x - b.max[0], 0), Math.max(b.min[2] - HOLE.z, HOLE.z - b.max[2], 0)) < HOLE.r + 7) b.slim = true;
 
   const low = ([x, z]) => on(x, z), flat = (x, z) => [x, 0.02, z], landing = on(HOLE.x, HOLE.z);
   const ways = [
     ...TUNNELS.map((pts) => pts.map(low)), [landing, low(below)],
-    [0, 60, 120, 180, 240, 300, 360].map((deg) => low(spot(deg, 2.2))),                                       // round the chamber's middle, for who stands behind its cover
+    [0, 60, 120, 180, 240, 300, 360].map((deg) => low(spot(deg, 2.2))),                                       // round the chamber's middle,
+    ...COVER.map(([deg]) => [[-46, 2.2], [-38, 4.6], [-20, 5.3], [0, 5.3], [20, 5.3], [38, 4.6], [46, 2.2]].map(([turn, far]) => low(spot(deg + turn, far)))),  // and behind each cover: a bot there saw no way out
     [EAST_MOUTH[0], [64, 45.5], EAST_MOUTH[1]].map(low), [low(EAST_MOUTH[0]), on(86, 38)],                    // the ramp, and from its head to the canyon's way
     [flat(20, 49.4), flat(26.4, 43), flat(25.6, 38.5)], [flat(30, 44.6), flat(33.8, 42.6), flat(34.6, 38.5)],   // round the hole
   ];
   const hops = [flat(26.4, 43), flat(33.8, 42.6)].map((p) => [p, landing]);                                   // down the hole, and never up
   const spawns = [[-8, 70.7], [19, 65], [20, 38], [40, 44]].map(([x, z]) => on(x, z, 0.05));
-  const items = [{ p: on(12, 71.6), hp: 100, wait: 30000 }, { p: on(45.6, 50.4), hp: 50, wait: 15000 }, { p: on(13, 38.5), hp: 50, wait: 15000 }];
+  const items = [{ p: on(12, 71.6), hp: 100, wait: 30000 }, { p: on(45.6, 50.4), hp: 50, wait: 15000 }, { p: on(33.6, 37.3), hp: 50, wait: 15000 }];
   return { roofs, boxes, ways, hops, spawns, items, land: { veins: veins(on) } };
 }
 
