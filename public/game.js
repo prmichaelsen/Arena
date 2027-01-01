@@ -909,7 +909,7 @@ export function start(keep) {
     dials(m) {
       dials.show(m.set); keep.level = { ...withChanges(keep.level, m), dials: m.set }; levelText = plain(keep.level); S.setLevel(keep.level);
       if (m.belts && m.which.includes('speed')) buildWorld(); // the light on them runs at their speed
-      manual.refresh(); for (const k of m.which) note(`${m.by} set ${DIALS[k].name.toLowerCase()} to ${says(k, m.set[k])}, for everyone`);
+      manual.refresh(); for (const k of m.which) note(DIALS[k].words ? `${m.by}, for everyone: ${DIALS[k].name}, ${says(k, m.set[k])}` : `${m.by} set ${DIALS[k].name.toLowerCase()} to ${says(k, m.set[k])}, for everyone`);
     },
     skill(m) { showSkill(m.id); note(`${m.by} set the bots to ${$('set-bots').selectedOptions[0].text}`); },
     chat(m) {
