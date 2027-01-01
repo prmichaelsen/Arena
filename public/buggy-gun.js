@@ -1,4 +1,4 @@
-// The buggy's gun: six railgun barrels in one block, three across and two down, that all fire at once. The model is from Meshy
+// The buggy's gun: six railgun barrels in one wide frame, three across and two down, that all fire at once. The model is from Meshy
 // (agent/design/mocks/buggy-volley). The lines of light along the barrels and round their mouths are drawn here: they go out with
 // a volley and come back as the gun reloads, so that everyone near can see whether it is ready.
 import * as THREE from 'three';
@@ -6,13 +6,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fetchModel } from './stands.js';
 import { GUNS, barrel } from './vehicles.js';
 
-export const MODEL = 'buggy-volley-1'; // assets/<this>.glb. A new model needs a new name: browsers keep the old file for a day
+export const MODEL = 'buggy-volley-2'; // assets/<this>.glb. A new model needs a new name: browsers keep the old file for a day
 // Metres. The model is 1 long, points along -z and has its middle at 0,0,0; `grid` in vehicles.js is where its barrels are.
 export const LONG = 2.1, MUZZLE = -LONG / 2, AT = -0.32; // AT: its middle, ahead of the post it turns on
 const FLASH = 0.16, KICK = 0.2, BACK = 0.45, READY = GUNS.buggyrail.reload / 1000; // s a flash lasts; m it is thrown back, and s until it has come forward again; s to reload
 const gun = GUNS.buggyrail, MOUTHS = Array.from({ length: gun.pellets }, (_, n) => [...barrel(gun, n), MUZZLE]);
 
-const HALF_W = 0.0925, HALF_H = 0.077, BORE = 0.115, ROOT = 1.0; // metres: a barrel's half sizes, the frame round its mouth, how far back the lines run
+const HALF_W = 0.099, HALF_H = 0.088, BORE = 0.145, ROOT = 1.1; // metres: a barrel's half sizes, the frame round its mouth, how far back the lines run
 let lines = null; // the same for every buggy
 function light() {
   const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), T = 0.014, list = [], [across, down] = gun.grid;

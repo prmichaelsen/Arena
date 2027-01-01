@@ -135,11 +135,17 @@ same triangles, in the browser and on the server.
   driver looks, and the vehicle turns itself that way. It is the same input
   as walking, so it works with keys, a controller and touch.
 - **The buggy's gun** (2026-12-31) is one block of six railguns, three across
-  and two down. One press fires all six. The beams run side by side, 0.25 m
-  apart across and 0.3 m up and down, and each does 18 damage: 108 when all
-  six hit, 72 when one column misses, 36 when two do. A clean volley kills
-  someone on foot at full health, one that catches the edge does not. A hover
-  bike takes two and a buggy three. A beam in the head counts double, as with
+  and two down. One press fires all six. The beams run side by side, 0.75 m
+  apart across and 0.45 m up and down, and each does 18 damage. Until
+  2027-01-01 they were 0.25 m and 0.3 m apart; the originator asked for three
+  times the width and one and a half times the height. A volley is now wider
+  than someone on foot: it hits people up to 1.2 m to each side of the
+  crosshair, with one column (36) or, when they stand between two, with two
+  (72), so it takes two or three volleys to kill someone at full health. All
+  six (108) hit only a vehicle: a hover bike seen from the side takes two
+  volleys and a buggy three. There is no splash. Beside a wall that leans over
+  the buggy, a beam whose barrel is in the wall starts just in front of it
+  (`beside` in `public/vehicles.js`). A beam in the head counts double, as with
   any gun. The next volley comes 2.5 s later, so in ten seconds it does 432
   damage at most, where the railgun on foot does up to 900. There is no
   magazine. The light lines on the barrels go out with a volley and come back

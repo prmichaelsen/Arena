@@ -65,21 +65,26 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   assert.equal(w.colour, level.weapons.rail.colour); assert(!level.weapons.buggyrail, 'it can be picked up'); assert.deepEqual([w.pellets, ...w.grid.slice(0, 2)], [6, 3, 2]); assert(!w.burst, 'it has a magazine');
   g.at(ann, -2, 0); g.sim.message(ann.id, { t: 'ride' });
   const pull = (d = [0, -0.02, -1]) => { const n = beams().length; g.sim.message(ann.id, { t: 'fire', w: 'buggyrail', d }); return beams().slice(n); }, near = (a, b, why) => assert(Math.abs(a - b) < 0.011, `${why}: ${a}, not ${b}`);
-  // side by side all the way, 0.25 m apart across and 0.3 m up and down, whichever way it is aimed
+  // side by side all the way, 0.75 m apart across and 0.45 m up and down, whichever way it is aimed
   for (const d of [[0, 0, -1], [0.6, 0, 0.8], [0.48, 0.6, -0.64]]) {
     g.at(bob, 60, 60); g.tick(3); const six = pull(d); assert.equal(six.length, 6, 'one press, six beams'); assert.deepEqual(six.map((m) => m.n), [0, 1, 2, 3, 4, 5]); assert(six.every((m) => m.w === 'buggyrail' && m.c === w.colour));
-    const gap = (i, k, end) => Math.hypot(...six[i][end].map((x, n) => x - six[k][end][n])); for (const [i, k, far] of [[0, 1, 0.25], [1, 2, 0.25], [3, 4, 0.25], [4, 5, 0.25], [0, 3, 0.3], [1, 4, 0.3], [2, 5, 0.3]]) near(gap(i, k, 'a'), far, 'barrels apart');
+    const gap = (i, k, end) => Math.hypot(...six[i][end].map((x, n) => x - six[k][end][n])); for (const [i, k, far] of [[0, 1, 0.75], [1, 2, 0.75], [3, 4, 0.75], [4, 5, 0.75], [0, 3, 0.45], [1, 4, 0.45], [2, 5, 0.45]]) near(gap(i, k, 'a'), far, 'barrels apart');
     assert(six[0].a[1] > six[3].a[1], 'the first three are the upper row'); const way = (m) => { const v = m.b.map((x, i) => x - m.a[i]), l = Math.hypot(...v); return v.map((x) => x / l); }; for (const m of six) way(m).forEach((x, i) => near(x, d[i], 'the beams spread'));
   }
-  // damage: 18 a beam, 108 with all six, so a clean volley kills and one that catches the edge does not
+  { // beside a wall that hangs over the buggy, the barrel that would be in it fires from in front of it, and none fires from behind it
+    for (const thick of [0.1, 3]) { const wall = { min: [-1 - thick, 1.1, -150], max: [-1.0, 6, 150], c: 0 }, yard = { boxes: [...flat.boxes, wall] }; S.setLevel({ ...flat, ...yard }); const h = game(yard), cat = h.player('Cat'); h.at(cat, -2, 0); h.sim.message(cat.id, { t: 'ride' }); assert(cat.car);
+      h.tick(3); h.sim.message(cat.id, { t: 'fire', w: 'buggyrail', d: [0, 0, -1] }); const six = h.sent.filter((m) => m.t === 'rail'); assert.equal(six.length, 6); for (const m of six) assert(m.a[0] > -1 && Math.hypot(...m.b.map((x, i) => x - m.a[i])) > 50, `barrel ${m.n} fires from ${m.a} to ${m.b}`); }
+    S.setLevel(flat);
+  }
+  // damage: 18 a beam. Someone on foot is narrower than the volley: one column hits them, or two when they stand between two; it reaches 1.2 m to each side
   const hit = (x, hp = 1000) => { bob.hp = hp; g.at(bob, -0.48 + x, -30); g.tick(3); bob.hp = hp; g.at(bob, -0.48 + x, -30); bob.hist = []; pull([0, -0.012, -1]); return hp - bob.hp; };
-  assert.equal(w.damage * w.pellets, 108); assert.equal(hit(0), 108, 'all six on the body'); assert.equal(hit(0.2), 108); assert.equal(hit(0.4), 72, 'two of three columns'); assert.equal(hit(0.65), 36, 'one column'); assert.equal(hit(0.9), 0);
-  const kills = ann.frags; hit(0.4, 100); assert.equal(ann.frags, kills, 'a volley at the edge killed'); assert.equal(bob.hp, 28); hit(0, 100); assert.equal(ann.frags, kills + 1, 'a clean volley kills someone at full health, once');
+  assert.deepEqual([w.damage, w.damage * w.pellets], [18, 108]); for (const side of [-1, 1]) for (const [x, harm] of [[0, 36], [0.2, 36], [0.4, 72], [0.75, 36], [1.2, 36], [1.4, 0]]) assert.equal(hit(side * x), harm, `${x} m to the side`);
+  const kills = ann.frags; hit(0.4, 100); assert.equal(ann.frags, kills, 'one volley killed someone at full health'); assert.equal(bob.hp, 28); hit(0.4, 72); assert.equal(ann.frags, kills + 1, 'a volley kills once');
   // 2.5 s between volleys, and no volley the page fires is refused although its messages take a little more or less time each
   g.at(bob, 60, 60); g.tick(6); const count = () => beams().length / 6; let n = count(); pull(); g.tick(2.3); pull(); assert.equal(count(), n + 1, 'it fires before it has reloaded'); g.tick(0.2); pull(); assert.equal(count(), n + 2);
   g.tick(5); n = count(); for (let i = 0; i < 60 * 30; i++) { pull(); g.tick(1 / 60); } assert(count() - n >= 12 && count() - n <= 13, `${count() - n} volleys in 30 s`);
   g.sim.message(ann.id, { t: 'ride' }); g.tick(3); n = count(); pull(); assert.equal(count(), n, 'fired on foot');
-  // against vehicles: a hover bike takes two, a buggy three
+  // against vehicles, with all six on them: a hover bike takes two, a buggy three
   assert.deepEqual(Object.values(V.KINDS).map((k) => Math.ceil(k.hp / (w.damage * w.pellets))), [3, 2]);
   g.tick(5); g.at(bob, 18.5, 0); g.sim.message(bob.id, { t: 'ride' }); assert.equal(bob.car?.id, 2); g.sim.message(bob.id, { t: 'fire', w: 'bolts', d: [0, 0, -1] }); assert.equal(g.last('rocket', bob.id)?.w, 'bolts', 'the bike does not fire');
 }

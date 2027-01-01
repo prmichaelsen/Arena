@@ -17,17 +17,18 @@ export const KINDS = {
 // Their guns, in the terms of level.js. Only the driver fires them, and they are never picked up.
 export const GUNS = {
   // Six railguns in one block, fired together: `grid` is how many barrels across and down, and how many metres apart that way. The beams run
-  // side by side, so all six hit only what is well inside the crosshair: 108, enough for someone on foot at full health; five leave them 10.
-  buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 2500, damage: 18, pellets: 6, grid: [3, 2, 0.25, 0.3], push: 1.5, colour: 0x00e5ff },
+  // side by side, further apart than someone on foot is wide: one column or two hit them, 36 or 72 of their 100. All six, 108, hit only a vehicle.
+  buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 2500, damage: 18, pellets: 6, grid: [3, 2, 0.75, 0.45], push: 1.5, colour: 0x00e5ff },
   // `dart`: its shots are drawn by bolts.js, and its gun by bike-gun.js
   bolts: { name: 'PLASMA BOLTS', kind: 'rocket', bolt: true, dart: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff1ae0 },
 };
 // where barrel n of a gun with a `grid` is, as metres [right, up] of the middle: from the top left, row by row
 export function barrel({ grid: [across, down, wide, high] }, n) { return [(n % across - (across - 1) / 2) * wide, ((down - 1) / 2 - Math.floor(n / across)) * high]; }
-// the same as a step in the world, for someone who aims along d
-export function beside(w, n, d) {
+// where that barrel's beam starts, for someone who aims along d from `mid`. The outer ones are as far out as the vehicle is wide, so beside a
+// wall that leans over it, one of them can be in the wall: that beam starts just in front of it.
+export function beside(w, n, d, mid) {
   const [x, y] = barrel(w, n), l = Math.hypot(d[0], d[2]) || 1, r = [-d[2] / l, 0, d[0] / l], u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]];
-  return r.map((v, i) => v * x + u[i] * y);
+  const out = Math.hypot(x, y), way = r.map((v, i) => (v * x + u[i] * y) / out), far = Math.min(out, Math.max(0, S.rayWorld(mid, way) - 0.05)); return mid.map((v, i) => v + way[i] * far);
 }
 export const BOOST = 2.6, REFILL = 5; // seconds a full boost lasts, and takes to fill again
 export const REACH = 3.6; // how near someone must be to get in, from the vehicle's middle

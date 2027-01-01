@@ -441,7 +441,7 @@ export function create(st, level, { send, cast }) {
     const reach = pad ? (w.wide ?? 0.1) + pad : w.wide;
     for (let n = 0; n < (w.pellets ?? 1); n++) {
       const d = spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * spread)) : aim;
-      const o = w.grid ? beside(w, n, d).map((x, i) => mid[i] + x) : mid; // several barrels side by side
+      const o = w.grid ? beside(w, n, d, mid) : mid; // several barrels side by side
       if (w.kind === 'rocket') {
         const r = { id: st.nextId++, by: p.id, mine: p.car?.id, w, pad, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
         st.rockets.push(r);

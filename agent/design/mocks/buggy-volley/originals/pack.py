@@ -1,21 +1,16 @@
 # Makes the game's file from raw.glb: the launcher in metres / LONG, pointing along -z, its middle at 0,0,0, stretched so that its barrels stand where
-# GUNS.buggyrail (public/vehicles.js) has them, with the upper middle barrel put in (Meshy left it out behind the first clamp), fewer triangles and a
-# smaller picture. The light lines are not in here: public/buggy-gun.js draws them. Numbers are packed small.
+# GUNS.buggyrail (public/vehicles.js) has them, with fewer triangles and a smaller picture. The light lines are not in here: public/buggy-gun.js draws them. Numbers are packed small.
 #   MESHOPT=<folder with node_modules/meshoptimizer> uv run --with numpy --with pillow python pack.py [triangles, 7000]
 import io, json, os, struct, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE + '/../../../../..'); sys.path.insert(0, HERE + '/../../rainbow-laser/originals')
 from glb import Glb
-WANT = int(sys.argv[1]) if len(sys.argv) > 1 else 7000; SIZE = 1024; LONG, ACROSS, UP = 2.1, 0.25, 0.3; OUT = f'{ROOT}/assets/buggy-volley-1.glb'
+WANT = int(sys.argv[1]) if len(sys.argv) > 1 else 7000; SIZE = 1024; LONG, ACROSS, UP = 2.1, 0.75, 0.45; OUT = f'{ROOT}/assets/buggy-volley-2.glb'
 g = Glb(HERE + '/raw.glb'); P, N, T, I = g.P - (g.P.min(0) + g.P.max(0)) / 2, g.N, g.T, g.I
 # where the barrels are in the raw model, from the points of the mouths: it points along -x, z is across
-mouth = P[P[:, 0] < P[:, 0].min() + 0.03]; cols = [mouth[(mouth[:, 2] > a) & (mouth[:, 2] < b)][:, 2] for a, b in ((-1, -0.1), (-0.1, 0.1), (0.1, 1))]; rows = [mouth[mouth[:, 1] * s > 0][:, 1] for s in (-1, 1)]
+mouth = P[P[:, 0] < P[:, 0].min() + 0.03]; cols = [mouth[(mouth[:, 2] > a) & (mouth[:, 2] < b)][:, 2] for a, b in ((-1, -0.3), (-0.3, 0.3), (0.3, 1))]; rows = [mouth[mouth[:, 1] * s > 0][:, 1] for s in (-1, 1)]
 mid = lambda v: (v.min() + v.max()) / 2; zc, yc = [mid(v) for v in cols], [mid(v) for v in rows]; print('columns', np.round(zc, 3), 'rows', np.round(yc, 3))
-c = P[I]; lo, hi = c.min(1), c.max(1); w, h = 0.5 * (cols[0].max() - cols[0].min()) + 0.012, 0.5 * (rows[1].max() - rows[1].min()) + 0.012 # a barrel is a little inside the clamps
-part = (np.abs(lo[:, 2] - zc[0]) < w) & (np.abs(hi[:, 2] - zc[0]) < w) & (np.abs(lo[:, 1] - yc[1]) < h) & (np.abs(hi[:, 1] - yc[1]) < h) & (hi[:, 0] < 0.06) & (lo[:, 0] > -0.9)
-use, back = np.unique(I[part], return_inverse=True); print('barrel put in:', part.sum(), 'triangles', P[use].min(0).round(3), P[use].max(0).round(3))
-I = np.concatenate([I, back.reshape(-1, 3) + len(P)]); P = np.concatenate([P, P[use] + [0, 0, zc[1] - zc[0]]]); N = np.concatenate([N, N[use]]); T = np.concatenate([T, T[use]])
 P[:, 2] -= zc[1]; P[:, 1] -= sum(yc) / 2
 k = 1 / (P[:, 0].max() - P[:, 0].min()); s = np.array([k, UP / LONG / (yc[1] - yc[0]), ACROSS / LONG / ((zc[2] - zc[0]) / 2)]); print('stretched by', (s / k).round(3))
 P = P * s; N = N / s; N /= np.linalg.norm(N, axis=1, keepdims=True)

@@ -6,11 +6,13 @@ weight: 0.6
 tags: ["topic:arena", "arena", "topic:vehicles", "vehicles", "topic:buggy", "buggy", "topic:railgun", "railgun", "topic:meshy", "meshy"]
 summary: >
   How the model of ArenaCraft's buggy gun was made: six railgun barrels in
-  one block, three across and two down, that fire together. Drawn as a plain
-  block, redrawn and built on Meshy, then stretched so that its barrels stand
-  where the beams leave. 72 credits. Also: BUGGY RAIL, buggyrail, volley, 2x3
-  grid, buggy-gun.js, buggy-volley-1.glb, pack.py, block.py, launcher, six
-  beams, missing barrel, three-quarter view first, light lines show reload.
+  one open frame, three across and two down, 0.75 m and 0.45 m apart, that
+  fire together. Drawn as a plain block, redrawn and built on Meshy, then
+  stretched so that its barrels stand where the beams leave. 38 credits, and
+  72 for the narrower one before it. Also: BUGGY RAIL, buggyrail, volley, 2x3
+  grid, wide launcher, barrels further apart, buggy-gun.js,
+  buggy-volley-2.glb, pack.py, block.py, launcher, six beams,
+  three-quarter view first, light lines show reload.
 rationale: >
   Says which picture made Meshy build the grid, and what the packing step
   repairs, so that the gun can be rebuilt without paying for the same mistake.
@@ -25,7 +27,7 @@ depends_on:
   - "design.arena-canyon-vehicles~9562b371"
 @scry.entry.end -->
 
-# The buggy's gun: six railguns in one block
+# The buggy's gun: six railguns in one frame
 
 ![the launcher on the buggy](launcher.jpg)
 
@@ -40,30 +42,36 @@ are `GUNS.buggyrail` in `public/vehicles.js`, and the drawing is in
 looks forward from just above the gun, and with three rows it would cover the
 crosshair.
 
+**0.75 m apart across and 0.45 m up and down** since 2027-01-01, where it was
+0.25 m and 0.3 m. The barrels are as thick as before; the frame and the housing
+are wider. The whole is 1.84 m wide, 0.72 m high and 2.1 m long, on a buggy
+2.57 m wide.
+
 ## How the model was made
 
 The scripts and raw files are in `originals/`.
 
 1. `block.py` draws the plain shape in four exact views.
-2. `paint.py` has Meshy redraw it in the style of the railgun people carry
-   (`sheet`), and then from the front left and above (`quarter`). That picture
-   had a third row of tubes, which `quarter-2` takes out.
-3. `model.py` builds it, 16,000 triangles.
-4. `pack.py` stretches it so that the barrels are 0.25 m apart across and
-   0.3 m up and down, as in `grid`, and thins it to 7,000 triangles.
+2. `paint.py` has Meshy redraw it in the style of the narrower launcher
+   (`narrow.jpg`), first in the four views (`sheet`), then from the front left
+   and above (`quarter`).
+3. `model.py` builds it, 20,000 triangles.
+4. `pack.py` stretches it so that the barrels stand as in `grid`, and thins it
+   to 7,000 triangles.
 
-What went wrong:
+Things to know next time:
 
-- **Given the exact views only, Meshy built one column of barrels.** With the
-  three-quarter picture first, it built all three.
-- **The upper middle barrel was missing** between the first clamp and the
-  housing. `pack.py` puts a copy of the one beside it there.
-- **The thin light lines were lost in the texture.** The page draws them. They go
-  out with a volley and come back while the gun reloads.
+- **Put the three-quarter picture first.** Given the exact views only, Meshy
+  built the narrow launcher with one column of barrels.
+- **Show Meshy the last model's picture for the style.** Both pictures and the
+  model then came out right the first time, with all six barrels.
+- **The page draws the thin light lines,** as they are lost in the texture. They
+  go out with a volley and come back while the gun reloads.
 
 `test-buggy-gun.js` checks that each barrel is where its beam leaves.
 
-| for                        | credits |
-|----------------------------|--------:|
-| three pictures             |      12 |
-| two models, the first unused |    60 |
+| for                                 | credits |
+|-------------------------------------|--------:|
+| two pictures                        |       8 |
+| the model                           |      30 |
+| the narrow one: pictures, two models |     72 |
