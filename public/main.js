@@ -79,8 +79,8 @@ async function move(to) {
     const left = ws; ws = null; left?.close();
     keep.room = to; keep.data = game.leave();
     old?.dispose(); old = game; oldMod = mod; oldUi = oldPage = page; swappedAt = performance.now();
-    setUi(...page); game = mod.start(keep);
-    if (joining) keep.connect(document.getElementById('name').value);
+    setUi(...page); if (joining) keep.connect(document.getElementById('name').value); // first, so that the menu says Resume
+    game = mod.start(keep);
   } catch (e) { console.error('could not change rooms in place', e); location.reload(); } // the address is the new room's already
 }
 function attempt(f) {

@@ -48,7 +48,7 @@ Object.assign(globalThis, {
     return { ok: true, text: async () => '', json: async () => ({ v: version, level: { id: `level of ${room || 'public'}` } }) };
   },
   play(keep, v) {
-    const g = { v, keep, room: keep.room, level: keep.level.id, was: keep.data, ui: ui.innerHTML, got: [], note() {}, frame() {}, message: (m) => g.got.push(m.t),
+    const g = { v, keep, room: keep.room, level: keep.level.id, was: keep.data, on: keep.connected(), ui: ui.innerHTML, got: [], note() {}, frame() {}, message: (m) => g.got.push(m.t),
       stop() { g.stopped = true; return { people: [1] }; }, leave() { g.stopped = true; return { wide: true }; }, dispose() { g.disposed = true; } };
     games.push(g); ui.innerHTML = `written in by ${games.length}`; return g;
   },
@@ -60,14 +60,14 @@ const now = () => games.at(-1), line = () => sockets.at(-1);
 
 // before Fight: the other room is shown, and nobody is joined to anything
 const { keep } = now(); keep.enter('abcd'); await wait();
-assert.equal(location.pathname, '/r/abcd'); assert.equal(now().room, 'abcd'); assert.equal(now().level, 'level of abcd'); assert.equal(sockets.length, 0);
+assert.equal(location.pathname, '/r/abcd'); assert.equal(now().room, 'abcd'); assert.equal(now().level, 'level of abcd'); assert.equal(sockets.length, 0); assert(!now().on);
 assert.deepEqual(now().was, { wide: true }, 'only what is their own goes along'); assert.equal(now().ui, 'as made', 'the page starts clean');
 await go(-1); assert.equal(now().room, null); assert.equal(games.length, 3);
 
 // while playing: the old line is closed and the new room joined under the same name and key
 keep.connect('Ann'); assert.equal(line().open().room, null); line().say({ t: 'hi', v: 1 });
 const first = line(), before = now(); keep.enter('3f9a0c7be1'); await wait();
-assert(first.closed && before.stopped); assert.equal(sockets.length, 2); assert.deepEqual(line().open(), { t: 'join', name: 'Ann', key: 'k'.repeat(32), watch: false, room: '3f9a0c7be1' });
+assert(first.closed && before.stopped); assert(now().on, 'the menu knows at once that we are in'); assert.equal(sockets.length, 2); assert.deepEqual(line().open(), { t: 'join', name: 'Ann', key: 'k'.repeat(32), watch: false, room: '3f9a0c7be1' });
 first.say({ t: 'kill' }); await wait(500);
 assert.deepEqual(now().got, [], 'nothing from the room that was left'); assert.equal(sockets.length, 2, 'and no reconnecting to it');
 keep.enter('3f9a0c7be1'); await wait(); assert.equal(entries.length, 2, 'already there');
