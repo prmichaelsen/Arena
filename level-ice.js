@@ -34,8 +34,8 @@ import { HIGH1, canyon, seat } from './ice-canyon.js';
 import { labyrinthDigs, labyrinthEntrance } from './ice-labyrinth-entrance.js';
 import { crouchTunnel1, crouchTunnel2 } from './ice-crouch-tunnel.js';
 import { bridge2Digs, bridge2High, brink, westCrust } from './ice-west-crust.js';
-
 import { eastDigs, labyrinthEast } from './ice-labyrinth-east.js';
+import { seat4, southHigh, southLedge } from './ice-south-ledge.js';
 
 const ROUND = { '30,40': [[30, 44.6]], '82,40': [[77.5, 51.5], [86, 38]] }; // where the south canyon's middle is no place to run: past the hole and the head of the east ramp (ice-labyrinth-east.js)
 const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the ways without a piece of their own: routes along them, and a few places to start
@@ -55,10 +55,11 @@ const PIECES = [
   { make: bridge3, digs: bridge3Digs, shape: level3 },
   { make: westCrust, digs: bridge2Digs, shape: brink },
   { make: crouchTunnel2, digs: ['crouch tunnel 2'] },
+  { make: southLedge, digs: southHigh, shape: seat4 },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
 const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];
-const HIGH = [...HIGH1, ...bridge3High, ...bridge2High];
+const HIGH = [...HIGH1, ...bridge3High, ...bridge2High, ...southHigh];
 
 const STEP = 1.25, GRID = { x: -120, z: -93.75, w: 195, d: 151 };
 const DUG = digs([...OPEN, ...PIECES.flatMap((p) => p.digs ?? [])]), SHAPES = PIECES.flatMap((p) => p.shape ?? []);
