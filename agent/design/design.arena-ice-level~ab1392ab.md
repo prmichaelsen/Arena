@@ -4,8 +4,8 @@ kind: design
 status: active
 weight: 0.8
 summary: >
-  The plan for ArenaCraft's ice level, of which both bases are built, on dev
-  only: two winding ice canyons
+  The plan for ArenaCraft's ice level, being built on dev
+  only, a piece at a time: two winding ice canyons
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice that can be seen through and not
   shot through, a cavern with two crossing bridges and two crow's nest
@@ -13,8 +13,7 @@ summary: >
   180 m, two unlike halves. Has the layout, running times from both bases,
   what the game lacks today, match modes, how bots are to crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
-  glacier, half nest (question 1677), and seven rough 3D pieces wait for a yes
-  or no each. Says which piece is in the game and how the next is added. Also:
+  glacier, half nest (question 1677), and all seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
   level-ice.js, unfinished, bots crouch,
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
@@ -44,12 +43,12 @@ seeded_questions:
   - "ice level build plan wakes chunks"
   - "Are there eggs in the nest on the ice level?"
 extras:
-  lifecycle: proposed
+  lifecycle: decided
 @scry.entry.end -->
 
 # The ice level: a plan
 
-Both bases are in the game, on dev; "What is in the game" lists every piece. The
+Parts of this are in the game, on dev only (see "What is in the game"). The
 originator, on a voice call on
 2026-12-31, asked for "an ice level that has a lot of almost like ice
 canyons, like, that are maybe 20, 25 meters wide and kind of winding, and then
@@ -417,11 +416,20 @@ It goes on arena.us.org only after he has played it on dev and says so.
 
 ### What is in the game
 
-| piece         | accepted              | in the game                                 |
-|---------------|-----------------------|---------------------------------------------|
-| the east base | 2027-01-01, 1712      | yes, on dev: `ice-east-base.js`             |
-| the west base | 2027-01-01, 1711      | yes, on dev: `ice-west-base.js`             |
-| the other five | 2027-01-01, 1706 to 1710 | being built: plain canyons until then    |
+| piece                         | accepted         | in the game, on dev                             |
+|-------------------------------|------------------|-------------------------------------------------|
+| the east base                 | 2027-01-01, 1712 | `ice-east-base.js`                              |
+| the canyon with bridge 1      | 2027-01-01, 1706 | `ice-canyon.js`                                 |
+| tunnel bridge 3               | 2027-01-01, 1707 | not yet                                         |
+| the way into the labyrinth    | 2027-01-01, 1708 | not yet                                         |
+| the cavern                    | 2027-01-01, 1709 | not yet                                         |
+| crouch tunnel 1               | 2027-01-01, 1710 | not yet                                         |
+| the west base                 | 2027-01-01, 1711 | `ice-west-base.js`                              |
+
+What no model showed but the pieces need to join up is cut bare on the plan's lines:
+the south canyon, the clefts, the approaches, and the north canyon outside its
+model. The northern ledge is there from the west base to x = 27, and the west crust
+for its first 8 m.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
@@ -432,21 +440,25 @@ from the middle circle to attack from.
 
 The ground is one height at each place, on a grid of 1.25 m. Whatever has something
 over it gets a roof, which is an outline and two heights (`public/ice-roof.js`): the
-server cuts its boxes from that, and the browser its picture. **To add a piece:** a
-file like `ice-east-base.js` or `ice-west-base.js`, one import and one line in `PIECES`
-(`level-ice.js` says what a piece may hold), and a test of its own for its sizes.
+server cuts its boxes from that, and the browser its picture. An open bridge and a
+block that stands at an angle are shapes of their own (`public/ice-arch.js`,
+`public/ice-pieces.js`). **To add a piece:** a file like `ice-canyon.js`, and one
+import and one line in `PIECES` in `level-ice.js`, whose head says what a piece gives.
+What it digs is listed by the plan's names (`ice-ground.js`). Each piece has a test of
+its own.
 
 The west base's three ramps begin 9.5 m from the flag, so that the shelf is level. The
 roof of its middle approach goes down with the floor, in steps of 75 cm.
 
-Two things differ from the rough model of the east base. Walls lean back by about a metre on their
-way up, and the cover that stood in the foot of the ramp stands beside it.
+Two things differ from the rough model of the east base, and the first holds for the
+canyon too. Walls lean back by about a metre on their way up, and the
+cover that stood in the foot of the ramp stands beside it.
 
 ## Open questions
 
 Each answer is written into the section it belongs to. Answered on 2027-01-01: 1677,
 the look, half glacier and half nest; 1681, built on dev, a piece at a time after his
-yes to each. 1712, the east base, and 1706 to 1711, the other six pieces, built as shown.
+yes to each; 1706 to 1712, all seven pieces, built as shown.
 
 | question | what it settles                                                  | our pick          |
 |----------|------------------------------------------------------------------|-------------------|

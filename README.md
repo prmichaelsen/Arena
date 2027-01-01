@@ -94,7 +94,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/land.js` | how sloped ground, boulders, the stream and the evening sky look. Colours are the level's `land` | "Game updated" |
 | `level-sirocco.js`, `sirocco-ground.js` | Sirocco, the desert with two matched sides: what stands where, and the shape of its ground. Everything is listed once, for the west side, and put down twice | code change |
 | `sirocco-bunker.js`, `public/bunker.js` | The bunkers in the rock at both ends of Sirocco: the hole, the building and the bots' ways through it; and how boxes with `mil` look and are lit | code change |
-| `level-ice.js`, `ice-east-base.js`, `public/ice-roof.js`, `public/ice.js` | The ice level, which is still being built a piece at a time: its ground, its first piece, its roofs and how it looks | code change |
+| `level-ice.js`, `ice-plan.js`, `ice-ground.js`, `ice-east-base.js`, `ice-canyon.js`, `public/ice-roof.js`, `public/ice-arch.js`, `public/ice-pieces.js`, `public/ice.js` | The ice level, which is still being built a piece at a time: its list of pieces, the plan, the ground, one file for each piece, its roofs, bridges and blocks, and how it looks | code change |
 | `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways`; pits they stay out of (`low`) | code change |

@@ -51,7 +51,7 @@ function at({ pts }, x, z) {
 // the height of the ground at a place; `shapes`: (x, z, y) => y, each with a last word, to raise or press it
 export function height(list, shapes, x, z) {
   const all = list.map((d) => [d, ...at(d, x, z)]), calm = all.reduce((k, [d, far]) => (d.wild ? k : Math.min(k, smooth(1, 5, far - d.half))), 1); // near anything that is not wild the canyons' walls are straight and their floors flat
-  const rough = noise(x / 6 + 11, z / 6) * 1.6 * calm, hill = 4.2 + 3.3 * noise(x / 9 + 3, z / 9); let y = Infinity;
+  const rough = noise(x / 6 + 11, z / 6) * 1.6 * calm, hill = 5.4 + 2.4 * noise(x / 9 + 3, z / 9); let y = Infinity;
   for (const [{ half, wild, top = TOP }, far, floor] of all) {
     const d = far - half - (wild ? rough : 0), high = floor > TOP - 1.5, rise = Math.max(0, top - floor);
     y = Math.min(y, floor + rise * Math.max(0, Math.min(1, (d - SHY) / LEAN)) + hill * (high ? smooth(0.5, 2, d) : smooth(2.6, 4.2, d)) + (wild ? ((noise(x / 7, z / 7 + 60) - 0.5) * 0.5 * smooth(0, -3, d) + 0.05) * calm : 0) - 0.05);
