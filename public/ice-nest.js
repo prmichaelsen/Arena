@@ -101,5 +101,10 @@ export function grip(S, put) {
 export function vein(S, { pts, r, glow }, k) {
   const at = pts[pts.length >> 1], [sx, sz] = S.ground.slope(at[0], at[2]), steep = Math.hypot(sx, sz), d = S.LAND.domes?.[0], inDome = d && Math.abs(at[2]) < d.half + 1 && at[0] > d.pts[0][0] - d.half - 1 && at[0] < d.pts[1][0] + d.half + 1;
   const out = inDome ? pts.map(([x, , z]) => unit([(d.pts[0][0] + d.pts[1][0]) / 2 - x, 0, -z])) : steep > 0.8 ? [-sx / steep, 0, -sz / steep] : [0, -1, 0];
+  if (!inDome && at[1] > 0) { // an end that stops short of the wall goes on to where the wall is nearest, and well into it, as a wall of squares is full of notches
+    const [p, q] = pts.slice(-2), head = Math.atan2(q[2] - p[2], q[0] - p[0]); let best = Infinity, to = null;
+    for (let k = -8; k <= 8; k++) for (let g = 0; g < 9; g += 0.25) { const u = Math.cos(head + k * 0.2), v = Math.sin(head + k * 0.2), far = g * (1 + 0.06 * Math.abs(k)); if (far >= best) break; if (S.ground.height(q[0] + u * g, q[2] + v * g) > q[1] + 2.5) { best = far; to = [q[0] + u * (g + 0.7), q[1] - 0.15 * g, q[2] + v * (g + 0.7)]; } }
+    if (to) pts = [...pts.slice(0, -1), to];
+  }
   return limb(pts, (t) => r * (1.35 - 0.7 * t) + 0.03 * Math.sin(t * 20 + k), { out, amber: glow ? 1 : 0.35, sides: r > 0.2 ? 6 : 5, free: true, fine: 1 });
 }

@@ -65,8 +65,9 @@ function growth() {
   const t = new THREE.DataTexture(d, SIDE, SIDE); Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true }); return picture = t;
 }
 
-// bends the light by a height in metres that is known at every point of the picture
-const BUMP = `vec3 bumped(vec3 n, vec3 at, float h) { vec3 a = dFdx(at), b = dFdy(at), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec2 g = clamp(vec2(dFdx(h), dFdy(h)), -0.5, 0.5); return normalize(abs(d) * n - sign(d) * (g.x * r1 + g.y * r2)); }`;
+// bends the light by how a height in metres changes from one point of the picture to the next; STEP(x) says how x does
+const BUMP = `\n  #define STEP(x) vec2(dFdx(x), dFdy(x))
+  vec3 bumped(vec3 n, vec3 at, vec2 h) { vec3 a = dFdx(at), b = dFdy(at), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec2 g = clamp(h, -0.5, 0.5); return normalize(abs(d) * n - sign(d) * (g.x * r1 + g.y * r2)); }`;
 const GLINT = (sharp, much) => `
   { vec3 halfway = normalize(directionalLights[0].direction + geometryViewDir); float s = pow(saturate(dot(normal, halfway)), ${sharp}), up = pow(saturate(dot(normal, normalize(geometryViewDir + vec3(0.0, 0.6, 0.0)))), ${sharp} * 0.5);
     reflectedLight.directDiffuse += (directionalLights[0].color * s + vec3(0.25, 0.35, 0.45) * up) * (${much}) * vColor.rgb; }`;
@@ -93,20 +94,20 @@ export function skin(clockU) {
         vec3 grey = mix(vec3(0.055, 0.095, 0.150), vec3(0.310, 0.420, 0.510), flute); ice = mix(ice, grey, grown * 0.85) * (0.82 + 0.36 * fine);
         float crack = smoothstep(0.10, 0.02, g.g) * smoothstep(0.35, 0.6, g.b); ice = mix(ice, vec3(0.62, 0.80, 0.86), crack * 0.55 * (1.0 - grown * 0.7));
         // snow where it is flat, blown into ridges, and on every step of a wall; here and there the ice under it is bare
-        float drift = g.b * 0.6 + fine * 0.4, lies = max(smoothstep(0.60, 0.74, up.y + (g.b - 0.5) * 0.5 + (fine - 0.5) * 0.15), smoothstep(15.0, 15.8, vAt.y - 1.6 * flute - (g.b - 0.5) * 3.0) * smoothstep(-0.1, 0.1, up.y)), swept = smoothstep(0.53, 0.62, big * 0.55 + g.b * 0.45 + 0.04 * (fine - 0.5)) * flatness;
+        float drift = g.b * 0.6 + fine * 0.4, lies = max(smoothstep(0.70, 0.84, up.y + (g.b - 0.5) * 0.3 + (fine - 0.5) * 0.1), smoothstep(15.0, 15.8, vAt.y - 1.6 * flute - (g.b - 0.5) * 3.0) * smoothstep(-0.1, 0.1, up.y)), swept = smoothstep(0.53, 0.62, big * 0.55 + g.b * 0.45 + 0.04 * (fine - 0.5)) * flatness;
         vec3 snow = mix(vec3(0.30, 0.39, 0.50), vec3(0.52, 0.57, 0.61), smoothstep(0.3, 0.65, drift)) * mix(1.0, 0.66, grown) * mix(vec3(0.66, 0.90, 1.0), vec3(1.0), flatness);
         vec3 bare = mix(vec3(0.030, 0.150, 0.215), vec3(0.100, 0.270, 0.330), g.b * 0.8 + 0.4 * fine - 0.1); bare = mix(bare, vec3(0.40, 0.52, 0.57), smoothstep(0.12, 0.02, g.g) * 0.6); bare = mix(bare, vec3(0.10, 0.15, 0.20), grown * 0.75);
         vec3 tone = mix(ice, mix(snow, bare, swept * 0.85), lies);
         // the nest: veins as thick as the nest has grown, round on top, with amber glowing in the middle of some
         float less = max(smoothstep(0.62, 0.40, big * 0.5 + g.b * 0.5), smoothstep(13.0, 16.0, vAt.y)) * flatness; // fewer over the floor, and none on top of the ice, where nobody is
-        float thick = grown * (1.0 - less) * mix(0.34, 0.19, flatness) * (0.45 + 1.1 * g.b) * smoothstep(0.02, 0.35, grown), away = g.r, vein = smoothstep(thick, thick * 0.72, away) * step(0.01, thick), round_ = vein * sqrt(max(0.0, 1.0 - pow(away / max(thick, 0.01), 2.0)));
-        float web = (1.0 - less) * smoothstep(0.13, 0.05, g.g) * smoothstep(0.75, 0.25, away) * smoothstep(0.5, 1.0, grown) * (1.0 - vein);
+        float thick = grown * (1.0 - less) * mix(0.34, 0.19, flatness) * (0.45 + 1.1 * g.b) * smoothstep(0.02, 0.35, grown), away = g.r, px = fwidth(away) * 0.6, vein = smoothstep(thick + px, thick * 0.72 - px, away) * smoothstep(0.02, 0.07, thick), round_ = vein * sqrt(max(0.0, 1.0 - pow(away / max(thick, 0.01), 2.0))) * smoothstep(0.5, 0.15, px / max(thick, 0.01)); // px: a vein thinner than a point of the picture is fainter, or it would be a row of dots
+        float web = (1.0 - less) * smoothstep(0.13, 0.05, g.g) * smoothstep(0.75, 0.25, away) * smoothstep(0.5, 1.0, grown) * (1.0 - vein) * smoothstep(0.3, 0.1, fwidth(g.g));
         float warm = smoothstep(0.42, 0.56, texture2D(growth, (pt + vAt.y) / 41.0 + 0.3).b) * smoothstep(0.35, 0.9, grown), pulse = 0.82 + 0.18 * sin(clockU * 1.3 + vAt.x * 0.35 + vAt.y * 0.5 - vAt.z * 0.2);
         float amber = smoothstep(0.34, 0.06, away / max(thick, 0.01)) * vein * warm * (0.25 + 0.75 * smoothstep(0.35, 0.65, fine)) * pulse;
         tone *= 1.0 - 0.42 * grown * (1.0 - less) * smoothstep(0.9, 0.15, away);                                                   // the ice round a vein is stained
         tone = mix(tone, vec3(0.035, 0.030, 0.036) * (0.7 + 0.9 * fine), max(vein, web * 0.8));
         diffuseColor.rgb *= tone; diffuseColor.rgb *= vColor.rgb;
-        float relief = (1.0 - lies) * (flute * 0.5 + fine * 0.05) + lies * drift * 0.07 + round_ * 0.16 + web * 0.02;`)
+        vec2 relief = (1.0 - lies) * (STEP(flute) * 0.5 + STEP(fine) * 0.05) + lies * STEP(drift) * 0.07 + STEP(round_) * 0.16 + STEP(web) * 0.02;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = bumped(normal, -vViewPosition, relief * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition))));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -128,7 +129,7 @@ export function resin(clockU) {
         // here and there the amber inside shows, in a row of windows between its rings
         float across = abs(vGrain.y - 0.5), sore = smoothstep(0.66 - 0.24 * vGrain.z, 0.74 - 0.24 * vGrain.z, texture2D(growth, vec2(vGrain.x / 21.0 + vAt.x * 0.013, vAt.z * 0.017)).b), at = (fract(vGrain.x * 0.9) - 0.5) / 0.42, size = fract(sin(floor(vGrain.x * 0.9) * 78.2) * 437.5), slit = sore * step(0.25, size) * smoothstep(1.0, 0.35, (at * at + across * across / (0.0034 * sore + 0.0003)) / (0.35 + 0.65 * size)), pulse = 0.8 + 0.2 * sin(clockU * 1.3 - vGrain.x * 0.9);
         diffuseColor.rgb *= mix(vec3(0.020, 0.019, 0.024), vec3(0.085, 0.082, 0.092), ring * (0.6 + 0.8 * g.a)) * vColor.rgb;
-        float relief = ring * 0.035 + g.a * 0.01;`)
+        vec2 relief = STEP(ring) * 0.035 + STEP(g.a) * 0.01;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumped(normal, -vViewPosition, relief * fade);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.36, 0.045) * slit * 1.1 * pulse;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLINT('28.0', '0.32')}`);

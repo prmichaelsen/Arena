@@ -87,10 +87,10 @@ function veins(on) {
   const wall = (x, z, u, v, y) => { for (let d = 1.2; d < 3.4; d += 0.05) if (on(x + u * d, z + v * d, 0)[1] > y) return d; return null; };
   for (const pts of TUNNELS) for (let i = 1; i < pts.length; i++) for (const s of [-1, 1]) {
     const [a, b] = [pts[i - 1], pts[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / long, v = (b[1] - a[1]) / long, glow = ++k % 3 === 0; let run = [];
-    const end = () => { if (run.length > 4) out.push({ pts: run.map(([p, n], j) => p.map((c, q) => c + n[q] * (j % (run.length - 1) ? 0 : 0.8))), r: glow ? 0.09 : 0.14 + 0.08 * Math.abs(Math.sin(k * 5.1)), glow }); run = []; };
-    for (let t = 1; t < long; t += 1) {
+    const end = () => { if (run.length > 12) out.push({ pts: run.map(([p, n], j) => p.map((c, q) => c + n[q] * (j % (run.length - 1) ? 0 : 0.8))), r: glow ? 0.09 : 0.14 + 0.08 * Math.abs(Math.sin(k * 5.1)), glow }); run = []; };
+    for (let t = 1; t < long; t += 0.6) {
       const x = a[0] + u * t, z = a[1] + v * t, y = FLOOR + 1.7 + 1.2 * Math.sin(t * 0.34 + k * 1.9) + 0.3 * Math.sin(t * 0.9 + k), d = wall(x, z, -v * s, u * s, y);
-      if (d === null || Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r + 1) end(); else run.push([[x - v * s * d, y, z + u * s * d], [-v * s, 0, u * s]]);
+      if (d === null || Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r + 1) end(); else run.push([[x - v * s * (d + 0.06), y, z + u * s * (d + 0.06)], [-v * s, 0, u * s]]);
     }
     end();
   }
