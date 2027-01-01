@@ -11,7 +11,9 @@ summary: >
   ledges, and two crouch tunnels that bots crouch through as well. 230 by
   180 m, two unlike halves. Has the layout, running times from both bases,
   what the game lacks today, match modes, how bots are to crouch and what the
-  test asks of them, frame cost, names and the build plan. Also: bots crouch,
+  test asks of them, frame cost, names and the build plan. The look is half
+  glacier, half nest (question 1677), and seven rough 3D pieces wait for a yes
+  or no each. Also: bots crouch,
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
@@ -161,7 +163,7 @@ tunnels too (see "Bots").
 Tunnel 1 also goes down 10 m, and its floor has to be a smooth slope. With
 steps, even of 13 cm, someone crouched gets down it and not up again: to climb a
 step the game lifts a body by a metre, and the roof is in the way. On a slope
-they got through both ways.
+they got through both ways. It is level up to the walls of the two rooms it joins.
 
 | tunnel | joins                                                   | through it | the way round |
 |--------|---------------------------------------------------------|------------|---------------|
@@ -307,7 +309,7 @@ What has to be written, all of it in wake 1:
   shoot at whoever they see, and go on to the end.
 
 We tried this in a throwaway copy of the game: two bare rooms joined only by a
-tunnel with tunnel 1's length and slope, and 2 to 8 bots for eight minutes at a
+tunnel as long as tunnel 1 and a little less steep, and 2 to 8 bots for eight minutes at a
 time. Today's bots never came through in five trials. Bots that crouch came
 through in 22 of 24, up as well as down, mostly in 4.1 s. That leaves two faults:
 
@@ -354,7 +356,7 @@ This is a forecast, and nothing has been measured.
 drilling station, a nest that has grown through the ice, and one with the
 glacier in the west half and the nest in the east half. We recommend the last
 one. The halves are meant to differ, and with it a glance at a wall says which
-half you are in. It also matches his words about the name Hive Nest: "It's gonna
+half you are in. He picked that one (question 1677). It also matches his words about the name Hive Nest: "It's gonna
 be, like, half of the nest thingies." Each picture that differs from this plan
 says so.
 
@@ -373,9 +375,9 @@ The list puts his three names first. No level has any of these names today.
 ## Build plan
 
 Rough models come before the game. Each is a plain shape at true size with a
-1.8 m figure in it, as an STL and on a page where it turns. They follow the look
-that is picked, and go to `mocks/<level name>-chunks/`. He says yes or no to
-each one.
+1.8 m figure in it, as an STL and on [a page where it turns](mocks/ice-level-chunks/index.html).
+They are in `mocks/ice-level-chunks/`, built by its `build.py` from
+`ice-level/plan.mjs`. He says yes or no to each one.
 
 | piece | what it shows                                                       |
 |-------|---------------------------------------------------------------------|
@@ -388,7 +390,7 @@ each one.
 | 7     | the east base                                                        |
 
 Then, once he has agreed to build it at all. A piece is built only after his
-yes to its model, and a wake below leaves out what has no yes yet.
+yes to its model (question 1681), and a wake below leaves out what has no yes yet.
 
 | wake | work                                                                          |
 |------|-------------------------------------------------------------------------------|
@@ -404,15 +406,15 @@ It goes on arena.us.org only after he has played it on dev and says so.
 
 ## Open questions
 
-Each answer is written into the section it belongs to.
+Each answer is written into the section it belongs to. Answered on 2027-01-01: 1677,
+the look, half glacier and half nest; 1681, built on dev, a piece at a time after his
+yes to each.
 
 | question | what it settles                                                  | our pick          |
 |----------|------------------------------------------------------------------|-------------------|
-| 1677     | the look, which the rough models follow                          | half and half     |
 | 1678     | the name                                                         | Ice Caves         |
 | 1679     | whether a fall in the cavern kills, or ends on a floor with a ramp | it kills        |
 | 1680     | a running leap to the crow's nest ledges, or a grappling hook    | the leap          |
-| 1681     | whether it is built on dev, a piece at a time after his yes to each | yes            |
 
 ## Changing this plan
 

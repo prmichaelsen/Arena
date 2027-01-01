@@ -1,0 +1,41 @@
+<!-- @scry.entry
+id: design.arena-ice-piece-tunnel-bridge~d0664f1e
+kind: design
+status: active
+weight: 0.6
+tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "blockout", "tunnel-bridge"]
+summary: >
+  The rough 3D model of tunnel bridge 3 for ArenaCraft's ice level, one of seven pieces
+  to accept or change before they are built in the game, with its sizes, two
+  pictures, an STL and a GLB. Also: tunnel bridge, thin ice, pane, resin, eggs, ice level chunk, blockout.
+rationale: >
+  Each piece is accepted on its own, and is built as shown here.
+applies: >
+  accepting, changing or building tunnel bridge 3 of the ice level
+seeded_questions:
+  - "What does tunnel bridge 3 of the ice level look like?"
+  - "ice level tunnel bridge 3 sizes STL"
+depends_on:
+  - "design.arena-ice-level-rough-pieces~2108585b"
+extras:
+  lifecycle: proposed
+@scry.entry.end -->
+
+# Tunnel bridge 3
+
+![Tunnel bridge 3, from outside](tunnel-bridge.jpg)
+
+![Tunnel bridge 3, as a player sees it](tunnel-bridge-inside.jpg)
+
+- A closed tunnel over the north canyon, 6 m wide and 3.5 m high inside, with its
+  floor 12 m above the canyon's.
+- Four panes of thin ice in either side, 6 m long and 2.1 m high. You see who is
+  inside, and cannot hit them.
+- East half of the level: resin arches hold the bridge, and veins tie it to the
+  walls. The eggs by its ends are in the way like any rock.
+
+The figures in orange are players. The shapes show where things are and how big
+they are; ice, snow, light and most of the cover come later.
+
+To turn it, open [all seven pieces](../index.html). Files:
+[STL](tunnel-bridge.stl), [GLB](tunnel-bridge.glb). Both are in metres.

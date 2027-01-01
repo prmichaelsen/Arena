@@ -25,7 +25,7 @@
 <polyline fill="none" stroke="#d9c8ff" stroke-width="19.8" stroke-linejoin="round" stroke-linecap="round" points="618,774 618,1086" opacity=".9"/>
 <polyline fill="none" stroke="#ffffff" stroke-width="26.400000000000002" stroke-linejoin="round" stroke-linecap="round" points="990,780 990,1086" opacity=".9"/>
 <polyline fill="none" stroke="#ffffff" stroke-width="23.1" stroke-linejoin="round" stroke-linecap="round" points="618,1086 990,1086 1158,1086 1362,864 1380,660 1332,516" opacity=".9"/>
-<polyline fill="none" stroke="#ff8a1f" stroke-width="9.600000000000001" stroke-linejoin="round" stroke-linecap="round" points="486,582 606,774" stroke-dasharray="12 7"/>
+<polyline fill="none" stroke="#ff8a1f" stroke-width="9.600000000000001" stroke-linejoin="round" stroke-linecap="round" points="486,582 508.79999999999995,618 598.2,761.4000000000001 606,774" stroke-dasharray="12 7"/>
 <polyline fill="none" stroke="#ff8a1f" stroke-width="9.600000000000001" stroke-linejoin="round" stroke-linecap="round" points="990,576 1110,336" stroke-dasharray="12 7"/>
 <circle cx="138" cy="636" r="60" fill="#ff70e4" opacity=".85"/>
 <circle cx="1332" cy="516" r="60" fill="#10c4ec" opacity=".85"/>

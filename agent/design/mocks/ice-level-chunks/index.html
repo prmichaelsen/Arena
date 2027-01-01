@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- @scry.entry
+id: design.arena-ice-level-rough-pieces~2108585b
+kind: design
+status: active
+weight: 0.75
+tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "topic:blockout", "blockout", "stl"]
+summary: >
+  The seven rough pieces of ArenaCraft's planned ice level as 3D models that
+  turn on one page: canyon with bridge 1, tunnel bridge 3, the way into the
+  labyrinth, the cavern, crouch tunnel 1, the west base and the east base.
+  Plain shapes at true size with figures of 1.8 m, as STL and GLB, each to be
+  accepted or changed before it is built in the game. Also: ice level chunks,
+  blockout, STL, GLB, 3D viewer, stand in it, lift the roof, half glacier half
+  nest, Ice Caves, Ice Cavern, Hive Nest.
+rationale: >
+  The originator wants to say yes or no to each piece before a whole level is
+  built and turns out wrong.
+applies: >
+  accepting or changing a piece of the ice level, building one of them in the
+  game, asking how big a place on the ice level is, making a page that turns
+  3D models
+seeded_questions:
+  - "What do the rough 3D pieces of the ice level look like?"
+  - "Where are the STLs of the ice level?"
+  - "ice level chunks page"
+  - "ice level blockout STL cavern"
+depends_on:
+  - "design.arena-ice-level~ab1392ab"
+  - "design.arena-ice-level-concept-art~75c62664"
+extras:
+  lifecycle: open
+@scry.entry.end -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="darkreader-lock">
+<title>Ice level: seven rough pieces</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b1c2a; color: #e6f6fb; font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; } h2 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; }
+  p { max-width: 72ch; margin: 6px 0 12px; } a { color: #8fd6ef; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+  nav a, button { border: 1px solid #3c6b82; border-radius: 6px; padding: 9px 14px; text-decoration: none; font: 16px/1.3 system-ui, sans-serif; color: #e6f6fb; background: #12303f; cursor: pointer; }
+  button[aria-pressed=true] { background: #8fd6ef; color: #06222f; border-color: #8fd6ef; }
+  a:focus-visible, button:focus-visible, .view:focus-visible { outline: 3px solid #ffd35a; outline-offset: 2px; }
+  section { margin: 44px 0 0; display: grid; gap: 14px 28px; scroll-margin-top: 12px; }
+  @media (min-width: 1000px) { section { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } section > .text { order: 2; } }
+  .view { position: relative; height: min(70vh, 620px); border-radius: 6px; overflow: hidden; background: #14303f; }
+  @media (max-width: 999px) { .view { height: 58vh; max-height: 480px; } }
+  .view canvas { display: block; touch-action: pan-y; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .files { font-size: 16px; }
+</style></head><body><main>
+<h1>Ice level: seven rough pieces</h1>
+<p>Each piece is a plain shape at true size, for a yes or a no before anything is built in the game. The orange figures are players, 1.8 m tall. The west half is bare glacier, and the nest has grown over the east half (dark resin, amber, eggs).</p>
+<p>Look at where things are and how big they are. The ice, snow, light and detail of the real level come later, and so does most of the cover. Drag sideways to turn a piece, and pinch to come closer. "Stand in it" puts you where a player stands.</p>
+<nav id="nav"></nav>
+<div id="pieces"></div>
+</main>
+<script src="pieces.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="view.js"></script>
+</body></html>

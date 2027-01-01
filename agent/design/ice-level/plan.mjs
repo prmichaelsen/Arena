@@ -63,7 +63,7 @@ export const ways = [
   ['labyrinth', 4, [[-20, 33, -10], [-34, 57, -10], [-18, 70, -10], [12, 72, -10], [26, 58, -10], [46, 51, -10], [34, 37, -10]], 'under'],
   ['labyrinth', 4, [[6, 39, -10], [-2, 49, -10], [12, 72, -10]], 'under'],
   // 1.3 m high: crouched only
-  ['crouch tunnel 1', 1.2, [[-40, 1, 0], [-20, 33, -10]], 'crouch'],
+  ['crouch tunnel 1', 1.2, [[-40, 1, 0], [-36.2, 7, 0], [-21.3, 30.9, -10], [-20, 33, -10]], 'crouch'], // level up to the walls of the rooms it joins
   ['crouch tunnel 2', 1.2, [[44, 0, 0], [64, -40, 0]], 'crouch'],
 ];
 export const nests = [{ name: 'north nest', p: [24, -20.4, 2], size: [4, 3.8] }, { name: 'south nest', p: [-12, 20.4, -4], size: [4, 3.8] }];
@@ -133,8 +133,8 @@ if (main) {
     console.log(`crouch tunnel of 20 m, ${crouch ? 'crouched' : 'standing'}`.padEnd(44), e.p[2] <= -20.5 ? `through in ${t.toFixed(1)} s` : 'cannot get in');
   }
 
-  // ---------- crouch tunnel 1 at its own length and drop: with a sloped floor, and with steps ----------
-  const t1 = ways.find((w) => w[0] === 'crouch tunnel 1')[2], LONG = Math.hypot(t1[1][0] - t1[0][0], t1[1][1] - t1[0][1]), DROP = t1[0][2] - t1[1][2], HEAD = 1.3;
+  // ---------- crouch tunnel 1 on its own slope: with a sloped floor, and with steps ----------
+  const t1 = ways.find((w) => w[0] === 'crouch tunnel 1')[2], LONG = Math.hypot(t1[2][0] - t1[1][0], t1[2][1] - t1[1][1]), DROP = t1[1][2] - t1[2][2], HEAD = 1.3;
   const V = (x0, x1, y0, y1, z0, z1) => ({ min: [x0, y0, z0], max: [x1, y1, z1], c: 0 }), at = (z) => DROP * Math.max(-LONG, Math.min(0, z)) / LONG;
   const sides = [V(-6, -0.6, -DROP, 8, -LONG, 0), V(0.6, 6, -DROP, 8, -LONG, 0)], cut = (n, f) => Array.from({ length: n }, (_, i) => f(-LONG * (i + 1) / n, -LONG * i / n));
   const rows1 = Math.ceil((LONG + 40) / 2) + 1, z0 = -LONG - 20;
