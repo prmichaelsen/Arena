@@ -56,6 +56,10 @@ import { muzzleFlashes } from './muzzle.js';
 import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
+import * as gfx from './graphics.js';
+import { film } from './film.js';
+import { soften } from './soft.js';
+import { dust } from './dust.js';
 import { grow } from './forest.js';
 import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
@@ -125,7 +129,7 @@ export function start(keep) {
   bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = max( luminance( texel.xyz ), ( max( texel.r, max( texel.g, texel.b ) ) - 1.0 ) * 1.4 );');
   bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom);
   const output = new OutputPass(); composer.addPass(output);
-  output.material.fragmentShader = output.material.fragmentShader.replace('texture2D( tDiffuse, vUv )', 'max( texture2D( tDiffuse, vUv ), 0.0 )'); // the black blades of the Dash Beam are drawn below black (launcher.js)
+  const last_ = film(output); last_.set({ film: gfx.use.film, blur: gfx.use.rush });
   function resize() {
     // the space the page really has, which on a phone changes with turning it and with the browser's bar
     const width = renderer.domElement.clientWidth || innerWidth, height = renderer.domElement.clientHeight || innerHeight;
@@ -145,7 +149,7 @@ export function start(keep) {
   const picture = (name) => { // mirrored, so any picture repeats without a seam
     if (art[name]) return art[name];
     const t = art[name] = new THREE.TextureLoader().load(`/assets/${name}.jpg`, () => { t.ready = true; art.changed?.(name); });
-    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    t.userData.picture = name; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   };
   const clockU = { value: 0 }; // seconds, shared by every moving surface
@@ -213,7 +217,7 @@ export function start(keep) {
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
-      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, S.look === 'ice' ? shelter(S) : undefined); world.add(l.group); bunkers(world, S, l, picture); if (S.look === 'ice') ice(world, S, l);
+      const l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, S.look === 'ice' ? shelter(S) : undefined); world.add(l.group); bunkers(world, S, l, picture); if (S.look === 'ice') { l.rock.userData.icy = true; ice(world, S, l); }
       if (l.sky) { dusk = l.sky; space.add(dusk); }
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
@@ -224,7 +228,8 @@ export function start(keep) {
     if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
     if (S.look === 'swoop') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
     forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
-    setShadows = shade(renderer, sun, air, world, S);
+    { const set = shade(renderer, sun, air, world, S); setShadows = (on) => { set(on); soften(renderer, sun, gfx.use.soft); }; soften(renderer, sun, gfx.use.soft); }
+    gfx.dress(world, S, { renderer, scene, space });
     padRings = S.pads.map((p) => {
       if (S.look === 'swoop') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
@@ -1157,6 +1162,7 @@ export function start(keep) {
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
   const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
   $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked); $('set-shadows').onchange = (e) => setShadows(e.target.checked);
+  gfx.rows(document.querySelector('[data-graphics]'), setGraphics);
   showSettings();
   $('name').value ||= localStorage.getItem('arena-name') || '';
   $('menu').onsubmit = (e) => {
@@ -1587,6 +1593,18 @@ export function start(keep) {
     const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xb9ccc0, transparent: true, depthWrite: false })); ring.position.set(p[0], S.bogs[0].y + 0.03, p[2]);
     effect(ring, 0.9, (k) => { ring.scale.setScalar(0.4 + k * (was ? 1.3 : 2.4)); ring.material.opacity = 0.4 * (1 - k); });
   }
+  const clouds = dust(scene, gfx.phone()), ochre = new THREE.Color();
+  function throwDust(dt, now) {
+    if (!gfx.use.dust) { clouds.mesh.visible = false; return; }
+    ochre.set(S.LAND?.floor ?? 0x8a93a3).lerp(new THREE.Color(0xffffff), 0.12);
+    clouds.frame(cars.cars.values(), (c) => c.look.g.position.distanceTo(camera.position) > 90 ? [] : VH.trailing(c), dt, now / 1000 % 1000, ochre, renderer.domElement.height);
+  }
+  // how fast I am going ahead, past a run: 0 on foot, 1 at a buggy's top speed
+  const rushing = () => { if (!alive || watching || !gfx.use.rush) return 0; const v = wheel ? wheel.v : me.v, d = S.dir(yaw, 0); return 0.16 * Math.max(0, Math.min(1, (v[0] * d[0] + v[2] * d[2] - 15) / 16)); };
+  // Turns one of the graphics techniques on or off, at once.
+  function setGraphics(key, on) {
+    gfx.use[key] = on; if (key === 'film' || key === 'rush') last_.set({ film: gfx.use.film, blur: gfx.use.rush }); else if (key === 'soft') soften(renderer, sun, on); else if (world) gfx.dress(world, S, { renderer, scene, space });
+  }
   let pivotY = 0, beyond = 1; // beyond: how much smaller the gun's rings are in third person
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
@@ -1676,7 +1694,7 @@ export function start(keep) {
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
-    drawPeople(dt);
+    drawPeople(dt); throwDust(dt, now); last_.rush.value = rushing();
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }

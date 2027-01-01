@@ -40,6 +40,9 @@ export function spot(c, [x, y, z]) { const s = Math.sin(c.yaw), k = Math.cos(c.y
 // a rider's feet; on a slope never under the ground beside the vehicle
 export function seat(c, i) { const p = spot(c, KINDS[c.kind].seats[i]); if (S.ground) p[1] = Math.max(p[1], S.ground.height(p[0], p[2]) + 0.2); return p; }
 
+// the places on the ground behind a vehicle where its wheels, or the wind under it, throw up dust; none in the air
+export function trailing(c) { const K = KINDS[c.kind]; return [-K.wide, K.wide].map((x) => spot(c, [x * 0.8, 0.3, K.long * 0.7])).filter((p) => { const y = under(p); p[1] = y; return c.p[1] - y < 1; }); }
+
 // how high the ground or the top of a box is under a place, looking down from a little above it
 const under = (p) => p[1] + 0.6 - S.rayWorld([p[0], p[1] + 0.6, p[2]], [0, -1, 0]);
 
