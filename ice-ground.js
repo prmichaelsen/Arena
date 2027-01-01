@@ -51,10 +51,11 @@ function at({ pts }, x, z) {
 // the height of the ground at a place; `shapes`: (x, z, y) => y, each with a last word, to raise or press it
 export function height(list, shapes, x, z) {
   const all = list.map((d) => [d, ...at(d, x, z)]), calm = all.reduce((k, [d, far]) => (d.wild ? k : Math.min(k, smooth(1, 5, far - d.half))), 1); // near anything that is not wild the canyons' walls are straight and their floors flat
+  const even = all.reduce((k, [d, far, floor]) => (floor > -2 ? k : Math.min(k, smooth(5.5, 10, far - d.half))), 1); // and where a tunnel's roof is the floor, the ground beside it is as high as that, or there would be a step between them
   const rough = noise(x / 6 + 11, z / 6) * 1.6 * calm, hill = 5.4 + 2.4 * noise(x / 9 + 3, z / 9); let y = Infinity;
   for (const [{ half, wild, top = TOP }, far, floor] of all) {
     const d = far - half - (wild ? rough : 0), high = floor > TOP - 1.5, rise = Math.max(0, top - floor);
-    y = Math.min(y, floor + rise * Math.max(0, Math.min(1, (d - SHY) / LEAN)) + hill * (high ? smooth(0.5, 2, d) : smooth(2.6, 4.2, d)) + (wild ? ((noise(x / 7, z / 7 + 60) - 0.5) * 0.5 * smooth(0, -3, d) + 0.05) * calm : 0) - 0.05);
+    y = Math.min(y, floor + rise * Math.max(0, Math.min(1, (d - SHY) / LEAN)) + hill * (high ? smooth(0.5, 2, d) : smooth(2.6, 4.2, d)) + (wild ? (noise(x / 7, z / 7 + 60) - 0.5) * 0.5 * smooth(0, -3, d) * calm * even + 0.035 + (0.05 * calm - 0.035) * even : 0) - 0.05);
   }
   if (y === Infinity) y = TOP + hill;
   for (const s of shapes) y = s(x, z, y);
@@ -74,7 +75,7 @@ export function lid(list, { head = 3.5, cut = [], over = [], high = [] } = {}) {
   const ice = new Map(), rest = new Map(), low = [...steps.keys()].sort((a, b) => a - b);
   for (const y of low) {
     const add = steps.get(y), higher = low.filter((v) => v > y).flatMap((v) => steps.get(v).filter((w) => w.butt)).map((w) => ({ ...w, half: w.half - 2 })), less = [...cut, ...higher]; // a lower ceiling ends where the slope up begins
-    if (y < -0.4) roofs.push({ add, cut: less, y0: y, y1: 0, row: 1, cell: 1 });
+    if (y < -0.4) roofs.push({ add, cut: less, y0: y, y1: 0, row: 1, cell: 1.25 });
     const from = Math.max(0, y); if (y < TOP - 0.4) ice.set(from, [...ice.get(from) ?? [], add]), rest.set(from, y > 0 ? less : cut);
   }
   // the ice over them, in one piece where its underside is hidden by a canyon's floor, or its front on the canyon would have a slit at every step

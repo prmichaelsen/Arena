@@ -40,7 +40,12 @@ function past(way, x, z) {
   return Math.max(Math.abs((x - ax) * v - (z - az) * u) - half, -t - LAP, t - l - LAP);
 }
 // metres outside a roof's outline, below 0 under it
-export const outside = ({ add, cut = [] }, x, z) => Math.max(Math.min(...add.map((w) => past(w, x, z))), ...cut.map((w) => -past(w, x, z)));
+const least = (way, x, z) => { const [x0, x1, z0, z1] = sides.get(way) ?? side(way); return Math.max(x0 - x, x - x1, z0 - z, z - z1) - LAP * 2; }; // it is no nearer than this, which is quicker to know
+export function outside({ add, cut }, x, z) {
+  let d = Infinity; for (const w of add) if (least(w, x, z) < d) d = Math.min(d, past(w, x, z));
+  if (cut) for (const w of cut) if (-least(w, x, z) > d) d = Math.max(d, -past(w, x, z));
+  return d;
+}
 // the corners of a box round it: [x0, z0, x1, z1]
 export function extent({ add }) {
   const all = add.flatMap(({ pts, half }) => pts.flatMap(([x, z]) => [[x - half, z - half], [x + half, z + half]]));
@@ -48,7 +53,14 @@ export function extent({ add }) {
 }
 // the roof over a place, or undefined; the lowest when there are several
 const boxed = new WeakMap(), around = (r) => boxed.get(r) ?? (boxed.set(r, extent(r)), boxed.get(r)); // the corners of each, kept
-export const covered = (roofs, x, y, z) => roofs.filter((r) => { if (r.y0 < y) return false; const [x0, z0, x1, z1] = around(r); return x >= x0 && x <= x1 && z >= z0 && z <= z1 && outside(r, x, z) < 0; }).sort((a, b) => a.y0 - b.y0)[0];
+// those of a list that reach into the same square of the map, kept for each list
+const SQUARE = 6, maps = new WeakMap(), NONE = [];
+export function near(roofs, x, z) {
+  let map = maps.get(roofs);
+  if (!map) { maps.set(roofs, map = new Map()); for (const r of roofs) { const [x0, z0, x1, z1] = around(r).map((v) => Math.floor(v / SQUARE)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const k = j * 4096 + i; if (!map.has(k)) map.set(k, []); map.get(k).push(r); } } }
+  return map.get(Math.floor(z / SQUARE) * 4096 + Math.floor(x / SQUARE)) ?? NONE;
+}
+export const covered = (roofs, x, y, z) => (roofs.length > 9 ? near(roofs, x, z) : roofs).filter((r) => { if (r.y0 < y) return false; const [x0, z0, x1, z1] = around(r); return x >= x0 && x <= x1 && z >= z0 && z <= z1 && outside(r, x, z) < 0; }).sort((a, b) => a.y0 - b.y0)[0];
 
 // its boxes: strips ROW metres deep (or the roof's own `row`), each as long as the outline is wide there
 export function slabs(roof, colour) {

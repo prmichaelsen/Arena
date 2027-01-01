@@ -36,7 +36,7 @@ export const HIGH1 = [['north shelf', { within: [-120, -95, 27, -34] }], ['west 
 export function seat(x, z, y) {
   const [a, b] = BRIDGE.x, [c, d] = BRIDGE.z;
   if (x > a && x < b && Math.abs(z - under1(x)) < BRIDGE.half + 2.6) return Math.min(y, 0);
-  return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.15) : y;
+  return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.04) : y;
 }
 
 export function canyon({ on }) {

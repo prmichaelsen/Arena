@@ -38,9 +38,9 @@ export const brink = (x, z, y) => (x > -31 && x < X && z > 25 && z < 38 ? Math.m
 const OVER = 0.04, DECK = { add: [{ pts: [[-36, -12.5], [-36, 14], [-20.8, 30.1]], half: 3.9 }], y0: 11, y1: Y + OVER, row: 1, cell: 1.25, hide: 'under' };
 
 export function westCrust({ on }) {
-  const canyon = line('south canyon'), i = canyon.findIndex((v) => v[0] === -34), { boxes, veins } = tunnelBridge(AT, canyon.slice(i, i + 2));
+  const canyon = line('south canyon'), i = canyon.findIndex((v) => v[0] === -34), { boxes, veins, tubes } = tunnelBridge(AT, canyon.slice(i, i + 2));
   const up = (z, x = X) => [x, Y + 0.02, z], top = (x, z, over = 0.02) => { const p = on(x, z, over); return [x, Math.max(p[1], Y + OVER + over), z]; };
-  return { boxes: [...boxes, ...[DECK, RIDGE].flatMap((r) => slabs(r, 0x8ad3ea))], roofs: [DECK, RIDGE], land: { veins },
+  return { boxes: [...boxes, ...[DECK, RIDGE].flatMap((r) => slabs(r, 0x8ad3ea))], roofs: [DECK, RIDGE], land: { veins, tubes },
     ways: [[top(-20.5, -26.5), top(-28, -19.5), top(-35.5, -12), top(-36, 0), top(-35.5, 14), top(-27, 23.5), top(X, 33), up(37.5), up(44), up(59), up(74), top(X, 81), top(X, 85)], [up(37.5), up(37.2, X - 3)]],
     hops: [[up(37.2, X - 3), on(X - 9, 41.5)]],
     items: [{ p: top(-36, 1), hp: 100, wait: 30000 }, { p: up(59), hp: 50, wait: 15000 }], spawns: [top(-29, -18.5, 0.05), top(-34, 15, 0.05), top(X, 82, 0.05)] };

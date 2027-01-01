@@ -44,7 +44,8 @@ export function ramp(x, z) {
 export function rampUp(x, z, y) {
   const r = ramp(x, z); if (r.along <= 4 || z > SOUTH) return y;
   const fill = x > 106 && z > 1 && z < 14 && r.side < 7 ? smooth(1.5, 3.2, z) : 0;
-  return y + (r.y - y) * Math.max(smooth(3.6, 2.5, r.side), fill);
+  const edge = z > 20 && r.side < 7 ? r.y + 0.3 + 9 * smooth(27, 37, z) + 9 * smooth(4.5, 7, r.side) : Infinity; // between ramp and canyon the ice comes up evenly, or its edge is a row of teeth
+  return Math.min(edge, y + (r.y - y) * Math.max(smooth(3.6, 2.5, r.side), fill));
 }
 
 export function eastBase({ on, SNOW, CYAN }) {

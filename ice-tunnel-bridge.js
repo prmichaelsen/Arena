@@ -41,5 +41,5 @@ export function tunnelBridge({ x: X, end, turned }, wall) {
   // it hangs on the canyon's walls by veins, in the picture only
   const [p, q] = wall, edge = (x, s) => p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) + s * 14.5; // where the canyon's walls are, north and south, at x
   const veins = [-1, 1].flatMap((s) => [-1, 1].map((n) => ({ r: 0.5, pts: [[3.8, 11, -6], [5.2, 8.5, -2.5], [6.2, 3, 1]].map(([x, y, d]) => [X + s * x, y, edge(X + s * x, n) + n * d]) })));
-  return { boxes, veins, from, to, windows };
+  return { boxes, veins, from, to, windows, tubes: [{ x: X, from, to, y: Y, hoops: RIBS.map((rib) => { const [a, b] = span(...rib); return r((a + b) / 2); }) }] }; // `tubes`: its round hull, for the picture (public/ice-hang.js)
 }

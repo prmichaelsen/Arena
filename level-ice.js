@@ -36,6 +36,7 @@ import { crouchTunnel1, crouchTunnel2 } from './ice-crouch-tunnel.js';
 import { bridge2Digs, bridge2High, brink, westCrust } from './ice-west-crust.js';
 import { eastDigs, labyrinthEast } from './ice-labyrinth-east.js';
 import { seat4, southHigh, southLedge } from './ice-south-ledge.js';
+import { nestPlaces } from './ice-nest-places.js';
 
 const ROUND = { '30,40': [[30, 44.6]], '82,40': [[77.5, 51.5], [86, 38]] }; // where the south canyon's middle is no place to run: past the hole and the head of the east ramp (ice-labyrinth-east.js)
 const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the ways without a piece of their own: routes along them, and a few places to start
@@ -56,6 +57,7 @@ const PIECES = [
   { make: westCrust, digs: bridge2Digs, shape: brink },
   { make: crouchTunnel2, digs: ['crouch tunnel 2'] },
   { make: southLedge, digs: southHigh, shape: seat4 },
+  { make: nestPlaces },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
 const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];

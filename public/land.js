@@ -48,6 +48,7 @@ function stone(land) {
 
 // `under(x, y, z, k)`: the light where something is over the ground, or null (ice.js); k is the point's number. `hue` and `relight()` are for who works that
 // light out later: three numbers a point, and what puts them in the picture.
+// `under.skin(clockU)`: what the ground is made of instead of rock and sand; `under.hidden(i, j)`: a square nobody can see; `under.lump(y)`: a height nobody is at, drawn with fewer triangles; `under.round`: how round steep ground is, 0 to 1.
 // { group, sky, sun, rock }: the ground, boulders and stream; the dome, to be put with what follows the camera; the way to the sun; what rock is made of
 export function landscape(ground, grid, land, boxes, clockU, under) {
   const group = new THREE.Group(), { x: X, z: Z, step, w, d, h } = grid, sun = new THREE.Vector3(...(land.sun ?? [0.3, 0.85, 0.2])).normalize();
@@ -67,14 +68,17 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
   const at = (i, j) => h[Math.max(0, Math.min(d - 1, j)) * w + Math.max(0, Math.min(w - 1, i))];
   const round = (i, j) => new THREE.Vector3(at(i - 1, j) - at(i + 1, j), 2 * step, at(i, j - 1) - at(i, j + 1)).normalize();
   const tri = (...q) => {
-    const [a, b, e] = q.map(([i, j]) => new THREE.Vector3(...corner(i, j))), face = b.clone().sub(a).cross(e.clone().sub(a)).normalize(), k = THREE.MathUtils.smoothstep(face.y, 0.6, 0.85);
+    const [a, b, e] = q.map(([i, j]) => new THREE.Vector3(...corner(i, j))), face = b.clone().sub(a).cross(e.clone().sub(a)).normalize(), k = Math.max(under?.round ?? 0, THREE.MathUtils.smoothstep(face.y, 0.6, 0.85));
     for (const [i, j] of q) { pos.push(...corner(i, j)); nor.push(...face.clone().lerp(round(i, j), k * 0.9).normalize()); const n = (j * w + i) * 3; col.push(hue[n], hue[n + 1], hue[n + 2]); own?.push(n); }
   };
-  const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = stone(land);
+  // wide parts that are all high up or deep down, as the top of the ice, are drawn as fans with no points within: [i, j, side] of the square a place belongs to
+  const lump = (i, j) => { for (const s of [8, 4]) { const u = i - i % s, v = j - j % s; if (u + s > w - 1 || v + s > d - 1) continue; const k = `${u} ${v} ${s}`; if (!lumps.has(k)) { const all = []; for (let b = v; b <= v + s; b++) for (let a = u; a <= u + s; a++) all.push(h[b * w + a]); lumps.set(k, all.every(under.lump) && Math.max(...all) - Math.min(...all) < 9); } if (lumps.get(k)) return [u, v, s]; } return null; }, lumps = new Map();
+  const fan = (u, v, s) => { const mid = [u + s / 2, v + s / 2], round = []; for (let k = 0; k < s; k++) round.push([u + s - k, v]); for (let k = 0; k < s; k++) round.push([u, v + k]); for (let k = 0; k < s; k++) round.push([u + k, v + s]); for (let k = 0; k < s; k++) round.push([u + s, v + s - k]); round.forEach((p, k) => tri(mid, p, round[(k + 1) % round.length])); };
+  const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = under?.skin?.(clockU) ?? stone(land);
   for (let v = 0; v < d - 1; v += TILE) for (let u = 0; u < w - 1; u += TILE) {
     pos = []; nor = []; col = []; own = under ? [] : null;
-    for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col)); group.add(new THREE.Mesh(geo, rock)); if (own) tiles.push([geo.attributes.color, own]);
+    for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { if (under?.hidden?.(i, j)) continue; const q = under?.lump && lump(i, j); if (q) { if (i === q[0] && j === q[1]) fan(...q); continue; } tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
+    if (!pos.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col)); group.add(new THREE.Mesh(geo, rock)); if (own) tiles.push([geo.attributes.color, own]);
   }
   const relight = () => { for (const [a, from] of tiles) { from.forEach((n, v) => { for (let k = 0; k < 3; k++) a.array[v * 3 + k] = hue[n + k]; }); a.needsUpdate = true; } };
 
@@ -124,5 +128,5 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
         gl_FragColor = vec4(c, mix(1.0, 0.45, smoothstep(0.3, 0.9, up)) ); }` }));
     sky.renderOrder = -0.5;
   }
-  return { group, sky, sun, rock, hue, relight };
+  return { group, sky, sun, rock, hue, relight, shine, clockU };
 }

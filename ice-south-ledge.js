@@ -45,7 +45,7 @@ export function seat4(x, z, y) {
   if (x > -15 && x < -7 && z > 74 && z < 82) y = Math.min(y, TOP - 0.05); // no spike of ice between the canyon and bridge 2's end
   if (x > -18 && x < 72 && Math.abs(z - 85) < 3.8) y = Math.max(y, TOP - 0.05);
   if (x > a - 2.1 && x < b + 2.1 && Math.abs(z - under4(Math.max(a, Math.min(b, x)))) < BRIDGE4.half + 2.6) return Math.min(y, 0); // two metres wider than the bridge, or people get wedged between a foot's side and the wall
-  return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.15) : y;
+  return y > 9 && x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3 ? Math.min(y, TOP - 0.04) : y;
 }
 
 // Where the approach and crouch tunnel 2 run under the crust, the ground beside their roofs leaves a dark slit. This lies over it, as on the west crust (ice-west-crust.js)

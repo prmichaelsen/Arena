@@ -61,7 +61,7 @@ export function cavern({ on, lid }) {
   const rings = [4, 6.5, 9, 11.5, 14, 15.6, roof].flatMap((y, i, all) => (i + 1 === all.length ? [] : [{ add: [{ pts: AXIS, half: i ? wide(y) : rz + 3.4 }], cut: y < 15 ? [{ pts: AXIS, half: wide(all[i + 1]) }] : [], y0: (y + all[i + 1]) / 2, y1: 17, row: 1.5 }]));
   for (const r of rings) boxes.push(...slabs(r, ICE));
   // the roofs of the approaches begin where those of the two bases end
-  const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], cut: ['west crust', 'east crust'].map((n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: 3.9 })) /* it does not hang over them */, y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
+  const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], cut: ['west crust', 'east crust'].map((n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: 3.9 })).concat({ pts: [[30, 40]], half: 14.6 }) /* it does not hang over them, nor over the edge of the south canyon, where one saw the sky under it */, y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
     ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [cleft('west cleft'), cleft('east cleft'),
       { pts: [[-72, 5.1], [-52.3, 2.05]], half: 14, butt: true }, { pts: [[67, -2.3], [80, -14]], half: 8.7 }] }),
     // the stair runs under the window, so the ice over it is left out there, and the floor is not
@@ -75,7 +75,7 @@ export function cavern({ on, lid }) {
   ];
   const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000, leap: true }))];
   const spawns = [[-41, 2.5], [-33, -2.5], [45, 2.5], [56, 1], [19, -35.5]].map(([x, z]) => on(x, z, 0.05));
-  return { roofs, boxes, ways, items, spawns, land: { domes: [DOME], veins: veins() } };
+  return { roofs, boxes, ways, items, spawns, land: { domes: [DOME], veins: veins(), doors: [{ x: [e + 0.5, e + 3], z: 6, y: 5 }] } };
 }
 
 // veins of resin up the wall of the eastern half, for the picture: each a list of points. Every fourth glows. Above the way in from the east there are none

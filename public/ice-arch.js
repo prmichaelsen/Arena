@@ -23,7 +23,7 @@
 // h above that in the middle and rising to the back by `tilt` degrees.
 const round = (v) => Math.round(v * 100) / 100, FOOT = -0.6, LAYER = 0.8, WIDE = 1, ROW = 0.5;
 
-const middle = (a, x) => a.mid[0] + (a.mid[1] - a.mid[0]) * (x - a.x[0]) / (a.x[1] - a.x[0]);
+export const middle = (a, x) => a.mid[0] + (a.mid[1] - a.mid[0]) * (x - a.x[0]) / (a.x[1] - a.x[0]);
 // how high the opening is at a place under the bridge; FOOT where the bridge stands on the ground; undefined beside the bridge
 export function under(a, x, z) {
   if (x < a.x[0] || x > a.x[1] || z < a.z[0] || z > a.z[1]) return undefined;

@@ -31,9 +31,9 @@ export const bridge3Digs = [...bridge3High, { pts: [[X, FROM, Y - 0.1], [X, TO, 
 export const level3 = (x, z, y) => (x > X - 8 && x < X - 4 && z > -82.5 && z < -77 ? Math.min(y, Y) : y);
 
 export function bridge3({ on }) {
-  const canyon = line('north canyon'), i = canyon.findIndex((v) => v[0] === 32), { boxes, veins } = tunnelBridge(AT, canyon.slice(i, i + 2));
+  const canyon = line('north canyon'), i = canyon.findIndex((v) => v[0] === 32), { boxes, veins, tubes } = tunnelBridge(AT, canyon.slice(i, i + 2));
   const up = (z, x = X) => [x, Y + 0.02, z], end = END.at(-1);
-  return { boxes, land: { veins },
+  return { boxes, land: { veins, tubes },
     ways: [[on(28, -85), on(38, -85), on(46, -84.5), on(X, -80.5), up(-74), up(-59), up(-44), up(-38.5), up(-37.5, X + 3)], [up(-38.5), on(X, -33), on(end[0], end[1] - 1)]],
     hops: [[up(-37.5, X + 3), on(X + 9, -42)]],
     items: [{ p: on(end[0], end[1]), hp: 100, wait: 30000 }], spawns: [on(44, -85, 0.05), on(X, -31, 0.05)] };
