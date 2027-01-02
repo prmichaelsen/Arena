@@ -22,6 +22,7 @@ import { aimsDown, ownShare } from './public/rocket-jump.js';
 import { levelOf, updateSaved } from './public/gone-levels.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
 import { dashTime, inDash, safeDash } from './bot-dash.js';
+import { leafward } from './bot-leaves.js';
 import { twoTeams } from './teams.js';
 import { matchModes } from './modes.js';
 import { nextVote } from './next-vote.js';
@@ -769,7 +770,7 @@ export function create(st, level, { send, cast }) {
     wings(b, now, foe, a.duty?.push ? a.there ? b.p : a.duty.p : camps ? near() ? b.p : a.perch : null);
     if (a.fly) { // in the air it still turns and shoots as it does on foot
       input = flying(b, a.fly, now, foe);
-      if (S.move(b, heed(b, input), dt) === 'pad') { a.fly = null; a.thrown = true; }
+      if (S.move(b, leafward(b, heed(b, input), now), dt) === 'pad') { a.fly = null; a.thrown = true; }
       return;
     }
     mindTheGap(b, input);
@@ -784,7 +785,7 @@ export function create(st, level, { send, cast }) {
       if (!e.ground && !e.flung && (drop(...e.p) > 8 || !lands(e.p, e.v))) {
         e.v = b.v; Object.assign(input, brake()); if (!b.ai.to) b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
     }
-    if (S.move(b, heed(b, input), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
+    if (S.move(b, leafward(b, heed(b, input), now), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
   const beasts = creatures(st, { all, add, cast, level: () => now_, slowed }); beasts.settle(); // creatures.js
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel

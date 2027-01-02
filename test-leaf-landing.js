@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:testing", "testing", "topic:mirewood", "mirewood", "leaf-landing", "leaves", "one-way-platform"]
 // summary: >
 //   Test of ArenaCraft's room setting Leaf Landing: off it changes nothing, on it people pass up through Mirewood's bunches of leaves, land on them, run over
-//   them, jump from one to the next, stay on them when they crouch and get down over the edge; shots and rockets pass both ways; bots fall through; and the tops lie where the
+//   them, jump from one to the next, stay on them when they crouch and get down over the edge; shots and rockets pass both ways; bots' trial runs and creatures fall through; and the tops lie where the
 //   page draws the leaves. Also: one-way platform test, leaf tops against drawn leaves, modes' circles without leaves in them, test-leaf-landing.js.
 // applies: >
 //   changing Leaf Landing, Mirewood's trees or leaves, or how people move
@@ -75,8 +75,8 @@ S.setLevel(on);
   }
   console.log(`over the edge, walking and crouched, ${off} times of ${clear.length * 6}`); assert(off > clear.length * 4, 'people do not get down over the edge');
 }
-{ // ---------- bots go through, and so do their trial runs ----------
-  const { leaves, ...bot } = still; assert(leaves); for (const b of clear) { const e = run(body([b.x, b.y + 2, b.z]), bot, 3, (x) => x.ground); assert(e.p[1] < b.y - 1, 'a bot landed on leaves'); }
+{ // ---------- creatures go through, and so do the trial runs of bots: their input has no `leaves` ----------
+  const { leaves, ...trial } = still; assert(leaves); for (const b of clear) { const e = run(body([b.x, b.y + 2, b.z]), trial, 3, (x) => x.ground); assert(e.p[1] < b.y - 1, 'a trial run landed on leaves'); }
 }
 { // ---------- shots: nothing in the world's rays, a beam both ways, and a rocket ----------
   for (const b of clear) for (const [from, d] of [[2, -1], [-2, 1]]) assert(S.rayWorld([b.x, b.y + from, b.z], [0, d, 0]) > 2.5, 'a ray stops at the leaves');

@@ -11,7 +11,8 @@ summary: >
   with their four ways up of two trick jumps each, hexagon platforms
   and low floor lips up there, and the room setting
   Leaf Landing, which lets people jump up through the leaves and stand on
-  them. Also: leaf landing, leaf bunches, one-way platforms, crouch on
+  them, with Land Assist at their edges. Also: leaf-assist.js,
+  bot-leaves.js, leaf landing, leaf bunches, one-way platforms, crouch on
   leaves, leaf-landing.js, forest-plan.js, treetops, top
   canopy, treetops.js, tree walkways,
   tree platforms, trick jump, shelf fungus, tree-walks.js, hex-deck.js, hexagon platform
@@ -42,6 +43,7 @@ seeded_questions:
   - "How wide are the platforms round Mirewood's trees?"
   - "Can players stand on the leaves in Mirewood?"
   - "leaf landing one-way platforms mirewood"
+  - "Does Land Assist work on Mirewood's leaves, and what do bots do there?"
   - "What lies outside Mirewood, and can players get out?"
   - "mirewood edge wall rocket jump death bog"
 extras:
@@ -319,11 +321,29 @@ It is a room setting, **Leaf Landing**, and off unless the host ticks it
 | walks or jumps over the edge      | falls: this is the way down                        |
 | crouches on a bunch               | stays on it, as on any floor                       |
 | shoots, up or down                | every shot, rocket and grenade passes, as without  |
-| is a bot                          | falls through, so that none is stuck in a tree     |
+| comes in a little short of a bunch | lands on it, with Land Assist on (below)          |
+| is a bot                          | the same, and gets down again after 3 s            |
 
 - **Crouch** dropped people through for the first minutes. The originator
   had not asked for that, and called it a bug on 2027-01-02: "When you
   crouch when you're standing on a leaf, you fall through."
+- **Land Assist** works on leaves since 2027-01-02 (question 1808,
+  `public/leaf-assist.js`). The originator: "if you land close to a leaf
+  bunch and a little below it, like as long as you're coming at an angle
+  that's like topwards, then you should still be able to land on it". The
+  margins are those of crates: up to 0.5 m under the top and up to 0.3 m
+  beside the edge. A crate's side stops whoever falls against it. Leaves
+  have no side, so here somebody has to be falling and moving towards the
+  middle of the bunch at 2 m/s or more (a run is 18), and not steering away.
+  Whoever jumps straight up under a bunch and does not get through falls
+  back as before. Who runs and jumps into one from below and ends less than
+  0.5 m short of the top gets onto it. Of 3000 jumps from bunch to bunch in
+  the test, 1492 end on leaves with it and 1221 without.
+- **Bots** fell through leaves until then. Now they land like people
+  (`bot-leaves.js`). Their paths know nothing of leaves, so they get there
+  only by a fall, a throw or a jetpack. After 3 s they run over the nearest
+  edge and fall past the bunches below. Without that one ran about in a
+  treetop for 19 s, and snipers made a perch of it.
 - **Which leaves.** All that are drawn: about 1,000 bunches at the ends of
   boughs, 3.4 to 13 m over the ground, and about 1,370 in the treetops.
 - **The top** of each is a flat oval, tilted as the bunch is drawn (17
@@ -331,8 +351,8 @@ It is a room setting, **Leaf Landing**, and off unless the host ticks it
   0.12 m from the drawn leaves on average.
 - **Where they are.** `public/forest-plan.js` works it out from the fixed
   seed, without three.js. The page draws from it and lands people with it.
-  The server moves only bots and dashes, which pass through leaves, but the
-  same file gives it the same tops.
+  The server lands bots with the same file, so it has the same tops. Dashes,
+  creatures and the moves bots try out beforehand pass through leaves.
 - **Getting up.** A jump rises 3.1 m, so from flat ground nearly every bunch
   is too high: a running jump reaches 14 of them, and from the stones, logs
   and ruins another 65. From those, jumps lead to 97% of all bunches inside

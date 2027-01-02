@@ -7,6 +7,7 @@ import { floating, weight, floatOk } from './dash-float.js';
 import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
 import { lift, draw, crest } from './land-assist.js';
 import { keepOn } from './crouch-edge.js';
+import { leafLift, leafDraw } from './leaf-assist.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
 import { above, sunk } from './death-bog.js';
@@ -79,7 +80,7 @@ export let slots = []; // narrow tunnels that run aslant (slots.js)
 export let lips = []; // low rails along the edges of floors (lips.js)
 export let leafLanding = false; // Leaf Landing, a room setting: people land on bunches of leaves (leaf-landing.js)
 const leaves = () => leafTops({ ground, boxes, pads, walks, wood });
-export const onLeaves = (p) => leafLanding && onTop(leaves(), p); // are these feet on one?
+export const onLeaves = (p, off) => leafLanding && onTop(leaves(), p, off); // are these feet on one, or that close over or under it?
 let helpTo = Infinity; // a level's `helpTo`: a height above which Land Assist helps nobody onto anything, as where nobody is meant to get out
 export let crouchEdge = false; // Crouch stops you at edges, a room setting (crouch-edge.js)
 export let assisted = true; // Land Assist, a room setting: a jump a little short of an edge still lands on it (land-assist.js)
@@ -418,7 +419,7 @@ function thrown(e) {
 }
 
 const feet = { tall, around, blocked, slide, rayWorld, HALF, get ground() { return ground; }, get gravity() { return GRAVITY; }, get most() { return helpTo; } }; // what land-assist.js needs of this file
-// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw, leaves, edges}. f is forward, s is right. leaves: lands on leaves, in a room where people do.
+// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw, leaves, edges}. f is forward, s is right. leaves: lands on leaves, in a room where people do. Everybody has it but creatures, and bots who try a move out.
 // edges: crouched, stops at edges, in a room where people do. e.pushed: for how long that does not hold after a push.
 // e.slowed: the share of their speed a Range Beam leaves them, 1 or nothing for all of it. A jump already in the air when it
 // catches them lands where it would have; the next one starts slowed, so hopping is no way round it, and a jetpack is slowed too.
@@ -426,7 +427,7 @@ const feet = { tall, around, blocked, slide, rayWorld, HALF, get ground() { retu
 export function move(e, input, dt) {
   if (e.dash) return rush(e, dt);
   let event = null;
-  const leafy = leafLanding && input.leaves ? leaves() : null; // null for bots: they fall through
+  const leafy = leafLanding && input.leaves ? leaves() : null; // null for creatures and for bots trying a move out: they fall through
   const sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
   let dx = -sin * input.f + cos * input.s, dz = -cos * input.f - sin * input.s;
   const len = Math.hypot(dx, dz);
@@ -468,7 +469,7 @@ export function move(e, input, dt) {
   const t = dt / n;
   for (let i = 0; i < n; i++) {
     const from = (ground || lips.length || careful) && [...e.p], held = careful && e.ground, onLeaf = leafy && e.ground && onTop(leafy, e.p);
-    if (helps) draw(e, t, keys, feet);
+    if (helps) { draw(e, t, keys, feet); if (leafy) leafDraw(leafy, e, t, keys, feet); }
     for (const a of [0, 2]) {
       const before = [...e.p];
       if (!slide(e, a, e.v[a] * t)) continue;
@@ -500,7 +501,7 @@ export function move(e, input, dt) {
     const down = e.v[1] <= 0, high = e.p[1];
     if (slide(e, 1, e.v[1] * t)) { e.ground = down; e.v[1] = 0; }
     else if (e.v[1]) e.ground = false; // no fall speed: landed earlier in this same step
-    if (leafy && down) land(leafy, e, high, (p) => !blocked(p, tall(e)));
+    if (leafy && down) { land(leafy, e, high, (p) => !blocked(p, tall(e))); if (helps) leafLift(leafy, e, keys, feet); }
     if (ground) onto(e, from);
   }
   return thrown(e) ?? event;

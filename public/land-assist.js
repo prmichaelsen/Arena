@@ -22,8 +22,8 @@
 // move() in shared.js calls these for people and bots alike, and not at all in a room that has Land Assist off. `w` is what they need of shared.js.
 export const RISE = 0.5; // feet this far below a top still get onto it: about knee height, and a sixth of a jump of 3.1 m
 export const REACH = 0.3; // this far beside an edge still counts: less than half of a body's width of 0.8 m
-const REST = 0.1; // how far the body lies on it then
-const SOON = 0.6; // metres above a top from which the fall is steered towards it
+export const REST = 0.1; // how far the body lies on it then
+export const SOON = 0.6; // metres above a top from which the fall is steered towards it
 const THIN = 0.3; // what is thinner than this and has nothing beside it is a bar, and nothing to land on
 
 const meets = (p, b, h, half) => p[0] + half > b.min[0] && p[0] - half < b.max[0] && p[2] + half > b.min[2] && p[2] - half < b.max[2] && p[1] + h > b.min[1] && p[1] < b.max[1];
@@ -48,14 +48,15 @@ export function lift(e, a, step, keys, w) {
   return true;
 }
 
-// How high the thing is that a body flying on as it does comes down on by itself, or -Infinity: when that is a wall, or nothing down to DEEP metres below `top`.
+// How high the thing is that a body flying on as it does comes down on by itself, or -Infinity: when that is a wall, or nothing down to DEEP metres below `top`. leaves(q, was): the top of leaves between two heights, or null (leaf-assist.js).
 const DEEP = 4;
-function ahead(p, v, top, h, w) {
+export function ahead(p, v, top, h, w, leaves) {
   const q = [...p]; let up = v[1];
   for (let t = 0.04; q[1] > top - DEEP; up -= w.gravity * t) {
     const was = q[1]; for (const i of [0, 1, 2]) q[i] += (i === 1 ? up : v[i]) * t;
     let on = w.ground?.over(q[0], q[2]) && w.ground.height(q[0], q[2]) > q[1] ? w.ground.height(q[0], q[2]) : -Infinity;
     for (const b of w.around(q)) if (meets(q, b, h, w.HALF)) on = Math.max(on, b.max[1]);
+    if (leaves) on = Math.max(on, leaves(q, was) ?? -Infinity);
     if (on > -Infinity) return on <= was + RISE ? on : -Infinity;
   }
   return -Infinity;
