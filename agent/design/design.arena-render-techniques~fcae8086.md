@@ -284,6 +284,24 @@ their place.
 | pictures on slopes    | read once, not up to eight times (anisotropy 1)                                      |
 | icicles               | left out                                                                             |
 
+**What it saves.** Milliseconds a picture, mode off and on, measured on
+2027-01-02 on a server with no graphics card, the two drawn in turns:
+
+| Place                  | Desktop 1440x900 | Tablet 1280x800 | Phone 844x390 |
+|------------------------|------------------|-----------------|---------------|
+| ice, canyon            | 538 / 131        | 1034 / 103      | 418 / 87      |
+| ice, cavern            | 596 / 119        | 1190 / 132      | 515 / 98      |
+| ice, nest              | 395 / 82         | 840 / 84        | 309 / 54      |
+| ice, at the blizzard   | 289 / 55         | 641 / 58        | 137 / 23      |
+| Sirocco, a base        | 428 / 113        | 698 / 107       | 266 / 69      |
+| Sirocco, over the dunes| 299 / 84         | 542 / 81        | 192 / 55      |
+
+The tablet's screen has 1.5 points to one of the page's, each way, and the
+phone's 3. A real device has a graphics card, so its times are far shorter and
+may fall by another share. Nobody has timed a cheap tablet yet. Pictures, off
+above and on below: [the canyon](mocks/render-techniques/performance-mode-ice-canyon.jpg),
+[four soldiers in the cavern](mocks/render-techniques/performance-mode-people-cavern.jpg).
+
 What is kept, because people aim at it, stand on it or are warned by it:
 soldiers, shots and beams, pickups, marks, vehicles, every solid thing,
 plants that somebody can hide behind, the fog of Mirewood, how far one sees,
