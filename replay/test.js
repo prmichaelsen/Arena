@@ -81,8 +81,9 @@ try {
   const glb = await (await ask(`build/${first}/assets/soldier.glb`, null)).arrayBuffer(); assert(Buffer.from(glb).equals(fs.readFileSync(path.join(root, 'assets/soldier.glb')))); console.log('versions ok');
 
   // ---------- playing it ----------
-  const given = [], entered = []; let time = 0, level = '';
-  const stage = { fetch: async () => {}, at: (t) => { time = t; }, send: (m) => given.push([time, copy(m)]), enter: (c, h, text) => { entered.push([c, h]); level = h; assert(JSON.parse(text).boxes); } };
+  const given = [], entered = [], known = new Set(); let strangers = 0; // known: whom the game has been told of since it was started
+  let time = 0, level = '';
+  const stage = { fetch: async () => {}, at: (t) => { time = t; }, send: (m) => { given.push([time, copy(m)]); if (m.t === 'who') { known.clear(); for (const p of m.ps) known.add(p.id); } if (m.t === 's') for (const r of m.ps) if (!known.has(r[0])) strangers++; }, enter: (c, h, text) => { if (c !== entered.at(-1)?.[0]) known.clear(); entered.push([c, h]); level = h; assert(JSON.parse(text).boxes); } };
   const player = new Player(rec, { piece: (n) => ask(`api/rec/${row.id}/${n}`).then((r) => { assert(r.ok); return r.text(); }), level: (h) => ask(`api/level/${h}`).then((r) => r.text()) }, stage);
   await player.seek(0); assert.equal(player.state, 'ready'); assert.equal(given[0][1].t, 'hi'); assert(!player.rec.pieces.some((p, n) => n && p.at < rec.pieces[n - 1].end));
   given.length = 0; const good = (await player.seek(0), rec.pieces.findIndex((p) => !rec.versions[`${p.commit} ${p.code}`].ok)); assert(good > 2);
@@ -95,7 +96,7 @@ try {
     const a = given.filter(([, m]) => m.t === t).map(([, m]) => JSON.stringify(m)), b = played.filter((m) => m.t === t).map((m) => JSON.stringify(m)), shared = b.filter((m) => a.includes(m));
     if (t === 'rocket' || t === 'boom') assert(shared.length > 3, `${shared.length} ${t}s`); if (t !== 'who') assert.deepEqual(a.filter((m, n) => a.indexOf(m) === n && b.includes(m)), shared.filter((m, n) => shared.indexOf(m) === n));
   }
-  assert(given.every(([t, m]) => m.t !== 's' || m.now === t), 'the clock says when it was'); assert.deepEqual([...new Set(entered.map(([c]) => c))], [first, second], 'one version after the other');
+  assert(given.every(([t, m]) => m.t !== 's' || m.now === t), 'the clock says when it was'); assert.deepEqual([...new Set(entered.map(([c]) => c))], [first, second], 'one version after the other'); assert.equal(strangers, 0, 'a version that has just been started is told who is there');
   console.log(`played ${both.length} pictures as they were ok`);
 
   // moving to another moment: as somebody who comes in then

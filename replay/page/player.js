@@ -49,15 +49,20 @@ export class Player {
     const mine = ++this.busy; this.pos = Math.max(0, Math.min(this.length, pos)); this.i = this.place(this.pos); this.state = 'waiting'; this.on = -1; this.frames = [];
     const got = await this.prepare(this.i).promise; if (mine !== this.busy) return;
     if (!got.items) { this.cannot(got); return; }
-    const t = this.time, p = this.rec.pieces[this.i], key = got.items.find((x) => x.ps);
-    this.stage.at(key.at); this.begin(got);
-    this.stage.send({ t: 'hi', id: 0, v: 0, room: key.room, level: JSON.parse(got.level) });
-    this.stage.send({ t: 's', now: key.at, items: key.items, ps: [], cars: [] }); // so that nothing is left of a later moment
-    this.stage.send({ t: 'who', ps: key.who });
+    const t = this.time, p = this.rec.pieces[this.i];
+    this.begin(got, true);
     for (this.next = 0; this.next < got.items.length && got.items[this.next].at <= t; this.next++) { const x = got.items[this.next]; if (x.ps || STAYS.includes(x.event.t)) this.feed(x); }
     this.stage.at(Math.max(t, p.at)); this.state = 'ready'; this.ahead();
   }
-  begin(got) { const p = this.rec.pieces[this.i]; this.on = this.i; this.next = 0; this.stage.enter(p.commit, p.level.hash, got.level); }
+  // Into the piece at hand. A game that comes in here, or that has just been started because the version is another, knows nobody yet.
+  begin(got, fresh) {
+    const p = this.rec.pieces[this.i], other = p.commit !== this.commit; this.on = this.i; this.next = 0; this.commit = p.commit;
+    this.stage.at(p.at); this.stage.enter(p.commit, p.level.hash, got.level);
+    const key = (fresh || other) && got.items.find((x) => x.ps); if (!key) return;
+    this.stage.send({ t: 'hi', id: 0, v: 0, room: key.room, level: JSON.parse(got.level) });
+    this.stage.send({ t: 's', now: key.at, items: key.items, ps: [], cars: [] }); // so that nothing is left of a later moment
+    this.stage.send({ t: 'who', ps: key.who });
+  }
   feed(x) { this.stage.at(x.at); if (x.ps) { this.frames.push(x); if (this.frames.length > 12) this.frames.shift(); } this.stage.send(message(x)); }
 
   // Goes on by `ms`; gives how far it came, which is less when something is not there yet, cannot be played, or it is over.
