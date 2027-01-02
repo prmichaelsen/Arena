@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from './public/shared.js';
-import { BOW, LASTS, MOST, bearing, edgeMarks, hitMarks, oval } from './public/edge-marks.js';
+import { BOW, LASTS, MOST, bearing, edgeMarks, fit, hitMarks, oval } from './public/edge-marks.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -52,7 +52,7 @@ const stand = (a, yaw, far = 20) => { const d = S.dir(yaw - a * Math.PI / 180, 0
     const { root, edges, hits } = page(() => ({ p: [0, 0.01, 0], yaw })); hits.hit(hit.from, 0); edges.frame(0);
     assert.equal(root.kids.length, 1); assert(off(deg(hits.marks[0]), a) <= 1, `${gun} ${name} with yaw ${yaw}: ${deg(hits.marks[0])}`);
     const [, x, y] = root.kids[0].style.transform.match(/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/).map(Number);
-    if (a === 0) assert(y < -300 && Math.abs(x) < 15); if (a === 180) assert(y > 300 && Math.abs(x) < 15); if (a === 90) assert(x > 500 && Math.abs(y) < 15); if (a === -90) assert(x < -500 && Math.abs(y) < 15);
+    if (a === 0) assert(y < -250 && Math.abs(x) < 15); if (a === 180) assert(y > 250 && Math.abs(x) < 15); if (a === 90) assert(x > 500 && Math.abs(y) < 15); if (a === -90) assert(x < -500 && Math.abs(y) < 15);
   }
   // splash: a rocket that goes off on the wall behind me still points to who fired it, ahead
   r.log.length = 0; r.st.rockets = []; r.put(me, [0, 0.01, 38.5]); r.put(foe, [3, 0.01, 20]); r.fire(foe, 'rocket', [1.5, 1, 40]); r.run(1.5);
@@ -86,7 +86,7 @@ const stand = (a, yaw, far = 20) => { const d = S.dir(yaw - a * Math.PI / 180, 0
 }
 // on every screen the whole mark is in sight and far from the crosshair
 for (const [w, h] of [[1440, 900], [3440, 1440], [1080, 1920], [844, 390], [390, 844], [320, 568]]) {
-  const small = Math.min(w, h) < 560, inset = small ? 46 : 104, half = 44 * (small ? 0.7 : 1);
+  const { inset, size } = fit(w, h), half = 44 * size;
   for (let a = 0; a < 360; a += 5) { const [x, y] = oval(a * Math.PI / 180, w, h, inset), d = Math.hypot(x, y); assert(off(deg(Math.atan2(x, -y)), a) <= 1, 'in the direction it points'); assert(Math.abs(x) + half <= w / 2 + 1 && Math.abs(y) + 12 <= h / 2, `${w}x${h} at ${a}: ${x}, ${y}`); assert(d > 110, `${w}x${h} at ${a}: ${d} px from the crosshair`); }
 }
 assert.equal(deg(bearing([0, 0, 0], 0, [5, 0, 0])), 90);

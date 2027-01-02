@@ -20,7 +20,7 @@
 // @scry.entry.end
 
 // Angles are in radians from straight ahead, clockwise: 0 ahead, PI / 2 to the right, PI behind.
-const TURN = 2 * Math.PI, FLAT = 1.6; // the marks sit on an oval, and that is at most this much longer one way than the other
+const TURN = 2 * Math.PI, FLAT = 1.8; // the marks sit on an oval, and that is at most this much longer one way than the other
 const wrap = (a) => a - TURN * Math.round(a / TURN);
 
 // Where `to` lies for somebody at `at` who looks along `yaw`, or null when it is right above, below or inside them.
@@ -37,7 +37,7 @@ export function oval(angle, w, h, inset) {
 }
 
 // A thin bow with a small point in its middle, drawn as it lies straight ahead: the point is up, which is outwards.
-export const BOW = 'M-44 11C-28 2-15-2-6-3L0-11L6-3C15-2 28 2 44 11C27 5 13 2 0 2S-27 5-44 11Z';
+export const BOW = 'M-44 10Q-22-1-7-1L0-10L7-1Q22-1 44 10Q0-2-44 10Z';
 
 // Draws marks into `root`. show() adds one, or starts the one with that `key` again; a mark that is gone costs nothing.
 //   angle     where it points, or a function that says so at each frame
@@ -71,6 +71,8 @@ export function edgeMarks(root) {
 
 // ---------- where you were hit from ----------
 export const LASTS = 1500, SAME = 25 * Math.PI / 180, MOST = 6; // ms, how far apart two hits may come from and share a mark, and how many marks at once
+// How far in they sit and how big they are: behind you is just above the health and the gun's name, on a phone as well.
+export const fit = (w, h) => (Math.min(w, h) >= 560 ? { inset: 132, size: 1 } : { inset: h < 560 ? 60 : 46, size: 0.7 });
 // `edges`: an edgeMarks(). `me()`: { p, yaw } now. The server says with each hit where it was fired from (hurt() in sim.js), when the room's
 // `hitmarks` is on. A mark stays on that place while you run and turn; it does not follow whoever shot, so it gives away nothing more.
 export function hitMarks(edges, me) {
@@ -86,8 +88,7 @@ export function hitMarks(edges, me) {
       }
       // as you run through the place itself it keeps the direction it had
       m.from = from; m.at = now; m.last = a; m.angle = () => { const q = me(); return m.last = bearing(q.p, q.yaw, m.from) ?? m.last; };
-      const small = Math.min(innerWidth, innerHeight) < 560;
-      edges.show({ key: m.key, angle: m.angle, ms: LASTS, inset: small ? 46 : 104, size: small ? 0.7 : 1 }, now);
+      edges.show({ key: m.key, angle: m.angle, ms: LASTS, ...fit(innerWidth, innerHeight) }, now);
     },
     get marks() { return live.map((x) => x.angle()); },
   };
