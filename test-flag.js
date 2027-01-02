@@ -154,10 +154,10 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   assert.equal(say({ ...gm({ by: 9 }, { by: 7 }), free: true }, 7, 0), 'Bring it home: your magenta ring  ·  1:01', 'nothing about your own flag when it does not matter');
   assert.equal(say(gm(at, { left: 11200 }), 1, 1), 'Your flag: dropped, home in 12 s  ·  Enemy flag: home  ·  1:01'); assert.match(say(gm(at, { by: 7 }), 0, undefined), /^Magenta flag: home  ·  Cyan flag: P7 has it/);
   assert.equal(say({ ...gm(at, at), hint: true }, 1, 1), 'You are Cyan. Take the magenta flag and bring it home, to your own cyan flag  ·  1:01'); assert(MODES.flag.teams);
-  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), told = page.match(/    flag\(m\) \{.*/)[0]; assert(!told.includes('big('), 'nothing large on the screen'); for (const t of FLAG_LINES) assert(LINES.includes(t), t);
+  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), told = fs.readFileSync(new URL('public/flag-voice.js', import.meta.url), 'utf8'); assert(/^    flag: \(m\) => flags\.news\(m\),/m.test(page) && !told.includes('big('), 'nothing large on the screen'); for (const t of FLAG_LINES) assert(LINES.includes(t), t);
   // the announcer, from each side; whoever only watches hears nothing
   const line = (what, team, side) => flagNews({ what, team, by: 9 }, { side, name: who }).line;
-  assert.deepEqual(['take', 'drop', 'score', 'return', 'back'].map((w) => [line(w, 0, 0), line(w, 0, 1), line(w, 0, undefined)]), [['Your flag was taken', 'Enemy flag taken', null], ['Your flag was dropped', 'Enemy flag dropped', null], ['Enemy captured your flag', 'Enemy flag captured', null], ['Your flag is home again', null, null], ['Your flag is home again', null, null]]);
+  assert.deepEqual(['take', 'drop', 'score', 'return', 'back'].map((w) => [line(w, 0, 0), line(w, 0, 1), line(w, 0, undefined)]), [['Your flag was taken', 'Enemy flag taken', null], ['Your flag was dropped', 'Enemy flag dropped', null], ['Enemy captured your flag', 'Flag captured', null], ['Your flag is home again', null, null], ['Your flag is home again', null, null]]);
   assert.equal(FLAG_LINES.length, 7); for (const t of FLAG_LINES) assert(fs.statSync(new URL(`.${lineFile(t)}`, import.meta.url)).size > 10000, `no recording of "${t}"`);
   // one after the other, and what is old news is left out
   const heard = [], real = globalThis.setTimeout; let clock = 0, due = []; globalThis.setTimeout = (f, ms) => { due.push([clock + ms, f]); return due.length; };

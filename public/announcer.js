@@ -74,7 +74,7 @@ export function inTurn({ busy, say, after, ready = () => true, now = () => perfo
 }
 
 // `ac()`: the page's sound, or null until there is any. `sound()`: { ac, out, volume } to play into, or null while the sound is off. `after(f, ms)`: a timer.
-// `quiet()`: whether the last ten seconds of an Outbreak round or the start of a round (round-break.js) are being counted, when only the numbers are said. `speech`: the browser's own voice, for people's names.
+// `quiet()`: whether my player is paused, when nothing of the match is told (flag-voice.js says why), or the last ten seconds of an Outbreak round or the start of a round (round-break.js) are being counted, when only the numbers are said. `speech`: the browser's own voice, for people's names.
 export function announcer({ ac, sound, after, quiet = () => false, now = () => performance.now(), speech = globalThis.speechSynthesis, Words = globalThis.SpeechSynthesisUtterance }) {
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
   let saying = null, saidAt = 0, firm = false; // saidAt: when the line being said is over; firm: it is a streak, which my own kills wait for

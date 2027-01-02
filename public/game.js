@@ -113,7 +113,7 @@ import { levelOf } from './gone-levels.js';
 import { DRAW, POWERS, announcer } from './announcer.js';
 import { QUICK, STREAKS, killNews, multiKill, streakLine } from './streaks.js';
 import { advanceNews, deathNews, relicNews, titanNews } from './news.js';
-import { caller, flagNews } from './flag.js';
+import { flagVoice } from './flag-voice.js';
 import { tellOutbreak } from './outbreak-voice.js';
 import { territoryCaller, territoryLine } from './territory-voice.js';
 import { countdown } from './outbreak-countdown.js';
@@ -395,9 +395,10 @@ export function start(keep) {
   $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
-  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const out = () => !watching && !!people.get(myId)?.paused; // what happens in the match is not announced on a page whose player is paused: in a second tab it would be told from the other team's side as well
+  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => out() || tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
-  const flagCalls = caller((text) => { if (!voice.has(text)) return 0; say(text); return voice.has(text); });
+  const flags = flagVoice({ voice, out, side: () => people.get(myId)?.side, name: (id) => nameOf(id), note });
   const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side, myId) }); // the countdown before the next round
   const tally = countdown({ say: sayHere, next, busy: voice.busy, hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
@@ -954,7 +955,7 @@ export function start(keep) {
     // what happens in a match mode, for everyone to hear of
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
     relic(m) { if (m.what === 'take') sfx.speed(); tellEvent(relicNews(m, { me: myId, name: nameOf })); },
-    flag(m) { const n = flagNews(m, { side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.line) flagCalls.say(n.line); }, // Capture the Flag (flag.js): the announcer tells it, nothing large on the screen
+    flag: (m) => flags.news(m), // Capture the Flag (flag-voice.js): the announcer tells it, nothing large on the screen
     bomb(m) { // the Bomb mode (bomb.js)
       const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, !n.sub, n.sub); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
       if (m.what !== 'round') tell(); else if (m.n === 1) setTimeout(tell, 700); // the later ones: round-break.js
@@ -1016,7 +1017,7 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; voice.clear(); flagCalls.clear(); won = m.fire ? ending(m.fire) : m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; fireEnd = m.fire ?? null; big(won); if (m.fire) voice.tell(won, m.fire.won ? 'You win' : undefined); else voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
+    over(m) { over = true; voice.clear(); flags.clear(); won = m.fire ? ending(m.fire) : m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; fireEnd = m.fire ?? null; big(won); if (m.fire) voice.tell(won, m.fire.won ? 'You win' : undefined); else voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
     voted(m) { note(`${m.n ? m.tied ? 'A tie, drawn by lot' : 'The vote' : 'Nobody voted, so once more'}: ${MODES[m.mode]?.name} on ${m.name}${KITS[m.kit] ? `, ${KITS[m.kit].name}` : ''}`); },
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
@@ -1926,7 +1927,7 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); scan.heard(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flags.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),

@@ -817,8 +817,10 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   the flags is ever large on the screen (the originator, 2026-12-31).
 - **The announcer** says what happens, from your team's side: "Your flag was
   taken", "Your flag was dropped", "Your flag is home again", "Enemy flag taken",
-  "Enemy flag dropped", "Enemy flag captured", "Enemy captured your flag". The
-  lines wait for each other, and one that is 4 s late is left out.
+  "Enemy flag dropped", "Flag captured", "Enemy captured your flag". The
+  lines wait for each other, and one that is 4 s late is left out. A page whose
+  player is paused announces nothing of the match: with the game open in two tabs,
+  the second one told the same event from the other team's side.
 - **People come back near their own flag**, unless an enemy is there.
 - **Bots.** One in four guards the flag and the others go for the enemy's. On a
   long way two in three go round by a side. The carrier runs home, and waits there

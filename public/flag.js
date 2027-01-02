@@ -66,8 +66,8 @@ export function flagStatus(gm, who, mine, side) {
   if (gm.hint) return `You are ${TEAMS[side].name}. Take the ${colour(1 - side)} flag and bring it home, to your own ${colour(side)} flag`;
   return `Your flag: ${at(ours)}  ·  Enemy flag: ${at(theirs)}`;
 }
-// What the announcer says, from my team's side. Recorded in assets/voice/, and in LINES in announcer.js.
-const SAYS = { take: ['Enemy flag taken', 'Your flag was taken'], drop: ['Enemy flag dropped', 'Your flag was dropped'], score: ['Enemy flag captured', 'Enemy captured your flag'], home: [null, 'Your flag is home again'] };
+// What the announcer says, from my team's side (flag-voice.js says it). Recorded in assets/voice/, and in LINES in announcer.js.
+const SAYS = { take: ['Enemy flag taken', 'Your flag was taken'], drop: ['Enemy flag dropped', 'Your flag was dropped'], score: ['Flag captured', 'Enemy captured your flag'], home: [null, 'Your flag is home again'] };
 export const FLAG_LINES = Object.values(SAYS).flat().filter(Boolean);
 // What to tell of an event { what, team: whose flag, by }: { note, line }: for the kill feed, and for the announcer.
 export function flagNews({ what, team, by }, { side, name }) {
