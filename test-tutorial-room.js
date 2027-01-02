@@ -29,7 +29,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { const x = f(); if (x) return x; await wait(20); } throw new Error(`timed out: ${what}`); };
 
 { // ---------- the menu ----------
-  const ids = {}, $ = (id) => (ids[id] ??= { hidden: false, textContent: '' }), press = (id, more) => ids[id].onclick({ isTrusted: true, ...more });
+  const ids = {}, $ = (id) => (ids[id] ??= { hidden: false, textContent: '', style: {} }), press = (id, more) => ids[id].onclick({ isTrusted: true, ...more });
   let answer = { code: 'tutorial0123abcd' }, went = []; globalThis.fetch = async (url) => { assert.equal(url, '/tutorial'); return { ok: !!answer, status: 500, json: async () => answer }; };
   const menu = (room) => { const keep = { room }, m = tutorialMenu($, { enter: (to) => went.push(to), keep, release: () => went.push('released') }); return { keep, m }; };
   let { keep, m } = menu(null); assert(!ids.tutorial.hidden && ids.others.hidden, 'in the public game there is only Tutorial'); assert.equal(m.started(), null);
@@ -39,7 +39,7 @@ const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while
   const log = console.error; console.error = () => {}; answer = null; await press('tutorial'); console.error = log; assert.match(ids['tutorial-note'].textContent, /Try again/); assert(!ids.tutorial.disabled);
   ({ keep, m } = menu('tutorial0123abcd')); assert(ids.tutorial.hidden && !ids.others.hidden, 'in a tutorial the way back'); press('others', { isTrusted: false }); assert.deepEqual(went, [null]);
   keep.room = null; assert.deepEqual(m.started(), { room: null, pad: true }, 'pressed with a controller');
-  ({ keep, m } = menu('tutorial0123abcd')); went = []; assert(!m.away); m.turnedAway('taken'); assert(m.away && !ids.tutorial.hidden && !ids.others.hidden); assert.deepEqual(went, ['released']); assert.match(ids['tutorial-note'].textContent, /somebody's own tutorial/);
+  ({ keep, m } = menu('tutorial0123abcd')); went = []; assert(!m.away); m.turnedAway('taken'); assert(m.away && !ids.tutorial.hidden && !ids.others.hidden); assert.deepEqual(went, ['released']); assert.equal(ids.go.textContent, 'Fight'); assert.match(ids['tutorial-note'].textContent, /somebody's own tutorial/);
   m.turnedAway('full'); assert.match(ids['tutorial-note'].textContent, /in use/); delete globalThis.fetch;
   console.log('the menu ok');
 }
