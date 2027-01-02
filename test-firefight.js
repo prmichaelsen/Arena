@@ -14,14 +14,13 @@
 // @scry.entry.end
 // `node test-firefight.js`, about a minute. SEED=n for other dice. Whole matches with bots: tools/firefight-bots.js.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import level from './level.js';
 import * as S from './public/shared.js';
 import { create } from './sim.js';
 import { KINDS, checkKinds } from './public/creature-kinds.js';
 import { MODES, plays } from './public/modes.js';
 import { pointsLine, status } from './public/objective.js';
-import { FIRST, HEALTH, MOST, NUMBERS, WAVES, along, checkNests, ending, lengthOf, numbers } from './public/firefight.js';
+import { FIRST, HEALTH, MOST, NUMBERS, WAVES, along, checkNests, ending, lengthOf, numbers, offer } from './public/firefight.js';
 import { nestWays } from './firefight-ways.js';
 import { options, suits } from './next-vote.js';
 
@@ -147,7 +146,9 @@ const quiet = (g) => { g.run(PAUSE + 0.1); for (const p of g.foes()) delete g.st
 { // all waves cleared: won. Everybody is told who did how much, and the page has a picture of it at every moment
   const g = room({}), id = g.join('Ann'); g.hold.set(id, FAR); g.run(PAUSE); g.run(400, () => { for (const p of g.foes()) { g.hold.delete(id); g.kill(p, id); g.of(id).p = [...FAR]; } if (g.over()) g.stop = true; const gm = g.said.findLast((m) => m.t === 's').gm; assert(JSON.parse(JSON.stringify(gm)).lives >= 0); });
   const { fire } = g.over(); assert.deepEqual([fire.won, fire.why, fire.wave], [true, 'waves', WAVES.length]); assert(fire.did[id][0] > 100, `${fire.did[id]}`); assert.deepEqual(g.told('wave').map((m) => m.n), WAVES.map((_, i) => i + 1)); assert.equal(g.m.deaths, 0);
-  const page = fs.readFileSync(new URL('./public/index.html', import.meta.url), 'utf8'); assert.match(page, /<option value="firefight">Firefight/);
+  // the menu lists it only where it can be played, also on a page that has taken over new code and keeps the list it had
+  let shown = null; const doc = { createElement: (tag) => ({ tag, kids: [], append(...k) { this.kids.push(...k); } }) }, list = { ownerDocument: doc, append(x) { assert(!shown); shown = x; }, querySelector: () => shown && { parentNode: { remove() { shown = null; } } } };
+  for (const on of [false, true, true, false, false, true]) { offer(list, on); assert.equal(!!shown, on); } assert.deepEqual([shown.label, shown.kids[0].value, shown.kids[0].textContent], ['Everyone together', 'firefight', MODES.firefight.name]);
   console.log('nine waves won');
 }
 console.log('firefight ok');

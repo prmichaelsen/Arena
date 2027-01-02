@@ -85,7 +85,7 @@ import { dust } from './dust.js';
 import { grow } from './forest.js';
 import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS, plays } from './modes.js';
-import { ending } from './firefight.js';
+import { ending, offer } from './firefight.js';
 import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
@@ -1153,8 +1153,7 @@ export function start(keep) {
   // And the match mode: a new one starts a new match for everyone (sim.js).
   let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null, gm = null } = was; // score: of the two teams; gm: how the match mode stands (objective.js)
   let { vt = null, won = '' } = was; // vt: the vote on the next match, while it is open (vote.js); won: who won the last one
-  const together = $('set-mode').querySelector('[value=firefight]').parentNode; // on the list only where the level has what the mode needs
-  function showMode(id) { if (id) mode = id; const fits = plays('firefight', keep.level); if (fits !== !!together.parentNode) fits ? $('set-mode').append(together) : together.remove(); if (mode === 'bomb') loadBomb(); voice.mode(mode); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
+  function showMode(id) { if (id) mode = id; offer($('set-mode'), plays('firefight', keep.level)); if (mode === 'bomb') loadBomb(); voice.mode(mode); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
   $('set-mode').onchange = (e) => {
     const id = e.target.value; $('modeline').textContent = MODES[id].about;
     if (keep.connected() && joined) { tell({ t: 'mode', id }); return; }

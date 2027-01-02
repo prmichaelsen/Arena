@@ -93,3 +93,8 @@ export function teamLine(gm, mine, clockText) {
   return `${wait}  ·  the vein has grown ${Math.floor(gm.front)} m${gm.rest ? `  ·  wave ${gm.wave + 1} in ${clockText(gm.rest)}` : ''}`;
 }
 export const ending = ({ won, why }) => (won ? 'You held them off' : why === 'vein' ? 'The vein has reached your base' : 'Your team is out of lives');
+// The mode is on the menu's list only on a level that has what it needs. An open page takes over new code with the list as it is, so it is looked at each time
+export function offer(list, on) {
+  const has = list.querySelector('[value=firefight]'); if (!!has === on) return; if (has) return has.parentNode.remove();
+  const doc = list.ownerDocument, group = doc.createElement('optgroup'), option = doc.createElement('option'); group.label = 'Everyone together'; option.value = 'firefight'; option.textContent = 'Firefight'; group.append(option); list.append(group);
+}
