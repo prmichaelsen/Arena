@@ -62,7 +62,7 @@ A `hidden` level, which nobody can choose, needs none of these. There are two: t
 and the plain one on which the firefight is tried (`level-firefight-yard.js`).
 
 The second has `trial: 'firefight'` too, which makes it a test level. A server started with `ARENA_TRIALS=on`, as the dev
-copy is, offers it in the Levels menu with the mark TEST, and choosing it starts that mode. Every other server takes it out
+copy is, offers it in the Levels menu with the mark TEST, and choosing it starts that mode. The vote after a match never offers it. Every other server takes it out
 as it reads the levels (`trial-levels.js`), so the public game does not have it: `test-trial-levels.js` starts a server with
 the public one's settings and checks that. Set `ARENA_TRIALS=on` for a server of your own on which you want to try it.
 

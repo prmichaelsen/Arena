@@ -7,7 +7,7 @@
 // summary: >
 //   Keeps ArenaCraft's test levels off the public game: starts the server with the settings of deploy/arena.service and looks for them in the menu, asks for them as a
 //   player can, and opens a firefight room. Then starts one with ARENA_TRIALS=on, as dev has it, and checks that the card is there, that choosing it starts the firefight,
-//   and that the vote offers it in that mode only. Also: test-trial-levels.js, firefight-yard, Firefight test yard, public build check, release check, arena.us.org.
+//   and that the vote after another match never offers it. Also: test-trial-levels.js, firefight-yard, Firefight test yard, public build check, release check, arena.us.org.
 // applies: >
 //   adding a test level, changing deploy/arena.service, releasing to arena.us.org, changing who can choose a level
 // seeded_questions:
@@ -42,8 +42,9 @@ const service = fs.readFileSync(path.join(here, 'deploy/arena.service'), 'utf8')
   assert(!off.some((l) => l.trial) && off.length === on.length - trials.length); for (const l of trials) assert.equal(on.find((x) => x.id === l.id).hidden, false); assert(level.levels.find((l) => l.id === 'firefight-yard').hidden, 'level.js is left as it was');
   const offered = (levels, last) => new Set(Array.from({ length: 300 }, () => options(last, levels)).flat().filter((o) => ids.includes(o.level)).map((o) => `${o.mode} ${o.level}`));
   for (const mode of ['hill', 'deathmatch']) assert.equal(offered(off, { mode, level: 'orbit' }).size, 0);
-  assert.deepEqual([...offered(on, { mode: 'hill', level: 'orbit' })], ['firefight firefight-yard'], 'the vote on dev: in its own mode and in no other');
-  for (const l of on.filter((l) => l.trial)) assert.deepEqual(Object.keys(MODES).filter((m) => suits(m, l)), [l.trial]);
+  for (const mode of Object.keys(MODES)) assert.equal(offered(on, { mode, level: 'orbit' }).size, 0, 'the vote on dev does not lead to a test level either');
+  assert.deepEqual([...offered(on, { mode: 'firefight', level: 'firefight-yard' })], ['firefight firefight-yard'], 'after a match on it, it can be played again');
+  for (const l of on.filter((l) => l.trial)) assert.deepEqual(Object.keys(MODES).filter((m) => suits(m, l)), []);
   const doc = { createElement: () => ({}) }; assert.deepEqual(testMark({ id: 'orbit' }, doc), []); assert.equal(testMark({ trial: 'firefight' }, doc)[1].textContent, 'TEST');
   console.log(`test levels: ${ids.join(', ')}; only a server that is told to has them`);
 }

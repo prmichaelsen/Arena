@@ -32,8 +32,8 @@ export const SHOW = 3000, VOTE = 30000, LAST = 5000, OPTIONS = 8;
 const NEEDS = { firefight: () => true, flag: hasFlags, hill: hasHills, deathmatch: () => true, teams: () => true }; // the other modes use the places in mode-places.js
 
 // Whether a mode is offered on a level: the level has places for it, and bots, and is not still being built. The Sandbox has none, so it only comes up when it was just played.
-// A test level is offered in the mode it is there for (trial-levels.js).
-export const suits = (mode, level) => !level.hidden && (!level.trial || level.trial === mode) && !level.noBots && !level.unfinished && plays(mode, level) && (NEEDS[mode] ?? hasPlaces)(level.id);
+// A test level is never offered (trial-levels.js): people choose it from the menu, and like the Sandbox it only comes up when it was just played.
+export const suits = (mode, level) => !level.hidden && !level.trial && !level.noBots && !level.unfinished && plays(mode, level) && (NEEDS[mode] ?? hasPlaces)(level.id);
 
 // The matches to pick from, the one just played last. No mode and no level comes up more than twice, as long as there are enough others.
 export function options(last, levels, luck = Math.random) {

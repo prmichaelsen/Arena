@@ -17,7 +17,8 @@
 //   - "Why is firefight-yard missing on my own server?"
 //   - "ARENA_TRIALS"
 // @scry.entry.end
-// `trial` names the match mode a level is there to try: choosing the level starts that mode, and the vote offers it in no other.
+// `trial` names the match mode a level is there to try: choosing the level starts that mode. The vote after a match does not offer it, so that
+// nobody comes to it without having chosen it (next-vote.js). After a match on it, it can be played again.
 // The levels are left alone in level.js, where such a level is `hidden`, so that every test and tool finds it and no mode's tests ask for places on it.
 // A server that runs as the public one does (deploy/arena.service) has none, whatever else is set.
 export const trialsOn = (env = process.env) => env.ARENA_TRIALS === 'on' && env.NODE_ENV !== 'production';

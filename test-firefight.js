@@ -49,7 +49,7 @@ const FAR = [-28, 0.01, 56]; // a corner far from the vein
 { // where it is offered: only on a level with nests and a vein; elsewhere the host cannot choose it, and a change of level ends it
   for (const l of levels) { assert.equal(plays('firefight', l), !!l.nests && !!l.vein); assert.equal(suits('firefight', l), !!l.nests && !l.hidden && !l.unfinished && !l.noBots, l.id); checkNests(l); }
   for (const mode of Object.keys(MODES)) assert(plays(mode, yard)); assert(!plays('firefight', levels[0]));
-  const shown = [...levels, { ...plain, hidden: false }]; let n = 0; for (let i = 0; i < 300; i++) for (const o of options({ mode: 'hill', level: 'orbit' }, shown)) if (o.mode === 'firefight') { n++; assert.equal(o.level, 'plain'); } assert(n > 20, 'the vote never offers it');
+  const shown = [...levels, { ...plain, hidden: false, trial: undefined /* an ordinary level: the vote offers no test level */ }]; let n = 0; for (let i = 0; i < 300; i++) for (const o of options({ mode: 'hill', level: 'orbit' }, shown)) if (o.mode === 'firefight') { n++; assert.equal(o.level, 'plain'); } assert(n > 20, 'the vote never offers it');
   const g = room({ mode: 'deathmatch', level: 'orbit' }), me = g.join('Ann'); g.sim.message(me, { t: 'mode', id: 'firefight' }); g.run(6); assert.equal(g.st.mode, 'deathmatch'); assert(!g.st.nextMode);
   assert.equal(room({ level: 'orbit' }).st.mode, 'deathmatch', 'a room that was saved with it');
   const h = room({}, { ...plain, hidden: false }), ann = h.join('Ann'); h.run(PAUSE + 3); assert(h.foes().length); h.sim.message(ann, { t: 'choose', id: 'orbit' }); h.run(1); assert.equal(h.st.level, 'orbit'); assert.equal(h.st.mode, 'deathmatch'); assert(!h.foes().length && !h.gm());

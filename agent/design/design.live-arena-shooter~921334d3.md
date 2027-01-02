@@ -390,7 +390,7 @@ back, so a delayed connection can still aim fairly.
   other. Bots have no vote. Once everyone has picked, a flashing countdown of
   5 s runs, in which they can still change their vote, and then the vote
   closes. It never goes past the 30 s. A tie is drawn by lot, and without a vote the same match is played
-  again. The Sandbox only comes up when it was just played. While others vote,
+  again. The Sandbox, and dev's Firefight test yard, only come up when they were just played. While others vote,
   the menu cannot change the level or the mode. With only bots there is no
   vote, and the same match starts again after 9 s.
 - **The announcer says what is written large during a match**
