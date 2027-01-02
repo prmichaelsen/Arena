@@ -32,7 +32,8 @@ import { fetchModel } from './stands.js';
 const NEAR = 0.13; // drawn with all its shape from this share of half the screen's height on: a crab within about 32 m, a larva within 4 m
 const QUICK = 4; // steps a second at most: a small one that runs would only flicker
 const FALL = 0.45, LIE = 1.3, SINK = 0.9, RISE = 0.55; // s a dead one takes to fall, lies there, and sinks into the ground; one that comes out of a nest takes to rise
-const ACTS = { crab: crabAct }, MOST = 3; // what decides which move one shows, by the `moves` of its stage's file; of a model with a skin this many at most are drawn with all their shape
+const ACTS = { crab: crabAct }; // what decides which move one shows, by the `moves` of its stage's file
+const MOST = 3, BRIGHT = 1.5; // of a model with a skin this many at most are drawn with all their shape; its picture comes out darker here than on the page where it was picked
 const ball = new THREE.Sphere(), sight = new THREE.Frustum(), both = new THREE.Matrix4(), root = new THREE.Matrix4(), spot = new THREE.Vector3(), size = new THREE.Vector3(), face = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
 // The parts of a model file and where its feet are, for gait().
@@ -70,7 +71,7 @@ async function modelOf(gltf, places) {
     return { parts: body.parts, shapes, mats: { near: mat, far: mat }, most: Infinity, pose: (out, offset, root, c) => body.pose(out, offset, root, { ...c, hidden: hidden(c.kind) }) };
   }
   const body = clipBody(await readClips(gltf)), shapes = {}, mats = {};
-  gltf.scene.traverse((x) => { if (!x.isSkinnedMesh) return; const { map, normalMap } = x.material; shapes[x.name] = x.geometry; mats[x.name] = material(places, true, x.geometry.attributes.color ? { vertexColors: true } : { map, normalMap }); });
+  gltf.scene.traverse((x) => { if (!x.isSkinnedMesh) return; const { map, normalMap } = x.material; shapes[x.name] = x.geometry; mats[x.name] = material(places, true, { color: new THREE.Color().setScalar(BRIGHT), ...(x.geometry.attributes.color ? { vertexColors: true } : { map, normalMap }) }); });
   return { parts: body.parts, shapes, mats, most: MOST, pose(out, offset, root, c) { c.act.pose(body, c.age); body.write(out, offset, root.elements); } };
 }
 
