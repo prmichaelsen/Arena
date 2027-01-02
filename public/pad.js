@@ -1,6 +1,8 @@
 // Playing with a game controller. game.js calls poll() every frame and reads f, s, x, y, fire, jump, crouch, zoom and scores.
 // Browsers know the layout of common controllers. Many PS2-to-USB adapters are not among them and number
 // their buttons in their own way, so for those the first layout is a guess and Settings can learn the real one.
+import { local } from './local.js';
+
 const DEAD = 0.2; // how far a stick moves before it counts
 const b = (i) => ['b', i], a = (i, way) => ['a', i, way, 0]; // a button, or a stick direction: number, which way, resting value
 const KNOWN = { up: [a(1, -1), b(12)], down: [b(13)], left: [b(14)], right: [a(0, 1), b(15)], lookUp: [a(3, -1)], lookRight: [a(2, 1)],
@@ -43,7 +45,7 @@ export function controller({ press, gone, menu }) {
   function use(g) {
     standard = g.mapping === 'standard'; steps = standard ? STEPS : [...STEPS, ...MENU_STEPS];
     index = g.index; id = g.id; before = null; lesson = null; pad.name = g.id.replace(/\s*\(.*$/, '').trim() || 'Controller';
-    let own = null; try { own = JSON.parse(localStorage.getItem(`arena-pad-${id}`)); } catch { /* none saved */ }
+    let own = null; try { own = JSON.parse(local.getItem(`arena-pad-${id}`)); } catch { /* none saved */ }
     if (own?.v) own = null; // saved by the setup window that was taken out on 2026-12-31, so back to the usual buttons
     pad.known = !!own || g.mapping === 'standard'; layout = (own && viewed(ridden(own))) || (g.mapping === 'standard' ? KNOWN : guess(g.axes.length)); menuKeys();
   }
@@ -81,7 +83,7 @@ export function controller({ press, gone, menu }) {
   }
   function finish() {
     layout = lesson.layout; lesson = null; pad.known = true; menuKeys();
-    try { localStorage.setItem(`arena-pad-${id}`, JSON.stringify(layout)); } catch { /* lasts until the page closes */ }
+    try { local.setItem(`arena-pad-${id}`, JSON.stringify(layout)); } catch { /* lasts until the page closes */ }
   }
   function prompt() {
     if (!lesson) return '';

@@ -23,23 +23,41 @@
 import * as THREE from 'three';
 import { worn } from './worn.js';
 import { contact } from './contact.js';
+import { local } from './local.js';
 
 // key, name in Settings, whether it is on by itself, a word more about it
 export const TECHNIQUES = [
   ['film', 'Film colours', true], ['worn', 'Worn surfaces', true, 'stains and grit'], ['gloss', 'Shiny metal', true], ['rims', 'Shade round things', true],
   ['soft', 'Soft shadow edges', true], ['leaves', 'Light through ice and leaves', true], ['dust', 'Dust from vehicles', true], ['beams', 'Headlight beams', true],
 ];
-const store = () => { try { return localStorage; } catch { return null; } };
-const kept = (k, by) => (store()?.getItem(`arena-gfx-${k}`) ?? (by ? '1' : '0')) === '1', names = TECHNIQUES.map(([k]) => k);
+const kept = (k, by) => (local.getItem(`arena-gfx-${k}`) ?? (by ? '1' : '0')) === '1', names = TECHNIQUES.map(([k]) => k);
 const asked = Object.fromEntries(TECHNIQUES.map(([k, , by]) => [k, kept(k, by)])); // what each switch says
 let all = kept('all', true); // the switch for all of them: off, none is drawn, and each switch keeps what it says
 export const use = {}; // what is drawn
-const settle = () => { for (const k of names) use[k] = all && asked[k]; }; settle();
+const broken = new Map(); // what does not work in this browser, and why: off until the page is loaded again, whatever its switch says
+const settle = () => { for (const k of names) use[k] = all && asked[k] && !broken.has(k); }; settle();
+// Something failed: it is turned off, and everything else goes on. True when that was news.
+export function fails(key, e) {
+  if (broken.has(key)) return false;
+  broken.set(key, String(e?.message ?? e)); settle(); console.error(`${key} does not work here, so it is off:`, e); return true;
+}
+// What f() gives, or `or` when it throws, and then it is not called again.
+export function guarded(key, f, or) { if (broken.has(key)) return or; try { return f(); } catch (e) { fails(key, e); return or; } }
+export const bare = () => { for (const k of names) broken.set(k, 'started without effects'); settle(); }; // for keep.plain, see safe-start.js
+export const allFail = (e) => names.filter((k) => fails(k, e)); // the ones that were not off yet
+// Which of them had a hand in a shader, by words that only they put in it.
+const MARKS = { film: /0\.585122/, gloss: /#define GLOSS\b/, leaves: /#define (LEAF|ICE)_LIGHT\b/, soft: /#define SHADOWMAP_TYPE_VSM\b|VSM_SAMPLES/, dust: /attribute vec4 go, spot/, beams: /varying vec3 n, e, way/ };
+export function suspects(source) {
+  const all = names.filter((k) => use[k] && MARKS[k]?.test(source)), own = all.filter((k) => k !== 'soft'); // soft shadows are in every lit surface, so they are the last to be blamed
+  return own.length ? own : all;
+}
+// One part of a level: when it cannot be drawn, the level goes without it.
+export const piece = (what, f, or) => { try { return f(); } catch (e) { console.error(`${what} not drawn:`, e); return or; } };
 export const allOn = () => all;
 // Sets one switch, or with 'all' the one for all of them. It is remembered on this device.
 export function choose(key, on) {
   if (key === 'all') all = on; else asked[key] = on;
-  try { store()?.setItem(`arena-gfx-${key}`, +on); } catch { /* kept until the page is closed */ }
+  local.setItem(`arena-gfx-${key}`, +on);
   settle();
 }
 export const phone = () => matchMedia('(pointer: coarse)').matches;
@@ -76,12 +94,12 @@ export function dress(world, level) {
     const from = m.userData.own ??= { map: m.map }, named = from.map?.userData.picture, ready = named && from.map.image?.complete && from.map.image.naturalWidth; if (named && !ready) waiting = true;
     if (!named && !m.alphaTest && !m.userData.icy) continue;
     teach(m);
-    if (ready) m.map = use.worn ? worn(from.map, small) : from.map;
+    if (ready) m.map = use.worn ? guarded('worn', () => worn(from.map, small), from.map) : from.map;
     define(m, 'GLOSS', use.gloss && named && m.isMeshPhongMaterial); define(m, 'LEAF_LIGHT', use.leaves && m.alphaTest > 0); define(m, 'ICE_LIGHT', use.leaves && m.userData.icy);
     m.needsUpdate = true;
   } });
-  let rims = world.userData.rims; if (use.rims && !rims) world.add(rims = world.userData.rims = contact(level.boxes)); if (rims) rims.visible = use.rims;
-  if (waiting) setTimeout(() => world.parent && dress(world, level), 250);
+  let rims = world.userData.rims; if (use.rims && !rims && (rims = guarded('rims', () => contact(level.boxes)))) world.add(world.userData.rims = rims); if (rims) rims.visible = use.rims;
+  if (waiting) setTimeout(() => world.parent && guarded('level surfaces', () => dress(world, level)), 250);
 }
 
 // The rows in Settings, the one for all of them first. set(key, on) puts a change on the screen. What comes back shows the switches as they are now.
@@ -94,6 +112,6 @@ export function rows(box, set) {
     row.append(text, ' ', tick); return row;
   };
   box.replaceChildren(row('all', 'All effects below', 'G', 'mouse'), ...TECHNIQUES.map(([key, name, , hint]) => row(key, name, hint)));
-  const show = () => { for (const tick of box.querySelectorAll('[data-gfx]')) { const k = tick.dataset.gfx; tick.checked = k === 'all' ? all : asked[k]; tick.disabled = k !== 'all' && !all; } };
+  const show = () => { for (const tick of box.querySelectorAll('[data-gfx]')) { const k = tick.dataset.gfx; tick.checked = k === 'all' ? all : asked[k] && !broken.has(k); tick.disabled = k !== 'all' && (!all || broken.has(k)); tick.closest('label').classList.toggle('broken', broken.has(k)); } };
   show(); return show;
 }

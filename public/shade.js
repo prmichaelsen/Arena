@@ -21,6 +21,7 @@
 // part of its picture arrives, and after that only looked up. People, vehicles, crates and cranes throw none: they move, and the
 // whole level would have to be drawn a second time for every frame. People do not darken in a shadow either, so nobody is hidden by one.
 import * as THREE from 'three';
+import { local } from './local.js';
 
 const SIDE = 4096, SIDE_PHONE = 2048; // of the picture of the shadows, in pixels
 // three.js looks each point up five times, for a softer edge. Once is enough at this size, as the graphics card blends the four pixels around it by itself.
@@ -34,7 +35,7 @@ export const shaded = (level) => !level.murk && !level.ground && !level.boxes.so
 
 // The switch in Settings, kept on this device. Without them the light is that of the levels that have none.
 const KEY = 'arena-shadows';
-export const wanted = () => globalThis.localStorage?.getItem(KEY) !== '0';
+export const wanted = () => local.getItem(KEY) !== '0';
 
 const solid = (x) => x.isMesh && !x.material.transparent && (x.material.isMeshLambertMaterial || x.material.isMeshPhongMaterial);
 
@@ -51,7 +52,7 @@ export function shade(renderer, sun, air, world, level, phone = matchMedia('(poi
   const on = shaded(level), { shadow, target } = sun;
   target.position.set(0, 0, 0); target.updateMatrixWorld();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  const keep = (yes) => globalThis.localStorage?.setItem(KEY, +yes);
+  const keep = (yes) => local.setItem(KEY, +yes);
   sun.castShadow = false; if (!on) return keep;
   const plain = [air.intensity, sun.intensity], turn = (yes) => {
     [air.intensity, sun.intensity] = yes ? [AIR, SUN] : plain; sun.castShadow = yes;

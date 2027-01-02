@@ -56,6 +56,8 @@ import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
 import * as gfx from './graphics.js';
+import { local } from './local.js';
+import { screen, watchShaders } from './screen.js';
 import { film } from './film.js';
 import { soften } from './soft.js';
 import { dust } from './dust.js';
@@ -80,7 +82,8 @@ import { panes } from './thin-ice.js';
 export function start(keep) {
   ownLook();
   const was = keep.data || {}, watching = keep.watching;
-  const off = new AbortController(), signal = off.signal; // removes every listener at once
+  const off = keep.off = new AbortController(), signal = off.signal; // removes every listener at once
+  local.plain(!!keep.plain); if (keep.plain) gfx.bare(); // the first try failed (safe-start.js)
   S.setLevel(keep.level);
   const $ = (id) => document.getElementById(id);
   const V = (a) => new THREE.Vector3(...a);
@@ -88,7 +91,7 @@ export function start(keep) {
   // ---------- scene ----------
   // the canvas outlives a swap, because it is what holds the captured mouse
   if (!keep.renderer) {
-    keep.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    keep.renderer = screen(keep);
     document.body.prepend(keep.renderer.domElement);
   }
   const renderer = keep.renderer;
@@ -127,9 +130,15 @@ export function start(keep) {
   bloom.highPassUniforms.smoothWidth.value = 0.36; // glow fades in with brightness: none at 0.4, a fifth at 0.5, half at 0.58, full at 0.76
   // and a colour past 1 in any part glows too, however dark it is to the eye: the strips of the red, violet and orange guns (vivid in guns.js)
   bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = max( luminance( texel.xyz ), ( max( texel.r, max( texel.g, texel.b ) ) - 1.0 ) * 1.4 );');
-  bloom.enabled = was.bloom ?? localStorage.getItem('arena-glow') !== '0'; composer.addPass(bloom);
+  bloom.enabled = !keep.plain && (was.bloom ?? local.getItem('arena-glow') !== '0'); composer.addPass(bloom);
   const output = new OutputPass(); composer.addPass(output);
-  const setFilm = film(output); setFilm(gfx.use.film);
+  const setFilm = gfx.guarded('film', () => film(output), () => {}); setFilm(gfx.use.film);
+  let lame = []; // the techniques whose shader does not work here: turned off before the next picture
+  watchShaders(renderer, (source, log) => {
+    console.error('a shader does not work here:', log.slice(0, 800));
+    if (/luminosityThreshold|gaussianCoefficients|bloomStrength/.test(source)) bloom.enabled = false;
+    lame.push(...gfx.suspects(source).filter((k) => gfx.fails(k, log)));
+  });
   function resize() {
     // the space the page really has, which on a phone changes with turning it and with the browser's bar
     const width = renderer.domElement.clientWidth || innerWidth, height = renderer.domElement.clientHeight || innerHeight;
@@ -154,7 +163,7 @@ export function start(keep) {
   };
   const clockU = { value: 0 }; // seconds, shared by every moving surface
   const floorArt = picture('deck'), wallArt = picture('panel'), glowArt = picture('glow'), skyArt = picture('nebula');
-  space.add(planet(skyArt, clockU, renderer.getPixelRatio()).place(330, 120, -400));
+  gfx.piece('planet', () => space.add(planet(skyArt, clockU, renderer.getPixelRatio()).place(330, 120, -400)));
   // Circuit lines set into a surface, with pulses of light running along them.
   function live(colour, map, strength) {
     const m = new THREE.MeshPhongMaterial({ map, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.7), specular: 0x5a6a80, shininess: 38, emissive: colour.clone().lerp(new THREE.Color(0xffffff), 0.15), emissiveMap: glowArt, emissiveIntensity: strength });
@@ -209,6 +218,13 @@ export function start(keep) {
     if (S.murk && !open) veil(scene, space);
     forest?.update(camera, open || !S.murk ? Infinity : S.fog.far); walks?.update(camera, open || !S.murk ? Infinity : S.fog.far);
   }
+  // Puts what is turned on in Settings on the screen, or only the techniques in `keys`. One that throws is turned off and taken away again.
+  function techniques(keys) {
+    const has = (k) => !keys || keys.includes(k);
+    if (has('film')) setFilm(gfx.use.film);
+    if (has('soft')) { if (gfx.use.soft) gfx.guarded('soft', () => soften(renderer, sun, true)); if (!gfx.use.soft) gfx.piece('shadows', () => soften(renderer, sun, false)); }
+    if (world && (!keys || keys.some((k) => k !== 'film' && k !== 'soft'))) gfx.piece('level surfaces', () => gfx.dress(world, S));
+  }
   function buildWorld() {
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
@@ -217,7 +233,7 @@ export function start(keep) {
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
-      const under = S.look === 'ice' ? shelter(S) : undefined, l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, under); world.add(l.group); bunkers(world, S, l, picture); if (S.look === 'ice') { l.rock.userData.icy = true; ice(world, S, l, under.later); }
+      const under = S.look === 'ice' ? shelter(S) : undefined, l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, under); world.add(l.group); gfx.piece('bunkers', () => bunkers(world, S, l, picture)); if (S.look === 'ice') { l.rock.userData.icy = true; gfx.piece('ice', () => ice(world, S, l, under.later)); }
       if (l.sky) { dusk = l.sky; space.add(dusk); }
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
@@ -225,12 +241,12 @@ export function start(keep) {
     const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk && !S.look);
     for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
-    if (S.look === 'swoop') swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t));
-    if (S.look === 'swoop') alien(world, S.bounds.max[0], clockU); // curved towers, domes and ships outside the map, in place of the gates and spires
-    panes(world, S);
-    forest = S.wood ? grow(S, S.wood, world, clockU) : null; walks = walkLook(S, world);
-    { const set = shade(renderer, sun, air, world, S); setShadows = (on) => { set(on); soften(renderer, sun, gfx.use.soft); }; soften(renderer, sun, gfx.use.soft); }
-    gfx.dress(world, S);
+    if (S.look === 'swoop') gfx.piece('swoop', () => swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t)));
+    if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires
+    gfx.piece('panes', () => panes(world, S));
+    forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
+    { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
+    techniques();
     padRings = S.pads.map((p) => {
       if (S.look === 'swoop') return lift(world, p, clockU);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial({ color: p.colour === undefined ? 0x1c6b2c : new THREE.Color(p.colour).multiplyScalar(0.4) }));
@@ -252,9 +268,9 @@ export function start(keep) {
         m.position.copy(V(p.p)).addScaledVector(ahead, along); m.position.y += 0.09; world.add(m);
       }
     }
-    belts(world, S.belts, clockU);
-    turnStands = stands(world, S.shows, label); switchLook(world, S.switches, label); lightCircle = circleLook(world, S.circles, label);
-    crates = crateLook(world); wrecked = 0; drawCranes = cranes(world, S.cranes);
+    gfx.piece('belts', () => belts(world, S.belts, clockU));
+    turnStands = gfx.piece('stands', () => stands(world, S.shows, label), () => {}); gfx.piece('switches', () => switchLook(world, S.switches, label)); lightCircle = circleLook(world, S.circles, label);
+    crates = crateLook(world); wrecked = 0; drawCranes = gfx.piece('cranes', () => cranes(world, S.cranes), () => {});
     itemMeshes = S.items.map((it) => {
       const g = new THREE.Group(), big = it.hp > 50 ? 1.5 : 1;
       if (it.power) { // jetpack or overdrive: its shape and name over a hoop
@@ -287,7 +303,7 @@ export function start(keep) {
   const arms = ownArms(guns); gun.add(arms); // my hands on it, in my team's colour (own-arms.js)
 
   // ---------- sound: synthesised, apart from the recordings in sounds.js ----------
-  const saved = (k, or) => { const x = parseFloat(localStorage.getItem(`arena-${k}`)); return Number.isFinite(x) ? x : or; };
+  const saved = (k, or) => { const x = parseFloat(local.getItem(`arena-${k}`)); return Number.isFinite(x) ? x : or; };
   let { ac = null, muted = saved('muted', 0) > 0, noiseBuf = null } = was, volume = saved('volume', 100), master = null;
   function openMaster() { master = ac.createGain(); master.gain.value = volume / 100; master.connect(ac.destination); }
   if (ac) openMaster();
@@ -473,7 +489,7 @@ export function start(keep) {
   // The jetpack's loop (jetsound.js). Where a box in the level offers the list, a pick made there is used and remembered; everywhere else it is JET.
   let jets = null;
   const offered = (menu) => S.switches.some((s) => s.menu === menu);
-  const jetPick = () => { const own = offered('jetpack') && localStorage.getItem('arena-jet-sound'); return JETS.some((j) => j.id === own) ? own : JET; };
+  const jetPick = () => { const own = offered('jetpack') && local.getItem('arena-jet-sound'); return JETS.some((j) => j.id === own) ? own : JET; };
   const jetAudio = () => jets ??= jetSounds(ac, master, loadSound);
   function roar(who, at) { // called every frame while they thrust; true once the recording plays
     return !ac || jetAudio().burn(who, jetPick(), muted ? 0 : jetLoud(at ? camera.position.distanceTo(V(at)) : 0));
@@ -739,7 +755,7 @@ export function start(keep) {
     return o.map((x, i) => x + d[i] * far);
   }
   // ---------- third person (third.js) ----------
-  let camBy = localStorage.getItem('arena-camera') === 'third' ? 'third' : 'first', eyeAt = [0, -1e9, 0], room = 0; // eyeAt: my eye, smoothed over stairs; room: how far back the camera is
+  let camBy = local.getItem('arena-camera') === 'third' ? 'third' : 'first', eyeAt = [0, -1e9, 0], room = 0; // eyeAt: my eye, smoothed over stairs; room: how far back the camera is
   const third = () => views(camBy, { zooming, watching, driving: !!wheel });
   // the camera keeps out of vehicles as well as walls, but for the one I sit in
   const hull = (o, d) => { let far = Infinity; for (const c of cars.cars.values()) if (c.id !== ride?.id) far = Math.min(far, VH.rayCar(o, d, c)); return far; };
@@ -1107,16 +1123,16 @@ export function start(keep) {
     showHost();
   }
   showHost();
-  const store = (k, v) => localStorage.setItem(`arena-${k}`, v);
+  const store = (k, v) => local.setItem(`arena-${k}`, v);
   // Crouch by holding the key, or press once to go down and again to stand. Until chosen: hold on a keyboard, toggle on a phone.
-  let crouchBy = localStorage.getItem('arena-crouch');
+  let crouchBy = local.getItem('arena-crouch');
   const crouchToggles = () => (crouchBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
   const crouching = () => !!(crouchToggles() ? keys.low : keys.ShiftLeft || keys.ShiftRight || keys.KeyC); // keys.low: toggled down
   // Every life starts standing: the toggle is cleared, and a crouch still held counts again once it is let go.
   let stale = false;
   function standUp() { keys.low = false; stale = true; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   // The scope likewise: shown while the button is held, or opened by one press and closed by the next.
-  let scopeBy = localStorage.getItem('arena-scope');
+  let scopeBy = local.getItem('arena-scope');
   const scopeToggles = () => (scopeBy ?? (byTouch ? 'toggle' : 'hold')) === 'toggle';
   const canScope = () => alive && !over && !wheel && !!S.WEAPONS[weapon]?.zoom && locked(); // a gun with `zoom`
   // A gun with `closer` has a second level: a toggle goes 1, 2, closed; a hold gets it when pressed again soon after letting go.
@@ -1128,9 +1144,9 @@ export function start(keep) {
     else { if (zooming) unzoomed = now; zooming = 0; }
   }
   // Walking over a gun always takes it. This is whether it also comes into your hands. (arena-pickup: this setting's first form)
-  let autoSwitch = (localStorage.getItem('arena-switch') ?? localStorage.getItem('arena-pickup')) !== '0';
+  let autoSwitch = (local.getItem('arena-switch') ?? local.getItem('arena-pickup')) !== '0';
   // The buttons and joystick on a touch screen. Turned off for playing with a controller, only the pause button stays.
-  let overlay = localStorage.getItem('arena-overlay') !== '0';
+  let overlay = local.getItem('arena-overlay') !== '0';
   const byPad = () => onPad || (touching && !overlay); // the hints name controller buttons
   const scopeHint = () => {
     const hold = !scopeToggles();
@@ -1167,9 +1183,9 @@ export function start(keep) {
   $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked); $('set-shadows').onchange = (e) => setShadows(e.target.checked);
   const showGraphics = gfx.rows(document.querySelector('[data-graphics]'), setGraphics);
   showSettings();
-  $('name').value ||= localStorage.getItem('arena-name') || '';
+  $('name').value ||= local.getItem('arena-name') || '';
   $('menu').onsubmit = (e) => {
-    e.preventDefault(); startAudio(); localStorage.setItem('arena-name', $('name').value);
+    e.preventDefault(); startAudio(); local.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
     if (byTouch || !renderer.domElement.requestPointerLock) touchOn(); else grab(); // some tablets cannot capture a mouse
   };
@@ -1246,7 +1262,7 @@ export function start(keep) {
   // The lists that boxes in a level open when shot, by the name in their `menu`.
   const menus = {
     jetpack: () => ({ title: 'Jetpack sound', about: 'Pick one to hear it. Your pick stays until you change it, in the Sandbox only.', options: JETS, current: jetPick(),
-      pick(id) { localStorage.setItem('arena-jet-sound', id); if (ac && !muted) jetAudio().hear(id); }, left() { jets?.hush(); } }),
+      pick(id) { local.setItem('arena-jet-sound', id); if (ac && !muted) jetAudio().hear(id); }, left() { jets?.hush(); } }),
     music: () => ({ title: 'Jukebox', about: 'Pick a track. It plays for you alone, over and over, until you pick another or stop it. The circles behind the start play the same tracks.', word: 'Playing', stop: STOP, current: music?.playing ?? STOP,
       groups: [{ options: [{ id: STOP, name: 'No music' }] }, ...MODELS.map((m) => ({ name: m.name, by: m.by, options: TRACKS.filter((t) => t.model === m.name) }))], pick: playMusic }),
   };
@@ -1276,7 +1292,7 @@ export function start(keep) {
   }
   // A controller needs no captured mouse. Start plays from the menu, as does A or Cross on Fight, and Start pauses.
   function padOn() {
-    startAudio(); localStorage.setItem('arena-name', $('name').value);
+    startAudio(); local.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
     onPad = true; document.activeElement?.blur(); changed();
     setTimeout(() => { if (!signal.aborted && ac?.state === 'suspended') note('Click the page once to turn the sound on'); }, 800);
@@ -1597,7 +1613,7 @@ export function start(keep) {
     const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xb9ccc0, transparent: true, depthWrite: false })); ring.position.set(p[0], S.bogs[0].y + 0.03, p[2]);
     effect(ring, 0.9, (k) => { ring.scale.setScalar(0.4 + k * (was ? 1.3 : 2.4)); ring.material.opacity = 0.4 * (1 - k); });
   }
-  const clouds = dust(scene, gfx.phone()), ochre = new THREE.Color();
+  const clouds = gfx.guarded('dust', () => dust(scene, gfx.phone()), { mesh: {}, frame() {} }), ochre = new THREE.Color();
   function throwDust(dt, now) {
     if (!gfx.use.dust) { clouds.mesh.visible = false; return; }
     ochre.set(S.LAND?.floor ?? 0x8a93a3).lerp(new THREE.Color(0xffffff), 0.3).multiplyScalar(0.92);
@@ -1607,7 +1623,7 @@ export function start(keep) {
   let peeking = 0;
   function setGraphics(key, on) {
     gfx.choose(key, on); showGraphics(); const all = key === 'all';
-    if (all || key === 'film') setFilm(gfx.use.film); if (all || key === 'soft') soften(renderer, sun, gfx.use.soft); if (world && key !== 'film' && key !== 'soft') gfx.dress(world, S);
+    techniques(all ? undefined : [key]);
     if (!all) return;
     if (locked()) return big(on ? 'Effects on' : 'Effects off', 1100);
     clearTimeout(peeking); $('menu').classList.add('peek'); peeking = setTimeout(() => $('menu').classList.remove('peek'), 2500);
@@ -1750,7 +1766,8 @@ export function start(keep) {
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
     clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);
-    mist(); behind.render([gun, people.get(myId)?.mesh]);
+    mist(); if (lame.length) { const keys = lame; lame = []; techniques(keys); showGraphics(); }
+    try { behind.render([gun, people.get(myId)?.mesh]); } catch (e) { const keys = gfx.allFail(e); if (!keys.length) throw e; techniques(keys); showGraphics(); } // without them the next picture may work
   }
 
   return {
