@@ -8,7 +8,7 @@ summary: >
   for now (perhaps Hive Nest later), being built on dev
   only, a piece at a time: two winding ice canyons
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
-  10 m under the south canyon, thin ice in five places that can be seen through and not
+  10 m under the south canyon, thin ice in six places that can be seen through and not
   shot through, a small cave with a firing ledge over the cavern that one can leap to and not from, a cavern with two crossing bridges and two crow's nest
   ledges, all four with thin low lips that keep people from sliding off, and two crouch tunnels that bots crouch through as well. 230 by
   180 m, two unlike halves. Has the layout, running times from both bases,
@@ -20,7 +20,7 @@ summary: >
   Caverns, rename, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
-  firing ledge, perch, meltwater, window taken out, outside the map,
+  firing ledge, perch, meltwater, window taken out, window back along the passage, sheet of thin ice, slanted pane, outside the map,
   bots on the bridges, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
@@ -56,6 +56,7 @@ seeded_questions:
   - "What keeps people from falling off the ice bridges?"
   - "Why can nobody jump from the firing ledge to a bridge?"
   - "Where did the window onto the ice bridges go?"
+  - "Which wall of the passage to the firing ledge is thin ice?"
   - "What is the ice level called in the game?"
   - "What is outside the ice level, and where does the blizzard begin?"
 extras:
@@ -167,9 +168,10 @@ a stair up into the north canyon.
 **4. Thin ice.** Panes 0.5 m thick, in five places (`b` to `f` on the
 picture): twice in the floor of the south canyon with the labyrinth under it,
 in the sides of both tunnel bridges, and in one wall of the labyrinth. The next
-section says how they work. A sixth, `a`, was a window from the north canyon
+section says how they work. Another, `a`, was a window from the north canyon
 into the cavern. The originator had it replaced by a cave and a ledge on
-2027-01-02 (see "The cave and the firing ledge").
+2027-01-02, and later that day had the wall between that passage and the cavern
+made of thin ice (see "The cave and the firing ledge").
 
 **5. The cavern.** An oval 64 by 54 m with a roof 16 m above the big bridge.
 The big bridge is 12 m wide and crosses it from west to east. The lower bridge
@@ -216,7 +218,8 @@ nest.
 
 ### Thin ice
 
-It is in the game, on dev: a box marked `pane`, drawn by `public/thin-ice.js`.
+It is in the game, on dev: a box marked `pane`, drawn by `public/thin-ice.js`. A sheet
+that lies aslant is a row of thin boxes marked `sheet` as well, drawn in one piece.
 `test-thin-ice.js` fires every gun at somebody behind one. The Sandbox has a pane with a
 dummy behind it, on the left past the row of guns.
 
@@ -265,6 +268,13 @@ But the other direction, the high bridge can jump and land there."
 - **The cave** is 3.8 m wide and lies where the window was. A passage 2.8 m wide and
   3.5 m high leads from it to the right, through the ice, to an open ledge of 4.4 by 5 m
   in the cavern's north-west wall. From the canyon to the ledge it takes 3.2 s.
+- **The passage's wall towards the cavern is one sheet of thin ice,** 16.5 m long, 3.5 m high
+  and 40 cm thick, without posts. It begins where the passage leaves the cave, at
+  (-0.8, -28.9), and ends on the ledge, at (-16.1, -22.9). The originator, 2027-01-02:
+  "the wall that faces the ice cavern, um, bridges should be a transparent sheet of ice."
+  It follows the rules under "Thin ice": people see through it both ways, and shots, blasts,
+  people and bots' eyes end at it. There is no sill outside it, as somebody who landed
+  there would have dry feet and could leap on to a bridge.
 - **From the ledge one sees** the whole big bridge, which is 11 m away and 40 cm higher,
   and the whole lower bridge, 17 m away and 10 m further down.
 - **Distance alone cannot do what he asked.** A running jump carries 22 m on the level

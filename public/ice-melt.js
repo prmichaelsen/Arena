@@ -16,15 +16,22 @@
 //   - "melt level format"
 // @scry.entry.end
 // A level's `melt`: [{ y, pts: [[x, z], ...], half, end: [x0, z0, x1, z1] }]: a strip along a line, its edges hidden in the walls, and the square pool it ends in. The
-// strip may be left out. Where people wade is for the level's `bogs` to say. The ice level's is in ice-perch.js, and the Sandbox has a basin of it.
+// strip may be left out. `half` may be two widths: how far it reaches to the left of the line and to the right. Where people wade is for the level's `bogs` to say. The ice level's is in ice-perch.js, and the Sandbox has a basin of it.
 import * as THREE from 'three';
+
+// what of a flat shape lies below `to` along an axis, or above it with `s` -1
+function cut(ring, axis, to, s) {
+  return ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], p = (to - a[axis]) * s, q = (to - b[axis]) * s, t = p / (p - q); return [...(p >= 0 ? [a] : []), ...(p >= 0 !== q >= 0 ? [a.map((v, k) => v + (b[k] - v) * t)] : [])]; });
+}
 
 export function melt(world, pools = [], clockU) {
   if (!pools.length) return;
   const at = [], put = (...q) => { for (const k of [0, 1, 2, 0, 2, 3]) at.push(...q[k]); };
   for (const { y, pts, half, end: [x0, z0, x1, z1] } of pools) {
-    const line = !pts ? [] : [...pts.filter(([, z]) => z < z0), [(x0 + x1) / 2, z0]], side = line.map(([x, z], i) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l * half, v = (b[1] - a[1]) / l * half; return [[x + v, y, z - u], [x - v, y, z + u]]; });
-    for (let i = 1; i < side.length; i++) put(side[i - 1][0], side[i - 1][1], side[i][1], side[i][0]);
+    const [left, right] = [half ?? 0].flat().length > 1 ? half : [half, half], line = !pts ? [] : [...pts.filter(([, z]) => z < z0), [(x0 + x1) / 2, z0]], side = line.map(([x, z], i) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; return [[x + v * left, y, z - u * left], [x - v * right, y, z + u * right]]; });
+    for (let i = 1; i < side.length; i++) { // where the strip runs into the pool only one of them is drawn, or there is a patch of darker water
+      const four = [side[i - 1][0], side[i - 1][1], side[i][1], side[i][0]]; for (const rest of [cut(four, 2, z0, 1), cut(cut(four, 2, z0, -1), 0, x1, -1)]) for (let k = 2; k < rest.length; k++) for (const q of [rest[0], rest[k - 1], rest[k]]) at.push(...q);
+    }
     put([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0]);
   }
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => +(i % 3 === 1)), 3));

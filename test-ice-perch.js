@@ -6,8 +6,8 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:testing", "testing", "leap-test"]
 // summary: >
 //   Checks the cave and the firing ledge over the cavern of ArenaCraft's ice level with the game's own movement: no walk, hop or jump from the ledge reaches
-//   a bridge, a leap from the big bridge lands on it, both bridges can be seen from it, the cave is closed, and bots neither stand about nor fall there.
-//   Also: test-ice-perch.js, one-way leap, rocket jump and jetpack from the ledge, meltwater, perch.
+//   a bridge, a leap from the big bridge lands on it, the sheet of thin ice along the passage is whole, seen through and stops people, shots and blasts, both bridges can be seen from it, the cave is closed, and bots neither stand about nor fall there.
+//   Also: test-ice-perch.js, one-way leap, rocket jump and jetpack from the ledge, meltwater, perch, SHEET, transparent wall, gap in the ice, no sill.
 // applies: >
 //   moving the firing ledge, widening or moving a bridge in the cavern, changing how people jump or wade
 // seeded_questions:
@@ -18,7 +18,8 @@
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import level from './level.js';
-import { LEDGE } from './ice-perch.js';
+import { LEDGE, SHEET } from './ice-perch.js';
+import { off } from './public/ice-roof.js';
 import { half, line } from './ice-plan.js';
 import { graph, route } from './paths.js';
 import { create } from './sim.js';
@@ -43,6 +44,19 @@ for (let i = 1; i < WALK.length - 1; i++) { const [a, b] = [WALK[i - 1], WALK[i]
   const eye = [HERE[0], HERE[1] + 1.6, z1 - 0.5], sees = (p) => { const d = p.map((v, i) => v - eye[i]), n = Math.hypot(...d); return S.rayWorld(eye, d.map((v) => v / n)) > n - 0.5; }; let big = 0, low = 0, n = 0;
   for (let k = 0; k < 20; k++) { n++; if (sees([-24 + 3 * k, 1.2, 0])) big++; if (sees([MID, DOWN + 1.2, -25 + 50 * k / 19])) low++; }
   console.log(`from the ledge one sees ${big} of ${n} places on the big bridge and ${low} of ${n} on the lower one`); assert(big > 15 && low > 5);
+}
+{ // the passage's wall towards the cavern is thin ice from the cave to the ledge: seen through all the way along, and nothing and nobody goes through
+  const spots = []; for (let i = 1; i < SHEET.pts.length; i++) { const [a, b] = [SHEET.pts[i - 1], SHEET.pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (let s = 0.1; s < l; s += 0.25) spots.push({ x: a[0] + u[0] * s, z: a[1] + u[1] * s, n: [u[1], -u[0]] }); } // n: out of the passage, towards the cavern
+  const sides = spots.map(({ x, z, n }) => [1, -1].map((k) => [x - n[0] * k, z - n[1] * k])), eyes = [0.05, 0.6, 1.2, 1.8, 2.4, 3], hits = (p, q) => { const d = q.map((v, i) => v - p[i]), r = Math.hypot(...d); return S.rayWorld(p, d.map((v) => v / r)) < r; };
+  for (const [i, o] of sides) for (const y of eyes) for (const t of [y, Math.min(3, y + 0.5), Math.max(0, y - 0.5)]) { const [p, q] = [[i[0], y, i[1]], [o[0], t, o[1]]]; assert(hits(p, q) && hits(q, p), `a gap in the sheet at ${p}`); assert(S.paned(p, q) && S.paned(q, p), `a blast goes through at ${p}`); }
+  const bridges = []; for (let k = 0; k < 20; k++) bridges.push([-24 + 3 * k, 1.2, 0], [MID, DOWN + 1.2, -25 + 50 * k / 19]);
+  const views = () => sides.map(([i]) => bridges.filter((b) => !hits([i[0], 1.2, i[1]], b)).length), shut = views(); S.setLevel({ ...l, boxes: l.boxes.filter((b) => !b.sheet) }); const seen = views(); S.setLevel(l);
+  console.log(`thin ice from ${SHEET.pts[0].map((v) => v.toFixed(1))} to ${SHEET.pts.at(-1).map((v) => v.toFixed(1))}: of ${bridges.length} places on the bridges one sees ${Math.min(...seen)} to ${Math.max(...seen)} through it`); assert(Math.min(...seen) > 15, `little to be seen: ${seen}`); assert(shut.slice(0, -14).every((v) => !v), `shots get past it: ${shut}`);
+  const inner = (p) => off(WALK.map((w) => w.slice(0, 2)), p[0], p[2]) < 1.45 || ledge(p);
+  for (const [[x, z]] of sides) for (const turn of [-0.9, 0, 0.9]) for (const jump of [false, true]) { const e = body([x, -0.3, z]), { n } = spots[sides.findIndex(([i]) => i[0] === x && i[1] === z)]; for (let t = 0; t < 0.8; t += DT) S.move(e, { f: 1, s: 0, jump, yaw: Math.atan2(-n[0], -n[1]) + turn }, DT); assert(inner(e.p) && e.p[1] > -0.6, `somebody gets through the sheet at ${x}, ${z} to ${e.p}`); }
+  let stay = 0, n = 0; for (const { x, z } of spots) for (const from of [[x + 5, 0.02, 1 - BIG], [x - 3, 0.02, 1 - BIG], [x, 0.02, -2]]) { const e = body(from); let up = false; n++; // leapt at from the big bridge: nobody gets in by it, and there is no sill to stand on
+    for (let t = 0; t < 4 && e.p[1] > -6; t += DT) { const jump = !up && e.p[2] < 0.8 - BIG; up ||= jump; S.move(e, { f: 1, s: 0, jump, yaw: at(e.p, [x, z]) }, DT); } if (e.p[1] > -6 && !ledge(e.p) && !(far(e.p, [x1, z0 + 1.5]) < 1.2 && S.wet(e.p)) && e.p[2] < -BIG - 1) { stay++; console.log(`  stays at ${e.p.map((v) => v.toFixed(2))}`); } }
+  assert.equal(stay, 0, 'somebody stands outside the sheet, or got in through it'); console.log(`nobody gets through it from inside, nor by ${n} leaps at it from the big bridge`);
 }
 // ---------- leaps ----------
 // Runs through the passage, hopping or not, to somewhere on the ledge or its lip, leaps from there towards a place on a bridge, straight on for a moment or at once, and steers

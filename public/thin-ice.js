@@ -7,7 +7,8 @@
 // summary: >
 //   Draws thin ice in ArenaCraft: a pale blue pane with frost on it that people see through and nothing goes through. The rules are in
 //   shared.js (`panes`, `paned`) and sim.js (`iced`): a box marked `pane` stops people, shots and bots' eyes as every box does, and blasts and the
-//   gravity gun's pull as no other box does. Also: translucent wall, glass, window, see through a wall, frosted, pane: true, bare, floor pane.
+//   gravity gun's pull as no other box does.
+//   A wall of thin ice that lies aslant is a level's `land.sheets`, drawn in one piece over boxes marked `sheet`. Also: translucent wall, glass, window, see through a wall, frosted, pane: true, bare, floor pane, slanted pane, curved pane, sheet().
 // rationale: >
 //   The originator asked for thin ice that you see somebody through and cannot hit them.
 // applies: >
@@ -16,6 +17,7 @@
 //   - "How do I put a wall on a level that can be seen through?"
 //   - "Why does a rocket not hurt anybody behind thin ice?"
 //   - "arena thin ice pane code"
+//   - "How do I make thin ice that is not along an axis?"
 // @scry.entry.end
 // On a level: { ...box, pane: true, bare: true }. The Sandbox has one, with a dummy behind it. test-thin-ice.js fires every gun at somebody through one.
 import * as THREE from 'three';
@@ -48,11 +50,25 @@ function frost() {
       }` });
 }
 
+// A sheet that lies aslant, `land.sheets`: [{ pts: [[x, z], ...], half, y0, y1 }], upright along a line and 2 * half thick. It is drawn in one piece, with frost along its outer
+// edges alone. What stops people and shots are boxes of the level's, marked `pane` and `sheet` (ice-perch.js)
+function sheet({ pts, half, y0, y1 }) {
+  const long = [0]; for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const ways = pts.slice(1).map((q, i) => [(q[0] - pts[i][0]) / (long[i + 1] - long[i]), (q[1] - pts[i][1]) / (long[i + 1] - long[i])]), all = long.at(-1), high = y1 - y0, pos = [], nor = [], from = [], upTo = [];
+  const edge = (i, s) => { const a = ways[Math.max(0, i - 1)], b = ways[Math.min(i, ways.length - 1)], n = [a[1] + b[1], -a[0] - b[0]], l = Math.hypot(...n), k = s * half / (n[0] * a[1] - n[1] * a[0]); return { x: pts[i][0] + n[0] * k, z: pts[i][1] + n[1] * k, n: [s * n[0] / l, 0, s * n[1] / l] }; };
+  const face = (a, b, na, nb, u, v, w) => { for (const [q, n, y, d] of [[a, na, y0, u], [b, nb, y0, v], [b, nb, y1, v], [a, na, y0, u], [b, nb, y1, v], [a, na, y1, u]]) { pos.push(q.x, y, q.z); nor.push(...n); from.push(d, y - y0); upTo.push(w - d, y1 - y); } };
+  for (let i = 1; i < pts.length; i++) { const [a, b, c, d] = [edge(i - 1, 1), edge(i, 1), edge(i, -1), edge(i - 1, -1)]; face(b, a, b.n, a.n, long[i], long[i - 1], all); face(d, c, d.n, c.n, long[i - 1], long[i], all); }
+  for (const [i, s, w] of [[0, -1, ways[0]], [pts.length - 1, 1, ways.at(-1)]]) { const n = [w[0] * s, 0, w[1] * s]; face(edge(i, -s), edge(i, s), n, n, 0, 2 * half, 2 * half); } // its two ends
+  const g = new THREE.BufferGeometry(); for (const [k, list, n] of [['position', pos, 3], ['normal', nor, 3], ['from', from, 2], ['upTo', upTo, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(list, n)); return g;
+}
+
 // The panes of a level, each face with the metres to its edges on every corner
 export function panes(world, S) {
   if (!S.panes.length) return;
   const m = frost();
+  for (const q of S.LAND?.sheets ?? []) { const mesh = new THREE.Mesh(sheet(q), m); mesh.name = 'thin ice'; world.add(mesh); }
   for (const b of S.panes) {
+    if (b.sheet) continue;
     const size = b.min.map((v, i) => b.max[i] - v), g = new THREE.BoxGeometry(...size), uv = g.attributes.uv, n = g.attributes.normal, near = [], rest = [];
     for (let i = 0; i < uv.count; i++) {
       const across = Math.abs(n.getX(i)) > 0.5 ? [size[2], size[1]] : Math.abs(n.getY(i)) > 0.5 ? [size[0], size[2]] : [size[0], size[1]];
