@@ -16,7 +16,7 @@ export function markSvg(team) {
   p.setAttribute('d', TEAMS[team].mark === 'diamond' ? 'M0-9 9 0 0 9-9 0Z' : 'M0-9 9 7-9 7Z'); p.setAttribute('fill', css(TEAMS[team].colour)); s.append(p);
   return s;
 }
-const teamName = (team, text) => { const s = el('span', undefined, css(TEAMS[team].colour)); s.append(markSvg(team), ` ${text}`); return s; };
+export const teamName = (team, text) => { const s = el('span', undefined, css(TEAMS[team].colour)); s.append(markSvg(team), ` ${text}`); return s; };
 
 // The line at the top: both scores, my own team's first, and what ends it.
 export function scoreLine(mode, score, mine, frags) { // Advance has no number to reach: each team attacks once

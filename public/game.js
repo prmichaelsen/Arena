@@ -88,6 +88,7 @@ import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
 import { compass, split } from './compass.js';
+import { teamCorner } from './team-name.js';
 import { radar } from './radar.js';
 import { goalClock, lastTen } from './last-ten.js';
 import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
@@ -1597,6 +1598,7 @@ export function start(keep) {
   }
   const whereAmI = mapPosition($('where')); // the map coordinates, a room setting
   const bar = compass($('compass')); // the compass bar, a room setting
+  const myTeam = teamCorner($('team')); // its name in the corner, in a team match
   const scoreClock = lastTen($('score')), roundClock = lastTen($('goalline')); // the last ten seconds of a match or a round
   const hud = setInterval(() => {
     if (lostAt && performance.now() - lostAt > 1500) big('Reconnecting…', 1000);
@@ -1609,6 +1611,7 @@ export function start(keep) {
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
     const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : '', clock = gm?.pts && !score ? clockText(gm.left) : ''; // the clock of a mode with points
+    myTeam(mine?.team);
     const ends = mine && bar.ends ? split({ mode, score, pts: gm?.pts, mine, top, name: nameOf, limit: S.FRAG_LIMIT }) : null, [first, second] = bar.lines(ends, text, clock, mode); // the scores beside the compass bar
     if (ends) scoreClock(first, clock ? gm.left : null, over);
     else if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));

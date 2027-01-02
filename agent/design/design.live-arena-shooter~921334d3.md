@@ -330,6 +330,10 @@ Your own hands and forearms are on the gun in first person, with plates in your
 team's colour, so that you can tell which side you are on. Asked for by the
 originator on 2026-12-31. Outside the team modes they are a neutral light grey.
 
+Your team's name also stands in the top left corner of the screen for the whole of
+a team match, in its colour and with its mark (`public/team-name.js`), because people
+still forgot which team they were on (question 1836).
+
 Rail shots are checked against where the shooter saw the target, up to 0.4 s
 back, so a delayed connection can still aim fairly.
 
