@@ -113,7 +113,7 @@ import { roleOf, roundBreak } from './round-break.js';
 import { beacon } from './level-beam.js';
 import { levelOf } from './gone-levels.js';
 import { DRAW, POWERS, announcer } from './announcer.js';
-import { QUICK, STREAKS, killNews, multiKill, streakLine } from './streaks.js';
+import { STREAKS, chained, killNews, multiKill, streakLine } from './streaks.js';
 import { advanceNews, deathNews, relicNews, titanNews } from './news.js';
 import { flagVoice } from './flag-voice.js';
 import { tellOutbreak } from './outbreak-voice.js';
@@ -1010,7 +1010,7 @@ export function start(keep) {
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
       if (m.who === myId) { getOut(); alive = false; powered(); const d = deathNews(m, { me: myId, name: nameOf }); big(d.big, d.ms); if (d.line) voice.aside(d.line); }
       else if (m.by === myId) {
-        sfx.kill(); const now = performance.now(); chain = now - lastKill < QUICK ? chain + 1 : 1; lastKill = now;
+        sfx.kill(); const now = performance.now(); chain = chained(chain, now - lastKill); lastKill = now;
         const n = killNews({ n: m.n, chain, first: !bloodDrawn, head: m.h, who: nameOf(m.who) }); if (n?.line) announce(n.line); else if (n) big(n.text, n.ms);
       }
       if (STREAKS[m.n]) { // for everybody: in the feed always, and large where that takes no other text away. My own "Double kill" comes first

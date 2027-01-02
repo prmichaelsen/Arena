@@ -5,7 +5,7 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:announcer", "announcer", "topic:rampage", "rampage"]
 // summary: >
-//   Checks what ArenaCraft's announcer says: every line has its recording; every large text in the page's code is said or is in SILENT with a reason; "<name> is on a rampage" goes to everybody after five kills in a row and likewise at 10, 15 and 20, also when the last is a double kill, which is said first, with the browser's voice for a person's name and "Rampage" where that fails; quick kills have a different name for every number, in Latin, and recordings to say it. Also: test-announcer.js, Viginti-quadra kill, pieces, event text not spoken, kills in a row.
+//   Checks what ArenaCraft's announcer says: every line has its recording; every large text in the page's code is said or is in SILENT with a reason; "<name> is on a rampage" goes to everybody after five kills in a row and likewise at 10, 15 and 20, also when the last is a double kill, which is said first, with the browser's voice for a person's name and "Rampage" where that fails; quick kills chain when each comes within 5 s of the one before, and have a different name for every number, in Latin, and recordings to say it. Also: test-announcer.js, 4.9 s and 5.1 s, sniper triple kill, Viginti-quadra kill, pieces, event text not spoken, kills in a row.
 // applies: >
 //   adding a large text or an announcer line, a red test-announcer.js
 // seeded_questions:
@@ -20,7 +20,7 @@ import { COLD } from './public/storm.js';
 import { SUNK } from './public/death-bog.js';
 import { TEAMS } from './public/modes.js';
 import { advanceNews, deathNews, relicNews, titanNews } from './public/news.js';
-import { COUNTS, MULTI, QUICK, STREAKS, killNews, multiKill, pieces, readable, streakLine, voiceFor } from './public/streaks.js';
+import { COUNTS, MULTI, STREAKS, chained, killNews, multiKill, pieces, readable, streakLine, voiceFor } from './public/streaks.js';
 import { lineFile } from './public/teams.js';
 import level from './level.js';
 import { create } from './sim.js';
@@ -47,7 +47,9 @@ const known = new Set([...LINES, ...LATER, ...Object.values(MODE_LINES).flat()])
 { // my own kills: an ordinary one and a headshot are only written, as the originator wants it
   const k = (o) => killNews({ n: 1, chain: 1, who: 'Ben', ...o });
   for (const head of [0, 1]) { const { text, line } = k({ head }); assert.equal(line, undefined); assert.equal(text, `${head ? 'Headshot! ' : ''}You fragged Ben`); } assert(!known.has('Headshot') && ![...known].some((l) => /fragged/.test(l)), 'a line for every kill');
-  assert.equal(k({ first: true, head: 1 }).line, 'First blood'); assert.equal(QUICK, 3000);
+  assert.equal(k({ first: true, head: 1 }).line, 'First blood');
+  const after = (...gaps) => k({ chain: gaps.reduce(chained, 1) }).line; assert.equal(after(4900), 'Double kill'); assert.equal(after(5100), undefined, 'more than 5 s after the last one'); assert.equal(after(4900, 4900), 'Triple kill', 'from kill to kill, not from the first'); assert.equal(after(4900, 5100, 4900), 'Double kill', 'a new chain');
+  assert(after(level.weapons.sniper.reload + 1500, level.weapons.sniper.reload + 1500) === 'Triple kill', 'three sniper kills, with 1.5 s to aim each');
   assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((chain) => k({ chain }).line), ['Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Hexa kill', 'Septa kill', 'Octa kill', 'Nona kill', 'Deca kill', 'Undeca kill', 'Duodeca kill']); assert.equal(multiKill(1), null);
   for (const [n, l] of [[19, 'Nonadeca'], [20, 'Viginti'], [21, 'Viginti-un'], [22, 'Viginti-duo'], [34, 'Triginta-quadra'], [99, 'Nonaginta-nona'], [100, 'Centi'], [103, 'Centi-tre'], [112, 'Centi-duodeca'], [124, 'Centi-viginti-quadra'], [1000, 'Milli'], [2000, 'Milli-milli'], [2345, 'Milli-milli-trecenti-quadraginta-penta']]) assert.equal(multiKill(n), `${l} kill`);
   const names = new Set(), used = new Set(); for (let n = 2; n < 5000; n++) { const l = multiKill(n); assert(!names.has(l), `two numbers are called "${l}"`); names.add(l); for (const p of known.has(l) ? [l] : pieces(l)) { assert(known.has(p), `"${l}" needs a recording of "${p}"`); used.add(p); } } // the counting has no end, and every number can be said

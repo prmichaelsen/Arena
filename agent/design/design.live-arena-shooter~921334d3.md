@@ -16,7 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
-  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
+  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, 5 s between two quick kills (QUICK, chained), sniper triple kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   the break between rounds (round-break.js, Round won, Round lost, respawn, Next round, 3 2 1 Go, nobody is frozen, nothing counts),
   vote between matches (30 s, last countdown of 5 s),
@@ -41,6 +41,7 @@ applies: >
   changing the arena game, adding a gun or level, planning the live demo
 seeded_questions:
   - "Which kill streaks and multi-kills does the announcer call?"
+  - "How long may it take between two kills of a double or triple kill?"
   - "Which side is the joystick on, and how is it swapped?"
   - "What does Land Assist do, and how far off may a jump be?"
   - "What does Vehicle Assist do at each step of its scale?"
@@ -395,7 +396,9 @@ back, so a delayed connection can still aim fairly.
   originator, 2027-01-02); the other exceptions are in `SILENT` there, each
   with its reason. `test-announcer.js` fails when a new large text is neither
   said nor listed.
-  - Kills within 3 s of the one before, heard by whoever makes them: Double,
+  - Kills within 5 s of the one before, with any gun, heard by whoever makes
+    them (`QUICK`; it was 3 s until 2027-01-02, which is as long as the sniper
+    rifle takes between two shots, so it could hardly make a triple): Double,
     Triple, Quadra, Penta, Hexa, Septa, Octa, Nona, Deca kill, and on in Latin
     for as long as the chain lasts (the originator, 2027-01-02: "just keep
     counting up indefinitely"): 11 Undeca, 12 Duodeca, 20 Viginti, 24

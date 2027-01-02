@@ -5,13 +5,14 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:announcer", "announcer", "topic:rampage", "rampage", "topic:kill-streak", "kill-streak"]
 // summary: >
-//   Kills in a row in ArenaCraft: at 5, 10, 15 and 20 without dying in between everybody in the match reads and hears "<name> is on a rampage", dominating, unstoppable, godlike. A bot's name is part of a recording; a person's is said by the browser's own voice, followed by a recording of the rest, and where that cannot be the recording of one word ("Rampage") is said. Kills within 3 s of each other are for the player alone: Double kill, Triple kill, Quadra kill and so on in Latin, without a last one: Deca, Undeca, Viginti, Viginti-quadra, Centi kill. Past twenty a name is said in pieces, each a recording of its own. Also: streaks.js, STREAKS, MULTI, COUNTS, multiKill, pieces, multi-kill, quadra, penta, hexa, septa, undeca, viginti, Latin numerals, count up indefinitely, no mega kill, rampage, speechSynthesis, streakCaller, killNews, name speech.
+//   Kills in a row in ArenaCraft: at 5, 10, 15 and 20 without dying in between everybody in the match reads and hears "<name> is on a rampage", dominating, unstoppable, godlike. A bot's name is part of a recording; a person's is said by the browser's own voice, followed by a recording of the rest, and where that cannot be the recording of one word ("Rampage") is said. Kills that each come within 5 s of the one before, with any gun, are for the player alone: Double kill, Triple kill, Quadra kill and so on in Latin, without a last one: Deca, Undeca, Viginti, Viginti-quadra, Centi kill. Past twenty a name is said in pieces, each a recording of its own. Also: streaks.js, STREAKS, QUICK, chained, multi-kill window, 5 seconds between kills, sniper triple kill, MULTI, COUNTS, multiKill, pieces, multi-kill, quadra, penta, hexa, septa, undeca, viginti, Latin numerals, count up indefinitely, no mega kill, rampage, speechSynthesis, streakCaller, killNews, name speech.
 // applies: >
-//   changing what is said at a kill, changing how many kills a rampage takes, adding a streak or a multi-kill, how a player's name is spoken
+//   changing what is said at a kill, changing how many kills a rampage takes, adding a streak or a multi-kill, changing how quickly kills must follow each other, how a player's name is spoken
 // seeded_questions:
 //   - "How does ArenaCraft speak a player's name?"
 //   - "What sets off Rampage?"
 //   - "Which streaks and multi-kills are there?"
+//   - "How many seconds may lie between two kills of a double or triple kill?"
 //   - "What is a chain of more than ten quick kills called?"
 //   - "global rampage announcement fallback"
 // @scry.entry.end
@@ -21,7 +22,9 @@ export const STREAKS = { 5: { is: 'is on a rampage', alone: 'Rampage' }, 10: { i
 export const streakLine = (name, n) => `${name} ${STREAKS[n].is}`;
 // Kills within QUICK ms of the one before are counted in Latin for as long as it goes on ("just keep counting up indefinitely", the originator, 2027-01-02): 24 is Viginti-quadra,
 // 124 Centi-viginti-quadra, 2000 Milli-milli, as the Romans wrote MM.
-export const QUICK = 3000;
+// The sniper rifle needs 3 s between two shots, so the 3 s this was before gave it no triple kill (the originator, 2027-01-02).
+export const QUICK = 5000;
+export const chained = (chain, ms) => (ms < QUICK ? chain + 1 : 1); // how long the chain is with a kill `ms` after the last one
 const ONES = ['Un', 'Duo', 'Tre', 'Quadra', 'Penta', 'Hexa', 'Septa', 'Octa', 'Nona', 'Deca', 'Undeca', 'Duodeca', 'Tredeca', 'Quadradeca', 'Pentadeca', 'Hexadeca', 'Septadeca', 'Octadeca', 'Nonadeca'];
 const TENS = ['Viginti', 'Triginta', 'Quadraginta', 'Quinquaginta', 'Sexaginta', 'Septuaginta', 'Octoginta', 'Nonaginta'], HUNDREDS = ['Centi', 'Ducenti', 'Trecenti', 'Quadringenti', 'Quingenti', 'Sescenti', 'Septingenti', 'Octingenti', 'Nongenti'];
 const latin = (n) => { const r = n % 100; return [...Array(Math.floor(n / 1000)).fill('Milli'), HUNDREDS[Math.floor(n / 100) % 10 - 1], TENS[Math.floor(r / 10) - 2], ONES[(r < 20 ? r : r % 10) - 1]].filter(Boolean); };
