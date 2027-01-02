@@ -7,7 +7,7 @@
 // summary: >
 //   The cavern in the middle of ArenaCraft's ice level: an oval 64 by 54 m with nothing under it, a domed roof 16 m above the big bridge, the lower bridge 10 m
 //   further down at a right angle, two crow's nest ledges, thin lips along all four, a wedge in the corner by the way up in the north, the roofs of both approaches, and the stair from the lower
-//   bridge up to the north canyon. Also: big bridge, lower bridge, north nest, south nest, chasm, fall kills, dome, rings, resin veins, north stair.
+//   bridge up to the north canyon. Also: big bridge, lower bridge, north nest, south nest, chasm, fall kills, dome, rings, resin veins, north stair, Overdrive on the lower bridge.
 // rationale: >
 //   One file for each piece of the level.
 // applies: >
@@ -83,7 +83,7 @@ export function cavern({ on, lid }) {
     [on(-44, 1), on(-32, 0.3), big(-22), big(MID), big(34), on(44, 0), on(54, 2.5)],
     [on(32, -69), on(25, -52.5), on(18, -34), on(10, -29.5), lower(-22), lower(0), lower(22), on(6, 30)],
   ];
-  const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000, leap: true }))];
+  const items = [{ p: lower(0), hp: 100, wait: 30000 }, { p: lower(5), power: 'haste', wait: 30000 } /* Overdrive, a reason to take the lower bridge; test-ice-overdrive.js */, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000, leap: true }))];
   const spawns = [[-41, 2.5], [-33, -2.5], [45, 2.5], [56, 1], [19, -35.5]].map(([x, z]) => on(x, z, 0.05));
   const exits = nests.map(({ p: [x, z, y], size: [a, b] }, i) => { const front = z - Math.sign(z) * b / 2, back = z + Math.sign(z) * 8; return { min: [x - a / 2 - 0.3, Math.min(front, back) - 0.3], max: [x + a / 2 + 0.3, Math.max(front, back) + 0.3], y, to: [[24, 0.02, -2], [MID, low + 0.02, 13]][i] }; }); // how bots get off the nests: the big bridge is too high over the south one
   return { roofs: [...roofs, WEDGE], boxes, lips, ways, exits, items, spawns, land: { domes: [DOME], veins: veins(), haze: [HAZE], doors: [{ x: [e + 0.5, e + 3], z: 6, y: 5 }] } };

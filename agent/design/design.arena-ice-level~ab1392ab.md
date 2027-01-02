@@ -21,7 +21,7 @@ summary: >
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, window back along the passage, sheet of thin ice, slanted pane, outside the map,
-  bots on the bridges, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
+  bots on the bridges, Overdrive on the lower bridge, power-up, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -437,8 +437,11 @@ eight minutes, as it saves only 1.5 s.
 ## Guns and vehicles
 
 No vehicles. A hover bike would fit the canyons, and could neither cross the
-bridges nor use anything below. No power-ups either, because he has not asked
-for any here, and a jetpack would make the cavern an ordinary room.
+bridges nor use anything below. One power-up: an Overdrive on the lower bridge,
+at X 6, Z 5, back 30 s after it is taken, since 2027-01-02. The originator asked
+for it as a reason to take that bridge. The large health at the bridge's middle
+stays, 5 m from it. No jetpack, which would make the cavern an ordinary room, and
+no speed, with which one might leap from the firing ledge to a bridge.
 
 Shotguns, the Seismic Pulse and the plasma gun lie in the labyrinth, a sniper
 on each high ledge, grenades and a gravity gun by the big bridge's ends, a

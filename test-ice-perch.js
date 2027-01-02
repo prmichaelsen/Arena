@@ -74,7 +74,7 @@ const out = (more) => {
   // the same with dry feet, so that the test is known to find the leaps there would be
   const wet = S.bogs.splice(0); let dry = 0; for (let k = 0; k < 200; k++) if (out()[0]) dry++; S.bogs.push(...wet); assert(dry > 40, `only ${dry} of 200 without the water`);
   console.log(`${n} leaps from the ledge: none reaches a bridge. Without the meltwater ${dry} of 200 do`);
-  assert(!l.items.some((i) => i.power || i.gun === 'dash') && !l.pads.length, 'something on this level carries people further than they jump: try the ledge with it');
+  assert(!l.items.some((i) => (i.power && i.power !== 'haste') || i.gun === 'dash') /* Overdrive makes nobody jump further */ && !l.pads.length, 'something on this level carries people further than they jump: try the ledge with it');
 }
 { // from the big bridge, run up and jump at its edge, hold back in the air as needed
   let n = 0, on = 0; for (let x = -24; x <= 2; x += 2) for (const z of [BIG - 1, 0, 2 - BIG]) {

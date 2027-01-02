@@ -1004,7 +1004,7 @@ Timed power-ups are items a level lists as `{ p, power, wait }`, with `power` on
 | `speed` | runs 1.5 times as fast, with sparks behind the feet | 40 s |
 
 Sunder has `speed`, 7 m from the Yard shotgun, and `jetpack`, on top of the orange pyramid (the
-Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `jet-test.js` holds the list and checks it.
+Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck, and on Ice Caverns' lower bridge. `jet-test.js` holds the list and checks it.
 
 Whoever thrusts with the jetpack has a jet of moving plasma out of each nozzle, with bright shock diamonds in it and a faint
 light on the floor when that is less than 7 m below (`public/plume.js`). The jet is drawn by adding up light through a volume,
