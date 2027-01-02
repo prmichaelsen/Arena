@@ -25,7 +25,7 @@ summary: >
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
-  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, creature-solid.js, creature-give-up.js, somebody on a ledge holds up no wave, scythe crab, larva, Firefight, Firefight test yard on dev only, trial-levels.js, ARENA_TRIALS; the Sandbox's second yard),
+  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, creature-solid.js, creature-give-up.js, somebody on a ledge holds up no wave, scythe crab on six legs (crab-act.js, creature-clips.js, creature-crab-2.glb, scuttle, strikes left and right in turn), larva, Firefight, Firefight test yard on dev only, trial-levels.js, ARENA_TRIALS; the Sandbox's second yard),
   the assault rifle's crosshair that widens with its spread (rifle-sight.js, reticle, three gaps, accuracy),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
@@ -971,6 +971,14 @@ a red bar that has to be jumped, is a second yard where they attack.
 - **Nothing pushes them into something solid.** One that would end a step in a
   wall, in a roof or under the ground stays where it was. Otherwise the next step
   would throw it out on the far side, on top of the ice.
+- **The crab has six legs and moves of its own.** It walks up to 3 m/s, scuttles up
+  to 9 and sprints faster than that. Strikes go left and right in turn, and the
+  blade crosses its front as the bite lands. Running, its legs keep their step
+  while it strikes. Its tail lies behind it while it runs and under a roof lower
+  than 6.6 m, and is curled over its back otherwise. The scythes never point back.
+  The moves are in `assets/creature-crab-2.glb`; `public/crab-act.js` chooses them,
+  `public/creature-clips.js` plays them and `test-crab-act.js` measures them. The
+  other three stages still have the older body of stiff parts.
 - **Their kills count for nobody.** The death counts for the person who died.
 
 `creature-mind.js` has what they do, `creature-paths.js` their ways, and

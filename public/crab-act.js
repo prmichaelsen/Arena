@@ -64,7 +64,8 @@ export function crabAct() {
       }
       if (s.leap) body.mix('leap_strike', s.leap.t, ease(s.leap.on), m.fore);
       if (s.flinch !== null && dead === undefined) { const w = 1 - 0.7 * busy - 0.5 * low; body.lay('hit', s.flinch, w, m.loose); body.lay('hit', s.flinch, w * (1 - go), m.firm); }
-      if (dead !== undefined) { body.mix('die', dead, ease(dead / 0.15), m.fore); body.mix('die', dead, ease(dead / (0.15 + 0.5 * laid)), m.tail); }
+      if (dead !== undefined) { // a tail that lies behind it has less far to fall, and does not curl up first
+        body.mix('die', dead, ease(dead / 0.15), m.fore); body.mix('die', dead + 0.5 * laid, ease(dead / (0.15 + 0.35 * laid)), m.tail); }
     },
   };
 }
