@@ -21,7 +21,7 @@ summary: >
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, outside the map,
-  endless ice, blizzard, map edge, 50 damage a second, glare, white bridge, too bright.
+  endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -505,19 +505,26 @@ That is where an invisible wall stood before.
 
 | metres outside the edge | what is there                                                  |
 |-------------------------|----------------------------------------------------------------|
-| 0 to 50                 | flat ice, 18.5 m up, as high as the top of the ice in the map  |
-| 50 to 75                | the blizzard, denser with every metre                          |
-| 75 and more             | 50 health lost after every full second, until one is out of it |
+| 0 to 15                 | flat ice, 18.5 m up, as high as the top of the ice in the map  |
+| 15 to 25                | the blizzard, denser with every metre, and not yet harmful     |
+| 25 and more             | 10 health lost after every full second, until one is out of it |
+
+It was 50 m, 75 m and 50 health for its first hours. The originator asked for the numbers above
+on 2027-01-02: "let's do 10 damage per blizzard hit", and "the blizzard should start about like
+15 meters from the radius of the map".
 
 - **The ground** is `endless` (`public/terrain.js`): past the grid it is flat, for ever. All of
   the grid's edge has one height, so `evened()` in `level-ice.js` brings its last 3.75 m to it.
 - **The rules** are in `public/storm.js`, and the level's numbers are `storm` in
   `level-ice.js`. Flying over the blizzard is being in it. Nobody gets the kill, also when
-  somebody had just shot at whoever dies. The Titan and the infected lose 50 as well.
+  somebody had just shot at whoever dies. The Titan and the infected lose 10 as well.
+- **The way back** is shown by a big arrow over the crosshair, with "Return to map", to whoever is
+  in it (`public/way-home.js`). It lies flat, as if on the ground: up is ahead, down is behind.
 - **Bots** turn back 5 m before it begins, and do not aim at anybody well inside it. A flag,
   a relic or a bomb that is dropped in it goes back as if it had fallen off the map.
 - **The look** is in `public/blizzard.js`: curtains of snow one behind the other, which is all
-  that is drawn for people on the map. Whoever walks in gets fog, flakes and the sound of wind too.
+  that is drawn for people on the map. Whoever walks in gets fog, flakes and the sound of wind too,
+  and snow that blows over the whole picture, one's own soldier and gun included (`public/drift.js`).
 - **The Sandbox** has a small one in the corner behind the start, on the right.
 
 `test-blizzard.js` checks all of this but the look.

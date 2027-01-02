@@ -6,8 +6,9 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:blizzard", "blizzard", "topic:map-boundary", "map-boundary"]
 // summary: >
 //   The rules of ArenaCraft's blizzard, which keeps people from wandering off for ever outside the ice level: where it begins, how thick it is at a place, the
-//   50 health it takes once a second deep inside, and how bots turn back from it. The browser and the server both run this file. Also: storm in a level, map edge,
-//   out of bounds, whiteout, 50 damage per second, BITE, EVERY, into(), thick(), bitten(), homeward(), rim(), FROM 50 m, DEEP 75 m, environment kill, Sandbox corner.
+//   10 health it takes once a second from a little way in, which way is home, and how bots turn back from it. The browser and the server both run this file. Also: storm in
+//   a level, map edge, out of bounds, whiteout, 10 damage a hit, BITE, EVERY, into(), thick(), bitten(), home(), homeward(), rim(), from 15 m, deep 25 m, environment kill,
+//   Sandbox corner.
 // rationale: >
 //   People may rocket jump out of the map, and the ice outside has no end, so something has to make them turn round.
 // applies: >
@@ -20,7 +21,7 @@
 // A level asks for it with `storm`: { min: [x, z], max: [x, z], from, deep, colour, ... }. Round the rectangle from min to max it begins `from` metres outside the
 // edge and is at its thickest `deep` metres outside, where it starts to hurt. With `inward` it is the other way about: it lies inside the rectangle, and `from` and
 // `deep` are metres in from the edge. Height does not matter: whoever flies over it is in it too. What it looks like is in blizzard.js.
-export const BITE = 50, EVERY = 1000; // health, and ms between one loss of it and the next. The first comes after this long too
+export const BITE = 10, EVERY = 1000; // health, and ms between one loss of it and the next. The first comes after this long too
 export const COLD = 'BLIZZARD';       // what the kill message calls it. Nobody gets the kill
 
 // how many metres outside the rectangle a place is, or with `inward` how far in from its edge; 0 on the other side of it
@@ -42,9 +43,14 @@ export function due(p, key, inIt, now) {
 export const bitten = (p, s, now) => due(p, 'cold', into(s, p.p[0], p.p[2]) >= s.deep, now);
 
 // the shortest way out of it, as [x, z] of length 1
-function out({ min, max, inward }, x, z) {
+export function out({ min, max, inward }, x, z) {
   if (inward) return [[min[0] - x, [-1, 0]], [x - max[0], [1, 0]], [min[1] - z, [0, -1]], [z - max[1], [0, 1]]].sort((a, b) => b[0] - a[0])[0][1];
   const dx = Math.max(min[0] - x, 0) - Math.max(x - max[0], 0), dz = Math.max(min[1] - z, 0) - Math.max(z - max[1], 0), l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l];
+}
+// Which way home is for somebody at x, z who looks along `yaw`: radians from straight ahead, + to the right. Null where there is no blizzard.
+export function home(s, x, z, yaw) {
+  if (!s || !thick(s, x, z)) return null;
+  const [a, b] = out(s, x, z), c = Math.cos(yaw), d = Math.sin(yaw); return Math.atan2(a * c - b * d, -a * d - b * c);
 }
 // What a bot does near it (or near a death bog, which begins at its edge): its own input, or where it would run into the blizzard within the next half second, or is in it, straight back.
 export function homeward(s, { p, v }, input) {

@@ -70,7 +70,7 @@ const STEP = 1.25, GRID = { x: -120, z: -93.75, w: 195, d: 151 };
 // Past the edge the top of the ice goes on for ever, flat and FLAT high, so its last metres come to that height. Who rocket jumps out may walk there, until the blizzard (public/storm.js)
 export const FLAT = 18.5, EDGE = { min: [GRID.x, GRID.z], max: [GRID.x + (GRID.w - 1) * STEP, GRID.z + (GRID.d - 1) * STEP] };
 const evened = (x, z, y) => { const k = Math.min(x - EDGE.min[0], EDGE.max[0] - x, z - EDGE.min[1], EDGE.max[1] - z) / (3 * STEP); return k >= 1 ? y : FLAT + (y - FLAT) * Math.max(0, k); };
-export const storm = { ...EDGE, from: 50, deep: 75, colour: 0xa6b6c2, high: 46, blind: 14 };
+export const storm = { ...EDGE, from: 15, deep: 25, colour: 0xa6b6c2, high: 32, blind: 14 };
 const DUG = digs([...OPEN, ...PIECES.flatMap((p) => p.digs ?? [])]), SHAPES = [...PIECES.flatMap((p) => p.shape ?? []), evened];
 export const iceHeight = (x, z) => height(DUG, SHAPES, x, z);
 

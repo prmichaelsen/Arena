@@ -62,6 +62,7 @@ import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from
 import { setFog, veil } from './fog.js';
 import { blizzard } from './blizzard.js';
 import { COLD } from './storm.js';
+import { wayHome } from './way-home.js';
 import { SUNK } from './death-bog.js';
 import { bogLook } from './bog-look.js';
 import { haze } from './cavern-haze.js';
@@ -800,6 +801,7 @@ export function start(keep) {
   let { lastKill = 0, chain = 0, bloodDrawn = false } = was;
   // gunfire beside me, marked at that edge of the screen, in a room that has it on (side-shots.js)
   const shotHeard = sideShots(edges, () => (alive && !watching && keep.level.dials?.sideshots ? { me: me.p, yaw, half: Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) } : null));
+  const homeward = wayHome($('home')); // the arrow out of a blizzard
   const scan = radar($('radar'), { people, mate, crouch: () => S.SPEED * S.LOW_SPEED, view: () => (alive && !watching ? { mode: keep.level.dials?.radar, id: myId, me: me.p, yaw } : null) }); // a room setting (radar.js)
   const on = {
     hi(m) {
@@ -1749,7 +1751,7 @@ export function start(keep) {
       gun.position.set(lerp(gun.position.x / zoom, 0, lean), lerp(gun.position.y / zoom, -0.114, lean), gun.position.z - kick * 0.05 * lean);
       gun.scale.set(size, size, 1);
     }
-    edges.frame(now); scan.frame(now);
+    edges.frame(now); scan.frame(now); homeward(S.storm, alive && joined && !over && !watching ? { p: me.p, yaw } : null);
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
 
