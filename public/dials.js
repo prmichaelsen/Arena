@@ -5,11 +5,11 @@
 // weight: 0.65
 // tags: ["topic:arena", "arena", "topic:room-settings", "room-settings", "topic:dials", "dials", "player-speed", "player-size", "jump-height", "rocket-blast"]
 // summary: >
-//   The numbers the host of an ArenaCraft room sets for everyone in it, bots included: player speed, player size, jump height, Land Assist, Vehicle Assist, whether marks show where a hit and nearby gunfire came from, whether you see your map coordinates, the radar, the compass bar, whether crouching stops people at edges, whether people land on leaves and whether your own flag must be home to score in Capture the Flag (Room settings), and
+//   The numbers the host of an ArenaCraft room sets for everyone in it, bots included: player speed, player size, jump height, Land Assist, Vehicle Assist, whether marks show where a hit and nearby gunfire came from, whether you see your map coordinates, the radar, the compass bar, when the names over enemies show, whether crouching stops people at edges, whether people land on leaves and whether your own flag must be home to score in Capture the Flag (Room settings), and
 //   the rocket launcher's blast radius and splash damage and whether the Railgun goes through players and how often it bounces (Advanced room
 //   settings, Guns), each with its range, step and normal value. tuned() puts them into the
 //   level that server and page play on. Also: dials.js, DIALS, half speed, bigger players, higher jump, more splash damage, room settings, advanced room
-//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump (rocket-jump.js halves it for who aims down), hitmarks, damage direction, sideshots, gunfire marks, coords, map coordinates, compass bar, radar, motion tracker, leaflanding, rules.leafLanding, crouchedge, rules.crouchEdge, flaghome, own flag must be home to score, capture the flag, landassist, rules.landAssist, vehicleassist, steering help, st.dials, sim.js setDials, dial-menu.js.
+//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump (rocket-jump.js halves it for who aims down), hitmarks, damage direction, sideshots, gunfire marks, coords, map coordinates, compass bar, radar, motion tracker, enemynames, enemy names, Only when aimed at, leaflanding, rules.leafLanding, crouchedge, rules.crouchEdge, flaghome, own flag must be home to score, capture the flag, landassist, rules.landAssist, vehicleassist, steering help, st.dials, sim.js setDials, dial-menu.js.
 // rationale: >
 //   Both sides read speed, jump, size and guns from the level, so a changed level is enough for the movement, the bots, the hits, the drawing and the
 //   guide, and nobody in a room can have a value of their own.
@@ -22,11 +22,12 @@
 //   - "Why do Sunder's belts slow down at half speed?"
 //   - "arena room settings player size jump rocket blast radius"
 //   - "Where is the setting for scoring while your own flag is away?"
+//   - "Where is the setting for when enemy names show?"
 //   - "Where is the setting that lets the Railgun go through players and bounce?"
 // @scry.entry.end
 
 // `normal` is what the levels are made for, and the rocket's two are those of level.js. `more`: under Advanced room settings, below a
-// heading for its `group`. `words` instead of a unit name the values from `min` up; a dial with two of them is a tick box, and one with `pick` a list to pick from. The menu (dial-menu.js) is made from this list.
+// heading for its `group`. `words` instead of a unit name the values from `min` up; a dial with two of them is a tick box, and one with `pick`, however many it has, a list to pick from. The menu (dial-menu.js) is made from this list.
 export const DIALS = {
   speed: { name: 'Player speed', min: 50, max: 150, step: 5, normal: 100, unit: '%' },
   size: { name: 'Player size', min: 75, max: 150, step: 5, normal: 100, unit: '%', about: 'Bigger players are easier to hit.' },
@@ -37,6 +38,7 @@ export const DIALS = {
   hitmarks: { name: 'Show where hits come from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A thin red mark near the edge of the screen points to where the shot came from.' },
   sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
   radar: { name: 'Radar', min: 0, max: 2, step: 1, normal: 0, words: ['Off', 'Motion', 'Firing'], pick: true, about: 'A small blue disc at the top right. Motion shows whoever near you moves faster than crouching. Firing shows whoever near you fires.' }, // radar.js
+  enemynames: { name: 'Enemy names', min: 0, max: 1, step: 1, normal: 0, words: ['Always', 'Only when aimed at'], pick: true, about: 'When the red name over an enemy’s head shows. Teammates’ names, in blue, always show.' }, // name-tags.js
   leaflanding: { name: 'Leaf Landing', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'On Mirewood you can jump up through the leaves and land on them. Shots pass through.' }, // leaf-landing.js
   compass: { name: 'Compass bar', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'North, east, south and west at the top of the screen, and where the flags or the hill are, also behind you. The scores stand at its ends.' }, // compass.js
   coords: { name: 'Show map coordinates', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'Where you stand, in metres, at the top of the screen. X grows to the east, Y is how high your feet are, and Z grows to the south.' }, // map-position.js

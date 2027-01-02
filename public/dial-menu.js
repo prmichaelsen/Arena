@@ -10,7 +10,7 @@ export function dialMenu(root, { now, wish = {}, send, ready }) { // wish: what 
   for (const more of [false, true]) root.querySelector(`[data-dials=${more ? 'more' : 'room'}]`).replaceChildren(...Object.entries(DIALS).filter(([, d]) => !!d.more === more).flatMap(([k, d], i, all) => {
     const row = document.createElement('label'), name = document.createElement('span'), input = document.createElement(d.pick ? 'select' : 'input'), out = document.createElement('output');
     name.textContent = d.name; if (d.about) { const s = document.createElement('small'); s.textContent = d.about; name.append(' ', s); }
-    const tick = d.words?.length === 2; if (d.pick) input.append(...d.words.map((w, n) => new Option(w, d.min + n))); else Object.assign(input, tick ? { type: 'checkbox' } : { type: 'range', min: d.min, max: d.max, step: d.step }); input.dataset.dial = k; input.setAttribute('aria-label', d.name);
+    const tick = !d.pick && d.words?.length === 2; if (d.pick) input.append(...d.words.map((w, n) => new Option(w, d.min + n))); else Object.assign(input, tick ? { type: 'checkbox' } : { type: 'range', min: d.min, max: d.max, step: d.step }); input.dataset.dial = k; input.setAttribute('aria-label', d.name);
     input.oninput = () => say(k); input.onchange = () => move({ [k]: at(k) });
     row.append(name, input); if (!tick && !d.pick) row.append(out); rows[k] = { input, out, tick };
     if (!d.group || all[i - 1]?.[1].group === d.group) return [row];

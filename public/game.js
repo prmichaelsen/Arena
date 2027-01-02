@@ -17,7 +17,7 @@ import { drive as driveHelped, rivals } from './vehicle-assist.js';
 import { garage } from './garage.js';
 import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
-import { label } from './name-tags.js';
+import { label, nameTag, nameTags } from './name-tags.js';
 import { boardLook } from './board-look.js';
 import { creatureLook } from './creature-look.js';
 import { KINDS as CREATURES } from './creature-kinds.js';
@@ -634,7 +634,7 @@ export function start(keep) {
       return g;
     }
     if (art.soldier) {
-      const tag = label(w.name, `#${colour.getHexString()}`, w.team); g.add(tag);
+      const tag = nameTag(w); g.add(tag);
       g.userData = { body: soldier(art.soldier, g, colour, guns, w.side === undefined ? undefined : 0.95), tag, low: 0 };
       g.visible = false; scene.add(g);
       return g;
@@ -652,7 +652,7 @@ export function start(keep) {
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.04), new THREE.MeshBasicMaterial({ color: colour })); visor.position.z = -0.19; head.add(visor);
     const arm = new THREE.Group(); arm.position.set(0.38, 1.2, 0); g.add(arm);
     const held = holder(guns); held.position.z = -0.15; arm.add(held);
-    const tag = label(w.name, `#${colour.getHexString()}`, w.team); g.add(tag);
+    const tag = nameTag(w); g.add(tag);
     const worn = new THREE.Group(); g.add(worn); // what is on its back (on-back.js)
     g.userData = { torso, worn, legs, head, arm, held, tag, walk: 0, low: 0, flash: flasher([suit, dark, visor.material]) };
     g.visible = false; scene.add(g);
@@ -789,9 +789,9 @@ export function start(keep) {
   }
   const askRide = () => { if (alive && !over && locked() && joined && (ride || cars.near(me.p))) tell({ t: 'ride' }); };
   // Where the crosshair points: the first thing in line with it beyond the vehicle, so that a gun which is not at the camera still hits it.
+  function overWheel() { const d = S.dir(yaw, pitch), skip = camera.position.distanceTo(V(wheel.p)); return { o: camera.position.toArray().map((x, i) => x + d[i] * skip), d, skip }; } // from beside the vehicle on, so that nothing between it and the camera counts
   function crosshair() {
-    const o = camera.position.toArray(), d = S.dir(yaw, pitch), skip = camera.position.distanceTo(V(wheel.p)); let far = Math.min(220, S.rayWorld(o, d));
-    const from = o.map((x, i) => x + d[i] * skip);
+    const o = camera.position.toArray(), { o: from, d, skip } = overWheel(); let far = Math.min(220, S.rayWorld(o, d));
     for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(cars.riding(id)?.c.id === ride.id)) far = Math.min(far, skip + (w.board ? targets.plateOf(id)?.ray(from, d).t ?? Infinity : S.rayPlayer(from, d, w.mesh.position.toArray(), sizeOf(w).h ?? S.HEIGHT * S.SIZE, 0.15, sizeOf(w).half)));
     for (const c of cars.cars.values()) if (c.id !== ride.id) far = Math.min(far, skip + VH.rayCar(from, d, c));
     return o.map((x, i) => x + d[i] * far);
@@ -811,13 +811,23 @@ export function start(keep) {
     const t = sighted(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
     return { o, ...shot(o, from.map((x, i) => x + d[i] * t)) };
   }
+  // Which of those that `counts(id, w)` says yes to the crosshair is on, or null: the first that a shot would meet, and nobody behind a wall, a vehicle or leaves (auto-fire.js).
+  const aboard = (id) => !!ride && cars.riding(id)?.c.id === ride.id;
+  function onCrosshair(counts, most) {
+    const foes = [], plates = [], { o, d } = wheel ? overWheel() : aimed();
+    for (const [id, x] of people) if (x.board) plates.push(targets.plateOf(id)); else if (x.mesh?.visible && counts(id, x)) { const c = cars.riding(id)?.c; foes.push({ id, p: x.mesh.position.toArray(), h: sizeOf(x).h ?? S.stature({ low: (x.mesh.userData.low || 0) > 0.5 }), half: sizeOf(x).half, hull: c && ((a, b) => VH.rayCar(a, b, c)) }); }
+    return foes.length ? auto.onEnemy(S, { o, d, foes, metal: (a, b) => Math.min(hull(a, b), ...plates.map((q) => q?.ray(a, b).t ?? Infinity)), most, fog: scene.fog, leaves: (at) => (hides ??= leafScreen(world))(camera.position, V(at)) }) : null;
+  }
+  // The names over heads (name-tags.js). In a vehicle everyone in it is aimed at together.
+  const names = nameTags({ people, mate, view: () => ({ id: myId, mode: keep.level.dials?.enemynames, storm: S.storm, eye: camera.position, aim() {
+    const on = alive && !watching ? onCrosshair((id, w) => id !== myId && !w.dead && !mate(w) && !aboard(id)) : null, c = on !== null && cars.riding(on)?.c.id;
+    return on === null ? [] : c ? [...people.keys()].filter((id) => cars.riding(id)?.c.id === c) : [on];
+  } }) });
   // Auto fire, for whoever plays on a touch screen and chose it: the crosshair is on an enemy they can see, and has been for a moment (auto-fire.js).
   const fires = fireChoice(local, signal), finger = auto.trigger();
   function autoFires(now) {
     const w = S.WEAPONS[weapon]; if (!touching || byPad() || fires.way !== 'auto' || wheel || !alive || over || !auto.covers(weapon, w)) return finger.pull(now, weapon, null, false);
-    const foes = [], plates = [], { o, d } = aimed(), who = { me: myId, mate, aboard: (id) => !!ride && cars.riding(id)?.c.id === ride.id };
-    for (const [id, x] of people) if (x.board) plates.push(targets.plateOf(id)); else if (x.mesh?.visible && auto.enemy(id, x, who)) { const c = cars.riding(id)?.c; foes.push({ id, p: x.mesh.position.toArray(), h: sizeOf(x).h ?? S.stature({ low: (x.mesh.userData.low || 0) > 0.5 }), half: sizeOf(x).half, hull: c && ((a, b) => VH.rayCar(a, b, c)) }); }
-    const on = foes.length ? auto.onEnemy(S, { o, d, foes, metal: (a, b) => Math.min(hull(a, b), ...plates.map((q) => q?.ray(a, b).t ?? Infinity)), most: w.range, fog: scene.fog, leaves: (at) => (hides ??= leafScreen(world))(camera.position, V(at)) }) : null;
+    const on = onCrosshair((id, x) => auto.enemy(id, x, { me: myId, mate, aboard }), w.range);
     return finger.pull(now, weapon, on, now >= ready && now >= (cool[weapon] ?? 0));
   }
   function shootCar(now) {
@@ -1827,7 +1837,7 @@ export function start(keep) {
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
-    drawPeople(dt); targets.frame(); beasts.frame(dt, camera); throwDust(dt, now);
+    drawPeople(dt); names.frame(now); targets.frame(); beasts.frame(dt, camera); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     bar.frame(joined && !watching && keep.level.dials?.compass ? { yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
     if (alive && locked() && !watching && S.circles.length) stepMusic();
