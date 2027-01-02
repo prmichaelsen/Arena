@@ -5,20 +5,21 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:king-of-the-hill", "king-of-the-hill"]
 // summary: >
-//   Where King of the Hill's wide circle can be on each ArenaCraft level, how wide it is there, and where bots can stand in it. Also: hill spots, HILLS, HILL_WIDE, 12.5 m, Mirewood 6.25 m, no belt, floorAt, ringPoints, Moonshot routes, Pocket 10 m, Vantage's higher platforms.
+//   Where King of the Hill's circle can be on each ArenaCraft level, how wide it is there, and where bots can stand in it. It is 6.25 m wide to each side since 2027-01-02, half of the 12.5 m before; Pocket has 10 m and Moonshot's islands 8.5 m. Also: hill spots, HILLS, HILL_WIDE, hill size, radius, no belt, floorAt, ringPoints, WAYS, bots' routes on levels without ways, Moonshot routes, Vantage's higher platforms.
 // applies: >
 //   adding a level, moving a hill, changing how wide the hill is
 // seeded_questions:
 //   - "Where can the hill be on Sunder?"
-//   - "Why is the hill smaller on Pocket and Moonshot?"
-//   - "How wide is the hill on Mirewood?"
+//   - "How wide is the hill, and on which levels is it wider?"
+//   - "Why do ringPoints lie outside the hill?"
 //   - "Which of Vantage's high platforms can have the hill?"
 //   - "king of the hill places level"
 // @scry.entry.end
-// Where the circle of King of the Hill is on each level. It is much wider than the circles of the other modes, whose places are
+// Where the circle of King of the Hill is on each level. It is a little wider than the circles of the other modes, whose places are
 // in mode-places.js, so it has places of its own: the whole circle on one floor, with nothing to fall off inside it and no conveyor belt.
-// `r`: smaller where a level has no room for HILL_WIDE: Pocket's deck, and Moonshot's islands, which it covers from edge to edge.
-// Mirewood's is half as wide on purpose (2027-01-01): all of it dry, with no jump pad in it, no wall through it and no tree near its middle.
+// HILL_WIDE to each side, or `r`, or the fourth number of a place. Until 2027-01-02 HILL_WIDE was 12.5, twice as much; the originator asked for half. These
+// stayed as they were: Pocket's 10, and the 8.5 of Moonshot's islands, which it covers from edge to edge; both had been too small for 12.5.
+// Mirewood's has been 6.25 since 2027-01-01: all of it dry, with no jump pad in it, no wall through it and no tree near its middle.
 // test-hill.js checks all of this against the levels, belts too.
 import * as S from './public/shared.js';
 import { HILL_WIDE } from './public/modes.js';
@@ -27,7 +28,7 @@ import { places } from './mode-places.js';
 const HILLS = {
   orbit: { at: [[17, 0, 0], [0, 0, 17], [-17, 0, 0], [0, 0, -17]] },
   foundry: { at: [[-20.5, 0, 6], [20.5, 0, -6], [3, 0, 12], [-3, 0, -12]] },
-  moonshot: { r: 8.5, at: [[0, 0, 0, 12.5], [0, 0, -42], [36, 6, -21], [36, 0, 21], [0, 6, 42], [-36, 0, 21], [-36, 6, -21]] },
+  moonshot: { at: [[0, 0, 0], [0, 0, -42, 8.5], [36, 6, -21, 8.5], [36, 0, 21, 8.5], [0, 6, 42, 8.5], [-36, 0, 21, 8.5], [-36, 6, -21, 8.5]] },
   pocket: { r: 10, at: [[8.5, 0, 8.5], [-8.5, 0, -8.5], [8.5, 0, -8.5], [-8.5, 0, 8.5]] },
   vantage3: { at: [[-4.5, 8, 4.5], [-1.5, 0, 66], [1.5, 0, -66], [64.5, 0, 88.5], [-64.5, 0, -88.5], [0, 8, -94.5], [0, 8, 94.5], [-82.5, 0, 13.5], [82.5, 0, -13.5],
     // the higher platforms (asked for on 2026-12-31): both sides, then the four corners. The nests (18 and 14 m up), the tower (17 m) and the squares half way along the walkways have room for 6 or 7 m only
@@ -48,8 +49,8 @@ export function floorAt(x, y, z, up = 2.6, down = S.ground ? 5 : 1.2) {
 }
 // For the level in play (S.setLevel): [{ p, r, lo, hi, stand }]. `lo` and `hi`: the lowest and highest floor in it, as on a slope they are
 // metres apart. `stand`: where someone can stand in it, 1.5 m apart, not at an edge and not on a jump pad, for the bots. A level without a list uses its other places.
-export function hills(id) {
-  const l = HILLS[id], all = l ? l.at.map(([x, y, z, r]) => ({ p: [x, y, z], r: r ?? l.r ?? HILL_WIDE })) : places(id).map(({ p, r }) => ({ p, r }));
+export function hills(id, wide = HILL_WIDE) {
+  const l = HILLS[id], all = l ? l.at.map(([x, y, z, r]) => ({ p: [x, y, z], r: r ?? l.r ?? wide })) : places(id).map(({ p, r }) => ({ p, r }));
   return all.map(({ p: [x, y, z], r }) => {
     const mid = S.blocked([x, y + 0.05, z]) ? y : floorAt(x, y, z, 1.5) ?? y, stand = [], n = Math.ceil(r / 1.5); let lo = mid, hi = mid;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
@@ -62,9 +63,11 @@ export function hills(id) {
     return { p: [x, Math.round(mid * 100) / 100, z], r, lo, hi, stand: stand.length ? stand : [[x, mid, z]] };
   });
 }
-// Eight points round each circle, for the bots' routes on a level that lists no ways: without them they found no way round the cover in the
-// middle of Moonshot's islands, and one half of an island was cut off from the other.
-export const ringPoints = (id) => hills(id).flatMap(({ p, r, stand }) => Array.from({ length: 8 }, (_, i) => {
+// Eight points round each of these places, for the bots' routes in every mode on a level that lists no ways: without them they found no way round the cover in the
+// middle of Moonshot's islands, and one half of an island was cut off from the other. They lie as far out as the old, wider circles reached (WAYS):
+// nearer in, bots found no way to the strip behind the Sandbox's wall, which is in the hill there.
+const WAYS = 12.5;
+export const ringPoints = (id) => hills(id, WAYS).flatMap(({ p, r, stand }) => Array.from({ length: 8 }, (_, i) => {
   const at = [p[0] + Math.sin(i * Math.PI / 4) * (r - 2.5), p[2] + Math.cos(i * Math.PI / 4) * (r - 2.5)], off = (q) => Math.hypot(q[0] - at[0], q[2] - at[1]);
   return stand.reduce((a, b) => (off(b) < off(a) ? b : a));
 }));

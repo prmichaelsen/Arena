@@ -354,7 +354,7 @@ Running times in seconds, along the shortest way at 18 m/s:
 | Deathmatch, Titan       | everywhere. 10 starts in and around each base, 6 in the canyons and the labyrinth |
 | Teams                   | a side for each team, as on Sirocco                          |
 | Capture the Flag        | a flag in each base. The big bridge is the short way home and the exposed one |
-| King of the Hill        | its circle is 25 m wide, so it moves between three bends of the canyons. The circle fills a canyon from wall to wall |
+| King of the Hill        | its circle is 12.5 m across (25 m until 2027-01-02). It moves between the bends of the canyons and the hall of the east base |
 | Territories             | A north canyon, B middle of the big bridge, C the labyrinth's chamber |
 | Bomb                    | sites in the labyrinth's chamber and at the north canyon's middle |
 | Advance                 | A west end of the big bridge, B its east end, C the east base |

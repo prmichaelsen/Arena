@@ -48,7 +48,7 @@ The Sandbox is `sandbox()` in `levels.js`:
   what you added there.
 
 A new **level** gets a place for each team's flag in `flag-places.js`
-(`test-flag.js` checks them), at least three places for the wide circle of King of the
+(`test-flag.js` checks them), at least three places for the circle of King of the
 Hill, in `hill-places.js` (`test-hill.js` checks them), and at least three for
 the other match modes, in `mode-places.js`, and which of them are its `zones`, `sites` and `line` for
 the team modes. `test-modes.js` checks that there is room and that bots can

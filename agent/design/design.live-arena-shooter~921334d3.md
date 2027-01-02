@@ -15,7 +15,7 @@ summary: >
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
-  circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, You control the hill, hill plate in the lower third, bots stay in the hill), match modes, Teams,
+  circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, hill 6.25 m, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, You control the hill, hill plate in the lower third, bots stay in the hill), match modes, Teams,
   same size on both sides (even teams, uneven teams, 4 against 3, paused people are not counted, test-even-teams.js),
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, 5 s between two quick kills (QUICK, chained), sniper triple kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
@@ -668,7 +668,7 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
 | Titan | each frag as the Titan, and killing the Titan | 15 | 8 min |
 | Outbreak | each second as a survivor | 240 | 10 min |
 
-- **King of the Hill.** The circle is 12.5 m wide to each side and moves every
+- **King of the Hill.** The circle is 6.25 m wide to each side, half of what it was until 2027-01-02, and moves every
   40 s to one of the nearer places, and the announcer says "Hill moved". For the
   last 5 s before that its ring, its beam and its crown blink twice a second
   (`public/hill-blink.js`, test `test-hill-blink.js`). With two people in it nobody
@@ -677,9 +677,9 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   colour in the centre of the lower third, "You control the hill", with the time until it moves (`public/lower-third.js`).
   The plate is there only then: not in a fight, nor when it is somebody else's or nobody's. Its places
   are its own, in `hill-places.js`: a whole circle on one floor, with no edge to
-  fall off and no conveyor belt in it. Pocket has room for 10 m and Moonshot's
-  islands for 8.5 m. Mirewood's is 6.25 m, half as wide, because the originator
-  found it too big there. The test is `test-hill.js`.
+  fall off and no conveyor belt in it. Pocket's is 10 m and that of Moonshot's
+  islands 8.5 m, as before: the originator asked for half of those that were 12.5 m.
+  So Moonshot's middle one, 6.25 m, is now smaller than its others. The test is `test-hill.js`.
 - **Relic.** It floats over whoever holds it, for everyone to see. The holder can
   still shoot. It drops where they die; left for 20 s, or lost in space, it comes
   back at another place.

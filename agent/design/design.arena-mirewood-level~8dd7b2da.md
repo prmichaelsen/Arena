@@ -101,8 +101,8 @@ trail to the north. Two places where people start in Advance moved a few metres,
 have a short way out from behind each flight of stairs. `test-shrine-hull.js` checks it,
 and `node test-shrine-hull.js list <level>` names what is drawn on a level and not solid.
 
-**King of the Hill.** Its circle is 6.25 m wide to each side here, half of
-what most levels have, because the originator found it too big. Its seven
+**King of the Hill.** Its circle is 6.25 m wide to each side, as on most
+levels since 2027-01-02. Mirewood had it a day earlier, because the originator found 12.5 m too big here. Its seven
 places (`hill-places.js`) are dry, with no jump pad in them, no wall through
 them and no tree near the middle. The one in the south-east is south of the
 widest bog, because nothing that is dry and wide enough is left beside the

@@ -34,6 +34,6 @@ export const BIG = 1.35, TOUGH = 1 / 3, MOST = 100;
 export const SICK_GUN = 'dash';
 export const RUN = 1.3, HIDE = 0.4, SICK = 0x7dff2e, WELL = 0xe6ecff;
 // how wide the circles are, to each side: those of Territories, Bomb and Advance, and the one of King of the Hill
-export const HILL_R = 5, HILL_WIDE = 12.5;
+export const HILL_R = 5, HILL_WIDE = 6.25;
 // Capture the Flag: how near to your own stand you bring the enemy's flag home. It is the ring on the ground there
 export const FLAG_HOME = 2.5;
