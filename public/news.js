@@ -5,14 +5,14 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:announcer", "announcer", "topic:advance", "advance"]
 // summary: >
-//   What ArenaCraft's page writes and says when you die, and in Advance, Relic and Titan: each event gives { big, ms, note, line }, so that the text and the announcer's line stand side by side. The Bomb's are in bomb.js, the flag's in flag.js, Outbreak's in outbreak-voice.js, kills in streaks.js. Also: news.js, deathNews, advanceNews, relicNews, titanNews, FATES, ADVANCE_LINES, RELIC_LINES, Territory captured and Territory lost in Advance (on to B, fall back to C; Territories itself is in territory-voice.js), lost in space, caught by the bomb.
+//   What ArenaCraft's page writes and says when you die, and in Advance, Relic and Titan: each event gives { big, sub, ms, note, line }, so that the text and the announcer's line stand side by side. The Bomb's are in bomb.js, the flag's in flag.js, Outbreak's in outbreak-voice.js, kills in streaks.js. Also: news.js, deathNews, advanceNews, relicNews, titanNews, FATES, ADVANCE_LINES, RELIC_LINES, Territory captured and Territory lost in Advance (on to B, fall back to C; Territories itself is in territory-voice.js), lost in space, caught by the bomb, end of a half, Your team took two of three.
 // applies: >
 //   changing the text of an event in a match mode, adding an event that the announcer says
 // seeded_questions:
 //   - "What does the announcer say in Advance, Relic and Titan?"
 //   - "advance relic titan death texts and lines"
 // @scry.entry.end
-// `big`: large in the middle of the screen; `note`: in the kill feed; `line`: what the announcer says, recorded in assets/voice/ and listed in announcer.js.
+// `big`: large in the middle of the screen; `sub`: smaller, under it; `note`: in the kill feed; `line`: what the announcer says, recorded in assets/voice/ and listed in announcer.js.
 import { SUNK } from './death-bog.js';
 import { COLD } from './storm.js';
 import { CAPTURED, LOST } from './territory-voice.js';
@@ -27,12 +27,15 @@ export function deathNews({ w, by }, { me, name }) {
 
 // Advance. `side`: my team, or undefined for someone who watches and hears nothing of the sides.
 const SWAP = 'The teams swap', start = (ours) => (ours ? 'You attack: take A' : 'You defend A'), had = (ours) => (ours ? CAPTURED : LOST), taken = (on, ours) => (on > 1 ? had(ours) : `${had(ours)}: ${ours ? 'on to' : 'fall back to'} ${'ABC'[on + 1]}`);
-export const ADVANCE_LINES = [start(true), start(false), taken(0, true), taken(0, false), taken(1, true), taken(1, false), taken(2, true), taken(2, false), SWAP];
+const HOW = ['none of three', 'one of three', 'two of three', 'all three'], took = (on, who) => `${who} took ${HOW[on]}`, OURS = 'Your team', THEIRS = 'The other team';
+export const half = start; // what a team is to do as its half begins
+export const ADVANCE_LINES = [start(true), start(false), taken(0, true), taken(0, false), taken(1, true), taken(1, false), taken(2, true), taken(2, false), ...HOW.flatMap((_, on) => [took(on, OURS), took(on, THEIRS)])];
 export function advanceNews(m, { side, teams }) {
   const ours = side === m.attack, both = (text, ms) => ({ big: text, ms, line: text });
   if (m.what === 'half') return side === undefined ? {} : both(start(ours), 2600);
   if (m.what === 'taken') return side === undefined ? { big: `${'ABC'[m.on]} is taken`, ms: 2600 } : both(taken(m.on, ours), 2600);
-  return { big: `${m.on > 2 && side !== undefined ? `${had(ours)}:` : `${teams[m.attack].name} took`} ${m.on} of 3. ${SWAP}`, ms: 4500, line: SWAP };
+  const end = took(m.on, side === undefined ? teams[m.attack].name : ours ? OURS : THEIRS); // the half is over
+  return { big: end, sub: `${m.on > 2 && side !== undefined ? `${had(ours)}  ·  ` : ''}${SWAP}`, ms: 4000, ...(side === undefined ? {} : { line: end }) }; // with all three it comes in the same moment as the last circle, and covers that text
 }
 
 // Who has the relic, or is the Titan, changes with every other kill and is marked in the world: to the others that is a line in the feed, and only the one it happens to hears it.

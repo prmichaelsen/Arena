@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { FLASH, beside, bombMarks, bombNews, bombPose, flashing, ringLeft } from './public/bomb.js';
 import { places } from './mode-places.js';
 import * as B from './mode-bomb.js';
+import { REST } from './round-break.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -65,9 +66,9 @@ const shoot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp
 { // rounds
   const a = two(), { st } = a; let [at, de] = a.sides(); const was = st.m.attack; a.plant(at, 1); put(at, FAR); put(de, [a.site(1)[0] + 5, 0.01, a.site(1)[2]]); const deaths = de.deaths; a.run(B.FUSE / 1000 + 0.2);
   assert.equal(st.score[at.team], 1, 'it goes off: the attackers have the round'); assert.equal(de.deaths, deaths + 1, 'the blast'); assert(!at.dead); assert.equal(at.frags + de.frags, 0); assert.equal(a.bomb().length, 0, 'and there is none left');
-  a.run(B.REST / 1000 + 0.2); assert.equal(st.m.attack, 1 - was, 'the teams swap'); [at, de] = a.sides(); a.away(); assert.equal(a.bomb().length, 1, 'a new one for the next round');
+  a.run(REST / 1000 + 0.2); assert.equal(st.m.attack, 1 - was, 'the teams swap'); [at, de] = a.sides(); a.away(); assert.equal(a.bomb().length, 1, 'a new one for the next round');
   if (st.m.by) { put(st.players[st.m.by], FAR); } const d0 = st.score[de.team]; a.run(B.ROUND / 1000 + 0.2); assert.equal(st.score[de.team], d0 + 1, 'no bomb planted: the defenders have the round'); assert.equal(a.said('bomb', 'held').length, 1);
-  a.run(B.REST / 1000 + 0.2); [at, de] = a.sides(); a.away(); st.score[de.team] = MODES.bomb.to - 1; a.run(B.ROUND / 1000 + 0.2); assert.equal(a.said('over')[0]?.team, de.team, 'four rounds win');
+  a.run(REST / 1000 + 0.2); [at, de] = a.sides(); a.away(); st.score[de.team] = MODES.bomb.to - 1; a.run(B.ROUND / 1000 + 0.2); assert.equal(a.said('over')[0]?.team, de.team, 'four rounds win');
   // a match that was on when this came: its state has no bomb yet
   const b = two(); Object.assign(b.st.m, { at: null, by: undefined, left: undefined }); b.run(0.1); assert.equal(b.bomb().length, 1);
   console.log('it goes off, the teams swap, four rounds win');
@@ -94,7 +95,7 @@ const shoot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp
   assert.deepEqual([undefined, 0, 40, 100, 130].map(ringLeft), [100, 100, 60, 0, 0], 'the ring empties'); assert.equal(bombMarks(null, 0), undefined); const z = { k: 'zone' }; assert.equal(bombMarks({ marks: [z] }, 0)[0], z);
   const say = (g, mine, side) => status('bomb', g, who, mine, side), held = gm([{ k: 'bomb', by: 7 }], { work: 50 });
   assert.equal(say(held, 7, 0), 'You have the bomb: plant it on A or B  ·  planting 50%  ·  0:09'); assert.match(say(held, 1, 0), /^P7 has the bomb/); assert.match(say(held, 1, 1), /^Defend A and B/); assert(!say(held, 1, 1).includes('P7'), 'the defenders are not told'); assert.match(say(gm([{ k: 'bomb', p: [0, 0, 0] }]), 1, 0), /^Pick up the bomb/); assert.match(say(held, 1, undefined), /^Magenta attacks/); assert.equal(say(lit, 1, 1), 'Defuse the bomb: stand by it');
-  const news = (m, side) => bombNews(m, { mine: 7, side, name: who, attack: 0 }); assert.equal(news({ what: 'take', by: 7 }, 0).big, 'You have the bomb'); assert.equal(news({ what: 'take', by: 8 }, 0).note, 'P8 has the bomb'); for (const what of ['take', 'drop', 'back']) assert.deepEqual(news({ what, by: 8 }, 1), {}); assert.equal(news({ what: 'boom', won: 0 }, 0).big, 'The bomb went off: your team takes the round'); assert.equal(news({ what: 'held', won: 1 }, undefined).big, 'No bomb planted: Cyan takes the round');
+  const news = (m, side) => bombNews(m, { mine: 7, side, name: who, attack: 0 }); assert.equal(news({ what: 'take', by: 7 }, 0).big, 'You have the bomb'); assert.equal(news({ what: 'take', by: 8 }, 0).note, 'P8 has the bomb'); for (const what of ['take', 'drop', 'back']) assert.deepEqual(news({ what, by: 8 }, 1), {}); assert.deepEqual([0, 1, undefined].map((side) => news({ what: 'boom', won: 0 }, side)).map((n) => [n.big, n.sub]), [['Round won', 'The bomb went off'], ['Round lost', 'The bomb went off'], ['Magenta wins the round', 'The bomb went off']]); assert.equal(news({ what: 'held', won: 1 }, undefined).big, 'Cyan wins the round');
   assert.equal(say(gm([{ k: 'bomb', p: [0, 0, 0], left: 11200 }]), 1, 0), 'Pick up the bomb, 12 s left  ·  0:09');
   // the flash: only in the last 5 s, under three a second, over every part of whatever model there is
   assert(![0, 100, 200, 300].some((t) => flashing({ left: FLASH + 1 }, t) || flashing({}, t) || flashing({ left: 900, off: true }, t))); const on = Array.from({ length: 1000 }, (_, t) => flashing({ left: 900 }, t)), starts = on.filter((x, t) => x && !on[t - 1]).length; assert(starts === 3 && on.some((x) => !x));

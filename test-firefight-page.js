@@ -49,15 +49,15 @@ const gm = (o) => ({ wave: 1, of: WAVES.length, foes: 9, coming: 4, lives: 6, fr
 }
 { // marks: the front always, the last creatures from five on, wherever they are; not those of a pen, and none in a pause
   const people = new Map([[1, {}], ...[2, 3, 4, 5, 6, 7].map((id) => [id, { beast: 'larva' }]), [8, { beast: 'crab', pen: '0:1' }], [9, { beast: 'small', dead: true }]]), at = [1, 2, 3], foes = (g) => fireMarks(g, at, people).filter((m) => m.k === 'foe');
-  assert.deepEqual(fireMarks(gm(), at, people), [{ k: 'vein', p: at }]); assert.equal(foes(gm({ foes: LAST + 1 })).length, 0); assert.deepEqual(foes(gm({ foes: 5 })).map((m) => m.by), [2, 3, 4, 5, 6]); assert.equal(foes(gm({ foes: 3, rest: 500 })).length, 0); assert.equal(foes(gm({ wave: 0, foes: 0 })).length, 0);
+  assert.deepEqual(fireMarks(gm(), at, people), [{ k: 'vein', p: at }]); assert.equal(foes(gm({ foes: LAST + 1 })).length, 0); assert.deepEqual(foes(gm({ foes: 5 })).map((m) => m.by), [2, 3, 4, 5, 6]); assert.equal(foes(gm({ foes: 3, rest: 500 })).length, 0); { const eye = { x: 0, y: 0, z: 0 }; people.get(5).snaps = [{ p: [1, 0, 0] }]; for (const k of [2, 3, 4, 6, 7]) people.get(k).snaps = [{ p: [9 + k, 0, 0] }]; assert.deepEqual(fireMarks(gm({ foes: 5 }), at, people, eye, true).slice(1).map((m) => m.by), [5, 2], 'on a small screen the two nearest'); } assert.equal(foes(gm({ wave: 0, foes: 0 })).length, 0);
 }
 { // warnings: each is large and said, and two that come at once do not cover each other
   const n = (what, o) => fireNews({ what, ...o }); assert.equal(n('wave', { n: 3 }).big, 'Wave 3'); assert.equal(n('wave', { n: WAVES.length }).big, 'The last wave'); assert.equal(n('clear', { n: WAVES.length }), null); assert.equal(n('nest', { name: 'Labyrinth' }).big, 'The labyrinth has opened'); assert(n('nest', { name: 'Labyrinth' }).wait > n('wave', { n: 3 }).ms);
   for (const e of [n('wave', { n: 1 }), n('clear', { n: 1 }), n('nest', { name: 'X' }), n('near'), n('lives')]) assert(e.tell === e.big && e.ms > 1000); assert.equal(n('something new'), null);
-  assert.match(reason({ why: 'vein', wave: 6 }), /vein reached your base in wave 6 of 9/); assert.match(reason({ why: 'lives', wave: 2 }), /out of lives in wave 2/); assert.match(reason({ why: 'waves', wave: 9 }), /All 9 waves/);
+  assert.equal(reason({ why: 'vein', wave: 6 }), 'Lost in wave 6 of 9: the vein reached your base'); assert.match(reason({ why: 'lives', wave: 2 }), /Lost in wave 2 of 9: .* out of lives/); assert.match(reason({ why: 'waves', wave: 9 }), /all 9 waves/);
 }
 { // the line and the end table
-  assert.deepEqual(lifeText(gm({ lives: 1, front: 38.7 }), 1, 134.8), { out: '', lives: '1 life', vein: '38 of 135 m' }); assert.equal(lifeText(gm({ lives: 0, down: [1] }), 1, 134.8, 'Bob').out, "Out until the wave ends  ·  Bob's view"); assert.equal(lifeText(gm({ lives: 0, down: [2] }), 1, 134.8).lives, 'No lives');
+  assert.deepEqual(lifeText(gm({ lives: 1, front: 38.7 }), 1, 134.8), { out: '', lives: '1 life', vein: '38 of 135 m' }); assert.equal(lifeText(gm({ lives: 0, down: [1] }), 1, 134.8, 'Bob').out, "You are out  ·  Bob's view"); assert.equal(lifeText(gm({ lives: 0, down: [2] }), 1, 134.8).lives, 'No lives');
   assert(!near(gm({ front: 100 }), 134) && near(gm({ front: 101 }), 134));
   const r = ranks({ did: { 1: [3, 120.4], 2: [9, 500], 4: [3, 300] } }, [{ id: 1, name: 'a' }, { id: 2, name: 'b' }, { id: 3, name: 'c' }, { id: 4, name: 'd' }]); assert.deepEqual(r.map((x) => [x.name, x.slain, x.health]), [['b', 9, 500], ['d', 3, 300], ['a', 3, 120], ['c', 0, 0]]);
 }

@@ -5,7 +5,7 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:bomb-mode", "bomb-mode", "topic:hud", "hud", "topic:objective-marks", "objective-marks"]
 // summary: >
-//   What ArenaCraft's page shows of the Bomb mode: who sees the mark over the bomb and when, the seconds to the explosion as a number over it, the ring round that number which empties while someone defuses it, the flash before a dropped bomb is back at the start, the bomb on its carrier's back, the line under the score and the news. Also: bombMarks, bombFace, bombPose, bombStatus, bombNews, FLASH, respawn flash, defuse ring, fuse countdown, bomb carrier.
+//   What ArenaCraft's page shows of the Bomb mode: who sees the mark over the bomb and when, the seconds to the explosion as a number over it, the ring round that number which empties while someone defuses it, the flash before a dropped bomb is back at the start, the bomb on its carrier's back, the line under the score and the news, with "Round won" or "Round lost" when a round is over. Also: Round won, Round lost, ENDED, bombMarks, bombFace, bombPose, bombStatus, bombNews, FLASH, respawn flash, defuse ring, fuse countdown, bomb carrier.
 // rationale: >
 //   Keeps the mode's look and texts in one file, out of objective.js and game.js.
 // applies: >
@@ -70,7 +70,8 @@ export function beside(x, y, others, apart = 50) {
 
 // The line under the score. `side`: my team, or undefined for someone who watches; `clock`: writes a time.
 export function bombStatus(gm, who, mine, side, clock) {
-  if (!gm.round) return 'The teams swap sides';
+  if (!gm.round && !gm.go) return 'The teams swap sides';
+  if (!gm.round) return side === undefined ? `${TEAMS[gm.attack].name} attacks` : START[+(gm.attack !== side)];
   const ours = gm.attack === side, bomb = gm.marks.find((m) => m.k === 'bomb'), by = bomb?.by, loose = !!bomb?.p;
   if (gm.planted) return side === undefined ? 'The bomb is planted' : ours ? 'Keep them off the bomb' : 'Defuse the bomb: stand by it'; // the time is over the bomb
   const doing = gm.work ? `  ·  planting ${gm.work}%` : '', time = `${doing}  ·  ${clock(gm.round)}`;
@@ -78,9 +79,10 @@ export function bombStatus(gm, who, mine, side, clock) {
   const it = by ? (by === mine ? 'You have the bomb: plant it on A or B' : `${who(by)} has the bomb`) : loose ? `${ours ? 'Pick up the bomb' : 'Nobody has the bomb'}${bomb.left !== undefined ? `, ${Math.ceil(bomb.left / 1000)} s left` : ''}` : 'Attack: plant the bomb on A or B';
   return `${ours ? '' : `${TEAMS[gm.attack]?.name} attacks  ·  `}${it}${time}`;
 }
-const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ROUND = ['Your team takes the round', 'The other team takes the round'], START = ['You attack: get the bomb', 'You defend A and B'], MINE = 'You have the bomb', LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
-export const BOMB_LINES = [...Object.values(REASONS), ...ROUND, ...START, MINE, LOOSE, HOME, planted(0), planted(1)]; // recorded in assets/voice/
-// What to tell of an event: { big, ms, note, sound, lines }, `lines` for the announcer. The defenders are not told who has the bomb.
+export const START = ['You attack: get the bomb', 'You defend A and B'];
+const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ENDED = ['Round won', 'Round lost'], SAID = ['You won the round', 'You lost the round'] /* "Round won" sounds like "Round one" */, MINE = 'You have the bomb', LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
+export const BOMB_LINES = [...Object.values(REASONS), ...SAID, ...START, MINE, LOOSE, HOME, planted(0), planted(1)]; // recorded in assets/voice/
+// What to tell of an event: { big, sub, ms, note, sound, lines }, `sub` under the large text, `lines` for the announcer. The defenders are not told who has the bomb.
 export function bombNews(m, { mine, side, name, attack }) {
   const theirs = side !== undefined && side !== (m.attack ?? attack);
   if (m.what === 'round') return side === undefined ? {} : { big: START[+theirs], ms: 2600, lines: [START[+theirs]] };
@@ -89,5 +91,6 @@ export function bombNews(m, { mine, side, name, attack }) {
   if (m.what === 'back') return theirs ? {} : { note: HOME, lines: [HOME] };
   if (m.what === 'planted') return { big: planted(m.site), lines: [planted(m.site)], ms: 2200, note: `${name(m.by)} planted the bomb`, sound: true };
   if (m.what === 'defused') return { note: `${name(m.by)} defused the bomb` };
-  return { lines: [REASONS[m.what], ...(side === undefined ? [] : [ROUND[+(m.won !== side)]])], big: `${REASONS[m.what]}: ${m.won === side ? 'your team takes' : `${TEAMS[m.won].name} takes`} the round`, ms: 4000 };
+  const i = +(m.won !== side), plays = side !== undefined; // the round is over
+  return { big: plays ? ENDED[i] : `${TEAMS[m.won].name} wins the round`, sub: REASONS[m.what], ms: 4000, lines: [REASONS[m.what], ...(plays ? [SAID[i]] : [])] };
 }

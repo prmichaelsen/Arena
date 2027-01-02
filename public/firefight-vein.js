@@ -91,12 +91,12 @@ function nestGeometry(nests, floorAt) {
 
 // Dark resin with amber in it. `cut`: what the vertex shader does to a point before it is placed
 function resin(uniforms, name, head, cut, shine) {
-  const m = new THREE.MeshPhongMaterial({ color: 0x2b272e, specular: 0x8a7f78, shininess: 55, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhongMaterial({ color: 0x211d25, specular: 0xb0a8a4, shininess: 70, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float thick, far, glow; varying float vFar, vGlow; varying vec3 vPlace; ${head}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvFar = far; vGlow = glow; ${cut}\nvPlace = transformed;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vFar, vGlow; varying vec3 vPlace; uniform float clock; ${shine.head}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\nfloat ring = 0.5 + 0.5 * sin(vPlace.x * 5.1 + 1.7 * sin(vPlace.z * 3.3)) * sin(vPlace.z * 4.3 + 1.3 * sin(vPlace.x * 2.9)); diffuseColor.rgb *= 0.55 + 0.6 * ring; ${shine.body}`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\nfloat ring = 0.5 + 0.5 * sin(vPlace.x * 5.1 + 1.7 * sin(vPlace.z * 3.3)) * sin(vPlace.z * 4.3 + 1.3 * sin(vPlace.x * 2.9)); float slit = smoothstep(0.80, 0.97, 0.5 + 0.5 * sin(vPlace.x * 7.3 + 2.0 * sin(vPlace.z * 4.1)) * cos(vPlace.z * 6.7 + 1.6 * sin(vPlace.x * 3.7))); diffuseColor.rgb *= 0.5 + 0.8 * ring; ${shine.body}`);
   };
   m.customProgramCacheKey = () => name; return m;
 }
@@ -107,13 +107,13 @@ function glowPicture() { const c = document.createElement('canvas'); c.width = c
 //   front              where the front is drawn, in metres; at: that place
 //   nestAt(p)          whether p is in the opening of a nest: who appears there comes up out of it
 export function veinLook(scene, { nests, vein }, ray, { plain = false, show = false, opened = () => {} } = {}) {
-  const line = course(vein, ray), long = line.at(-1).m, clock = { value: 0 }, front = { value: 0 }, open = { value: new Float32Array(12) }, group = new THREE.Group(), floorAt = (p) => { const d = ray([p[0], p[1] + 1.5, p[2]], [0, -1, 0]); return d < 6 ? p[1] + 1.5 - d : p[1]; };
+  const line = course(vein, ray), long = line.at(-1).m, clock = { value: 0 }, front = { value: 0 }, open = { value: new Float32Array(12) }, group = Object.assign(new THREE.Group(), { name: 'firefight' }), floorAt = (p) => { const d = ray([p[0], p[1] + 1.5, p[2]], [0, -1, 0]); return d < 6 ? p[1] + 1.5 - d : p[1]; };
   const body = new THREE.Mesh(veinGeometry(line, ray, plain), resin({ clock, front }, 'firefight vein', 'uniform float front;', 'float up = sqrt(clamp((front - far) / 2.2, 0.0, 1.0)); transformed -= normal * thick * (1.0 - up) * 1.02; transformed.y -= (1.0 - up) * 0.15;', { head: 'uniform float front;',
-    body: `if (vFar > front) discard; float back = front - vFar, beat = 0.5 + 0.5 * sin(clock * 3.0 + vFar * 0.55), fresh = exp(-back * 0.5); totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * ((0.10 + 0.55 * beat * beat) * vGlow * ring + fresh * (0.9 + 0.5 * sin(clock * 6.0)));` }));
+    body: `if (vFar > front) discard; float back = front - vFar, beat = 0.5 + 0.5 * sin(clock * 3.0 + vFar * 0.55), fresh = exp(-back * 0.5); totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * (slit * (0.25 + 0.75 * beat * beat) * (0.35 + 0.65 * vGlow) + fresh * (0.25 + 0.4 * ring + 0.15 * sin(clock * 6.0)));` }));
   const maw = new THREE.Mesh(nestGeometry(nests, floorAt), resin({ clock, open }, `firefight nests ${nests.length}`, 'attribute float which, leaf, base; attribute vec2 hinge; uniform float open[12]; varying float vOpen, vLeaf;', `vOpen = open[int(which)]; vLeaf = leaf;
     if (leaf > 0.5) { float turn = vOpen * 2.45 + 0.05 * sin(far * 4.0 + which), c = cos(turn), s = sin(turn); vec2 in_ = transformed.xz - hinge; float l = length(in_), h = transformed.y - base; vec2 d = l > 0.001 ? in_ / l : vec2(0.0); transformed.xz = hinge + d * (l * c - h * s); transformed.y = base + l * s * 0.8 + h * c; }`, { head: 'varying float vOpen, vLeaf;',
-    body: `if (vLeaf < -0.5) { float deep = vGlow; diffuseColor.rgb *= 0.15; totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * vOpen * (0.25 + 0.9 * deep * deep + 0.35 * ring) * (0.8 + 0.2 * sin(clock * 5.0)); } else totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * vGlow * (0.06 + 0.4 * vOpen) * ring;` }));
-  const bulb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.42, 0.08) })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    body: `if (vLeaf < -0.5) { float deep = vGlow; diffuseColor.rgb *= 0.15; totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * vOpen * (0.25 + 0.9 * deep * deep + 0.35 * ring) * (0.8 + 0.2 * sin(clock * 5.0)); } else totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * (slit * (0.15 + 0.5 * vOpen) + vGlow * vOpen * 0.10 * ring);` }));
+  const bulb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.22, 0.03) })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
   halo.scale.setScalar(5.5); body.frustumCulled = maw.frustumCulled = false; group.add(body, maw, bulb, halo); scene.add(group); let seen = false;
   const spot = (m) => { const i = Math.max(0, Math.min(line.length - 1, m * 2)), a = line[Math.floor(i)], b = line[Math.min(line.length - 1, Math.floor(i) + 1)], k = i - Math.floor(i); return a.at.map((v, j) => v + (b.at[j] - v) * k); };
   const wants = (n, v) => { const from = n.from ?? 1; return v.rest ? v.rest < OPENS && from <= v.wave + 1 && v.wave < (v.of ?? 99) : v.coming > 0 && from <= v.wave; };
@@ -125,7 +125,7 @@ export function veinLook(scene, { nests, vein }, ray, { plain = false, show = fa
       group.visible = !!v; if (!v) { seen = false; return; }
       clock.value = now / 1000 % 1000; const to = Math.min(long, v.front); front.value = !seen || Math.abs(to - front.value) > 12 ? to : front.value + (to - front.value) * (1 - Math.exp(-20 * dt)); // soft, and never far from where the server has it
       nests.forEach((n, i) => { const was = open.value[i], on = wants(n, v); open.value[i] = !seen ? +on : Math.max(0, Math.min(1, was + (on ? 1 : -1) * dt / CLOSES)); if (seen && on && was === 0) opened(n); });
-      const beat = Math.sin(now / 1000 * 6), p = spot(front.value); bulb.position.set(p[0], p[1] + 0.25, p[2]); bulb.scale.set(1 + 0.07 * beat, 0.8 + 0.1 * beat, 1 + 0.07 * beat); halo.position.set(p[0], p[1] + 0.7, p[2]); halo.material.opacity = 0.75 + 0.2 * beat; seen = true;
+      const beat = Math.sin(now / 1000 * 6), p = spot(front.value); bulb.position.set(p[0], p[1] + 0.25, p[2]); bulb.scale.set(1 + 0.07 * beat, 0.8 + 0.1 * beat, 1 + 0.07 * beat); halo.position.set(p[0], p[1] + 0.7, p[2]); halo.material.opacity = 0.42 + 0.12 * beat; seen = true;
     },
     dispose() { scene.remove(group); for (const m of [body, maw, bulb]) { m.geometry.dispose(); m.material.dispose(); } halo.material.map.dispose(); halo.material.dispose(); },
   };

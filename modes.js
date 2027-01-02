@@ -4,6 +4,7 @@
 //   joined(p, now)       someone came in while it runs
 //   killed(who, by)      someone died; `by` is themselves when nobody did it
 //   harm(p, amount, weapon)   how much of some damage gets through
+//   between()            whether nothing counts just now: a break between two rounds (round-break.js)
 //   mates(a, b), side(p), colour(p)     who cannot hurt whom, and what the page is told of it
 //   near(p)              { p, k }: where someone who comes back should be near, and how much each metre counts;
 //                        or { among, face }: the only places they may start at, and what they look at

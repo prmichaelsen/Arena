@@ -89,7 +89,7 @@ import { grow } from './forest.js';
 import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS, plays } from './modes.js';
 import { ending, offer } from './firefight.js';
-import { fireBoard, fireMarks, fireNews, lifeLine, teammate } from './firefight-page.js';
+import { OUT, fireBoard, fireMarks, fireNews, lifeLine, teammate } from './firefight-page.js';
 import { veinLook } from './firefight-vein.js';
 import { creatureSounds } from './creature-sounds.js';
 import { KITS, noVehicleGuns } from './kits.js';
@@ -105,6 +105,7 @@ import { pickupBar } from './pickup-bar.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { clockText, objectives, pointsLine, status } from './objective.js';
+import { roleOf, roundBreak } from './round-break.js';
 import { beacon } from './level-beam.js';
 import { levelOf } from './gone-levels.js';
 import { DRAW, POWERS, announcer } from './announcer.js';
@@ -392,9 +393,10 @@ export function start(keep) {
   $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
-  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
   const flagCalls = caller((text) => { if (!voice.has(text)) return 0; say(text); return voice.has(text); });
+  const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side) }); // the countdown before the next round
   const tally = countdown({ say: sayHere, next, busy: voice.busy, hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
@@ -461,7 +463,7 @@ export function start(keep) {
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
   function announce(text) { big(text); voice.kill(text); }
-  function tellEvent({ big: text, ms, note: small, line, tell: words }) { if (small) note(small); if (text) big(text, ms); if (line) voice.turn(line); if (words) voice.tell(words); } // news.js
+  function tellEvent({ big: text, sub, ms, note: small, line, tell: words }) { if (small) note(small); if (text) big(text, ms, false, sub); if (line) voice.turn(line); if (words) voice.tell(words); } // news.js
   const territoryCalls = territoryCaller({ after: inGame, tell: (n) => { if (!over) tellEvent(n); } });
 
   // ---------- effects ----------
@@ -686,7 +688,7 @@ export function start(keep) {
   const gunFor = (k) => S.WEAPONS[k] ?? VH.GUNS[k];
   const nameOf = (id) => people.get(id)?.name ?? '?';
   // on my side, in a team mode: my shots pass through them
-  const mate = (w) => w?.side !== undefined && w.side === people.get(myId)?.side;
+  const mate = (w) => (mode === 'firefight' ? !!w && !w.beast : w?.side !== undefined && w.side === people.get(myId)?.side); // in a firefight everybody is on one side
   const sick = () => people.get(myId)?.side === 'sick'; // infected, in Outbreak: a Dash Beam without end and no other gun
   const yourTeam = (before) => { const t = TEAMS[people.get(myId)?.team]; return t ? `${before}: you are ${t.name}` : before; };
   // At the start: which team I am on. In Capture the Flag it goes in the small line under the score, with where to bring the flag
@@ -894,7 +896,7 @@ export function start(keep) {
       for (const w of m.ps) if (!w.bot && !w.beast) voice.win(w.name);
       for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
         const old = people.get(w.id); if (old) old.board = w.board; if (!old || (old.c === w.c && old.team === w.team && old.side === w.side && old.beast === w.beast)) continue;
-        const turned = w.id === myId && old.side === 'well' && w.side === 'sick';
+        const turned = w.id === myId && old.side === 'well' && w.side === 'sick' && !gm?.go; // not as a new round is dealt
         old.c = w.c; old.beast = w.beast; old.name = w.name; old.team = w.team; old.side = w.side; if (w.id === myId) { unload(); swap(starter()); if (turned) big('You are infected', 2600); } if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
       }
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
@@ -907,7 +909,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people, camera.position, innerWidth < 700 || innerHeight < 430); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -949,13 +951,13 @@ export function start(keep) {
     relic(m) { if (m.what === 'take') sfx.speed(); tellEvent(relicNews(m, { me: myId, name: nameOf })); },
     flag(m) { const n = flagNews(m, { side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.line) flagCalls.say(n.line); }, // Capture the Flag (flag.js): the announcer tells it, nothing large on the screen
     bomb(m) { // the Bomb mode (bomb.js)
-      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, true); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
-      if (m.what === 'round') setTimeout(tell, 700); else tell();
+      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, !n.sub, n.sub); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
+      if (m.what !== 'round') tell(); else if (m.n === 1) setTimeout(tell, 700); // the later ones: round-break.js
     },
     territory(m) { territoryCalls(territoryLine(m, people.get(myId)?.side)); }, // a circle of Territories changed hands (territory-voice.js)
     advance(m) {
       const tell = () => { if (!signal.aborted) tellEvent(advanceNews(m, { side: people.get(myId)?.side, teams: TEAMS })); };
-      if (m.what === 'taken') sfx.speed(); if (m.what === 'half') setTimeout(tell, 700); else tell();
+      if (m.what === 'taken') sfx.speed(); if (m.what !== 'half') tell(); else if (m.n === 1) setTimeout(tell, 700);
     },
     firefight(m) { const n = fireNews(m); if (n) inGame(() => { if (!over) tellEvent(n); }, n.wait); if (m.what === 'clear') sfx.speed(); }, // waves, nests, the vein and the team's lives (firefight-page.js)
     titan(m) { sfx.speed(); tellEvent(titanNews(m, { me: myId, name: nameOf })); },
@@ -1014,7 +1016,7 @@ export function start(keep) {
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; fireEnd = null; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
+      over = false; fireEnd = null; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); rounds.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
@@ -1593,7 +1595,10 @@ export function start(keep) {
 
   // ---------- screen text ----------
   let bigEnd = 0;
-  function big(text, ms = 2200, small = false) { $('big').textContent = text; $('big').classList.toggle('small', small); $('big').style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms; }
+  function big(text, ms = 2200, look = false, sub = '') { // look: true for small, 'count' for a number that lands; sub: written under it
+    const e = $('big'); e.textContent = text; e.dataset.sub = sub; e.classList.toggle('small', look === true); e.classList.toggle('count', look === 'count'); e.style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms;
+    if (look === 'count' && !matchMedia('(prefers-reduced-motion: reduce)').matches) e.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
+  }
   // How to use a gun just picked up: bottom right, for 8 s from when that gun is first in hand.
   function drawLesson() {
     if (lesson && (!usable(lesson.gun) || (lesson.since && performance.now() - lesson.since > 8000))) lesson = null;
@@ -1616,7 +1621,7 @@ export function start(keep) {
     if (!show) return;
     if (watching && !over) Object.assign($('board').style, { left: '24px', top: '24px', transform: 'none', minWidth: '320px' });
     else Object.assign($('board').style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', minWidth: '420px' });
-    if (over && fireEnd) return $('board').replaceChildren(fireBoard(document, fireEnd, ranking().map((w) => ({ id: w.id, name: w.name + tagOf(w), colour: `#${new THREE.Color(w.c).getHexString()}`, deaths: w.deaths })), myId, won));
+    if (over && fireEnd) return $('board').replaceChildren(fireBoard(document, fireEnd, ranking().map((w) => ({ id: w.id, name: w.name + tagOf(w), colour: `#${new THREE.Color(w.c).getHexString()}`, deaths: w.deaths })), myId));
     if (score) return $('board').replaceChildren(teamBoard(ranking().map((w) => ({ ...w, name: w.name + tagOf(w) })), score));
     const table = document.createElement('table');
     const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = document.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };
@@ -1785,7 +1790,7 @@ export function start(keep) {
       if (now - sent > 30) { sent = now; report(); }
     } else unload();
     if (charging && S.WEAPONS[charging.w]?.charge) charging = S.chargeUp(S.WEAPONS[charging.w], charging, now, me.haste ? 0.5 : 1);
-    const lent = eyes.of(gm?.down?.includes(myId) && !alive && !over && joined && !watching ? [...people].filter(([id, w]) => id !== myId && !w.beast && !w.board && !w.dummy && !w.flyer && !w.wander && !w.dead && w.mesh && w.snaps.length > 1 && !cars.riding(id)) : null, now)?.[1];
+    const lent = eyes.of(gm?.down?.includes(myId) && !alive && !over && joined && !watching ? [...people].filter(([id, w]) => id !== myId && !w.beast && !w.board && !w.dummy && !w.flyer && !w.wander && !w.dead && w.mesh && w.snaps.length > 1 && !cars.riding(id)) : null, now)?.[1]; if (lent && !eyes.told) { eyes.told = true; tellEvent(OUT); }
     if (keep.view?.(camera)) { /* a replay has put it where it belongs (replay/page/) */ } else if (watching || !joined) {
       const a = now / 9000, [mx, my, mz] = S.LAND?.middle ?? [0, 0, 0]; const far = mx ? 62 : S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
       if (roof) camera.position.set(Math.cos(a) * (roof.max[0] - 5), roof.min[1] - 3, Math.sin(a) * (roof.max[2] - 5)); // closed in: circle inside
@@ -1852,7 +1857,7 @@ export function start(keep) {
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
-    drawPeople(dt); if (lent) lent.mesh.visible = false; names.frame(now); targets.frame(); beasts.frame(dt, camera); calls.frame(dt); vein?.frame(mode === 'firefight' ? gm : null, dt, now); throwDust(dt, now);
+    drawPeople(dt); names.frame(now); if (lent) lent.mesh.visible = false; targets.frame(); beasts.frame(dt, camera); calls.frame(dt); vein?.frame(mode === 'firefight' ? gm : null, dt, now); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     bar.frame(joined && !watching && keep.level.dials?.compass ? { yaw: lent ? lent.mesh.rotation.y : yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
     if (alive && locked() && !watching && S.circles.length) stepMusic();

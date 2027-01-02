@@ -39,21 +39,23 @@ export function fireNews(m) {
   if (m.what === 'lives') return both('No lives are left', 2800, 1800); // after how you died
   return null;
 }
-export const reason = ({ why, wave }) => (why === 'waves' ? `All ${WAVES.length} waves are over` : why === 'vein' ? `The vein reached your base in wave ${wave} of ${WAVES.length}` : why === 'empty' ? 'Everybody has left' : `The team ran out of lives in wave ${wave} of ${WAVES.length}`);
+export const OUT = { big: 'You are out until the wave ends', ms: 2600, tell: 'You are out until the wave ends' }; // once I look through somebody else's eyes
+export const reason = ({ why, wave }) => (why === 'waves' ? `Won: all ${WAVES.length} waves are over` : why === 'empty' ? 'Over: everybody has left' : `Lost in wave ${wave} of ${WAVES.length}: ${why === 'vein' ? 'the vein reached your base' : 'the team ran out of lives'}`);
 
 // ---------- marks ----------
-// at: where the vein's front is; people: id -> { beast, pen, dead }
-export function fireMarks(gm, at, people) {
-  const last = !gm.rest && gm.wave && gm.foes <= LAST ? [...people].filter(([, w]) => w.beast && !w.pen && !w.dead).slice(0, LAST).map(([id]) => ({ k: 'foe', by: id })) : [];
+// at: where the vein's front is; people: id -> { beast, pen, dead, snaps }; eye: where I am; small: a small screen, where only the two nearest get one
+export function fireMarks(gm, at, people, eye, small = false) {
+  const far = ({ snaps }) => { const p = snaps?.at(-1)?.p; return p && eye ? Math.hypot(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z) : 0; };
+  const last = !gm.rest && gm.wave && gm.foes <= LAST ? [...people].filter(([, w]) => w.beast && !w.pen && !w.dead).sort(([, a], [, b]) => far(a) - far(b)).slice(0, small ? 2 : LAST).map(([id]) => ({ k: 'foe', by: id })) : [];
   return [...(at ? [{ k: 'vein', p: at }] : []), ...last];
 }
 
 // ---------- the line under the wave: lives and the vein ----------
-const CSS = `.fireline { display: inline-flex; align-items: center; gap: .5em; vertical-align: top } .fireline svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000) }
+const CSS = `.fireline { display: inline-flex; align-items: center; gap: .5em; vertical-align: top; white-space: nowrap } .fireline > * { flex: none } .fireline svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000) }
 .fireline .lives { display: inline-flex; align-items: center; gap: .3em; color: #ff8f8f } .fireline .lives svg { fill: currentColor } .fireline .lives.none { color: #ff4a4a } .fireline .lives.none svg { fill: none } .fireline .out { color: #fff }
 .fireline .vein { position: relative; width: 9.5em; height: .62em; border-radius: .31em; background: #0009; box-shadow: 0 0 0 1px #ffb25a88, 0 0 4px #000; overflow: hidden } .fireline .vein i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7a3c10, #ff9a2e); transition: width .3s linear } .fireline .vein u { position: absolute; left: 75%; top: 0; bottom: 0; width: 2px; background: #fff9 }
 .fireline.near .vein { box-shadow: 0 0 0 1px #ff4a4a, 0 0 6px #ff2a2a } .fireline.near .vein i { background: linear-gradient(90deg, #7a1410, #ff4a2e) } .fireline.near { color: #ff9a8a } .touch .fireline { gap: .4em } .touch .fireline .vein { width: 6.5em }
-.fireboard h3 { margin: 0 0 .2em; font-size: 1.15em; text-align: center } .fireboard p { margin: 0 0 .9em; text-align: center; opacity: .8 } .fireboard tr.me { background: #ffffff1c }`;
+.fireboard h3 { margin: 0 0 .7em; font-size: 1.1em; text-align: center } .fireboard tr.me { background: #ffffff1c }`;
 function style(doc) { let s = doc.getElementById('firefight-look'); if (!s) { s = doc.createElement('style'); s.id = 'firefight-look'; doc.head.append(s); } if (s.textContent !== CSS) s.textContent = CSS; }
 const el = (doc, tag, cls, ...kids) => { const e = doc.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 function icon(doc, paths) { const NS = 'http://www.w3.org/2000/svg', s = doc.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); for (const d of paths) { const p = doc.createElementNS(NS, 'path'); p.setAttribute('d', d); s.append(p); } return s; }
@@ -62,7 +64,7 @@ export const near = (gm, long) => gm.front >= long * 0.75;
 // what the line says, in words
 export function lifeText(gm, mine, long, seen) {
   const lives = `${gm.lives || 'No'} ${gm.lives === 1 ? 'life' : 'lives'}`, out = gm.down.includes(mine);
-  return { out: out ? `Out until the wave ends${seen ? `  ·  ${seen}'s view` : ''}` : '', lives, vein: `${Math.floor(gm.front)} of ${Math.round(long)} m` };
+  return { out: out ? `You are out${seen ? `  ·  ${seen}'s view` : ' until the wave ends'}` : '', lives, vein: `${Math.floor(gm.front)} of ${Math.round(long)} m` };
 }
 // Writes it into `node`. Returns what it says; the mode's other texts go there when this one is not called
 export function lifeLine(node, gm, mine, long, seen) {
@@ -77,10 +79,10 @@ export function lifeLine(node, gm, mine, long, seen) {
 // ---------- the end ----------
 // rows: [{ id, name, colour, deaths }], the people and bots of the match
 export const ranks = (fire, rows) => rows.map((r) => ({ ...r, slain: fire.did?.[r.id]?.[0] ?? 0, health: Math.round(fire.did?.[r.id]?.[1] ?? 0) })).sort((a, b) => b.slain - a.slain || b.health - a.health);
-export function fireBoard(doc, fire, rows, mine, title) {
+export function fireBoard(doc, fire, rows, mine) {
   style(doc); const table = el(doc, 'table'), row = (cells, tag, r) => { const t = el(doc, 'tr', r?.id === mine && r ? 'me' : ''); for (const c of cells) { const d = el(doc, tag, '', String(c)); if (r) d.style.color = r.colour; t.append(d); } table.append(t); };
   row(['Defender', 'Creatures', 'Damage', 'Deaths'], 'th'); for (const r of ranks(fire, rows)) row([r.name, r.slain, r.health.toLocaleString('en'), r.deaths], 'td', r);
-  return el(doc, 'div', 'fireboard', el(doc, 'h3', '', title), el(doc, 'p', '', reason(fire)), table);
+  return el(doc, 'div', 'fireboard', el(doc, 'h3', '', reason(fire)), table);
 }
 
 // ---------- a teammate's eyes ----------
@@ -90,8 +92,9 @@ const FIRST = 1300; // ms that you still see where you died
 export function teammate() {
   let id = null, since = 0, skip = false, y = null;
   return {
+    told: false, // whether I was told that I am out
     of(list, now) {
-      if (!list) { id = null; since = 0; skip = false; y = null; return null; } since ||= now; if (now - since < FIRST || !list.length) return null;
+      if (!list) { id = null; since = 0; skip = false; y = null; this.told = false; return null; } since ||= now; if (now - since < FIRST || !list.length) return null;
       const i = list.findIndex(([k]) => k === id); if (i < 0 || skip) { [id] = list[(i + 1) % list.length]; y = null; } skip = false; return list.find(([k]) => k === id);
     },
     next() { if (since) skip = true; },

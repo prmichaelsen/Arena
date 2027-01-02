@@ -12,7 +12,7 @@ export const WRECK = { name: 'WRECK', damage: 95, radius: 6.5, push: 20, self: 1
 const MOWED = 700; // ms before the same vehicle can hurt the same person again
 const len = (a) => Math.hypot(...a);
 
-export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast, explode }) {
+export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast, explode, safe = () => false }) { // safe(): nothing counts just now, and a vehicle takes no harm either
   const rows = () => (on() ? S.VEHICLES : []), on = () => S.VEHICLES.length > 0 && (st.driving || S.vehiclesAlways); // none unless the host turned them on, but the Sandbox always has them
   const fresh = () => {
     for (const p of all()) p.car = null;
@@ -62,7 +62,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     Object.assign(c, { v: [0, 0, 0], mowed: {} });
   }
   function strike(c, amount, by, weapon) {
-    if (!up(c) || amount < 1 || st.overUntil || friendly(c, by)) return;
+    if (!up(c) || amount < 1 || st.overUntil || safe() || friendly(c, by)) return;
     c.hp -= Math.round(amount); if (by) c.by = { id: by.id, at: Date.now() };
     if (by && !c.seats.includes(by.id)) send(by.id, { t: 'hit', n: Math.round(amount), h: 0, f: family(weapon) });
     if (c.hp <= 0) wreck(c, by?.id ?? (c.by && Date.now() - c.by.at < 8000 ? c.by.id : 0));

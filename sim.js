@@ -57,7 +57,7 @@ export function create(st, level, { send, cast }) {
   const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(tuned(bare(), st.dials), st.kit), menu, ...(st.tutorial ? { tutorial: true } : {}) }); // with the room's dials (dials.js), and the guns and pickups of the kit (kits.js)
   let now_ = playing(); st.level = now_.id; S.setLevel(now_); if (!plays(st.mode, now_)) st.mode = 'deathmatch';
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
-  const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
+  const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at), safe: () => !!modes.ask('between') });
   const all = () => Object.values(st.players);
   const here = (p) => !p.dead && !p.away && !p.paused; // in the arena and able to be hit
   // the level may have changed under people's feet
@@ -951,7 +951,8 @@ export function create(st, level, { send, cast }) {
       else if (p.bot && !st.overUntil) { think(p, now, dt); if (!p.car) cars.shove(p); }
       if (p.p[1] < S.LOST) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
-        hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID', 0, null); // whoever did it may have changed sides since
+        if (person(p) && modes.ask('between')) spawn(p); // nobody dies between two rounds: back to a start
+        else hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID', 0, null); // whoever did it may have changed sides since
       }
       if (S.storm && person(p) && bitten(p, S.storm, now)) hurt(p, BITE, p, COLD); // the blizzard, which is nobody's kill
       if (S.deathBog && person(p) && !p.dead && drained(p, S.deathBog, now)) hurt(p, DRAIN, p, SUNK); // and neither is the death bog
