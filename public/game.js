@@ -71,6 +71,7 @@ import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
+import { mapPosition } from './map-position.js';
 import { WINDOW, chosen, keptAs, pickupChoice } from './pickup-choice.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
@@ -1539,6 +1540,7 @@ export function start(keep) {
     if (!keep.connected()) keep.connect('');
     addEventListener('pointerdown', startAudio, { signal });
   }
+  const whereAmI = mapPosition($('where')); // the map coordinates, a room setting
   const hud = setInterval(() => {
     if (lostAt && performance.now() - lostAt > 1500) big('Reconnecting…', 1000);
     drawBoard();
@@ -1555,6 +1557,7 @@ export function start(keep) {
     { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; if ($('goalline').textContent !== text) { $('goalline').textContent = text; document.body.classList.toggle('goalled', !!text); } }
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
+    whereAmI(alive && keep.level.dials?.coords ? me.p : null);
   }, 100);
 
   // ---------- frame ----------

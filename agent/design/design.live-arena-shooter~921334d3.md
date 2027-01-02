@@ -702,6 +702,11 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   through walls as far as it does with the assist off (see Guns). Such a hit is
   never a headshot, and whoever a beam really meets comes first. Exploding crates do
   not get it. The rules are in `sim.js`, the test is `assist-test.js`. It replaced aim assist, which turned the player's view.
+- **Show map coordinates** (Room settings, off at first) puts where you stand at the
+  top of the screen, in metres: X runs east, Y south (`z` in the level files) and H is
+  how high your feet are (`y` there). A place somebody reads out goes into a level
+  file as `[X, H, Y]`. North is the smaller Y on every level. A compass could stand
+  beside it. `public/map-position.js`, test `test-map-position.js`.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
   back in the same place with the same health and score. You vanish from the
