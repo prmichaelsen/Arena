@@ -23,16 +23,17 @@
 //     place after the other until each was shot; `touch`: what differs for somebody who plays by touch (step-targets.js)
 //   hold: 'view' or 'feet': what the game keeps still. gun: the gun one has in hand as it begins
 //   pass, one of: { look: ms on each of its boards }, { go: [[x, y, z], ...], near: metres, face: [yaw in degrees, how far off], past }, { hit: how many }
+//     show: where the mark is drawn, when that is not where one has to get to, as on a jump pad
 //     past: whoever gets there by another way has done the rounds before it as well
 const TALL = 2.2; // the lowest roof over a start, so that nobody begins with their head in it
 const vec = (p, n = 3) => Array.isArray(p) && p.length === n && p.every(Number.isFinite);
 function checkRound(r, need, why) {
   need(r && typeof r.text === 'string' && r.text && (r.hint === undefined || typeof r.hint === 'string'), `${why} needs a text`); need(r.hold === undefined || r.hold === 'view' || r.hold === 'feet', `${why} can hold the view or the feet`);
   need(r.boards === undefined || (Array.isArray(r.boards) && r.boards.length <= 8), `${why} has at most 8 boards`);
-  const { look, go, near, face, hit } = r.pass ?? {}, t = r.targets; need([look, go, hit].filter((x) => x !== undefined).length === 1, `${why} is passed by one of look, go and hit`);
+  const { look, go, near, face, show, hit } = r.pass ?? {}, t = r.targets; need([look, go, hit].filter((x) => x !== undefined).length === 1, `${why} is passed by one of look, go and hit`);
   if (t) need(Array.isArray(t.places) && t.places.length > 0 && t.places.length <= 24 && t.places.every((p) => vec(p, 4)), `${why}: targets need places, [x, y, z, yaw]`);
   if (look !== undefined) need(look > 0 && r.boards?.length, `${why} has nothing to look at`);
-  if (go) need(Array.isArray(go) && go.length > 0 && go.every((p) => vec(p)) && near > 0 && (face === undefined || vec(face, 2)), `${why}: go needs places and how near`);
+  if (go) need(Array.isArray(go) && go.length > 0 && go.every((p) => vec(p)) && near > 0 && (face === undefined || vec(face, 2)) && (show === undefined || vec(show)), `${why}: go needs places and how near`);
   if (hit !== undefined) need(Number.isInteger(hit) && hit > 0 && hit <= (t?.places.length ?? 0), `${why} has fewer places than hits`);
 }
 export function checkSteps(steps, boxes, need, { inBox, down }) {

@@ -48,7 +48,7 @@ const LOOK = [
 // a block 2 m high across the hall; at its far end a wall that only the jump pad gets one over; and beyond that a wall with a tunnel 1.3 m high through it
 const JUMP = [
   { text: '{Jump} to get onto the block.', pass: { go: [[0, 2, -12]], near: 4 } },
-  { text: 'Walk onto the jump pad. It throws you over the wall.', pass: { go: [[0, 0, -28]], near: 4, past: true } },
+  { text: 'Walk onto the jump pad. It throws you over the wall.', pass: { go: [[0, 0, -28]], near: 4, past: true, show: [0, 2, -17] } },
   { text: '{Crouch} and go through the low tunnel.', pass: { go: [[0, 0, -39.5]], near: 2.5, past: true } },
 ];
 const HIT = [
@@ -79,7 +79,7 @@ const HALLS = [
 const ROWS = [['look', 'jump', 'hit', 'strafe', 'cursor', 'both'], ['guns', 'dodge', 'advance', 'rocket', 'crates'], ['cover']], GAP = 6; // how the halls lie beside each other. Nobody sees another one
 
 function hall(h, x, z, launch) { // around a start at (x, z)
-  const put = ([a, y, b, ...more]) => [a + x, y, b + z, ...more], round = (r) => ({ ...r, ...(r.boards ? { boards: r.boards.map((b) => ({ ...b, at: put(b.at) })) } : {}), ...(r.targets ? { targets: { ...r.targets, places: r.targets.places.map(put) } } : {}), pass: { ...r.pass, ...(r.pass.go ? { go: r.pass.go.map(put) } : {}) } });
+  const put = ([a, y, b, ...more]) => [a + x, y, b + z, ...more], round = (r) => ({ ...r, ...(r.boards ? { boards: r.boards.map((b) => ({ ...b, at: put(b.at) })) } : {}), ...(r.targets ? { targets: { ...r.targets, places: r.targets.places.map(put) } } : {}), pass: { ...r.pass, ...(r.pass.go ? { go: r.pass.go.map(put) } : {}), ...(r.pass.show ? { show: put(r.pass.show) } : {}) } });
   const at = (b) => ({ ...b, min: [b.min[0] + x, b.min[1], b.min[2] + z], max: [b.max[0] + x, b.max[1], b.max[2] + z] }), [x0, x1, z0, z1] = [-h.left, h.right, -h.ahead, h.behind], c = h.c, top = h.high;
   const floor = h.floor?.([x0 - 1, x1 + 1, z0 - 1, z1 + 1]) ?? [box(x0 - 1, x1 + 1, -1, 0, z0 - 1, z1 + 1, FLOOR)];
   return {

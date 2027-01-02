@@ -77,8 +77,8 @@ export function course({ steps = [], store, tell, touch = () => false, sound = (
     },
     // what objective.js is to show: a ring on the floor with its number, and an arrow to it from the edge of the screen
     marks() {
-      const { go: to, near: r } = (s.phase === 'run' && round()?.pass) || {}; if (!to) return [];
-      const before = step().rounds.slice(0, s.r).reduce((n, x) => n + (x.pass.go?.length ?? 0), 0); return [{ k: 'zone', name: String(before + s.count + 1), p: to[s.count], r, team: -1, pin: true }];
+      const { go: to, near: r, show } = (s.phase === 'run' && round()?.pass) || {}; if (!to) return [];
+      const before = step().rounds.slice(0, s.r).reduce((n, x) => n + (x.pass.go?.length ?? 0), 0); return [{ k: 'zone', name: String(before + s.count + 1), p: show ?? to[s.count], r: show ? 2 : r, team: -1, pin: true }];
     },
     // what each board shows: [id, { lit, full }]
     lights() { const look = round()?.pass.look; return look === undefined || s.phase !== 'run' ? [] : s.boards.map((id, i) => [id, s.got[i] ? { lit: false } : { lit: true, ...(s.held[i] ? { full: s.held[i] / look } : {}) }]); },

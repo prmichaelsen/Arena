@@ -54,7 +54,7 @@ export function stepLine(doc = document) {
   return (line, say, { skip, how = '' } = {}, now = performance.now()) => {
     if (!line) { if (!el.hidden) { el.hidden = true; doc.body.classList.remove('stepping'); was = ''; } return; }
     const parts = line.parts > 1 && line.phase === 'run' ? `  ·  part ${line.part} of ${line.parts}` : '';
-    put(small, line.phase === 'end' ? 'Tutorial' : `Step ${line.n} of ${line.of}  ·  ${line.name}${parts}${how && line.phase === 'run' ? `  ·  ${how}` : ''}`); put(text, say(line.text)); put(count, line.need ? `${line.count} / ${line.need}` : '');
+    put(small, line.phase === 'end' ? 'Tutorial' : `Step ${line.n} of ${line.of}  ·  ${line.name}${parts}${how && line.phase === 'run' ? `  ·  ${how}` : ''}`); put(text, say(line.text)); put(count, line.need > 1 ? `${line.count} / ${line.need}` : '');
     el.classList.toggle('passed', line.phase === 'passed'); el.classList.toggle('end', line.phase === 'end'); button.onclick = skip; el.hidden = false; doc.body.classList.add('stepping');
     const key = `${small.textContent}|${text.textContent}|${count.textContent}`; if (key === was && now - stood < 250) return; was = key; stood = now;
     const w = win.innerWidth, taken = boxes('#touch button, #radar, #feed, #team'); let at = { left: GAP, right: w - GAP }, high = 0;
