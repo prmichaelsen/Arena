@@ -37,5 +37,5 @@ export function passed(seen, id, y) {
 // The line at the bottom of the screen, for the first seconds on a ladder, the first three times: [large, small] or null. `by`: the key that lets go
 export function ladderHint() {
   let since = 0, times = 0;
-  return (on, now, by) => { if (!on) { since = 0; return null; } if (!since) { since = now; times++; } return times <= 3 && now - since < 6000 ? ['LADDER', `Move towards it to climb, away from it to go down · ${by} lets go`] : null; };
+  return (on, now, by) => { if (!on) { since = 0; return null; } if (!since) { since = now; times++; } return times <= 3 && now - since < 6000 ? ['LADDER', `Towards it: up · away from it: down · ${by}: let go`] : null; };
 }

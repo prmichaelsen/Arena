@@ -94,7 +94,7 @@ const l = load('sunder'); {
   const q = S.ladders[0]; let g = null; const e = body(at(0, 0.01, 0)), steps = []; run(e, key, 4, { each(b) { if (!b.rung) return; const old = g; g = grips(g, b.p, q, Math.PI, 1, DT); for (const [i, f] of g.feet.entries()) { assert(f[1] > b.p[1] - 0.45 && f[1] < b.p[1] + 0.95, 'a foot is off the body'); if (old) steps.push(Math.abs(f[1] - old.feet[i][1])); } assert(g.hand); } });
   assert(Math.max(...steps) < 0.2, 'a foot jumps'); assert.equal(grips(null, e.p, q, 0, 1, DT).hand, null, 'whoever looks away holds on behind their back');
   const seen = new Map(); let rings = 0; for (let y = 0; y <= 4.2; y += 0.01) rings += passed(seen, 1, y); assert(rings >= 9 && rings <= 10, `${rings} rungs`); passed(seen, 1, null); assert(!passed(seen, 1, 20), 'getting on is no rung');
-  const hint = ladderHint(); assert.match(hint(true, 10, 'Space')[1], /Space lets go/); assert.equal(hint(true, 7000, 'Space'), null); for (let i = 0; i < 3; i++) { hint(false, 8000, ''); hint(true, 9000 + i, ''); } assert.equal(hint(true, 9100, ''), null, 'it goes on for ever');
+  const hint = ladderHint(); assert.match(hint(true, 10, 'Space')[1], /Space: let go/); assert.equal(hint(true, 7000, 'Space'), null); for (let i = 0; i < 3; i++) { hint(false, 8000, ''); hint(true, 9000 + i, ''); } assert.equal(hint(true, 9100, ''), null, 'it goes on for ever');
 }
 { // bots, with somebody up in the cab: they shoot at them, do not climb, and do not pile up at the foot
   let now = Date.now(); const real = Date.now; Date.now = () => now; const st = { level: 'sunder' }, game = create(st, level, { send() {}, cast() {} }), { id } = game.join('Ann', 'k'); game.enter(id, false); game.message(id, { t: 'bots', n: 8 });
