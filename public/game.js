@@ -31,6 +31,7 @@ import { lockOn } from './bend.js';
 import { drawnBack } from './head.js';
 import { lockSight } from './lockon.js';
 import { sightLayer } from './behind.js';
+import { circleOf, spraySight } from './rifle-sight.js';
 import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { ownLook } from './ownlook.js';
@@ -484,6 +485,8 @@ export function start(keep) {
   const behind = sightLayer(renderer, composer, camera); // both are drawn behind the gun
   const sight = reachSight(behind); // its crosshair (reach.js)
   const rings = lockSight(behind); // and the rings of a gun that bends its shot (lockon.js)
+  const circle = spraySight(behind); // and the assault rifle's broken circle, as wide as it sprays (rifle-sight.js)
+  const { volley = {} } = was; // how wildly each gun with `spray` shoots by now: what S.wander gave for its last shot
   const beams = cones(scene, S.rayWorld);
   function hum() {
     if (!ac || muted) return null;
@@ -1503,6 +1506,7 @@ export function start(keep) {
     }
     ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : w.charge ? 0.6 + 2.2 * power : w.kind === 'dash' ? 0 : 1;
     if (w.swap) { coolFor[weapon] = w.reload * k; cool[weapon] = now + coolFor[weapon]; }
+    if (w.spray) volley[weapon] = S.wander(w, volley[weapon], now, k);
     report();
     const { o, d } = aimed();
     tell({ t: 'fire', w: weapon, d, seen: serverNow() - DELAY });
@@ -1762,14 +1766,16 @@ export function start(keep) {
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
-    if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
+    if ((wide?.kind === 'cone' || wide?.lock || wide?.spray) && alive && !over && joined && !watching) {
       const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5, ...sizeOf(w) });
       // in third person the camera is further off than the gun, so what the gun covers looks smaller
       const { o: eye, d: aim, far } = aimed(); beyond = lerp(beyond, third() ? far / (far + room) : 1, 1 - Math.exp(-12 * dt));
-      const px = (angle) => beyond * Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
-      if (wide.lock) { sight.hide(); rings.show(wide.lock.rings.map(px), lockOn(wide.lock, eye, aim, others)?.ring ?? -1, charging ? charging.k : null, now); }
+      const half = THREE.MathUtils.degToRad(camera.fov / 2), px = (angle) => beyond * Math.tan(angle) / Math.tan(half) * innerHeight / 2;
+      if (wide.spray) circle.show(circleOf(S.wander(wide, volley[weapon], now, me.haste ? 0.5 : 1).spread, half, innerHeight, beyond)); else circle.hide();
+      if (wide.spray) { rings.hide(); sight.hide(); }
+      else if (wide.lock) { sight.hide(); rings.show(wide.lock.rings.map(px), lockOn(wide.lock, eye, aim, others)?.ring ?? -1, charging ? charging.k : null, now); }
       else { rings.hide(); sight.show(reachOf(eye, aim, wide, others, assist * S.ASSIST), px(wide.angle), `#${new THREE.Color(wide.colour).getHexString()}`, third()); }
-    } else { rings.hide(); sight.hide(); }
+    } else { rings.hide(); sight.hide(); circle.hide(); }
     for (const [id, r] of flying) {
       if (r.off && r.age < r.ease) r.mesh.position.addScaledVector(r.off, -Math.min(dt, r.ease - r.age) / r.ease);
       r.age += dt; r.v.y -= r.drop * dt; r.mesh.position.addScaledVector(r.v, dt);
@@ -1816,7 +1822,7 @@ export function start(keep) {
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
+      return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

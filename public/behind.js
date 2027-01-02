@@ -1,6 +1,6 @@
 // A gun's own sight, drawn behind that gun: the sight hangs out in the world, so whatever you hold covers it (and in third person
 // you do too). It goes on after the finished picture, so it does not glow or blur with it. First your gun is drawn again, but only
-// how far off it is; then the sight, as far away as can be, which leaves it out wherever the gun is. reach.js and lockon.js use this.
+// how far off it is; then the sight, as far away as can be, which leaves it out wherever the gun is. reach.js, lockon.js and rifle-sight.js use this.
 import * as THREE from 'three';
 
 const PAD = 2.5; // the soft edge of a rim ends this many times its blur away
@@ -57,6 +57,21 @@ export function sightLayer(renderer, composer, camera) {
           const el = renderer.domElement, half = made.all * px / made.px * 2; u.reach.value.set(half / (el.clientWidth || innerWidth), half / (el.clientHeight || innerHeight));
           u.ink.value.copy(raw(ink)); u.rims.value.forEach((v, i) => { if (rims[i]) { const c = raw(rims[i]); v.set(c.r, c.g, c.b, 1); } else v.set(0, 0, 0, 0); });
           u.turn.value = turn; u.full.value = full; u.show.value = show;
+        },
+      });
+    },
+    // Lines that a shader draws round the middle of the screen, each as thin at any size. It is given `at`, the pixels from the middle, and `fine`, half a dot of the screen.
+    lines(fragmentShader, uniforms) {
+      const u = { reach: { value: new THREE.Vector2() }, side: { value: 0 }, fine: { value: 0.5 }, ...uniforms };
+      const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: u, fragmentShader, transparent: true, premultipliedAlpha: true, depthWrite: false,
+        vertexShader: 'uniform vec2 reach; uniform float side; varying vec2 at; void main() { at = position.xy * side; gl_Position = vec4(position.xy * reach, 0.9999, 1.0); }' }));
+      mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = parts.length; sights.add(mesh);
+      const part = { mesh, clear() { mesh.material.dispose(); } }; parts.push(part);
+      return Object.assign(part, {
+        hide() { mesh.visible = false; },
+        show(side, set) { // side: how far from the middle it may draw, in pixels
+          const el = renderer.domElement; mesh.visible = true; u.side.value = side; u.fine.value = 0.5 / renderer.getPixelRatio();
+          u.reach.value.set(2 * side / (el.clientWidth || innerWidth), 2 * side / (el.clientHeight || innerHeight)); for (const k in set) u[k].value = set[k];
         },
       });
     },

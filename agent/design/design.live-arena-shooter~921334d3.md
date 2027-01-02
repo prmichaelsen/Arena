@@ -23,6 +23,7 @@ summary: >
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
+  the assault rifle's crosshair that widens with its spread (rifle-sight.js, reticle, three gaps, accuracy),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
   Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
@@ -193,6 +194,9 @@ Guns found on the map:
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
+  Its crosshair is a thin circle round a point, in three equal arcs with a gap at the very top (`public/rifle-sight.js`; the originator
+  asked for it on 2027-01-02). It is as wide as the next shot may go, by the same sum the server uses (`wander()` in `public/shared.js`),
+  so it grows from 15 to 77 pixels (of a screen 900 high) over two seconds of firing and is small again 0.7 s after you let go. Any gun with `spray` gets it.
   Its shot plays at 0.42 of its volume, with copies of itself one and two octaves down (`clip` in `public/game.js`).
 - **The Energy Laser** is the originator's idea ("rainbow color, and the longer you hold to charge it up, the more
   damage it does. Basically, kind of like the Spartan laser", 2026-12-31). He settled that a full charge holds until

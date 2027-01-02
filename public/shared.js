@@ -519,6 +519,14 @@ export function charge(w, c, now, k = 1) { // k: how much of each wait is left, 
 // `early`: ms by which the shooter's clock may be ahead. Without it a bar the shooter sees full is a hair short here, and its last shot is lost.
 export function drain(w, c, now, k = 1, early = 0) { const left = Math.max(w.open ? -1 : 0, charge(w, c, now + (w.open ? 0 : early), k).left - 1); return { left, dry: !w.open && left < 1, at: now }; } // an open bar may owe a little, so firing early gains nothing
 
+// How far off its aim a gun's next shot may go, were it fired now. With `spray` it grows from `spread` to `spray` over the first `wild` shots
+// of a volley; a gap longer than two shots steadies it again, four times as fast as it grew. was: what this gave for the shot before. The
+// server decides shots with this, and the page draws the crosshair with it (rifle-sight.js).
+export function wander(w, was, now, k = 1) {
+  const each = w.reload * k, n = Math.min(w.wild, was ? Math.max(0, was.n + 1 - Math.floor(Math.max(0, now - was.at - 2 * each) / each * 4)) : 0);
+  return { n, at: now, spread: w.spread + (w.spray - w.spread) * n / w.wild };
+}
+
 // A gun with `charge` is held to charge up and fires when let go. `c` is { w: the gun, k: 0 to 1, at: when k was worked
 // out }; this brings it up to `now`. It stops at 1 and stays there. The browser and the server both work it out from this.
 export const chargeUp = (w, c, now, haste = 1) => ({ ...c, k: Math.min(1, c.k + Math.max(0, now - c.at) / (w.charge * haste)), at: Math.max(now, c.at) });

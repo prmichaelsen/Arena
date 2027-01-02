@@ -22,7 +22,7 @@
 // `pierce`, for a beam: it goes through everyone it meets. `bounces`: it comes off surfaces this many times. Either needs `reach`, metres in all (rail-bounce.js).
 // `zoom`: how many times closer things look while the right button is held. `closer`: the same for a second zoom level.
 // `how` is what a player is told on picking the gun up: what the click does, and the one thing worth knowing.
-// `spray`, with `spread`: held down, the gun gets less accurate, from `spread` to `spray` radians over `wild` shots. A short pause steadies it.
+// `spray`, with `spread`: held down, the gun gets less accurate, from `spread` to `spray` radians over `wild` shots. A short pause steadies it. Its crosshair shows how wide (public/rifle-sight.js).
 // `sound`: a recording from public/sounds.js to use instead of the usual one.
 // `charge`, for a beam: hold to charge, let go to fire. A full charge takes this many ms and then holds until it is let go; it never
 // fires by itself. A quick tap does `tap` damage, a full charge `damage`. Others see and hear it charging.

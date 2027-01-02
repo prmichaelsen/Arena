@@ -422,15 +422,7 @@ export function create(st, level, { send, cast }) {
     const spot = [q[0] * 0.8 + at[0] * 0.2, Math.min(Math.max(q[1], at[1] + 0.15), at[1] + h - 0.15), q[2] * 0.8 + at[2] * 0.2];
     return clear(eye, spot) && clear(c, spot) ? { miss, q: spot } : null;
   }
-  // How far off its aim a gun's next shot may go. With `spray` it grows from `spread` to `spray` over the first `wild`
-  // shots of a volley; a gap longer than two shots steadies it again, four times as fast as it grew.
-  function sprayed(p, w, weapon, now) {
-    if (!w.spray) return w.spread;
-    const all = p.volley ??= {}, was = all[weapon], each = w.reload * hurry(p);
-    const n = was ? Math.max(0, was.n + 1 - Math.floor(Math.max(0, now - was.at - 2 * each) / each * 4)) : 0;
-    all[weapon] = { n: Math.min(n, w.wild), at: now };
-    return w.spread + (w.spray - w.spread) * Math.min(1, n / w.wild);
-  }
+  const sprayed = (p, w, weapon, now) => (w.spray ? ((p.volley ??= {})[weapon] = S.wander(w, p.volley[weapon], now, hurry(p))).spread : w.spread); // how far off its aim this shot may go
   // A gun with `charge`: held from here until fire() lets it go. The server times it, so nobody can claim a charge they did
   // not hold. Dying, pausing, leaving, changing gun or firing another one throws it away, and it costs no shot.
   function chargeUp(p, weapon, now) {
