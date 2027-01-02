@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
-import { MAX_TUTORIALS, isTutorial, tutorialMenu } from './public/tutorial-room.js';
+import { MAX_TUTORIALS, isTutorial, notYet, tutorialMenu } from './public/tutorial-room.js';
 import { roomIn } from './public/rooms.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +41,7 @@ const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while
   keep.room = null; assert.deepEqual(m.started(), { room: null, pad: true }, 'pressed with a controller');
   ({ keep, m } = menu('tutorial0123abcd')); went = []; assert(!m.away); m.turnedAway('taken'); assert(m.away && !ids.tutorial.hidden && !ids.others.hidden); assert.deepEqual(went, ['released']); assert.equal(ids.go.textContent, 'Fight'); assert.match(ids['tutorial-note'].textContent, /somebody's own tutorial/);
   m.turnedAway('full'); assert.match(ids['tutorial-note'].textContent, /in use/); delete globalThis.fetch;
+  for (const [hostname, hidden] of [['arena.us.org', true], ['dev.arena.us.org', false], ['127.0.0.1', false]]) { globalThis.location = { hostname }; menu(null); assert.equal(ids.tutorial.hidden, hidden, `the button on ${hostname}`); assert.equal(notYet(hostname), hidden); } delete globalThis.location;
   console.log('the menu ok');
 }
 

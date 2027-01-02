@@ -29,6 +29,9 @@ export const isTutorial = (code) => typeof code === 'string' && CODE.test(code);
 export const tutorialCode = (hex, taken) => { let c; do c = `tutorial${hex()}`; while (taken(c)); return c; }; // hex(): 8 random hexadecimal digits
 export const opening = () => ({ level: 'training', tutorial: true });
 
+// Until its steps can be played, the button does not show on the public game: a new player would find empty halls. Take this out with the tutorial's last unit.
+export const notYet = (host) => host === 'arena.us.org' || host === 'www.arena.us.org';
+
 const AWAY = { taken: 'This is somebody\'s own tutorial, for one person only. Press Tutorial to open one for yourself.', full: 'All tutorial rooms are in use. Try again in a few minutes, or press Fight to play with others.' };
 
 // The menu's part. `enter(code)` goes to a room, or with null to the public game; `keep` is main.js's; `release()` lets go of the mouse and shows the menu.
@@ -47,7 +50,7 @@ export function tutorialMenu($, { enter, keep, release }) {
     button.disabled = false;
   };
   others.onclick = (e) => go(null, !e.isTrusted); // choose() in game.js clicks for a controller
-  const show = () => { button.hidden = own && !away; others.hidden = !own; };
+  const show = () => { button.hidden = (own && !away) || notYet(globalThis.location?.hostname); others.hidden = !own; };
   show();
   return {
     get away() { return away; },
