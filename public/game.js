@@ -1173,7 +1173,7 @@ export function start(keep) {
     skillWish = e.target.value === skill ? null : e.target.value;
   };
   showSkill();
-  // So does the number of bots: 'auto', or exactly how many.
+  // So does the number of bots: 'auto', or how many. In a team mode there may be one or two more, so that both teams are the same size (teams.js).
   let { bots = keep.level.bots ?? 'auto', botsWish = null } = was;
   function showBots(n) { if (n !== undefined) bots = n; $('set-count').value = botsWish ?? bots; }
   $('set-count').onchange = (e) => {

@@ -78,7 +78,7 @@ export function create(st, level, { send, cast }) {
   const prop = (p) => p.dummy || p.flyer || p.wander || p.pen || p.board; // part of the level, not a fighter
   const human = (p) => !p.bot && !p.beast; // a person in a browser
   const person = (p) => !prop(p) && !p.beast; // somebody who plays, or a bot in their place: all that scores, teams, modes and pickups are about. A creature is not, but it can be fought
-  const sides = twoTeams(st, { fighters: () => all().filter(person) }), modes = matchModes(st, { fighters: () => all().filter(person), human, get beasts() { return beasts; }, level: () => now_, over: (what) => finish(what), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
+  const sides = twoTeams(st, { fighters: () => all().filter(person), most: BOT_NAMES.length }), modes = matchModes(st, { fighters: () => all().filter(person), human, get beasts() { return beasts; }, level: () => now_, over: (what) => finish(what), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
   const mates = (a, b) => sides.mates(a, b) || (!!a && !!b && (a.beast && b.beast ? a !== b : person(a) && person(b) && !!modes.ask('mates', a, b))); // cannot hurt each other
   const colourOf = (p) => (!person(p) ? p.colour : modes.ask('colour', p) ?? sides.colour(p));
   // a Titan is bigger than the rest: how high and how much wider someone is to a shot. On top of that goes S.SIZE, how big everybody is
@@ -819,7 +819,7 @@ export function create(st, level, { send, cast }) {
     if (now_.noBots) st.botsHere = n; else st.bots = n;
     cast({ t: 'bots', n, by: me.name });
     const bots = all().filter((p) => p.bot && person(p)); // extra ones go at once; new ones arrive over the next few seconds
-    while (n !== 'auto' && bots.length > n) { const b = sides.extra(bots); bots.splice(bots.indexOf(b), 1); dismiss(b); }
+    while (n !== 'auto' && bots.length > sides.bots(n)) { const b = sides.extra(bots); bots.splice(bots.indexOf(b), 1); dismiss(b); }
     roster();
   }
   // ---------- the host ----------
@@ -903,7 +903,9 @@ export function create(st, level, { send, cast }) {
   const dismiss = (b) => { if (b.car) cars.drop(b); delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all().filter(person), bots = everyone.filter((p) => p.bot);
-    const count = botCount(), humans = everyone.length - bots.length, fill = modes.ask('fill'), want = count !== 'auto' ? count : fill !== undefined ? FILL && Math.max(0, fill - humans) : Math.min(sides.on() ? Infinity : now_.soloBots ?? Infinity, Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans));
+    const count = botCount(), humans = everyone.length - bots.length, fill = modes.ask('fill'), full = FILL && Math.max(FILL, now_.fill || 0);
+    sides.notice(Date.now());
+    const want = count !== 'auto' ? sides.bots(count) : fill !== undefined ? FILL && Math.max(0, fill - humans) : sides.on() ? sides.topUp(full) : Math.min(now_.soloBots ?? Infinity, Math.max(0, full - humans));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
       const b = add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null); sides.place(b); modes.ask('joined', b, Date.now()); spawn(b);

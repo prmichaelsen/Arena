@@ -16,6 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, You control the hill, hill plate in the lower third, bots stay in the hill), match modes, Teams,
+  same size on both sides (even teams, uneven teams, 4 against 3, paused people are not counted, test-even-teams.js),
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, 5 s between two quick kills (QUICK, chained), sniper triple kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   the break between rounds (round-break.js, Round won, Round lost, respawn, Next round, 3 2 1 Go, nobody is frozen, nothing counts),
@@ -571,10 +572,16 @@ teams' colours are in `public/modes.js`, the rules in `teams.js`, the test is
 `test-teams.js`.
 
 - **Who is on which team.** People go where there are fewer people, so that two
-  people who join play against each other, each with bots. Bots make up the
-  numbers: on Automatic there is one more of them when the teams would be uneven,
-  and one changes sides when the teams are two or more apart. Teams are dealt
+  people who join play against each other, each with bots. Teams are dealt
   anew at every match.
+- **Both teams are the same size.** Bots see to that while there are any. A
+  number the host sets is how many bots there are at least: with 6 and one person
+  there are 7, so that it is 4 against 4. Only where 11 would be needed there is
+  one fewer than the 10 that were set. None stays none, and a deathmatch has
+  exactly the number. Whoever is paused or has dropped out for 5 s is not counted,
+  as with the game open in a second tab: a bot fights in their place until they
+  are back. Bots come, go and change sides for this; people never do. The test is
+  `test-even-teams.js`.
 - **Teammates cannot hurt each other**, with any gun, blast, crate or vehicle,
   and do not push each other either, as a push off an edge would kill. Shots and
   rockets go through a teammate and hit whoever is behind. A vehicle with a

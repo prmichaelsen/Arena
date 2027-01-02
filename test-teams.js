@@ -29,8 +29,8 @@ function arena(l, st) {
     const bob = a.join('Bob'); a.run(3); assert.notEqual(ann.team, bob.team, 'the second person goes to the other side');
     [m, c] = a.sizes(); assert(m === c, `${id} with two people: ${m} against ${c}`);
     const cat = a.join('Cat'), dan = a.join('Dan'); a.run(3); assert.notEqual(cat.team, dan.team); [m, c] = a.sizes(); assert.equal(m, c);
-    a.game.message(ann.id, { t: 'bots', n: 7 }); a.run(5); [m, c] = a.sizes(); assert(Math.abs(m - c) <= 1 && m + c === 11, `7 bots: ${m} against ${c}`);
-    a.game.away(cat.id); a.game.away(ann.id); a.run(16); [m, c] = a.sizes(); assert(Math.abs(m - c) <= 1, `after two leave: ${m} against ${c}`);
+    a.game.message(ann.id, { t: 'bots', n: 7 }); a.run(5); [m, c] = a.sizes(); assert(m === c && m + c === 12, `7 bots: ${m} against ${c}`);
+    a.game.away(cat.id); a.game.away(ann.id); a.run(16); [m, c] = a.sizes(); assert.equal(m, c, `after two leave: ${m} against ${c}`);
     for (const p of Object.values(a.st.players)) assert(p.dummy || p.wander || p.flyer || p.board || p.team === 0 || p.team === 1, `${p.name} has no team`);
   }
   console.log('teams are even: people on both sides, bots make up the numbers');
