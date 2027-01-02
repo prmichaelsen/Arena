@@ -46,13 +46,14 @@ export function heard(gun, at, me, yaw, half) {
 // Two rings of a sound that comes in from the edge, the smaller one further out. Up is outwards, as in BOW of edge-marks.js.
 export const RINGS = 'M-34-3C-20 15 20 15 34-3C20 9-20 9-34-3ZM-18-13C-10-2 10-2 18-13C10-7-10-7-18-13Z';
 const LASTS = 650, AGAIN = 70; // ms a mark stays; and how soon after one the same side is drawn again, as a gun that fires ten times a second keeps it lit
-export function sideShots(marks, view, clock = () => performance.now()) {
+export function sideShots(marks, view, clock = () => performance.now(), small = () => Math.min(innerWidth, innerHeight) < 560) {
   const drawn = { [-1]: { t: -1e9, strength: 0 }, 1: { t: -1e9, strength: 0 } };
   return (gun, at) => {
     const v = at && view(); if (!v) return;
     const s = heard(gun, at, v.me, v.yaw, v.half), now = clock(); if (!s) return;
     const was = drawn[s.side]; if (now - was.t < AGAIN && was.strength >= s.strength) return;
     was.t = now; was.strength = s.strength;
-    marks.show({ key: s.side < 0 ? 'shot-left' : 'shot-right', angle: s.side * Math.PI / 2, color: '#eaf6ff', strength: s.strength, ms: LASTS, inset: 24, path: RINGS });
+    // at the very edge up to 18 by 9, and on a wider screen a little nearer the middle, where it is still seen; on a phone beside its buttons, not on them
+    marks.show({ key: s.side < 0 ? 'shot-left' : 'shot-right', angle: s.side * Math.PI / 2, color: '#eaf6ff', strength: s.strength, ms: LASTS, path: RINGS, ...(small() ? { inset: 16, size: 0.7, flat: 1.75 } : { inset: 24, flat: 2 }) });
   };
 }

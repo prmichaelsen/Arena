@@ -31,8 +31,8 @@ export function bearing(at, yaw, to) {
 }
 // The place of a mark on a screen of `w` by `h`, from its middle: in the direction it points, `inset` px in from the edge.
 // On a very wide or a tall screen it stays nearer the middle than the far edges are, where it would be out of sight.
-export function oval(angle, w, h, inset) {
-  const a = Math.max(20, w / 2 - inset), b = Math.max(20, h / 2 - inset), rx = Math.min(a, b * FLAT), ry = Math.min(b, a * FLAT), s = Math.sin(angle), c = -Math.cos(angle), r = 1 / Math.hypot(s / rx, c / ry);
+export function oval(angle, w, h, inset, flat = FLAT) {
+  const a = Math.max(20, w / 2 - inset), b = Math.max(20, h / 2 - inset), rx = Math.min(a, b * flat), ry = Math.min(b, a * flat), s = Math.sin(angle), c = -Math.cos(angle), r = 1 / Math.hypot(s / rx, c / ry);
   return [s * r, c * r];
 }
 
@@ -43,24 +43,24 @@ export const BOW = 'M-44 10Q-22-1-7-1L0-10L7-1Q22-1 44 10Q0-2-44 10Z';
 //   angle     where it points, or a function that says so at each frame
 //   ms        how long it lasts; it fades over the last 40% of that
 //   strength  how opaque it is at first, 0 to 1
-//   inset     px from the edge of the screen to its middle; `size` 1 is 88 px wide; `path` its shape
+//   inset     px from the edge of the screen to its middle; `size` 1 is 88 px wide; `path` its shape; `flat` as FLAT, for a mark that is to be further out
 export function edgeMarks(root) {
   const marks = new Map(); let n = 0;
   root.replaceChildren();
   return {
-    show({ key = n++, angle, color = '#ff3b3b', strength = 0.85, ms = 1500, inset = 24, size = 1, path = BOW }, now = performance.now()) {
+    show({ key = n++, angle, color = '#ff3b3b', strength = 0.85, ms = 1500, inset = 24, size = 1, path = BOW, flat }, now = performance.now()) {
       let m = marks.get(key);
       if (!m) {
         const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(el.namespaceURI, 'path');
         el.setAttribute('viewBox', '-50 -25 100 50'); el.setAttribute('aria-hidden', 'true'); el.append(p); root.append(el); marks.set(key, m = { el, p });
       }
       m.p.setAttribute('d', path); m.p.setAttribute('fill', color);
-      Object.assign(m, { angle, strength, ms, inset, size, born: now });
+      Object.assign(m, { angle, strength, ms, inset, size, flat, born: now });
     },
     frame(now, w = innerWidth, h = innerHeight) {
       for (const [key, m] of marks) {
         const left = 1 - (now - m.born) / m.ms; if (left <= 0) { m.el.remove(); marks.delete(key); continue; }
-        const a = typeof m.angle === 'function' ? m.angle() : m.angle, [x, y] = oval(a, w, h, m.inset);
+        const a = typeof m.angle === 'function' ? m.angle() : m.angle, [x, y] = oval(a, w, h, m.inset, m.flat);
         m.el.style.opacity = m.strength * Math.min(1, left / 0.4); m.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(3)}rad) scale(${m.size})`;
       }
     },

@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import level from './level.js';
 import * as S from './public/shared.js';
 import { GUNS } from './public/vehicles.js';
+import { oval } from './public/edge-marks.js';
 import { DIALS, normal, tuned } from './public/dials.js';
 import { HEARD, heard, sideOf, sideShots } from './public/side-shots.js';
 
@@ -47,11 +48,17 @@ for (const yaw of [0, 1, 2.5, -2, 9]) {
   for (const gun of guns) assert(HEARD[gun], `say in HEARD how far ${gun} is heard`); for (const gun in HEARD) assert(guns.has(gun), `there is no ${gun}`);
 }
 { // what is drawn
-  const shown = []; let t = 0, view = { me, yaw: 1, half: 50 * DEG }; const shot = sideShots({ show: (m) => shown.push(m) }, () => view, () => t);
+  const shown = []; let t = 0, small = false, view = { me, yaw: 1, half: 50 * DEG }; const shot = sideShots({ show: (m) => shown.push(m) }, () => view, () => t, () => small);
   shot('rifle', round(1, -90, 10)); shot('rifle', round(1, 90, 10)); assert.deepEqual(shown.map((m) => [m.key, Math.round(m.angle / DEG)]), [['shot-left', -90], ['shot-right', 90]]);
   shot('rifle', round(1, -90, 12)); assert.equal(shown.length, 2, 'not again within a moment'); shot('rocket', round(1, -90, 4)); assert.equal(shown.length, 3, 'but a nearer one at once');
   t = 100; shot('rifle', round(1, -90, 12)); assert.equal(shown.length, 4); t = 1000;
   shot('rifle', round(1, -90, 31)); shot('rifle', round(1, 0, 10)); shot('cone', undefined); view = null; shot('rocket', round(1, -90, 4)); assert.equal(shown.length, 4, 'far, ahead, from nowhere, setting off');
+  // where: at the edge, half way up, all of it on the screen
+  view = { me, yaw: 1, half: 50 * DEG };
+  for (const [w, h] of [[1440, 900], [1280, 720], [1080, 1920], [3440, 1440], [844, 390], [390, 844], [320, 640]]) for (const way of [-1, 1]) {
+    small = Math.min(w, h) < 560; t += 1000; shot('rifle', round(1, 90 * way, 10)); const m = shown.at(-1), [x, y] = oval(m.angle, w, h, m.inset, m.flat), edge = w / 2 - Math.abs(x);
+    assert(Math.sign(x) === way && Math.abs(y) < 1); assert(edge >= 14 * (m.size ?? 1) && edge < (w === 3440 ? 400 : w === 844 ? 120 : 30), `${w}x${h}: ${edge} px from the edge`); if (w === 844) assert(edge > 88 + 14 * m.size, 'clear of the GUN button');
+  }
 }
 { // a room setting, off until the host turns it on; nothing else in the level changes with it, so bots play the same
   const d = DIALS.sideshots; assert.deepEqual([d.min, d.max, d.normal, d.words, !!d.more], [0, 1, 0, ['off', 'on'], false]); assert.equal(tuned(level, { ...normal(), sideshots: 1 }).weapons.rail, level.weapons.rail);
