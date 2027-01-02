@@ -90,6 +90,6 @@ st.nextMode = { id: 'outbreak', at: now }; run(1); assert.equal(sick().length, 1
 { // the page and the recordings
   for (const t of NUMBERS) assert(length(t) > 400 && length(t) < 950, `"${t}" takes ${length(t)} ms`); for (const t of TALLY_LINES) assert(fs.existsSync(file(t)), t); assert(length(WON) < RESULT, 'it is over before the next round'); assert(length('Next round') < COUNT - 3000, 'and so is that before "Three"');
   const js = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8');
-  for (const t of [...TALLY_LINES, ...BREAK_LINES]) assert(MODE_LINES.outbreak.includes(t), t); assert.match(js, /tally\.clock\(over \|\| mode !== 'outbreak' \? null : gm\)/); assert.match(js, /tally\.news\(m, myId\)/); assert.match(js, /quiet: \(\) => tally\.counting\(\) \|\| rounds\.counting\(\)/);
+  for (const t of [...TALLY_LINES, ...BREAK_LINES]) assert(MODE_LINES.outbreak.includes(t), t); assert.match(js, /tally\.clock\(over \|\| mode !== 'outbreak' \? null : gm\)/); assert.match(js, /tally\.news\(m, myId\)/); assert.match(js, /quiet: \(\) => out\(\) \|\| tally\.counting\(\) \|\| rounds\.counting\(\)/);
 }
 console.log('Outbreak: "Ten" to "One" with the clock, then "Survivors win this round"; it stops when the last survivor turns');
