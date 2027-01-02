@@ -35,7 +35,7 @@ export const shaded = (level) => !level.murk && !level.ground && !level.boxes.so
 
 // The switch in Settings, kept on this device. Without them the light is that of the levels that have none.
 const KEY = 'arena-shadows';
-export const wanted = () => local.getItem(KEY) !== '0';
+export const wanted = () => local.getItem(KEY) !== '0', keep = (yes) => local.setItem(KEY, +yes);
 
 const solid = (x) => x.isMesh && !x.material.transparent && (x.material.isMeshLambertMaterial || x.material.isMeshPhongMaterial);
 
@@ -52,7 +52,6 @@ export function shade(renderer, sun, air, world, level, phone = matchMedia('(poi
   const on = shaded(level), { shadow, target } = sun;
   target.position.set(0, 0, 0); target.updateMatrixWorld();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  const keep = (yes) => local.setItem(KEY, +yes);
   sun.castShadow = false; if (!on) return keep;
   const plain = [air.intensity, sun.intensity], turn = (yes) => {
     [air.intensity, sun.intensity] = yes ? [AIR, SUN] : plain; sun.castShadow = yes;

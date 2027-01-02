@@ -22,6 +22,7 @@
 // @scry.entry.end
 // Every surface is drawn from where it lies in the level, so neighbours made of different things (ground, roofs, blocks) go on into each other.
 import * as THREE from 'three';
+import { mode } from './performance-mode.js';
 
 export const WEST = 8, EAST = 36; // the nest begins to show at x = WEST and has all of the ice from x = EAST on, give or take some metres
 export const nest = (x, z = 0) => THREE.MathUtils.smoothstep(x + 5 * Math.sin(z * 0.07 + 1) + 3 * Math.sin(z * 0.19), WEST, EAST);
@@ -83,8 +84,36 @@ const DIM = `
     outgoingLight = fallen + totalEmissiveRadiance; }`;
 const PLACE = (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vUp = normal;');
 
+// The same for Performance mode: the picture is looked up once in place of up to nine times, from the side a place mostly faces, nothing is bent or glints, and the amber stands still
+function plainSkin() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.icy = true;
+  m.onBeforeCompile = (s) => {
+    s.uniforms.growth = { value: growth() }; s.vertexShader = PLACE(s.vertexShader);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vAt, vUp; uniform sampler2D growth;`)
+      .replace('#include <color_fragment>', `
+        vec3 up = normalize(vUp); vec2 pa = vec2((vAt.x - vAt.z) * 0.7071, vAt.y * 0.62), pb = vec2((vAt.x + vAt.z) * 0.7071 + 7.0, vAt.y * 0.62), pt = vAt.xz;
+        vec2 ax = dFdx(pa), ay = dFdy(pa), bx = dFdx(pb), by = dFdy(pb), tx = dFdx(pt), ty = dFdy(pt), p = pa, px = ax, py = ay; // how p changes is taken from the side chosen, or there would be a line where two sides meet
+        if (abs(up.y) > 0.66) { p = pt; px = tx; py = ty; } else if (abs(up.x - up.z) > abs(up.x + up.z)) { p = pb; px = bx; py = by; }
+        vec4 g = textureGrad(growth, p / ${TILE}.0, px / ${TILE}.0, py / ${TILE}.0);
+        float grown = smoothstep(${WEST}.0, ${EAST}.0, vAt.x + 5.0 * sin(vAt.z * 0.07 + 1.0) + 3.0 * sin(vAt.z * 0.19)), flatness = smoothstep(0.62, 0.84, up.y), flute = mix(0.38, 0.85, smoothstep(0.28, 0.72, g.b)), drift = g.b * 0.6 + g.a * 0.4; // not as far into the dark as the folds go, as these patches are large, and somebody in front of one has to be seen
+        vec3 ice = mix(mix(vec3(0.030, 0.110, 0.215), vec3(0.055, 0.330, 0.420), smoothstep(0.05, 0.5, flute)), vec3(0.330, 0.620, 0.720), smoothstep(0.5, 1.0, flute));
+        ice = mix(ice, mix(vec3(0.055, 0.095, 0.150), vec3(0.310, 0.420, 0.510), flute), grown * 0.85); ice = mix(ice, vec3(0.62, 0.80, 0.86), smoothstep(0.10, 0.02, g.g) * 0.3 * (1.0 - grown * 0.7));
+        float lip = smoothstep(0.06, 0.03, abs(vAt.y)) * step(-0.1, up.y) * step(30.0, abs(vAt.z)), lies = max(lip, max(smoothstep(0.70, 0.84, up.y + (g.b - 0.5) * 0.3), smoothstep(15.0, 15.8, vAt.y - 1.6 * flute) * smoothstep(-0.1, 0.1, up.y)));
+        vec3 snow = mix(vec3(0.30, 0.39, 0.50), vec3(0.52, 0.57, 0.61), smoothstep(0.3, 0.65, drift)) * mix(1.0, 0.66, grown) * mix(vec3(0.66, 0.90, 1.0), vec3(1.0), smoothstep(0.80, 0.97, max(up.y, lip)));
+        float less = max(smoothstep(0.62, 0.40, g.b), smoothstep(13.0, 16.0, vAt.y)) * flatness, thick = grown * (1.0 - less) * mix(0.34, 0.19, flatness) * (0.45 + 1.1 * g.b), vein = smoothstep(thick, thick * 0.65, g.r) * smoothstep(0.02, 0.07, thick);
+        diffuseColor.rgb *= mix(mix(ice, snow, lies), vec3(0.046, 0.040, 0.047), vein) * vColor.rgb;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n        normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lip));')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vec3(1.0, 0.36, 0.045) * (0.45 * smoothstep(0.34, 0.06, g.r / max(thick, 0.01)) * vein * smoothstep(0.35, 0.65, g.a) * smoothstep(0.1, 0.7, sin(vAt.x * 0.13 + 1.0) * sin((vAt.z + vAt.y) * 0.11) + 0.15));')
+      .replace('#include <opaque_fragment>', `${DIM}
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'ice skin plain'; return m;
+}
+
 // snow, ice and the veins that lie on it
 export function skin(clockU) {
+  if (mode.on) return plainSkin();
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.icy = true;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { growth: { value: growth() }, clockU }); s.vertexShader = PLACE(s.vertexShader);
@@ -135,6 +164,7 @@ export function skin(clockU) {
 // The nest's trunks (ice-nest.js). `grain` on each corner: metres along it, how far round (0 to 1, 0.5 is where it faces the room), and how much amber shows between its rings
 export function resin(clockU) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (mode.on) { m.color.set(0x3c3b40); return m; } // Performance mode: plain dark trunks
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { growth: { value: growth() }, clockU }); s.vertexShader = PLACE(s.vertexShader).replace('varying vec3 vAt, vUp;', 'varying vec3 vAt, vUp, vGrain; attribute vec3 grain;').replace('vUp = normal;', 'vUp = normal; vGrain = grain;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>

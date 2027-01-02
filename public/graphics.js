@@ -35,7 +35,9 @@ const asked = Object.fromEntries(TECHNIQUES.map(([k, , by]) => [k, kept(k, by)])
 let all = kept('all', true); // the switch for all of them: off, none is drawn, and each switch keeps what it says
 export const use = {}; // what is drawn
 const broken = new Map(); // what does not work in this browser, and why: off until the page is loaded again, whatever its switch says
-const settle = () => { for (const k of names) use[k] = all && asked[k] && !broken.has(k); }; settle();
+let held = false; // Performance mode draws none of them, and every switch keeps what it says
+const settle = () => { for (const k of names) use[k] = all && !held && asked[k] && !broken.has(k); }; settle();
+export const hold = (on) => { held = on; settle(); };
 // Something failed: it is turned off, and everything else goes on. True when that was news.
 export function fails(key, e) {
   if (broken.has(key)) return false;
@@ -112,6 +114,6 @@ export function rows(box, set) {
     row.append(text, ' ', tick); return row;
   };
   box.replaceChildren(row('all', 'All effects below', 'G', 'mouse'), ...TECHNIQUES.map(([key, name, , hint]) => row(key, name, hint)));
-  const show = () => { for (const tick of box.querySelectorAll('[data-gfx]')) { const k = tick.dataset.gfx; tick.checked = k === 'all' ? all : asked[k] && !broken.has(k); tick.disabled = k !== 'all' && (!all || broken.has(k)); tick.closest('label').classList.toggle('broken', broken.has(k)); } };
+  const show = () => { for (const tick of box.querySelectorAll('[data-gfx]')) { const k = tick.dataset.gfx; tick.checked = k === 'all' ? all : asked[k] && !broken.has(k); tick.disabled = held || k !== 'all' && (!all || broken.has(k)); tick.closest('label').classList.toggle('broken', broken.has(k)); } };
   show(); return show;
 }

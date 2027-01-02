@@ -29,6 +29,7 @@ import { covered, extent, near, outside } from './ice-roof.js';
 import { grow, nest, resin, skin } from './ice-skin.js';
 import { lighter, quick } from './bunker.js';
 import { lip } from './lip-look.js';
+import { mode } from './performance-mode.js';
 
 const DARK = -36, smooth = (v, lo, hi) => THREE.MathUtils.smoothstep(v, lo, hi);
 const C = (x) => new THREE.Color(x), OUT = 0.45; // looked at from this far out: a roof's boxes are steps, and stand out from its smooth side by up to that
@@ -163,7 +164,7 @@ export function ice(world, S, land, later = []) {
   }
   (L.veins ?? []).forEach((v, k) => { const s = vein(S, v, k), at = v.pts[v.pts.length >> 1]; if (nest(at[0], at[2]) > 0.25) limb(s); else rock(s, lit, false); });
   for (const f of [trunks, ribs, doors, grip]) f(S, limb);
-  hangers(S, edges, { ice: (s) => rock(s, shade, false), dark: limb });
+  if (!mode.on) hangers(S, edges, { ice: (s) => rock(s, shade, false), dark: limb });
   const stuffs = new Map(), made = (k) => { if (!stuffs.has(k)) stuffs.set(k, k === 'ice' ? land.rock : resin(land.clockU)); return stuffs.get(k); };
   const tilesDrawn = []; for (const { stuff, deep, pos, nor, grain, runs } of tiles.values()) {
     const g = new THREE.BufferGeometry(), put3 = (k, a) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)), col = new Float32Array(pos.length); for (let i = 0; i < col.length; i += 3) GUESS.toArray(col, i);

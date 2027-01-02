@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -20,6 +20,7 @@ seeded_questions:
   - "What do I have to do when I add something new to Arena?"
   - "Does a new gun or vehicle go in the Sandbox?"
   - "Does a new text on the screen need an announcer line?"
+  - "What does a new effect have to do in Performance mode?"
   - "arena sandbox standing rule"
 @scry.entry.end -->
 
@@ -59,6 +60,11 @@ Not everybody in `st.players` plays. Dummies, flyers, wanderers and practice boa
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a
 person in a browser and `person(p)` for whoever fights, people and bots, not `!p.bot`. On the page leave out
 `w.beast` and `w.board` where you leave out `w.dummy`.
+
+Something new that is only for show (a glow, smoke, a shader with more in it, a lamp) is
+left out or drawn plainer in Performance mode, for slow phones and tablets: ask `mode.on` from
+`public/performance-mode.js` while the level is built. What people aim at, stand on, hide behind
+or are warned by is always drawn.
 
 A large text about something that happens in a match is also said by the
 announcer: record a line and list it in `public/announcer.js`, or put the text

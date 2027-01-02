@@ -16,6 +16,8 @@ summary: >
   are dropped because they cost 7 to 13%: normal maps, a mirrored sky, a
   planar mirror, motion blur. The list is from a reel the originator sent
   (drop 0325, "Say these twelve words"). Also: public/graphics.js,
+  Performance mode (public/performance-mode.js, what it turns off and keeps,
+  when it comes on by itself), slow tablet, low power device, lag,
   all effects off at once, the G key, compare with and without,
   Glow costs 30%, results table, frame time off and on,
   twelve words, make it look real, procedural noise, normal maps,
@@ -29,11 +31,13 @@ rationale: >
   tried, measured and kept or dropped on its own, under one frame-rate
   rule, instead of being added piecemeal.
 applies: >
+  hearing that ArenaCraft lags on a phone or tablet, changing Performance mode,
   trying a new rendering technique in ArenaCraft, making ArenaCraft look
   more realistic, adding a graphics setting or quality toggle, measuring
   frame time before and after a visual change, deciding whether a visual
   effect is cheap enough for phones
 seeded_questions:
+  - "What does ArenaCraft's Performance mode turn off and what does it keep?"
   - "Why does ArenaCraft have no normal maps, no mirrors and no motion blur?"
   - "What does the Glow setting cost in ArenaCraft?"
   - "Which rendering techniques were tried in ArenaCraft and which were kept?"
@@ -251,3 +255,47 @@ rendering techniques, as tried" has all of them.
 Put it in a file of its own, give it a line in `TECHNIQUES` in
 `public/graphics.js`, and measure it with the track's `gfx-cost.py`
 (`code.arena-graphics-cost-check~118799f6`).
+
+## Performance mode: one switch for slow devices
+
+Added on 2027-01-02, after the originator played the ice level on a cheap
+tablet: "turns off as many frills as possible, for users who are playing on
+low power or low strength devices". It is the first switch under Graphics in
+Settings, and `public/performance-mode.js` holds it. Each part reads
+`mode.on` while a level is built, so a change starts the page's copy of the
+game again in place (`keep.restart` in `main.js`), and the player keeps
+their place.
+
+| What                  | In Performance mode                                                                  |
+|-----------------------|--------------------------------------------------------------------------------------|
+| points of the picture | at most 600,000, and never fewer than 0.6 to a point of the page each way            |
+| picture in memory     | 4 bytes a point in place of 8, as nothing has to be brighter than white without glow |
+| smooth edges          | not asked for; takes effect when the page is next loaded                             |
+| glow, shadows         | off                                                                                  |
+| the eight techniques  | off; their switches keep what they say                                               |
+| flashes of light      | shots and blasts light nothing up. Four lamps were worked out for every point, lit or not |
+| ice, snow, nest       | the picture of the veins is read once a point, not up to nine times; no relief, no glints |
+| rock and sand         | one noise a point, not five                                                          |
+| lit floors and walls  | the light in the lines stands still, and nothing shines                              |
+| cavern fog            | off; the deadly pit still fades into its blue                                        |
+| blizzard              | the form phones have: three curtains, not five, and 1,500 flakes, not 5,000          |
+| sky                   | no nebula, no planet, and only the brighter stars                                    |
+| sparks, rocket smoke  | a third                                                                              |
+| pictures on slopes    | read once, not up to eight times (anisotropy 1)                                      |
+| icicles               | left out                                                                             |
+
+What is kept, because people aim at it, stand on it or are warned by it:
+soldiers, shots and beams, pickups, marks, vehicles, every solid thing,
+plants that somebody can hide behind, the fog of Mirewood, how far one sees,
+and the blizzard's edge with everything that happens inside it.
+
+It comes on by itself, and says so once, on a touch device that reports
+2 GB of memory or less, or four processors or fewer, and on any device
+that takes more than 36 ms a picture for two spells of four seconds in the
+first 45 seconds on a level. A phone that saves its battery draws 30
+pictures a second, 33 ms each, which the mode could not change. Once a
+player has turned it off it never comes back by itself. A browser run by a
+script (`navigator.webdriver`) is left alone, so that browser checks see
+the whole game.
+
+Something new that is only for show asks `mode.on` and stays away.

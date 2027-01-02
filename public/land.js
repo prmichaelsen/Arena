@@ -4,6 +4,7 @@
 //   floor, wall, bands: layers of rock from the bottom up, sun: the way to it, light and shade: colours of what it
 //   reaches and what it does not, dusk: the sky from the horizon up, water: { y, half, colour, path }. All but the first two may be left out.
 import * as THREE from 'three';
+import { mode } from './performance-mode.js';
 
 const NOISE = `
   float hash3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -11,9 +12,16 @@ const NOISE = `
     return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
       mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 
+// the same rock and sand for Performance mode: the layers and the big patches, with one noise in place of five. The finer ones are drawn as what they come to on average
+const PLAIN = (n) => `#include <color_fragment>
+        float big = noise3(vAt * vec3(0.09, 0.05, 0.09)), flatness = smoothstep(0.66, 0.86, normalize(vUp).y), layer = vAt.y * 0.52 + big * 3.0 + 0.175, which = floor(layer), part = fract(layer);
+        vec3 rock = bandC[0], next = bandC[0]; int n = int(mod(which, ${n}.0)), o = int(mod(which + 1.0, ${n}.0));
+        for (int i = 0; i < ${n}; i++) { if (i == n) rock = bandC[i]; if (i == o) next = bandC[i]; }
+        rock = mix(mix(rock, next, smoothstep(0.82, 1.0, part)), wallC, 0.35) * (1.03 - 0.25 * smoothstep(0.08, 0.0, abs(part - 0.5)));
+        diffuseColor.rgb *= mix(rock, sandC * (0.85 + 0.24 * big), flatness);`;
 // rock and sand by height and steepness; `inst` for the boulders, which are drawn many at a time
 function stone(land) {
-  const c = (x) => new THREE.Color(x), bands = land.bands ?? [land.wall];
+  const c = (x) => new THREE.Color(x), bands = land.bands ?? [land.wall], plain = mode.on;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { sandC: { value: c(land.floor) }, wallC: { value: c(land.wall) }, bandC: { value: bands.map(c) } });
@@ -26,7 +34,7 @@ function stone(land) {
         vAt = (modelMatrix * at4).xyz; vUp = up3;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vAt, vUp; uniform vec3 sandC, wallC, bandC[${bands.length}];${NOISE}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', plain ? PLAIN(bands.length) : `#include <color_fragment>
         float big = noise3(vAt * vec3(0.09, 0.05, 0.09)), mid = noise3(vAt * 0.55), fine = noise3(vAt * 3.1);
         float flatness = smoothstep(0.66, 0.86, normalize(vUp).y + (mid - 0.5) * 0.12);
         // layers of rock: thick ones with thin dark lines between them, bending a little as they go
@@ -42,7 +50,7 @@ function stone(land) {
         sand = mix(sand, wallC * (0.7 + 0.5 * fine), smoothstep(0.58, 0.78, mid) * 0.45);
         diffuseColor.rgb *= mix(rock, sand, flatness);`);
   };
-  m.customProgramCacheKey = () => `stone${bands.length}`;
+  m.customProgramCacheKey = () => `stone${bands.length}${plain ? ' plain' : ''}`;
   return m;
 }
 

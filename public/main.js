@@ -106,6 +106,13 @@ function attempt(f) {
     if (old && performance.now() - swappedAt < 5000) back(e); else console.error(e);
   }
 }
+// The same version once more, for a setting that is read while it starts (Performance mode). The player keeps their place, as when the game is updated.
+keep.restart = () => setTimeout(async () => {
+  if (!game || busy) return;
+  const g = game, at = document.getElementById('menu')?.scrollTop ?? 0; game = null;
+  try { keep.data = g.stop(); g.dispose(); setUi(...page); game = mod.start(keep); } catch (e) { console.error('not started again', e); keep.plain = true; keep.fault = e; setUi(...page); await run(); }
+  const menu = document.getElementById('menu'); if (menu) menu.scrollTop = at;
+}, 0);
 let failed = 0; // pictures in a row
 function frame(now) {
   requestAnimationFrame(frame);

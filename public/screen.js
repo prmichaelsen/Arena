@@ -2,9 +2,10 @@
 // Throws when the browser gives no 3D at all; keep.why3d then has its reason, for the message in safe-start.js.
 import * as THREE from 'three';
 
-export function screen(keep, make = (o) => new THREE.WebGLRenderer(o)) {
+// light: Performance mode, without the smooth edges, which cost memory
+export function screen(keep, make = (o) => new THREE.WebGLRenderer(o), light = false) {
   let fault = null; keep.why3d = '';
-  for (const wish of [{ antialias: true, powerPreference: 'high-performance' }, {}]) {
+  for (const wish of [{ antialias: !light, powerPreference: 'high-performance' }, {}]) {
     const canvas = document.createElement('canvas');
     canvas.addEventListener('webglcontextcreationerror', (e) => { keep.why3d = e.statusMessage || keep.why3d; });
     try { return make({ canvas, ...wish }); } catch (e) { fault = e; if (canvas.getContext?.('webgl2')?.isContextLost()) keep.why3d ||= 'the connection to the graphics card was lost'; }

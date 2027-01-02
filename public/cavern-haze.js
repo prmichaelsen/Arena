@@ -33,6 +33,10 @@ C.fog_pars_fragment = `${cut(C.fog_pars_fragment)}${MARK}
 #endif`;
 C.fog_fragment = `${cut(C.fog_fragment)}${MARK}
 #ifdef USE_FOG
+  if (roomHaze[0].w < 0.0) { // Performance mode: no fog in the room, and the pit still fades, as it is deadly
+    float up = 1.0 - clamp(((cameraPosition + vFogAt * mat3(viewMatrix)).y - roomHaze[1].w) / (roomHaze[2].w - roomHaze[1].w), 0.0, 1.0);
+    gl_FragColor.rgb = mix(roomHaze[2].rgb, gl_FragColor.rgb, up * up);
+  }
   if (roomHaze[0].w > 0.0) {
     vec3 way = vFogAt * mat3(viewMatrix), from = (cameraPosition - roomHaze[0].xyz) * roomHaze[1].xyz, to = way * roomHaze[1].xyz; // the egg is a ball of 1 here
     float a = dot(to, to), b = dot(from, to), q = b * b - a * (dot(from, from) - 1.0), run = 0.0;
@@ -47,8 +51,8 @@ for (const uniforms of [THREE.UniformsLib.fog, ...['lambert', 'phong', 'standard
 const people = new Float32Array(12); // the same with next to no fog: they fade into the pit when they fall, and into nothing else
 export const clear = (shader) => { shader.uniforms.roomHaze = { value: people }; };
 
-// puts a level's haze in the picture, or takes it out when the level has none
-export function haze([h] = []) {
+// puts a level's haze in the picture, or takes it out when the level has none. light: Performance mode, in which only the pit has it
+export function haze([h] = [], light = false) {
   now.fill(0); people.fill(0); if (!h) return now; const { r, g, b } = new THREE.Color(h.colour);
-  now.set([...h.at, h.much, ...h.size.map((v) => 1 / v), h.deep[0], r, g, b, h.deep[1]]); people.set(now); people[3] = 1e-9; return now;
+  now.set([...h.at, h.much, ...h.size.map((v) => 1 / v), h.deep[0], r, g, b, h.deep[1]]); people.set(now); people[3] = 1e-9; if (light) now[3] = people[3] = -1; return now;
 }

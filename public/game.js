@@ -25,7 +25,8 @@ import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.
 import { crateLook, wreck } from './crates.js';
 import { cranes } from './crane.js';
 import { worksSkins } from './works.js';
-import { shade, wanted as shadowsWanted } from './shade.js';
+import { shade, wanted as shadowsWanted, keep as keepShadows } from './shade.js';
+import * as perf from './performance-mode.js';
 import { bunkers } from './bunker.js';
 import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
@@ -114,6 +115,7 @@ export function start(keep) {
   const was = keep.data || {}, watching = keep.watching;
   const off = keep.off = new AbortController(), signal = off.signal; // removes every listener at once
   local.plain(!!keep.plain); if (keep.plain) gfx.bare(); // the first try failed (safe-start.js)
+  const light = perf.begin(watching); gfx.hold(light); // Performance mode: what is only for show stays away
   S.setLevel(keep.level);
   const $ = (id) => document.getElementById(id);
   const V = (a) => new THREE.Vector3(...a);
@@ -121,11 +123,11 @@ export function start(keep) {
   // ---------- scene ----------
   // the canvas outlives a swap, because it is what holds the captured mouse
   if (!keep.renderer) {
-    keep.renderer = screen(keep);
+    keep.renderer = screen(keep, undefined, light);
     document.body.prepend(keep.renderer.domElement);
   }
   const renderer = keep.renderer;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const sharp = () => perf.ratio(renderer.domElement.clientWidth || innerWidth, renderer.domElement.clientHeight || innerHeight); renderer.setPixelRatio(sharp());
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(S.SKY);
   scene.fog = new THREE.Fog(S.SKY, 90, 260);
@@ -140,7 +142,7 @@ export function start(keep) {
   const space = new THREE.Group(); scene.add(space);
   {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // the same sky for everyone
-    for (const [count, size, bright] of [[2600, 1.4, 0.55], [700, 2.3, 0.9], [110, 3.8, 1.5]]) {
+    for (const [count, size, bright] of [[2600, 1.4, 0.55], [700, 2.3, 0.9], [110, 3.8, 1.5]].slice(+light)) {
       const pos = [], col = [], c = new THREE.Color();
       for (let i = 0; i < count; i++) {
         const y = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y);
@@ -154,13 +156,14 @@ export function start(keep) {
     }
   }
 
-  const composer = new EffectComposer(renderer);
+  // without glow nothing needs to be brighter than white, and half the memory holds the picture, which is what a cheap tablet is slowest at
+  const composer = new EffectComposer(renderer, light ? new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace }) : undefined);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.4);
   bloom.highPassUniforms.smoothWidth.value = 0.36; // glow fades in with brightness: none at 0.4, a fifth at 0.5, half at 0.58, full at 0.76
   // and a colour past 1 in any part glows too, however dark it is to the eye: the strips of the red, violet and orange guns (vivid in guns.js)
   bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'float v = max( luminance( texel.xyz ), ( max( texel.r, max( texel.g, texel.b ) ) - 1.0 ) * 1.4 );');
-  bloom.enabled = !keep.plain && (was.bloom ?? local.getItem('arena-glow') !== '0'); composer.addPass(bloom);
+  const glowing = was.bloom ?? local.getItem('arena-glow') !== '0'; bloom.enabled = !keep.plain && !light && glowing; composer.addPass(bloom);
   const output = new OutputPass(); composer.addPass(output);
   const setFilm = gfx.guarded('film', () => film(output), () => {}); setFilm(gfx.use.film);
   let lame = []; // the techniques whose shader does not work here: turned off before the next picture
@@ -176,7 +179,7 @@ export function start(keep) {
     // fixed 100 degree horizontal view, like the classics
     camera.fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / camera.aspect))); // the limit is for a phone held upright
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false); composer.setSize(width, height);
+    renderer.setPixelRatio(sharp()); composer.setPixelRatio(sharp()); renderer.setSize(width, height, false); composer.setSize(width, height);
   }
   addEventListener('resize', resize, { signal }); resize();
   const watch = new ResizeObserver(resize); watch.observe(renderer.domElement); signal.addEventListener('abort', () => watch.disconnect());
@@ -186,16 +189,17 @@ export function start(keep) {
   const art = keep.art ??= {};
   const guns = keep.guns ??= {}; fetchGuns(guns);
   const picture = (name) => { // mirrored, so any picture repeats without a seam
-    if (art[name]) return art[name];
+    const fine = light ? 1 : 8, had = art[name]; if (had) { if (had.anisotropy !== fine) { had.anisotropy = fine; if (had.ready) had.needsUpdate = true; } return had; }
     const t = art[name] = new THREE.TextureLoader().load(`/assets/${name}.jpg`, () => { t.ready = true; art.changed?.(name); });
-    t.userData.picture = name; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    t.userData.picture = name; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = fine;
     return t;
   };
   const clockU = { value: 0 }; // seconds, shared by every moving surface
   const floorArt = picture('deck'), wallArt = picture('panel'), glowArt = picture('glow'), skyArt = picture('nebula');
-  gfx.piece('planet', () => space.add(planet(skyArt, clockU, renderer.getPixelRatio()).place(330, 120, -400)));
+  if (!light) gfx.piece('planet', () => space.add(planet(skyArt, clockU, renderer.getPixelRatio()).place(330, 120, -400)));
   // Circuit lines set into a surface, with pulses of light running along them.
   function live(colour, map, strength) {
+    if (light) return new THREE.MeshLambertMaterial({ map, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.7), emissive: colour.clone().lerp(new THREE.Color(0xffffff), 0.15), emissiveMap: glowArt, emissiveIntensity: strength * 0.5 }); // the lines stand still
     const m = new THREE.MeshPhongMaterial({ map, color: colour.clone().lerp(new THREE.Color(0xbccbe0), 0.7), specular: 0x5a6a80, shininess: 38, emissive: colour.clone().lerp(new THREE.Color(0xffffff), 0.15), emissiveMap: glowArt, emissiveIntensity: strength });
     m.onBeforeCompile = (s) => {
       s.uniforms.clockU = clockU;
@@ -208,7 +212,7 @@ export function start(keep) {
     m.customProgramCacheKey = () => 'live';
     return m;
   }
-  {
+  if (!light) {
     const cloud = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 20), new THREE.MeshBasicMaterial({ map: skyArt.clone(), color: 0x3a3a48, side: THREE.BackSide, fog: false, depthWrite: false }));
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
@@ -262,7 +266,7 @@ export function start(keep) {
     storm?.quiet(); storm = null; let ground = null;
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
-    scene.background.set(S.SKY); scene.fog.color.set(S.fog?.colour ?? S.SKY); gfx.piece('haze', () => haze(S.LAND?.haze));
+    scene.background.set(S.SKY); scene.fog.color.set(S.fog?.colour ?? S.SKY); gfx.piece('haze', () => haze(S.LAND?.haze, light));
     misty = null; space.visible = !S.murk; air.intensity = S.murk ? 2.6 : 2.2; sun.intensity = S.murk ? 0.5 : 1.6; // no sky is seen through thick fog, and nothing has a sunny side
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
@@ -277,11 +281,11 @@ export function start(keep) {
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') gfx.piece('swoop', () => swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t)));
     if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires
-    storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone()), null) : null;
+    storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone() || light), null) : null;
     pit = S.deathBog ? gfx.piece('death bog', () => bogLook(world, S, clockU, gfx.phone()), null) : null;
     gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
     hides = null; forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
-    { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
+    if (light) setShadows = keepShadows; else { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
     techniques();
     padRings = S.pads.map((p) => {
       if (S.look === 'swoop') return lift(world, p, clockU);
@@ -444,6 +448,7 @@ export function start(keep) {
   const effect = (obj, life, step) => { scene.add(obj); effects.push({ obj, life, age: 0, step }); };
   const sparkGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1), ballGeo = new THREE.SphereGeometry(1, 16, 12);
   function burst(at, colour, n, speed) {
+    if (light) n = Math.ceil(n / 3);
     const m = new THREE.InstancedMesh(sparkGeo, new THREE.MeshBasicMaterial({ color: colour }), n);
     m.frustumCulled = false;
     const bits = Array.from({ length: n }, () => ({ p: V(at), v: new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.3 + Math.random())) }));
@@ -454,7 +459,7 @@ export function start(keep) {
     }));
   }
   // a fixed pool of lights: adding lights at run time would recompile every shader
-  const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xff8a1f, 0, 16); scene.add(l); return l; });
+  const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xff8a1f, 0, 16); if (!light) scene.add(l); return l; }); // each costs every point of the level something, also while it is dark
   let lightAt = 0;
   const blasts = explosions(scene, art, () => lights[lightAt++ % lights.length], (t) => renderer.initTexture(t)); // explosion.js
   function boom(at, colour = 0xffa030, radius = 4, own) {
@@ -1215,7 +1220,8 @@ export function start(keep) {
   function showSettings() {
     $('set-mouse').value = sens / 0.0022; $('set-mouse').nextElementSibling.textContent = (sens / 0.0022).toFixed(2);
     $('set-volume').value = volume; $('set-volume').nextElementSibling.textContent = volume;
-    $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled; $('set-shadows').checked = shadowsWanted();
+    $('set-sound').checked = !muted; $('set-glow').checked = light ? glowing : bloom.enabled; $('set-shadows').checked = shadowsWanted();
+    $('set-performance').checked = light; $('set-glow').disabled = $('set-shadows').disabled = light;
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
     $('set-switch').value = picks.choice; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
@@ -1239,7 +1245,9 @@ export function start(keep) {
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
-  const setGlow = (x) => { bloom.enabled = x; store('glow', +x); showSettings(); };
+  const noEffects = () => { if (light) big('Performance mode is on: no effects', 1400); return light; }; // B and G
+  const setGlow = (x) => { if (noEffects()) return; bloom.enabled = x; store('glow', +x); showSettings(); };
+  $('set-performance').onchange = (e) => { perf.choose(e.target.checked); if (keep.restart) keep.restart(); else location.reload(); }; // the page was opened before there was a restart
   $('set-sound').onchange = (e) => setMuted(!e.target.checked); $('set-glow').onchange = (e) => setGlow(e.target.checked); $('set-shadows').onchange = (e) => setShadows(e.target.checked);
   const showGraphics = gfx.rows(document.querySelector('[data-graphics]'), setGraphics);
   showSettings();
@@ -1693,18 +1701,22 @@ export function start(keep) {
   // Turns one of the graphics techniques on or off, at once; 'all': all of them. In the menu that one clears the way to the level for a moment, to see what it does.
   let peeking = 0;
   function setGraphics(key, on) {
+    if (noEffects()) return;
     gfx.choose(key, on); showGraphics(); const all = key === 'all';
     techniques(all ? undefined : [key]);
     if (!all) return;
     if (locked()) return big(on ? 'Effects on' : 'Effects off', 1100);
     clearTimeout(peeking); $('menu').classList.add('peek'); peeking = setTimeout(() => $('menu').classList.remove('peek'), 2500);
   }
+  const pace = perf.timer();
   let pivotY = 0, beyond = 1; // beyond: how much smaller the gun's rings are in third person
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt); darts.frame(dt);
     readPad(dt);
     if (ride && !wheel) { const c = cars.cars.get(ride.id); if (c) { me.p = cars.sit(c, ride.seat, new THREE.Vector3()).toArray(); me.v = [...c.v]; me.low = true; me.ground = false; } }
+    if (light && perf.mode.news && alive && locked()) { perf.mode.news = false; big('This device draws slowly, so Performance mode is on. Settings turns it off.', 6000); }
+    if (!light && pace.tick(now, keepId, !watching && joined && alive && !over && locked() && !document.hidden, S.look === 'ice' && !world.userData.lit)) { perf.byItself(); keep.restart?.(); }
     if (alive && !over && locked()) {
       const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true, edges: true };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
@@ -1810,7 +1822,7 @@ export function start(keep) {
       if (r.size) r.mesh.material.uniforms.t.value = r.age; else r.mesh.quaternion.setFromUnitVectors(up, r.v.clone().normalize());
       if (r.mesh.userData.spin) darts.spin(r.mesh, dt);
       if (r.trail) { r.trail.material.uniforms.t.value = r.age; r.mesh.rotateY(r.age * 5); r.mesh.visible = r.mesh.position.distanceToSquared(camera.position) > 2; }
-      else if (!r.size && !gunFor(r.w)?.bolt && (r.smoke += dt) > 0.035) {
+      else if (!r.size && !gunFor(r.w)?.bolt && (r.smoke += dt) > (light ? 0.1 : 0.035)) {
         r.smoke = 0; const puff = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: r.c, transparent: true }));
         puff.position.copy(r.mesh.position); effect(puff, 0.4, (k) => { puff.scale.setScalar(1.6 + k * 2); puff.material.opacity = 0.6 * (1 - k); });
       }
@@ -1838,7 +1850,7 @@ export function start(keep) {
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
     turnStands(now); crates.update(dt, camera); drawCranes(camera);
     padRings.forEach((r, i) => { const k = (now / 900) % 1; r.position.y = S.pads[i].p[1] + 0.1 + k * 1.2; r.scale.setScalar(1 - k * 0.5); });
-    clockU.value = now / 1000; space.position.copy(camera.position); space.userData.cloud.rotation.y = now / 260000;
+    clockU.value = now / 1000; space.position.copy(camera.position); if (space.userData.cloud) space.userData.cloud.rotation.y = now / 260000;
     if (reading()) manual.draw(renderer, now);
     mist(); if (lame.length) { const keys = lame; lame = []; techniques(keys); showGraphics(); }
     try { behind.render([gun, people.get(myId)?.mesh]); } catch (e) { const keys = gfx.allFail(e); if (!keys.length) throw e; techniques(keys); showGraphics(); } // without them the next picture may work
@@ -1850,7 +1862,7 @@ export function start(keep) {
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
+      return { lines, draft, ac, tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
