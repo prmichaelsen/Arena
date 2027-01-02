@@ -45,8 +45,8 @@ function two(mode) {
 { // Advance: the same words, and where to go next
   const g = two('advance'), { st, all, put, away, run, told } = g, at = st.m.attack, z = places('sandbox', 'line').map((s) => s.p), want = (x, y) => { const h = [[], [], []]; h[at] = [x]; h[1 - at] = [y]; return h; };
   for (const [i, x, y] of [[0, `${CAPTURED}: on to B`, `${LOST}: fall back to B`], [1, `${CAPTURED}: on to C`, `${LOST}: fall back to C`], [2, CAPTURED, LOST]]) { away(); put(all[at], z[i]); run(A.TAKE + 0.2); assert.deepEqual(told(), want(x, y)); }
-  const end = (on, side) => advanceNews({ what: 'end', on, attack: 0 }, { side, teams: TEAMS }).big; // comes together with the third circle and stands over its text
-  assert.deepEqual([end(3, 0), end(3, 1), end(3), end(2, 0)], [`${CAPTURED}: 3 of 3. The teams swap`, `${LOST}: 3 of 3. The teams swap`, `${TEAMS[0].name} took 3 of 3. The teams swap`, `${TEAMS[0].name} took 2 of 3. The teams swap`]);
+  const end = (on, side) => advanceNews({ what: 'end', on, attack: 0 }, { side, teams: TEAMS }).sub; // comes together with the third circle and stands over its text
+  assert.deepEqual([end(3, 0), end(3, 1), end(3), end(2, 0)], [`${CAPTURED}  ·  The teams swap`, `${LOST}  ·  The teams swap`, 'The teams swap', 'The teams swap']);
 }
 { // several at once
   const play = (events) => { let t = 0, due = []; const out = [], call = territoryCaller({ now: () => t, after: (f, ms) => due.push([t + ms, f]), tell: (n) => { assert.equal(n.big, n.line); out.push([t, n.line]); } }), until = (to) => { for (;;) { due.sort((x, y) => x[0] - y[0]); if (!due.length || due[0][0] > to) break; const [at, f] = due.shift(); t = at; f(); } t = to; };
