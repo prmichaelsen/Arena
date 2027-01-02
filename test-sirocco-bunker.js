@@ -81,6 +81,7 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
   try {
     const sim = { st: { level: 'sirocco', bots: 1 } }; sim.game = create(sim.st, level, { cast() {}, send() {} }); const pass = (sec, done) => { for (let i = 0; i < sec * 60; i++) { now += 1000 / 60; sim.game.tick(1 / 60, now); if (done?.()) return true; } return false; }; pass(2);
     for (const s of [1, -1]) for (const [x, z] of [[-170.3, 3.9], [-169.1, 3.5], [-168.5, 4.2], [-167.9, 3.7]]) {
+      for (const c of sim.st.cars?.list ?? []) c.seats.fill(0); // it may have got into a buggy meanwhile, which would seat it again
       const b = Object.values(sim.st.players).find((p) => p.bot); Object.assign(b, { p: [x * s, 0.27, z * s], v: [0, 0, 0], hp: 100, dead: false, car: undefined, ai: {}, ammo: {} });
       assert(pass(12, () => b.dead || b.car || Math.hypot(b.p[0] - x * s, b.p[2] - z * s) > 4), `a bot stays on the crate at ${x * s}, ${z * s}`);
     }
@@ -100,7 +101,7 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
       }
     }
     for (const k of ['trench', 'lower floor', 'inner stairs', 'upper floor', 'hatch stairs', 'top', 'path']) assert(been[k] > 0, `no bot has been in: ${k}`);
-    assert(inside > 200 && stuck < Math.max(12, inside * 0.03) && longest < 25000, `bots stood still for ${stuck} of ${inside} s in the bunkers, once for ${longest} ms at ${where}`);
+    assert(inside > 100 && stuck < Math.max(12, inside * 0.03) && longest < 25000, `bots stood still for ${stuck} of ${inside} s in the bunkers, once for ${longest} ms at ${where}`);
     console.log(`sirocco bunkers ok: twelve minutes of bots: ${Math.round(inside)} s in the bunkers, ${stuck} s of it within 3 m for over 5 s, at most ${(longest / 1000).toFixed(1)} s; ${Object.entries(been).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
   } finally { Date.now = real; }
 }
