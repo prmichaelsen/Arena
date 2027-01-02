@@ -131,10 +131,10 @@ export function shove(e, cars) {
   for (const c of cars) {
     if (e.p[1] > c.p[1] + KINDS[c.kind].high - 0.1 || e.p[1] + S.tall(e) < c.p[1]) continue;
     const K = KINDS[c.kind], s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = e.p[0] - c.p[0], z = e.p[2] - c.p[2], a = k * x - s * z, b = s * x + k * z;
-    const gx = K.wide + S.HALF - Math.abs(a), gz = K.long + S.HALF - Math.abs(b); if (gx <= 0 || gz <= 0) continue;
+    const half = e.half ?? S.HALF, gx = K.wide + half - Math.abs(a), gz = K.long + half - Math.abs(b); if (gx <= 0 || gz <= 0) continue;
     const q = gx < gz ? [Math.sign(a) * gx, 0] : [0, Math.sign(b) * gz], to = [e.p[0] + k * q[0] + s * q[1], e.p[1], e.p[2] - s * q[0] + k * q[1]];
     if (S.ground) { const y = S.ground.height(to[0], to[2]); if (y > to[1] + 1) continue; to[1] = Math.max(to[1], y); } // up a bank, but not into a cliff
-    if (!S.blocked([to[0], to[1] + 0.3, to[2]])) e.p = to;
+    if (!S.blocked([to[0], to[1] + 0.3, to[2]], e.half && e.tall, e.half)) e.p = to;
   }
 }
 // Throws a readable reason if a level's `vehicles` are wrong: [{ kind, p, yaw }].

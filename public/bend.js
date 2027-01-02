@@ -10,22 +10,22 @@ const within = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
 
 // The point of someone's body nearest to a line, and how many radians off the line it is. Infinity if they are behind.
 function offBy(o, d, e) {
-  const h = stature(e); let q = [e.p[0], e.p[1] + h / 2, e.p[2]], t = 0;
+  const h = e.h ?? stature(e), half = e.half ?? WIDE; let q = [e.p[0], e.p[1] + h / 2, e.p[2]], t = 0;
   for (let i = 0; i < 4; i++) { // closest points of the line and the body, each found from the other in turn
     t = Math.max(0, dot(sub(q, o), d)); const c = on(o, d, t);
-    q = [within(c[0], e.p[0] - WIDE, e.p[0] + WIDE), within(c[1], e.p[1], e.p[1] + h), within(c[2], e.p[2] - WIDE, e.p[2] + WIDE)];
+    q = [within(c[0], e.p[0] - half, e.p[0] + half), within(c[1], e.p[1], e.p[1] + h), within(c[2], e.p[2] - half, e.p[2] + half)];
   }
   t = dot(sub(q, o), d);
   return { q, off: t < 1 ? Infinity : Math.atan2(len(sub(q, on(o, d, t))), t) };
 }
 // The one the shot would bend to: whoever in the rings is nearest to the crosshair and can be seen.
-// folk: [{ p: feet, low }]. Returns { e, ring: 0 outer to 2 inner, at: the point it bends to }, or null.
+// folk: [{ p: feet, low }], and { h, half }, height and half a width, for a creature. Returns { e, ring: 0 outer to 2 inner, at: the point it bends to }, or null.
 export function lockOn(lock, o, d, folk, ray = rayWorld) {
   let best = null;
   for (const e of folk) {
     const { q, off } = offBy(o, d, e); if (off > lock.rings[0] || off >= (best?.off ?? Infinity)) continue;
     // the middle of their body, as high as the crosshair is on it; or else any part that is in sight
-    const h = stature(e), y = within(q[1], e.p[1] + 0.2, e.p[1] + h - 0.2), edge = [0, 2].map((i) => q[i] * 0.8 + e.p[i] * 0.2);
+    const h = e.h ?? stature(e), y = within(q[1], e.p[1] + 0.2, e.p[1] + h - 0.2), edge = [0, 2].map((i) => q[i] * 0.8 + e.p[i] * 0.2);
     const at = [[e.p[0], y, e.p[2]], ...[h - 0.2, h / 2, 0.2].map((up) => [e.p[0], e.p[1] + up, e.p[2]]), [edge[0], y, edge[1]]]
       .find((p) => { const to = sub(p, o); return ray(o, unit(to)) >= len(to) - 0.01; });
     if (at) best = { e, off, at, ring: lock.rings.findLastIndex((r) => off <= r) };

@@ -78,7 +78,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
       // how near they came to the middle of its front on the way here from where it was
       const nose = V.spot(c, [0, 0, -K.long * 0.6]), back = [was[0] + nose[0] - c.p[0], 0, was[2] + nose[2] - c.p[2]], dx = nose[0] - back[0], dz = nose[2] - back[2], l2 = dx * dx + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((p.p[0] - back[0]) * dx + (p.p[2] - back[2]) * dz) / l2));
-      if (Math.hypot(p.p[0] - back[0] - dx * t, p.p[2] - back[2] - dz * t) > K.wide + S.HALF + 0.35) continue;
+      if (Math.hypot(p.p[0] - back[0] - dx * t, p.p[2] - back[2] - dz * t) > K.wide + (p.beast ? p.half : S.HALF) + 0.35) continue;
       const hit = speed - Math.max(0, (p.v[0] * c.v[0] + p.v[2] * c.v[2]) / speed); if (hit < K.ram[0]) continue;
       c.mowed[p.id] = now;
       push(p, [c.v[0] * 0.8, 6 + hit * 0.12, c.v[2] * 0.8]); hurt(p, (hit - K.ram[0]) * K.ram[1] + 15, driver ?? st.players[c.by?.id], K.name);

@@ -26,8 +26,9 @@ import { matchModes } from './modes.js';
 import { nextVote } from './next-vote.js';
 import { facing } from './facing.js';
 import { ringPoints } from './hill-places.js';
+import { checkCreatures, creatures, kindOf } from './creatures.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
-export const checkLevel = S.checkLevel;
+export const checkLevel = (l) => { S.checkLevel(l); checkCreatures(l); };
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
 const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is kept, ms (nobody sees them meanwhile)
@@ -54,26 +55,31 @@ export function create(st, level, { send, cast }) {
   const all = () => Object.values(st.players);
   const here = (p) => !p.dead && !p.away && !p.paused; // in the arena and able to be hit
   // the level may have changed under people's feet
-  for (const p of all()) { if (!p.dead) p.p = S.unstick(p.p, S.tall(p)); p.ai = {}; p.ammo ??= {}; }
+  for (const p of all()) { if (!p.dead) p.p = S.unstick(p.p, S.tall(p), p.half); p.ai = {}; p.ammo ??= {}; }
 
   const COLOURS = [0x00e5ff, 0xff2bd6, 0xff8a1f, 0x7cff4f, 0xffe94f, 0x9b6bff, 0xff5a5a, 0x4f9bff];
   const BOT_NAMES = ['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'];
 
-  const eye = (p) => [p.p[0], p.p[1] + S.eyeUp(p), p.p[2]];
+  const eye = (p) => [p.p[0], p.p[1] + (p.beast ? kindOf(p).shot.tall * 0.7 : S.eyeUp(p)), p.p[2]];
+  const chest = (p) => (p.beast ? kindOf(p).shot.tall / 2 : (p.low ? 0.6 : 1.1) * S.SIZE); // how high up on them to aim, and where a blast throws them from
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const len = (a) => Math.hypot(...a);
   const unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
   const round = (a) => a.map((x) => Math.round(x * 100) / 100);
 
-  const prop = (p) => p.dummy || p.flyer || p.wander; // part of the level, not a fighter
-  const sides = twoTeams(st, { fighters: () => all().filter((p) => !prop(p)) }), modes = matchModes(st, { fighters: () => all().filter((p) => !prop(p)), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
-  const mates = (a, b) => sides.mates(a, b) || (!!a && !!b && !prop(a) && !prop(b) && !!modes.ask('mates', a, b)); // cannot hurt each other
-  const colourOf = (p) => (prop(p) ? p.colour : modes.ask('colour', p) ?? sides.colour(p));
+  const prop = (p) => p.dummy || p.flyer || p.wander || p.pen; // part of the level, not a fighter
+  const human = (p) => !p.bot && !p.beast; // a person in a browser
+  const person = (p) => !prop(p) && !p.beast; // somebody who plays, or a bot in their place: all that scores, teams, modes and pickups are about. A creature is not, but it can be fought
+  const sides = twoTeams(st, { fighters: () => all().filter(person) }), modes = matchModes(st, { fighters: () => all().filter(person), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
+  const mates = (a, b) => sides.mates(a, b) || (!!a && !!b && (a.beast && b.beast ? a !== b : person(a) && person(b) && !!modes.ask('mates', a, b))); // cannot hurt each other
+  const colourOf = (p) => (!person(p) ? p.colour : modes.ask('colour', p) ?? sides.colour(p));
   // a Titan is bigger than the rest: how high and how much wider someone is to a shot. On top of that goes S.SIZE, how big everybody is
-  const high = (e) => S.stature(e) * (e.big ?? 1), wider = (e) => S.WIDE * ((e.big ?? 1) - 1);
+  // A creature is as big as its file says, whatever the room's Player size. `low`: whether they were crouched, where that is not now.
+  const high = (e, low = e.low) => (e.beast ? kindOf(e).shot.tall : S.stature({ low, tall: e.tall }) * (e.big ?? 1)), wider = (e) => (e.beast ? kindOf(e).shot.half - S.WIDE : S.WIDE * ((e.big ?? 1) - 1));
+  const meetsBody = (o, d, at, e, tall, pad = 0.1) => (e.beast ? S.rayPlayer(o, d, at, tall, pad, kindOf(e).shot.half) : S.rayPlayer(o, d, at, tall, pad + wider(e))); // how far along a ray their body is, standing at `at`
   function add(name, key) {
     const id = st.nextId++;
-    const taken = new Set(all().filter((o) => !prop(o)).map((o) => o.colour));
+    const taken = new Set(all().filter(person).map((o) => o.colour));
     const colour = COLOURS.find((c) => !taken.has(c)) ?? COLOURS[id % COLOURS.length];
     const p = { id, name, key, bot: !key, away: 0, colour, p: [0, 0, 0], v: [0, 0, 0],
       yaw: 0, pitch: 0, ground: false, hp: 0, frags: 0, deaths: 0, dead: true, respawn: 0, epoch: 0,
@@ -85,6 +91,7 @@ export function create(st, level, { send, cast }) {
     if (p.dummy) return stand(p);
     if (p.flyer) return launch(p);
     if (p.wander) return place(p);
+    if (p.beast) return beasts.spawn(p);
     if (p.car) cars.drop(p);
     // the spawn point furthest from any living enemy, with a little luck
     const by = modes.ask('near', p), among = by?.among ?? S.spawns, face = by?.face ?? [0, 0, 0]; let best = among[0], score = -Infinity;
@@ -103,15 +110,20 @@ export function create(st, level, { send, cast }) {
   }
   function hurt(p, amount, by, weapon, head = 0, from = by?.p) { // `from`: where it was fired from, or null when that is nowhere
     if (!here(p) || st.overUntil || mates(p, by)) return;
-    if (!prop(p)) amount = modes.ask('harm', p, amount, weapon) ?? amount;
+    if (person(p)) amount = modes.ask('harm', p, amount, weapon) ?? amount;
     if (amount < 1) return;
-    if (KITS[st.kit].kills && !prop(p) && weapon === S.WEAPONS[KITS[st.kit].kills].name) amount = Math.max(amount, p.hp); // a Titan too
+    if (KITS[st.kit].kills && person(p) && weapon === S.WEAPONS[KITS[st.kit].kills].name) amount = Math.max(amount, p.hp); // a Titan too
     if (p.dummy || p.wander) { // counts what it has taken, and that is all
       p.hp -= Math.round(amount); p.hitAt = Date.now();
       if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
       return;
     }
     if (p.flyer) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return; } // never harmed
+    if (p.beast) { // no score for it, and nobody's death to the match
+      p.hp -= Math.round(amount); if (by && by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
+      if (p.hp <= 0) beasts.die(p, by, weapon, head);
+      return;
+    }
     p.hp -= Math.round(amount);
     if (!by) by = p; // the shooter has left
     if (by !== p) p.shoved = { by: by.id, at: Date.now() };
@@ -125,10 +137,10 @@ export function create(st, level, { send, cast }) {
     if (modes.on) { modes.ask('killed', p, by); roster(); } // its points decide it, in modes.js
     else if (sides.on() ? st.score[by.team] >= limit() : by.frags >= limit()) finish(sides.on() ? { team: by.team, name: TEAMS[by.team].name } : { id: by.id, name: by.name });
   }
-  const vote = nextVote(st, { people: () => all().filter((p) => !p.bot && !p.away), levels }); // what is played next, next-vote.js
+  const vote = nextVote(st, { people: () => all().filter((p) => human(p) && !p.away), levels }); // what is played next, next-vote.js
   function finish(who) { const now = Date.now(); st.overUntil = vote.begin(now) ?? now + 9000; cast({ t: 'over', ...who }); }
   // While others vote too, the menu does not decide for them.
-  const voting = (me) => vote.on && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) && (send(me.id, { t: 'voting' }), true);
+  const voting = (me) => vote.on && all().some((p) => p !== me && human(p) && !p.away && !p.paused) && (send(me.id, { t: 'voting' }), true);
   const limit = () => limitOf(st.mode, S.FRAG_LIMIT);
   // ---------- practice dummies ----------
   // A level's `dummies` stand where it says until someone hits them. They are in st.players, marked as bots, so every
@@ -255,21 +267,22 @@ export function create(st, level, { send, cast }) {
     if (p.dummy) return knock(p, v);
     if (p.car) return; // in a seat: the vehicle takes it
     if (p.wander) p.ai.loose = true;
-    if (p.bot) { p.v = p.v.map((x, i) => x + v[i]); p.ground = p.flung = false; } else send(p.id, { t: 'push', v });
+    if (p.beast) v = v.map((x) => x * kindOf(p).push);
+    if (!human(p)) { p.v = p.v.map((x, i) => x + v[i]); p.ground = p.flung = false; } else send(p.id, { t: 'push', v });
   }
   // ---------- projectile assist ----------
   // How much bigger bodies are, on every side, for what `p` fires. Whatever only the bigger body catches needs the real one
   // in sight, so the assist adds no hit through or round a wall, and it is never a headshot. Blasts reach through walls without it.
   const assist = (p) => (p.bot ? 0 : st.assist * S.ASSIST);
   // is any of three parts of the body in a straight line from `at`: the nearest, its middle or its top
-  function exposed(at, feet, h) {
-    const x = [0, 2].map((i) => feet[i] + 0.8 * (Math.min(Math.max(at[i], feet[i] - S.WIDE), feet[i] + S.WIDE) - feet[i]));
+  function exposed(at, feet, h, e) {
+    const half = e.beast ? kindOf(e).shot.half : S.WIDE, x = [0, 2].map((i) => feet[i] + 0.8 * (Math.min(Math.max(at[i], feet[i] - half), feet[i] + half) - feet[i]));
     return [Math.min(Math.max(at[1], feet[1] + 0.15), feet[1] + h - 0.15), feet[1] + h / 2, feet[1] + h - 0.15].some((y) => clear(at, [x[0], y, x[1]]));
   }
   // how far a blast at `at` is from the nearest point of someone's body, made bigger by `pad`
   function gap(e, at, pad) {
     const h = high(e), off = [0, 1, 2].map((i) => i === 1 ? Math.max(e.p[1] - at[1], at[1] - e.p[1] - h, 0) : Math.max(Math.abs(at[i] - e.p[i]) - S.WIDE - wider(e), 0)), d = len(off);
-    return pad && d > 0 && exposed(at, e.p, h) ? len(off.map((x) => Math.max(0, x - pad))) : d;
+    return pad && d > 0 && exposed(at, e.p, h, e) ? len(off.map((x) => Math.max(0, x - pad))) : d;
   }
   // is someone behind thin ice, seen from a blast at `at`? Feet, middle and top have to be, so whoever leans past a pane is not
   const iced = (at, e) => { if (!S.panes.length) return false; const h = high(e), x = [0, 2].map((i) => Math.min(Math.max(at[i], e.p[i] - S.WIDE), e.p[i] + S.WIDE)); return S.paned(at, ...[0.15, h / 2, h - 0.15].map((y) => [x[0], e.p[1] + y, x[1]])); };
@@ -282,10 +295,10 @@ export function create(st, level, { send, cast }) {
       const d = gap(p, at, p.id === r.by ? 0 : r.pad ?? 0); // projectile assist does not make your own blast hurt you more
       if (d >= w.radius) continue;
       const power = 1 - d / w.radius;
-      const away = unit(sub([p.p[0], p.p[1] + (p.low ? 0.6 : 1.1) * S.SIZE, p.p[2]], at));
+      const away = unit(sub([p.p[0], p.p[1] + chest(p), p.p[2]], at));
       push(p, away.map((x) => x * power * (w.push ?? 15)));
       // a crate leaves nobody alive who is right beside it and in sight of it, riders too; those who cannot die only take the blast
-      const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, S.stature(p));
+      const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, p.beast ? high(p) : S.stature(p), p);
       hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name, 0, r.from ?? at); // a vehicle takes half of it for its riders; what nobody fired, as a crate or a wreck, hurts from where it is
     }
     cars.blast(at, w, r);
@@ -319,7 +332,7 @@ export function create(st, level, { send, cast }) {
       if (e === p || !here(e) || mates(e, p)) continue;
       let at = e.p, low = e.low;
       if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; }
-      const tall = high({ low, big: e.big }), body = half + wider(e);
+      const tall = high(e, low), body = half + wider(e);
       // feet, middle and head: any of them inside the cone, or within a body's width of it, with no wall between
       const caught = [0.2, tall / 2, tall - 0.2].some((up) => {
         const to = sub([at[0], at[1] + up, at[2]], o), far = len(to), along = to[0] * aim[0] + to[1] * aim[1] + to[2] * aim[2];
@@ -328,7 +341,7 @@ export function create(st, level, { send, cast }) {
       });
       if (!caught) continue;
       if (w.slow && !e.car && !st.overUntil) { // people move in their own browser, so theirs is told
-        e.slow = { k: w.slow, until: now + w.slowFor }; if (!e.bot) send(e.id, { t: 'beamed', k: w.slow, ms: w.slowFor });
+        e.slow = { k: w.slow, until: now + w.slowFor }; if (human(e)) send(e.id, { t: 'beamed', k: w.slow, ms: w.slowFor });
       }
       hurt(e, w.damage * (1 + (w.ramp - 1) * k), p, w.name);
     }
@@ -368,9 +381,9 @@ export function create(st, level, { send, cast }) {
         if (e === p || !here(e) || hit.includes(e.id) || mates(e, p)) continue;
         let at = e.p, low = e.low;
         if (lag) for (const h of e.hist) if (h.t <= now - lag) { at = h.p; low = h.low; }
-        const tall = high({ low, big: e.big }), half = S.WIDE + wider(e), met = (pad) => { const min = [at[0] - half - pad, at[1] - pad, at[2] - half - pad], max = [at[0] + half + pad, at[1] + tall + pad, at[2] + half + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
-        if (!met(PAD) && !(more && met(PAD + more) && exposed(c, at, tall))) continue;
-        hit.push(e.id); // once in a dash, whoever it is
+        const tall = e.beast ? Math.max(high(e), S.LOW) : high(e, low), half = S.WIDE + wider(e), met = (pad) => { const min = [at[0] - half - pad, at[1] - pad, at[2] - half - pad], max = [at[0] + half + pad, at[1] + tall + pad, at[2] + half + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
+        if (!met(PAD) && !(more && met(PAD + more) && exposed(c, at, tall, e))) continue;
+        hit.push(e.id); // once in a dash, whoever it is. (The beams are at chest height, over what is lower than somebody crouched: whoever dashes into that runs it over)
         push(e, q.d.map((x, j) => x * (w.push ?? 8) + (j === 1 ? 3 : 0)));
         hurt(e, S.dashDamage(w, k, q.far), p, w.name, 0, p.dash.from);
       }
@@ -393,12 +406,13 @@ export function create(st, level, { send, cast }) {
   // able to see the part of them it passed, and so must the shot where it went by.
   const clear = (a, b) => { const v = sub(b, a), l = len(v); return l < 0.01 || S.rayWorld(a, unit(v)) >= l - 0.01; };
   // eye and aim: the shooter's own, where a bent shot's stretch starts further on.
-  function passed(o, d, far, at, h, wide, eye = o, aim = d) {
+  function passed(o, d, far, at, h, wide, e, eye = o, aim = d) {
+    const half = e.beast ? kindOf(e).shot.half : S.WIDE;
     const along = (q) => Math.max(0, Math.min(far - 0.05, sub(q, o).reduce((n, x, i) => n + x * d[i], 0)));
     let q = [at[0], at[1] + h / 2, at[2]], c;
     for (let i = 0; i < 4; i++) { // closest points of the shot and the body, each found from the other in turn
       const t = along(q); c = o.map((x, i) => x + d[i] * t);
-      q = [0, 1, 2].map((i) => i === 1 ? Math.min(Math.max(c[1], at[1]), at[1] + h) : Math.min(Math.max(c[i], at[i] - S.WIDE), at[i] + S.WIDE));
+      q = [0, 1, 2].map((i) => i === 1 ? Math.min(Math.max(c[1], at[1]), at[1] + h) : Math.min(Math.max(c[i], at[i] - half), at[i] + half));
     }
     const miss = len(sub(q, c));
     if (miss > wide || sub(q, eye).reduce((n, x, i) => n + x * aim[i], 0) < 1) return null; // wide of them, or behind the gun
@@ -461,17 +475,19 @@ export function create(st, level, { send, cast }) {
       const folk = all().filter((e) => e !== p && here(e) && !mates(e, p) && !(p.car && e.car?.id === p.car.id)).map((e) => {
         let at = e.p, low = e.low, yaw = e.yaw;
         if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
-        return { e, p: at, low, yaw };
+        return { e, p: at, low, yaw, ...(e.beast ? { h: kindOf(e).shot.tall, half: kindOf(e).shot.half } : {}) }; // h, half: for bend.js
       });
       // where a straight stretch meets someone, and whether that is the head; bots aim at the chest, so their lucky headshots do not count
       const meets = (leg, { e, p: at, low, yaw }) => {
-        const skull = rayBall(leg.o, leg.d, headOf(at, yaw, low, S.SIZE * (e.big ?? 1)), HEAD * S.SIZE * (e.big ?? 1)), tall = high({ low, big: e.big }), body = S.rayPlayer(leg.o, leg.d, at, tall, 0.1 + wider(e));
+        const tall = high(e, low), body = meetsBody(leg.o, leg.d, at, e, tall);
+        let skull = e.beast ? rayBall(leg.o, leg.d, beasts.head(e, at, yaw), kindOf(e).shot.head.r) : rayBall(leg.o, leg.d, headOf(at, yaw, low, S.SIZE * (e.big ?? 1)), HEAD * S.SIZE * (e.big ?? 1));
+        if (e.beast && skull > body + 1.5 * kindOf(e).shot.head.r) skull = Infinity; // it stops in a creature's body before it comes to the head
         return { t: Math.min(skull, body), skull, tall, head: !p.bot && w.crit !== 1 };
       };
       if (w.pierce || w.bounces) { // through everyone, off the walls, or both
         const { legs, hits } = trace(o, d, w, folk, (leg, far, f) => {
           const m = meets(leg, f); if (m.t < far) return { t: m.t, head: +(m.skull < far && m.head) };
-          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach); return by ? { t: far, head: 0, miss: by.miss } : null;
+          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach, f.e); return by ? { t: far, head: 0, miss: by.miss } : null;
         }, (a, b) => cars.ray(a, b, p.car?.id)), last = legs.at(-1);
         cast({ t: 'rail', by: p.id, a: round(o), b: round(last.o.map((x, i) => x + last.d[i] * last.len)), c, n, w: weapon, ...(legs.length > 1 ? { way: legs.slice(1).map((x) => round(x.o)) } : {}) });
         for (const leg of legs) if (leg.wall && !leg.metal) crates.shot(leg.o, leg.d, leg.len, p.id);
@@ -487,7 +503,7 @@ export function create(st, level, { send, cast }) {
         for (const f of folk) {
           const { e, p: at } = f, { t, skull, tall, head: counts } = meets(leg, f);
           if (t < far) { head = +(skull < far && counts); far = t; victim = e; }
-          const by = reach && passed(leg.o, leg.d, wall, at, tall, reach, o, d);
+          const by = reach && passed(leg.o, leg.d, wall, at, tall, reach, e, o, d);
           if (by && (!near || by.miss < near.miss)) near = { ...by, e };
         }
         const car = cars.ray(leg.o, leg.d, p.car?.id); if (car.far < far) { far = car.far; metal = car.c; victim = null; near = before; head = 0; } // a vehicle in the way
@@ -706,8 +722,8 @@ export function create(st, level, { send, cast }) {
       if (now > (a.swap || 0) && b.hold !== weapon) { b.hold = weapon; a.swap = now + 500; if (given) a.shoot = Math.min(a.shoot || 0, now + 500); }
       // rockets lead the target and aim at its feet
       const lead = flies ? dist / w.speed : b.sick ? dashTime(w, dist) : 0, ahead = lead * skill.lead;
-      const body = (foe.low ? 0.6 : 1.1) * S.SIZE, shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
-      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : shown ? body : S.eyeUp(foe) - 0.05) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
+      const body = chest(foe), shown = flies || sees(eye(b), [foe.p[0], foe.p[1] + body, foe.p[2]]); // behind a low wall only the head shows
+      const aim = [foe.p[0] + foe.v[0] * ahead, foe.p[1] + (flies ? 0.3 : shown ? body : eye(foe)[1] - foe.p[1] - 0.05) + (w.drop || 0) * lead * lead / 2 - (w.lift || 0) * lead, foe.p[2] + foe.v[2] * ahead];
       const d = unit(sub(aim, eye(b)));
       face = Math.atan2(-d[0], -d[2]); pitch = Math.asin(d[1]);
       input.f = w.kind === 'pulse' || b.sick ? +(dist > 2.5) : dist > (rushes ? 6 : 12) ? 1 : dist < (rushes ? 3 : 5) ? -1 : 0.2; input.s = a.strafe || 1;
@@ -768,6 +784,7 @@ export function create(st, level, { send, cast }) {
     }
     if (S.move(b, heed(b, input), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
+  const beasts = creatures(st, { all, add, cast, level: () => now_, slowed }); beasts.settle(); // creatures.js
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
   // a number is exactly that many however many people there are, and 0 is none.
@@ -778,7 +795,7 @@ export function create(st, level, { send, cast }) {
     if ((n !== 'auto' && !(Number.isInteger(n) && n >= 0 && n <= BOT_NAMES.length)) || n === botCount()) return;
     if (now_.noBots) st.botsHere = n; else st.bots = n;
     cast({ t: 'bots', n, by: me.name });
-    const bots = all().filter((p) => p.bot && !prop(p)); // extra ones go at once; new ones arrive over the next few seconds
+    const bots = all().filter((p) => p.bot && person(p)); // extra ones go at once; new ones arrive over the next few seconds
     while (n !== 'auto' && bots.length > n) { const b = sides.extra(bots); bots.splice(bots.indexOf(b), 1); dismiss(b); }
     roster();
   }
@@ -786,7 +803,7 @@ export function create(st, level, { send, cast }) {
   // The human who has been in the game longest (ids only count up) is the host, and only they change what is set for
   // everyone: bot difficulty, number of bots, projectile assist, whether there are vehicles, and the dials. A dropped connection or a reload keeps the place, and so
   // the role, for GRACE; then it passes to the next longest.
-  const host = () => all().reduce((h, p) => (!p.bot && !(h?.id < p.id) ? p : h), null);
+  const host = () => all().reduce((h, p) => (human(p) && !(h?.id < p.id) ? p : h), null);
   function setAssist(me, n) {
     if (!Number.isInteger(n) || n < 0 || n > 10 || n === st.assist) return;
     st.assist = n; cast({ t: 'assist', n, by: me.name });
@@ -801,7 +818,7 @@ export function create(st, level, { send, cast }) {
   // fight they get a few seconds' notice, as for another level.
   function setMode(me, id) {
     if (!isMode(id) || id === (st.nextMode?.id ?? st.mode) || voting(me)) return;
-    const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
+    const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && human(p) && !p.away && !p.paused) ? 5000 : 0;
     if (id === st.mode) { st.nextMode = null; cast({ t: 'mode', id, by: me.name, kept: true }); return roster(); }
     st.nextMode = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
     cast({ t: 'mode', id, by: me.name, ms: Math.max(0, st.nextMode.at - now) });
@@ -810,7 +827,7 @@ export function create(st, level, { send, cast }) {
   // The weapons (kits.js) are chosen in the same way. A mode and weapons chosen one after the other start together.
   function setKit(me, id) {
     if (!isKit(id) || id === (st.nextKit?.id ?? st.kit) || voting(me)) return;
-    const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && !p.bot && !p.away && !p.paused) ? 5000 : 0;
+    const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && human(p) && !p.away && !p.paused) ? 5000 : 0;
     if (id === st.kit) { st.nextKit = null; cast({ t: 'kit', id, by: me.name, kept: true }); return roster(); }
     st.nextKit = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
     cast({ t: 'kit', id, by: me.name, ms: Math.max(0, st.nextKit.at - now) });
@@ -862,7 +879,7 @@ export function create(st, level, { send, cast }) {
   }
   const dismiss = (b) => { if (b.car) cars.drop(b); delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
-    const everyone = all().filter((p) => !prop(p)), bots = everyone.filter((p) => p.bot);
+    const everyone = all().filter(person), bots = everyone.filter((p) => p.bot);
     const count = botCount(), humans = everyone.length - bots.length, want = count !== 'auto' ? count : Math.min(sides.on() ? Infinity : now_.soloBots ?? Infinity, Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
@@ -877,12 +894,12 @@ export function create(st, level, { send, cast }) {
     st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.vote = null; st.rockets = []; st.itemAt = [];
     now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places();
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
-    for (const p of all()) if (prop(p)) dismiss(p);
+    for (const p of all()) if (!person(p)) dismiss(p);
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit, dials: st.dials } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
     sides.deal(); modes.begin();
     for (const p of all()) spawn(p);
-    setDummies(); setFlyers(); setWanderers(); roster();
+    setDummies(); setFlyers(); setWanderers(); beasts.setPens(); roster();
     cast({ t: 'start', name: now_.name }); // not `level`: the page keeps whatever comes under that name as the level (main.js)
   }
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
@@ -892,7 +909,7 @@ export function create(st, level, { send, cast }) {
     me.chose = now; if (voting(me)) return;
     if (id === st.level) { if (st.next) { st.next = null; cast({ t: 'next', id: null, by: me.name, name: to.name }); } return; }
     if (st.next?.id === id) return;
-    if (st.overUntil || !all().some((p) => p !== me && !p.bot && !p.away && !p.paused)) return change(id);
+    if (st.overUntil || !all().some((p) => p !== me && human(p) && !p.away && !p.paused)) return change(id);
     st.next = { id, at: st.next?.at ?? now + 5000 };
     cast({ t: 'next', id, by: me.name, name: to.name, ms: st.next.at - now });
   }
@@ -900,7 +917,7 @@ export function create(st, level, { send, cast }) {
   function tick(dt, now) {
     st.tick++;
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
-    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); roster(); }
+    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); beasts.setPens(); roster(); }
     if (now >= (st.nextMode ?? st.nextKit)?.at) startMode();
     vote.tick(now); if (st.overUntil && now > st.overUntil) { if (st.vote) startVoted(); else again(); }
     modes.tick(dt, now); cars.tick(dt, now);
@@ -909,18 +926,20 @@ export function create(st, level, { send, cast }) {
       if (p.away) { if (now > p.away) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); } continue; }
       if (p.paused) continue; // out of the arena until they come back
       charged(p, now);
+      if (p.dead && p.beast) { beasts.dead(p, now); continue; }
       if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
       if (p.dash) rush(p, dt, now);
       else if (p.dummy) tumble(p, dt, now);
       else if (p.flyer) cruise(p, dt, now);
       else if (p.wander) { stroll(p, dt, now); cars.shove(p); }
+      else if (p.beast) { beasts.step(p, dt, now); cars.shove(p); }
       else if (p.bot && !st.overUntil) { think(p, now, dt); if (!p.car) cars.shove(p); }
       if (p.p[1] < S.LOST) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
         hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID', 0, null); // whoever did it may have changed sides since
       }
-      if (S.storm && !prop(p) && bitten(p, S.storm, now)) hurt(p, BITE, p, COLD); // the blizzard, which is nobody's kill
-      if (S.deathBog && !prop(p) && !p.dead && drained(p, S.deathBog, now)) hurt(p, DRAIN, p, SUNK); // and neither is the death bog
+      if (S.storm && person(p) && bitten(p, S.storm, now)) hurt(p, BITE, p, COLD); // the blizzard, which is nobody's kill
+      if (S.deathBog && person(p) && !p.dead && drained(p, S.deathBog, now)) hurt(p, DRAIN, p, SUNK); // and neither is the death bog
       p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();
     }
@@ -934,9 +953,9 @@ export function create(st, level, { send, cast }) {
       const size = Math.max(0.1, r.w.size || 0);
       for (const p of all()) {
         if (p.id === r.by || !here(p) || !ahead(p) || mates(p, st.players[r.by]) || (r.mine && p.car?.id === r.mine)) continue;
-        hit = Math.min(hit, S.rayPlayer(r.p, d, p.p, high(p), size + wider(p)));
-        const t = r.pad ? S.rayPlayer(r.p, d, p.p, high(p), size + r.pad + wider(p)) : Infinity;
-        if (t < hit && t <= stepLen && exposed(r.p.map((x, i) => x + d[i] * t), p.p, high(p))) hit = t;
+        hit = Math.min(hit, meetsBody(r.p, d, p.p, p, high(p), size));
+        const t = r.pad ? meetsBody(r.p, d, p.p, p, high(p), size + r.pad) : Infinity;
+        if (t < hit && t <= stepLen && exposed(r.p.map((x, i) => x + d[i] * t), p.p, high(p), p)) hit = t;
       }
       hit = Math.min(hit, cars.ray(r.p, d, r.mine, r.w.size || 0).far);
       if (hit <= stepLen) { explode(r, r.p.map((x, i) => x + d[i] * Math.max(0, hit - 0.05))); return false; }
@@ -946,19 +965,19 @@ export function create(st, level, { send, cast }) {
     for (const [i, it] of S.items.entries()) {
       if (now < (st.itemAt[i] || 0)) continue;
       for (const p of all()) {
-        if (!here(p) || prop(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (it.gun && p.sick) || (!it.gun && !it.power && p.hp >= 150) || !S.inReach(p.p, it)) continue;
+        if (!here(p) || !person(p) || (p.bot && S.WEAPONS[it.gun]?.bots === false) || (it.gun && p.sick) || (!it.gun && !it.power && p.hp >= 150) || !S.inReach(p.p, it)) continue;
         if (it.power) { (p.has ??= {})[it.power] = now + S.POWERS[it.power].lasts; if (it.power === 'jetpack') { p.fuel = 1; p.dry = false; } } else if (it.gun) p.ammo[it.gun] = (p.ammo[it.gun] || 0) + S.WEAPONS[it.gun].ammo; else p.hp = Math.min(150, p.hp + it.hp);
         st.itemAt[i] = now + it.wait;
         cast({ t: 'item', i, by: p.id }); break;
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) =>
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), 0, p.hp, 0, 0, +!here(p)] : // a creature's row ends there
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: prop(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: !person(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, beast: p.beast, pen: p.pen ? true : undefined, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
     host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, dials: st.dials } });
 
   // ---------- connections ----------
@@ -972,7 +991,7 @@ export function create(st, level, { send, cast }) {
     join(name, key) {
       const old = all().find((p) => p.key === key);
       if (old) { old.away = 0; return { id: old.id, resumed: true }; }
-      if (all().filter((p) => !p.bot).length >= MAX_PLAYERS) return null;
+      if (all().filter(human).length >= MAX_PLAYERS) return null;
       const clean = String(name || '').replace(/[^\p{L}\p{N} _.!?-]/gu, '').trim().slice(0, 16) || 'Player';
       const p = add(clean, key); sides.place(p); modes.ask('joined', p, Date.now());
       return { id: p.id, resumed: false };

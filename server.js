@@ -53,7 +53,7 @@ function open(code, priv, state = {}) {
   rooms.set(code, room);
   return room;
 }
-const people = (room) => Object.values(room.state.players || {}).filter((p) => !p.bot);
+const people = (room) => Object.values(room.state.players || {}).filter((p) => !p.bot && !p.beast); // nor the creatures in it (creatures.js)
 // the public room with the most people that still has a place, so a few players stay together
 function busiest(space) {
   let best = null, most = -1;
@@ -160,7 +160,7 @@ function guard(f) {
       cur = Object.assign(good, { since: Date.now(), code: bad.code, levelHash: bad.levelHash });
       for (const room of rooms.values()) {
         room.state = JSON.parse(good.states.get(room.code) || '{}');
-        for (const p of Object.values(room.state.players || {})) if (!p.bot && !room.conns.has(p.id)) p.away ||= Date.now() + 30000;
+        for (const p of Object.values(room.state.players || {})) if (!p.bot && !p.beast && !room.conns.has(p.id)) p.away ||= Date.now() + 30000;
         room.sim = good.mod.create(room.state, good.level, room.net);
         room.net.cast({ t: 'code', v: cur.codeV, level: playing(room) });
       }
@@ -207,7 +207,7 @@ try {
   if (Date.now() - old.at < 60000) {
     // a match saved before there were rooms becomes a public one
     for (const r of old.rooms || [{ code: randomBytes(4).toString('hex'), private: false, state: old.state }]) {
-      for (const p of Object.values(r.state.players || {})) if (!p.bot) p.away = Date.now() + 30000;
+      for (const p of Object.values(r.state.players || {})) if (!p.bot && !p.beast) p.away = Date.now() + 30000;
       open(r.code, r.private, r.state).restored = Object.keys(r.state.players || {});
     }
   }

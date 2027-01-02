@@ -13,6 +13,8 @@ import * as VH from './vehicles.js';
 import { garage } from './garage.js';
 import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
+import { creatureLook } from './creature-look.js';
+import { KINDS as CREATURES } from './creature-kinds.js';
 import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
@@ -367,7 +369,7 @@ export function start(keep) {
   }
   const loadWin = (name) => { if (!LINES.includes(`${name} wins`)) loadLine(`${name} wins`, `/wins?name=${encodeURIComponent(name)}`); };
   const hush = () => { saying?.stop(); saying = null; };
-  function loadVoice() { for (const t of LINES) loadLine(t); for (const w of people.values()) if (!w.bot) loadWin(w.name); }
+  function loadVoice() { for (const t of LINES) loadLine(t); for (const w of people.values()) if (!w.bot && !w.beast) loadWin(w.name); }
   // Says a line, or the general one if that one is not here. Nothing waits for a clip.
   const flagCalls = caller((text) => { if (!voice[text]) return 0; say(text); return voice[text].duration; });
   function say(text) {
@@ -611,8 +613,14 @@ export function start(keep) {
     s.scale.set(3.2, 0.5, 1); s.position.y = 2.35;
     return s;
   }
+  const beasts = creatureLook(scene); signal.addEventListener('abort', () => beasts.dispose());
+  const sizeOf = (w) => { const k = w.beast && CREATURES[w.beast]?.shot; return k ? { h: k.tall, half: k.half } : {}; }; // for aiming at it
   function fighter(w) {
     const g = new THREE.Group(), colour = new THREE.Color(w.c);
+    if (w.beast) { // a creature: creature-look.js draws them all. Here is only where it is, and the name of one in a pen
+      if (w.pen) { const tag = label(w.name, '#d8c8ff'); tag.position.y = (CREATURES[w.beast]?.body.tall ?? 1) + 0.45; g.add(tag); }
+      g.visible = false; scene.add(g); return g;
+    }
     if (w.dummy) { // a practice dummy, with what it has taken written over it
       const tag = new THREE.Group(); tag.position.y = 2.35; g.add(tag);
       g.userData = { body: dummy(g, flasher), tag, low: 0, said: 0 };
@@ -774,7 +782,7 @@ export function start(keep) {
   function crosshair() {
     const o = camera.position.toArray(), d = S.dir(yaw, pitch), skip = camera.position.distanceTo(V(wheel.p)); let far = Math.min(220, S.rayWorld(o, d));
     const from = o.map((x, i) => x + d[i] * skip);
-    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(cars.riding(id)?.c.id === ride.id)) far = Math.min(far, skip + S.rayPlayer(from, d, w.mesh.position.toArray(), S.HEIGHT * S.SIZE, 0.15));
+    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !(cars.riding(id)?.c.id === ride.id)) far = Math.min(far, skip + S.rayPlayer(from, d, w.mesh.position.toArray(), sizeOf(w).h ?? S.HEIGHT * S.SIZE, 0.15, sizeOf(w).half));
     for (const c of cars.cars.values()) if (c.id !== ride.id) far = Math.min(far, skip + VH.rayCar(from, d, c));
     return o.map((x, i) => x + d[i] * far);
   }
@@ -789,7 +797,7 @@ export function start(keep) {
   function aimed() {
     const o = [me.p[0], me.p[1] + S.eyeUp(me), me.p[2]]; if (!third()) return { o, d: S.dir(yaw, pitch) };
     const { from, d } = stood(Math.abs(eyeAt[1] - o[1]) < 1.3 ? [o[0], eyeAt[1], o[2]] : o), others = [], w = S.WEAPONS[weapon];
-    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w) && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
+    for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w) && !(ride && cars.riding(id)?.c.id === ride.id)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5, ...sizeOf(w) });
     const t = sighted(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
     return { o, ...shot(o, from.map((x, i) => x + d[i] * t)) };
   }
@@ -843,11 +851,11 @@ export function start(keep) {
     who(m) {
       roster(m);
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
-      for (const w of m.ps) if (!w.bot) loadWin(w.name);
+      for (const w of m.ps) if (!w.bot && !w.beast) loadWin(w.name);
       for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
-        const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team && old.side === w.side)) continue;
+        const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team && old.side === w.side && old.beast === w.beast)) continue;
         const turned = w.id === myId && old.side === 'well' && w.side === 'sick';
-        old.c = w.c; old.team = w.team; old.side = w.side; if (w.id === myId) { unload(); swap(starter()); if (turned) big('You are infected', 2600); } if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
+        old.c = w.c; old.beast = w.beast; old.name = w.name; old.team = w.team; old.side = w.side; if (w.id === myId) { unload(); swap(starter()); if (turned) big('You are infected', 2600); } if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
       }
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
       if (greet && teamsOn(mode) && people.has(myId)) greetTeam(MODES[mode].name); if (people.has(myId)) greet = false;
@@ -938,6 +946,10 @@ export function start(keep) {
         if (then === 'now') { swap(gun); big(name, 1100); } else note(`Picked up: ${name}`);
         if (then === 'next') drawLesson(); // how to use another gun goes, and pickup-bar.js has the corner
       }
+    },
+    slain(m) { // a creature was killed: nobody's frag
+      const high = CREATURES[people.get(m.who)?.beast]?.shot.tall ?? 1; beasts.die(m.who); burst([m.p[0], m.p[1] + high / 2, m.p[2]], 0x8a2a4a, Math.min(40, 10 + high * 12), 4 + high * 2);
+      const w = people.get(m.who); if (w) w.dead = true; if (m.by === myId) sfx.kill();
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
@@ -1528,7 +1540,7 @@ export function start(keep) {
     $('how').lastElementChild.textContent = byPad() ? `${shots}  ·  the change-gun button switches` : touching ? `${shots}  ·  GUN changes gun` : `${shots}  ·  ${pickKey ? `${pickKey[1]} picks this gun  ·  ` : ''}Q changes gun`;
   }
   // whoever has paused or left is off everyone else's scores at once
-  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && (!w.paused || w.id === myId)).sort((a, b) => pointsOf(b.id) - pointsOf(a.id) || b.frags - a.frags || a.deaths - b.deaths);
+  const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && !w.beast && (!w.paused || w.id === myId)).sort((a, b) => pointsOf(b.id) - pointsOf(a.id) || b.frags - a.frags || a.deaths - b.deaths);
   const pointsOf = (id) => gm?.pts?.find(([k]) => k === id)?.[1] ?? 0; // in a mode that has points
   const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
   function drawBoard() {
@@ -1593,6 +1605,7 @@ export function start(keep) {
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
       w.mesh.position.set(...p); w.mesh.scale.setScalar(goals.size(id) * S.SIZE); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
+      if (w.beast) { w.mesh.scale.setScalar(1); beasts.see(id, w.beast, p, w.mesh.rotation.y, 0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)), dt); continue; }
       const seated = cars.riding(id); if (seated) cars.sit(seated.c, seated.seat, w.mesh.position); // in a vehicle: they go where it does, and sit still in it
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
@@ -1755,13 +1768,13 @@ export function start(keep) {
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
-    drawPeople(dt); throwDust(dt, now);
+    drawPeople(dt); beasts.frame(dt, camera); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
     if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
-      const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });
+      const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5, ...sizeOf(w) });
       // in third person the camera is further off than the gun, so what the gun covers looks smaller
       const { o: eye, d: aim, far } = aimed(); beyond = lerp(beyond, third() ? far / (far + room) : 1, 1 - Math.exp(-12 * dt));
       const px = (angle) => beyond * Math.tan(angle) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;

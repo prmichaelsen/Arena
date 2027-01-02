@@ -140,11 +140,18 @@ export function setCrates(gone) {
 const CELL = 5, maps = new WeakMap();
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
 // The boxes within 1.6 m of a place, which is the widest vehicle's half width and a little, and a few more. Off the map there is no square, so all of them.
+// `half`: for a body that is wider than that, those within half its width.
 const NONE = [];
-export const around = (p) => { // further than a square outside the map there is no box to meet
+export const around = (p, half = 0) => { // further than a square outside the map there is no box to meet
+  if (half > 1.6) return wideAround(p, half - 1.6);
   const x = Math.floor(p[0] / CELL) - gx, z = Math.floor(p[2] / CELL) - gz;
   return x >= 0 && z >= 0 && x < gw && z < gd ? grid[z * gw + x] : x < -1 || z < -1 || x > gw || z > gd ? NONE : boxes;
 };
+function wideAround(p, more) { // every square that a wide body may touch; a box in two of them comes twice, which does no harm
+  const at = (v, from, n) => Math.max(0, Math.min(n - 1, Math.floor(v / CELL) - from)), list = [];
+  for (let z = at(p[2] - more, gz, gd); z <= at(p[2] + more, gz, gd); z++) for (let x = at(p[0] - more, gx, gw); x <= at(p[0] + more, gx, gw); x++) list.push(...grid[z * gw + x]);
+  return list;
+}
 // Every level in the file, each complete: the first is the file itself, the rest share its guns and,
 // unless they say otherwise, its rules and sky.
 export const allLevels = ({ levels = [], ...first }) => [{ id: 'arena', name: 'Arena', about: '', ...first },
@@ -243,17 +250,17 @@ const hits = (p, b, h = HEIGHT, w = HALF) =>
   p[0] + w > b.min[0] && p[0] - w < b.max[0] &&
   p[1] + h > b.min[1] && p[1] < b.max[1] &&
   p[2] + w > b.min[2] && p[2] - w < b.max[2];
-export const blocked = (p, h, w) => around(p).some((b) => hits(p, b, h, w));
+export const blocked = (p, h, w) => around(p, w).some((b) => hits(p, b, h, w));
 
 // If a changed level put a box where someone stands, move them to the nearest free spot.
-export function unstick(p, h) {
+export function unstick(p, h, w) {
   if (ground?.over(p[0], p[2])) p = [p[0], Math.max(p[1], ground.height(p[0], p[2]) + 0.02), p[2]];
-  if (!blocked(p, h)) return p;
+  if (!blocked(p, h, w)) return p;
   let best = null, near = Infinity;
   for (let r = 0; r <= 8; r += 0.5) for (let a = 0; a < (r ? 12 : 1); a++) for (let y = 0; y <= 8; y += 0.5) {
     const d = Math.hypot(r, y); if (d >= near) continue;
     const q = [p[0] + Math.cos(a * Math.PI / 6) * r, p[1] + y + 0.02, p[2] + Math.sin(a * Math.PI / 6) * r];
-    if (!blocked(q) && !(ground && q[1] < ground.height(q[0], q[2])) && rayWorld(q, [0, -1, 0]) < 20) { near = d; best = q; }
+    if (!blocked(q, w && h, w) && !(ground && q[1] < ground.height(q[0], q[2])) && rayWorld(q, [0, -1, 0]) < 20) { near = d; best = q; }
   }
   return best || [spawns[0][0], spawns[0][1] + 0.05, spawns[0][2]];
 }
@@ -263,7 +270,7 @@ export function slide(e, axis, amount) {
   const half = e.half ?? HALF;
   e.p[axis] += amount;
   let hit = false;
-  for (const b of around(e.p)) {
+  for (const b of around(e.p, half)) {
     if (!hits(e.p, b, tall(e), half)) continue;
     hit = true;
     const lo = axis === 1 ? tall(e) : half, hi = axis === 1 ? 0 : half;
@@ -273,12 +280,12 @@ export function slide(e, axis, amount) {
 }
 
 // The top of whatever is under someone's feet, no more than one step down, or null.
-function footing(p) {
+function footing(p, half = HALF) {
   let top = null;
-  for (const b of around(p)) {
+  for (const b of around(p, half)) {
     const y = b.max[1];
     if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top) &&
-      p[0] + HALF > b.min[0] && p[0] - HALF < b.max[0] && p[2] + HALF > b.min[2] && p[2] - HALF < b.max[2]) top = y;
+      p[0] + half > b.min[0] && p[0] - half < b.max[0] && p[2] + half > b.min[2] && p[2] - half < b.max[2]) top = y;
   }
   if (ground?.over(p[0], p[2]) && !ground.steep(p[0], p[2])) { const y = ground.height(p[0], p[2]); if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top)) top = y; }
   return top;
@@ -315,13 +322,13 @@ export function onto(e, from) {
 }
 // Heading (dx, dz) off an edge: the nearest platform that way which is close enough, and
 // level enough, to walk to. Returns { far, top } or null.
-function across(p, dx, dz) {
+function across(p, dx, dz, half = HALF) {
   let best = null;
   for (const b of boxes) {
     if (b.slim || Math.abs(b.max[1] - p[1]) > STEP + 0.01) continue; // `slim`: a bar or post of a rail, nothing to walk on
-    const gx = Math.max(b.min[0] - p[0], p[0] - b.max[0], HALF) - HALF, gz = Math.max(b.min[2] - p[2], p[2] - b.max[2], HALF) - HALF;
-    if (Math.hypot(gx, gz) > GAP - 2 * HALF) continue; // the body is already its own width out from the edge
-    const far = rayBox([p[0], 0, p[2]], [dx, 0, dz], [b.min[0] - HALF, -1, b.min[2] - HALF], [b.max[0] + HALF, 1, b.max[2] + HALF]);
+    const gx = Math.max(b.min[0] - p[0], p[0] - b.max[0], half) - half, gz = Math.max(b.min[2] - p[2], p[2] - b.max[2], half) - half;
+    if (Math.hypot(gx, gz) > GAP - 2 * half) continue; // the body is already its own width out from the edge
+    const far = rayBox([p[0], 0, p[2]], [dx, 0, dz], [b.min[0] - half, -1, b.min[2] - half], [b.max[0] + half, 1, b.max[2] + half]);
     if (far < GAP * 1.5 && (!best || far < best.far)) best = { far, top: b.max[1] };
   }
   return best;
@@ -357,7 +364,7 @@ export const wingBack = (w, out) => (w.bow ?? 0) * (out / w.wing) ** 2; // how f
 // How far it goes along d: further when aimed down (`strike`), and with the speed power-up (`swift`).
 export const dashFar = (w, d, swift) => w.range * (1 + (w.strike ? w.strike.more * Math.max(0, Math.min(1, (Math.asin(Math.max(0, Math.min(1, -d[1]))) * 180 / Math.PI - w.strike.from) / (w.strike.full - w.strike.from))) : 0)) * (swift ? w.swift ?? 1 : 1);
 export const dashDamage = (w, k, far = w.range) => Math.round(w.least + (w.damage - w.least) * Math.min(1, k * far / w.full)); // `full`: metres after which it does all of its damage
-const stood = (e, p = e.p) => blocked([p[0], p[1] - 0.05, p[2]], tall(e)) || !!(ground?.over(p[0], p[2]) && p[1] - ground.height(p[0], p[2]) < 0.05); // something underfoot
+const stood = (e, p = e.p) => blocked([p[0], p[1] - 0.05, p[2]], tall(e), e.half) || !!(ground?.over(p[0], p[2]) && p[1] - ground.height(p[0], p[2]) < 0.05); // something underfoot
 export function dash(e, w, d) {
   const flat = Math.hypot(d[0], d[2]);
   if (stood(e) && d[1] < 0 && flat > 0) d = [d[0] / flat, 0, d[2] / flat]; // standing on it, aiming down goes along the floor
@@ -381,7 +388,7 @@ function rush(e, dt) {
       }
       if (a !== 1 && stood(e, before)) { // on the floor: up a step, as when running
         const flat = e.p; e.p = [before[0], before[1] + STEP, before[2]];
-        if (!blocked(e.p, tall(e)) && !slide(e, a, d[a] * step)) { slide(e, 1, -STEP); continue; }
+        if (!blocked(e.p, tall(e), e.half) && !slide(e, a, d[a] * step)) { slide(e, 1, -STEP); continue; }
         e.p = flat;
       }
       if (a === 1 && d[1] < 0) land(); else if (Math.abs(d[a]) > 0.5) stop = a;
@@ -451,7 +458,7 @@ export function move(e, input, dt) {
   if (most < Infinity && !e.ground) { const sp = Math.hypot(e.v[0], e.v[2]); if (sp > most) { e.v[0] *= most / sp; e.v[2] *= most / sp; } }
   e.v[1] = Math.max(-50, e.v[1] - GRAVITY * weight(e, dt) * dt);
 
-  const wasGround = e.ground, keys = [dx, 0, dz], helps = assisted && !e.unaided; // unaided: a bot trying out a move, so that it does not count on help
+  const half = e.half ?? HALF, wasGround = e.ground, keys = [dx, 0, dz], helps = assisted && !e.unaided; // unaided: a bot trying out a move, so that it does not count on help
   const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));
   const t = dt / n;
   for (let i = 0; i < n; i++) {
@@ -464,17 +471,17 @@ export function move(e, input, dt) {
       // blocked: try the same move from one step higher
       const flat = [...e.p];
       e.p = [before[0], before[1] + STEP, before[2]];
-      if ((wasGround || e.ground) && !blocked(e.p, tall(e)) && !slide(e, a, e.v[a] * t)) {
+      if ((wasGround || e.ground) && !blocked(e.p, tall(e), e.half) && !slide(e, a, e.v[a] * t)) {
         slide(e, 1, -STEP);
       } else { e.p = flat; e.v[a] = 0; }
     }
-    if (slots.length) keepIn(slots, e.p, e.v, HALF);
-    if (lips.length && e.v[1] <= 0) hold(lips, e, HALF, from);
+    if (slots.length) keepIn(slots, e.p, e.v, half);
+    if (lips.length && e.v[1] <= 0) hold(lips, e, half, from);
     if (helps && ground) crest(e, keys, feet);
     if (ground) onto(e, from);
-    if (lips.length && e.v[1] <= 0 && hold(lips, e, HALF, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
+    if (lips.length && e.v[1] <= 0 && hold(lips, e, half, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
-      const floor = footing(e.p), under = leafy ? walkOn(leafy, e.p, floor, STEP, onLeaf) : floor, to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz) : null;
+      const floor = footing(e.p, half), under = leafy ? walkOn(leafy, e.p, floor, STEP, onLeaf) : floor, to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz, half) : null;
       // where the ground falls off steeply beside a box, people go down its face to the box, not through it
       const face = ground?.over(e.p[0], e.p[2]) ? ground.height(e.p[0], e.p[2]) : -Infinity, least = face <= e.p[1] + 0.01 ? face + 1e-4 : -Infinity;
       if (under !== null) { e.p[1] = Math.max(under + 1e-4, least); e.v[1] = 0; continue; }
@@ -546,5 +553,5 @@ export function rayWorld(o, d) {
   }
   return far;
 }
-export const rayPlayer = (o, d, p, h = HEIGHT * SIZE, pad = 0.1) => rayBox(o, d,
-  [p[0] - WIDE - pad, p[1] - (pad > 0.1 ? pad : 0), p[2] - WIDE - pad], [p[0] + WIDE + pad, p[1] + h + pad, p[2] + WIDE + pad]);
+export const rayPlayer = (o, d, p, h = HEIGHT * SIZE, pad = 0.1, half = WIDE) => rayBox(o, d, // `half`: of somebody who is not as wide as people are
+  [p[0] - half - pad, p[1] - (pad > 0.1 ? pad : 0), p[2] - half - pad], [p[0] + half + pad, p[1] + h + pad, p[2] + half + pad]);

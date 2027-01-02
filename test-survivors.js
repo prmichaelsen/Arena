@@ -27,7 +27,7 @@ const DT = 1 / 60;
     if (m.t === 'who') for (const w of m.ps) { const old = people.get(w.id); if (old?.side === 'well' && w.side === 'sick') turned++; people.set(w.id, { snaps: [], dead: true, ...old, ...w }); }
     if (m.t !== 's') return;
     gm = m.gm; for (const [id, x, y, z, , , , , , dead, paused] of m.ps) { const w = people.get(id); if (w) Object.assign(w, { dead: !!dead, paused, snaps: [{ p: [x, y, z] }] }); }
-    const real = Object.values(st.players).filter((p) => !p.dummy && !p.flyer && !p.wander), live = real.filter((p) => !p.sick && !p.dead && !p.away && !p.paused).map((p) => p.id).sort();
+    const real = Object.values(st.players).filter((p) => !p.dummy && !p.flyer && !p.wander && !p.beast), live = real.filter((p) => !p.sick && !p.dead && !p.away && !p.paused).map((p) => p.id).sort();
     // who is infected is sent at once when someone turns, and twice a second otherwise: a new round may be that much late
     if (real.some((p) => !!p.sick !== (people.get(p.id)?.side === 'sick'))) { late++; longest = Math.max(longest, late); return; } late = 0;
     for (const p of real) { const got = marksOf(p.id); if (!p.sick || !gm.round) { assert.equal(got, undefined, 'a survivor sees no marks, and between rounds nobody does'); continue; }

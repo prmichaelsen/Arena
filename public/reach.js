@@ -6,9 +6,9 @@ import { WIDE, rayWorld, stature } from './shared.js';
 // The same rule as cone() in sim.js. others: [{ p: feet, low }]. `pad`: how much bigger projectile assist makes them.
 // Only those in plain sight count, so it gives nobody away.
 export function reachOf(eye, d, w, others, pad = 0, ray = rayWorld) {
-  const slope = Math.tan(w.angle), body = WIDE + pad; let best = null;
+  const slope = Math.tan(w.angle); let best = null;
   for (const e of others) {
-    const tall = stature({ low: e.low });
+    const tall = e.h ?? stature({ low: e.low }), body = (e.half ?? WIDE) + pad;
     for (const up of [0.2, tall / 2, tall - 0.2]) {
       const to = [e.p[0] - eye[0], e.p[1] + up - eye[1], e.p[2] - eye[2]], far = Math.hypot(...to), along = to[0] * d[0] + to[1] * d[1] + to[2] * d[2];
       if (along <= 0 || (best && far >= best.far) || Math.sqrt(Math.max(0, far * far - along * along)) > along * slope + body) continue;

@@ -9,6 +9,7 @@ import { KINDS } from './public/vehicles.js';
 import { PACE } from './sunder-belts.js';
 import { treeWalks } from './tree-walks.js';
 import { musicFloor } from './public/music.js';
+import { PEN, creatureYard } from './creature-yard.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
@@ -20,6 +21,7 @@ import { musicFloor } from './public/music.js';
 // `soloBots`: at most this many bots when everyone plays for themselves and nobody has set a number. People and bots together still stop at `fill`.
 // `shows`: models that stand there to be looked at (public/stands.js).
 // `unfinished`: a level that is still being built: the vote between matches leaves it out (next-vote.js).
+// `pens`: marked places where the creature's stages walk about (creatures.js, public/creature-kinds.js).
 // `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
 // `vehicles`: what stands where to be driven, [{ kind, p, yaw }] (public/vehicles.js, cars.js); bots drive them round a `track`, a loop of places.
 // `circles`: places on the floor that each play a piece of music to whoever stands there, [{ p, play: a track }] (public/music.js).
@@ -95,7 +97,8 @@ export function more({ rules, weapons = {} }) {
   function sandbox() {
     const launch = throwFrom(rules.gravity), boxes = [
       B(0, -1, 0, 80, 1, 140, 0x2a4a6e),
-      B(-40.5, 0, 0, 1, 10, 142, CYAN), B(40.5, 0, 0, 1, 10, 142, CYAN), B(0, 0, -70.5, 80, 10, 1, VIOLET), B(0, 0, 70.5, 80, 10, 1, VIOLET),
+      B(-40.5, 0, -14.5, 1, 10, 113, CYAN), B(-40.5, 6, 47, 1, 4, 10, ORANGE), B(-40.5, 0, 61.5, 1, 10, 19, CYAN), // with a gate to the creatures' yard, to the left of where people start
+      B(40.5, 0, 0, 1, 10, 142, CYAN), B(0, 0, -70.5, 80, 10, 1, VIOLET), B(0, 0, 70.5, 80, 10, 1, VIOLET),
       B(30, 5, -20, 16, 1, 20, ORANGE), B(-30, 5, -20, 16, 1, 20, PINK),       // two decks, to fire down from
       B(-12, 0, 8, 6, 1.3, 2, GOLD), B(12, 0, 8, 6, 2.6, 2, GOLD), B(0, 0, -28, 8, 2.6, 2, GOLD), // cover
     ];
@@ -112,6 +115,7 @@ export function more({ rules, weapons = {} }) {
     // Mirewood's wooden walkway between trees and the fungus that throws whoever jumps onto it, in the far corner on the right, 9 m up
     const wood = treeWalks({ high: () => 0, gravity: rules.gravity }), [A, D, E] = [[10, -60], [22, -60], [35.5, -60]];
     wood.tree(...A, 15, 1.7); for (const t of [D, E]) { wood.tree(...t, 20); wood.nest(...t, 9); } wood.span(D, E, 9); wood.shelf(A, [0, 1], 2.3, [20.1, 9, -58.5], 3.2, 0); wood.finish(); boxes.push(...wood.made.boxes);
+    boxes.push(...creatureYard({ B, WALL: CYAN, LINE: ORANGE }));
     // the ice level's crouch tunnel, on the level: 14 m long, 1.2 m wide and 1.3 m high, beside the stairs to the orange deck. Bots crouch through it (crawl.js)
     boxes.push(B(35.7, 0, 0, 1.4, 1.3, 14, CYAN), B(38.3, 0, 0, 1.4, 1.3, 14, CYAN), B(37, 1.3, 0, 4, 1, 14, CYAN));
     const crawls = [[[37, 0, 8.4], [37, 0, 6.8], [37, 0, -6.8], [37, 0, -8.4]]];
@@ -122,7 +126,7 @@ export function more({ rules, weapons = {} }) {
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, a blizzard and a death bog in the corners, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
+    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, a yard of creatures to the left, music to walk through, a blizzard and a death bog in the corners, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
@@ -136,6 +140,7 @@ export function more({ rules, weapons = {} }) {
       storm: { inward: true, min: [26.5, 57.5], max: [60, 90], from: 0.5, deep: 6, colour: 0xa6b6c2, high: 9, blind: 5, room: [-40, -70, 40, 70] },
       // the death bog from outside Mirewood, in the other corner behind the start, on the left: a pool as deep as a shin, with a rim to step over (public/death-bog.js)
       deathBog: { inward: true, ...PIT },
+      pens: [PEN], // one of each of the creature's stages, which hurt nobody (creatures.js)
       wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the posts
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead
