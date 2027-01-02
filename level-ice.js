@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:level-design", "level-design", "level-ice"]
 // summary: >
 //   Ice Caverns, ArenaCraft's ice level, with everything that is on its plan, cut into one block of ice in the plan's coordinates: both bases, both canyons, four bridges
-//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns and balance are not final. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
+//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns are in ice-items.js. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
 //   The vote between matches offers it since 2027-01-02, in every mode but Firefight, which needs nests. Also: level id ice, Ice level, Ice Caverns, Ice Caves, Hive Nest, iceHeight, next piece, no longer unfinished.
 // rationale: >
 //   The level grows a piece at a time after a yes to each (question 1681), so what is there has to work by itself.
@@ -40,6 +40,7 @@ import { perch, perchDigs } from './ice-perch.js';
 import { seat4, southHigh, southLedge } from './ice-south-ledge.js';
 import { nestPlaces } from './ice-nest-places.js';
 import { nestSolids } from './ice-nest-solid.js';
+import { guns } from './ice-items.js';
 
 const ROUND = { '30,40': [[30, 44.6]], '82,40': [[77.5, 51.5], [86, 38]] }; // where the south canyon's middle is no place to run: past the hole and the head of the east ramp (ice-labyrinth-east.js)
 const line3 = (name) => line(name).slice(1, -1), bare = ({ on }) => { // the ways without a piece of their own: routes along them, and a few places to start
@@ -62,6 +63,7 @@ const PIECES = [
   { make: crouchTunnel2, digs: ['crouch tunnel 2'] },
   { make: southLedge, digs: southHigh, shape: seat4 },
   { make: nestPlaces },
+  { make: guns },
 ];
 // what is open to the sky, or dug for the pieces to roof over, so that every piece can be reached
 const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 'west cleft', 'east cleft'];

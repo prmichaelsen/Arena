@@ -61,8 +61,8 @@ export function southLedge({ on }) {
     [top(X, 84), top(X, 76), top(X, 55), top(X, 36), top(47, 24), top(50, 13), top(50, 0), top(50, -12), top(49, -24)],                         // bridge 4, and the crust to bridge 3
   ];
   const hops = [[top(-2, 82.4), [-2, 0.02, 75]], [top(57, 82.4), [57, 0.02, 75]], [top(53, 5), [60, 0.02, 7]]]; // down into the canyon at two of its bends, and off the crust into the east cleft
-  const spawns = [[105.5, 50.4, 4], [66.5, 86.5, 58], [62, 85], [37.5, 85, -36], [4, 85], [47.5, 29.5, 123], [53, -2.5, 158]].map(([x, z, look]) => looking(top(x, z, 0.05), look));
-  const items = [{ p: top(X, 55), hp: 100, wait: 30000 }, { p: top(89, 66.5), hp: 50, wait: 15000 }, { p: top(13, 85), hp: 50, wait: 15000 }, { p: top(50, 10), hp: 50, wait: 15000 }];
+  const spawns = [[105.5, 50.4, 10], [66.5, 86.5, 58], [62, 85], [37.5, 85, -36], [4, 85], [47.5, 29.5, 123], [53, -2.5, 158]].map(([x, z, look]) => looking(top(x, z, 0.05), look));
+  const items = [{ p: top(X, 55), hp: 100, wait: 30000 }, { p: top(89, 66.5), hp: 50, wait: 15000 }, { p: top(13, 85), hp: 50, wait: 15000 }]; // on the crust lies the Energy Laser (ice-items.js)
   // the roof of the east base's approach is flat and could be leapt to from the crust. This closes what ice-cavern.js leaves open over it
   const roofs = [{ add: [{ pts: [[67, -2.3], [80, -14]], half: 8.8 }], cut: [{ pts: line('east cleft').map((v) => v.slice(0, 2)), half: half('east cleft') + 1.7 }, ...['north canyon', 'south canyon'].map((n) => ({ pts: line(n).map((v) => v.slice(0, 2)), half: half(n) + 1.2 }))], y0: TOP, y1: CAP, row: 1, hide: 'under' },
     // the ice over the approach goes on beside the crust as far as the ridge of the ground runs straight. Where it ended before, in a corner with it, people could jump up

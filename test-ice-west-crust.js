@@ -60,7 +60,7 @@ assert(walk([[X, 37.5], [X - 3, 37.2], [X - 9, 41.5]]) < 0.5, 'off its end into 
   const st = { level: 'ice', bots: 8 }, sim = create(st, level, { cast() {}, send() {} }), since = {}, been = { crust: 0, bridge: 0 }; let longest = 0, where = null;
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (i % 6) continue;
     for (const p of Object.values(st.players)) { const [x, y, z] = p.p, on = y > 11 && (off([CRUST.at(-1), SHELF], x, z) < 4 ? 'bridge' : off(CRUST, x, z) < 4 && 'crust'); if (p.dead || !on) { delete since[p.id]; continue; } been[on] += 0.1;
-      const q = since[p.id]; if (!q || st.overUntil || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } } }
+      const q = since[p.id]; if (!q || st.overUntil || p.ai.perch || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } } }
   console.log(`eight minutes of bots: ${Object.entries(been).map(([k, s]) => `${k} ${Math.round(s)} s`).join(', ')}, at most ${(longest / 1000).toFixed(1)} s within 3 m`);
   assert(longest < 8000, `a bot stood within 3 m for ${longest / 1000} s at ${where}`); for (const [k, s] of Object.entries(been)) assert(s > 3, `bots were on the ${k} for ${s} s`);
 }

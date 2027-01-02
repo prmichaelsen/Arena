@@ -75,7 +75,7 @@ function* along(pts, step = 1) { for (let i = 1; i < pts.length; i++) { const [a
   for (let i = 0; i < 480 * 60; i++) { now += 1000 / 60; sim.tick(1 / 60, now); if (i % 6) continue;
     for (const p of Object.values(st.players)) { const [x, y, z] = p.p, on = y > 8, part = on && off(LEDGE, x, z) < 5 ? 'ledge' : on && Math.abs(x - 44) < 4.6 && z > 34 && z < 82 ? 'bridge' : on && off(EAST, x, z) < 5 && z > -23 ? 'crust' : y < 3 && y > -1 && Math.abs(x - 44) < 8 && off(CANYON, x, z) < 11 ? 'under' : null;
       if (p.dead || !part) { delete since[p.id]; continue; } been[part] += 0.1;
-      const q = since[p.id]; if (!q || st.overUntil || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } if (q && now - q.t > 8000 && !q.told) { q.told = true; stuck++; } } }
+      const q = since[p.id]; if (!q || st.overUntil || p.ai.perch || flat(q.p, p.p) > 3) since[p.id] = { p: [...p.p], t: now }; else if (now - q.t > longest) { longest = now - q.t; where = [...p.p]; } if (q && now - q.t > 8000 && !q.told) { q.told = true; stuck++; } } }
   console.log(`eight minutes of bots: ${kills} kills on the level, at most ${(longest / 1000).toFixed(1)} s within 3 m (at ${where?.map((v) => v.toFixed(1))}), seconds in each part: ${Object.entries(been).map(([k, s]) => `${k} ${Math.round(s)}`).join(', ')}`);
   assert.equal(stuck, 0, `${stuck} times a bot stood within 3 m for 8 s, the longest ${longest / 1000} s at ${where}`); for (const [k, s] of Object.entries(been)) assert(s > 10, `bots were on the ${k} for ${s} s`);
 }

@@ -21,7 +21,7 @@ summary: >
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, window back along the passage, sheet of thin ice, slanted pane, outside the map,
-  bots on the bridges, Overdrive on the lower bridge, power-up, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
+  bots on the bridges, Overdrive on the lower bridge, power-up, guns, pickups, where the guns lie, Energy Laser on the crest, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -57,6 +57,7 @@ seeded_questions:
   - "Why can nobody jump from the firing ledge to a bridge?"
   - "Where did the window onto the ice bridges go?"
   - "Which wall of the passage to the firing ledge is thin ice?"
+  - "Which guns lie on Ice Caverns, and where?"
   - "What is the ice level called in the game?"
   - "Does Ice Caverns come up in the vote between matches?"
   - "What is outside the ice level, and where does the blizzard begin?"
@@ -444,9 +445,49 @@ for it as a reason to take that bridge. The large health at the bridge's middle
 stays, 5 m from it. No jetpack, which would make the cavern an ordinary room, and
 no speed, with which one might leap from the firing ledge to a bridge.
 
-Shotguns, the Seismic Pulse and the plasma gun lie in the labyrinth, a sniper
-on each high ledge, grenades and a gravity gun by the big bridge's ends, a
-large health on the lower bridge and something worth the leap on each nest.
+The guns are on the level since 2027-01-02. The originator chose the Energy Laser on
+the east crust, where a 50 health lay, and no Dash Beam, and left the rest to the track
+until he has played it. Everybody starts with the Rocket and the Rail in every mode, so
+neither lies there. In Shotty Snipers and Instagib nothing of this lies on the map.
+`ice-items.js` has the list, `test-ice-guns.js` checks it, and
+`ice-level/pickups.png` shows it from above (`node agent/design/ice-level/pickups.mjs`).
+West and east, each X, Y, Z in metres:
+
+| gun           | west          | east           | back after | where                              |
+|---------------|---------------|----------------|------------|------------------------------------|
+| Shotgun       | -88, 6, 8     | 92, 0, -10     | 20 s       | in each base                       |
+| Assault Rifle | -52, 0, -50   | 46, 0, -57.5   | 20 s       | north canyon                       |
+| Assault Rifle | -52, 0, 57    | 70, 0, 55      | 20 s       | south canyon                       |
+| Grenades      | -33, 0, 2.5   | 44, 0, -2.5    | 20 s       | the big bridge's ends              |
+| Shotgun       | -40, -10, 48  | 31, -10, 56.5  | 20 s       | labyrinth, past each ramp          |
+| Sniper        | -60, 12, -85  | 52, 12, 85     | 90 s       | each side's own high ledge         |
+| Sniper, Laser | -36, 12, -10  | 50, 12, 10     | 90 s       | the crusts at the cavern's ends    |
+
+One of a kind, or in the middle: a Plasma Gun in each canyon (-8, 0, -53 and 5, 0, 64),
+the Gravity Gun on the big bridge by the edge over the drop (6, 0, 4), the Seismic Pulse in
+the labyrinth's chamber (-2, -10, 49) and the Range Beam in its southern tunnel
+(2, -10, 71), all back after 20 s.
+
+The sniper on the west crust is the west's answer to the laser: both kill with one shot,
+need a climb and take 90 s. The crow's nests have no gun, only their health, because bots
+cannot get up there and were to be able to use every gun. Nobody starts within 4.5 m of a
+gun.
+
+Eight bots on Normal played it on 2027-01-02:
+
+| mode             | matches | west | east | drawn | east's share of those won |
+|------------------|---------|------|------|-------|---------------------------|
+| Capture the Flag | 409     | 179  | 218  | 12    | 55%, give or take 5       |
+| Teams            | 311     | 148  | 163  | 0     | 52%, give or take 6       |
+
+Before the guns the east won 43% of 143 and 53% of 182. So with them the east is a little
+ahead in Capture the Flag, at the limit of 55% that "Fairness between the two sides" sets. Bots took every one of the
+19 guns; the sniper on the west crust hardly ever in Capture the Flag, where they keep to
+the flags.
+
+A gun is also a point of the bots' routes. The north canyon's Plasma Gun first lay at
+1, 0, -41, in a gap between two blocks of fallen ice, and bots stuck there for up to 47 s
+on their way through. It lies in the open now.
 
 ## Frame cost
 
@@ -671,8 +712,8 @@ Bridge 2 is bridge 3 turned half round, and both are made by `ice-tunnel-bridge.
 west crust leads to it from bridge 1, so the ways on top of the ice are one ring now. Near
 bridge 2 the crust is open towards the canyon: one can drop down there and not get up.
 
-Everything on the plan is in the game, and so is its look. The guns and the bot matches
-for fairness (wake 7 of the build plan) are not.
+Everything on the plan is in the game, and so are its look and its guns ("Guns and
+vehicles").
 
 Since 2027-01-02 it is no longer marked `unfinished`, at the originator's word, so the
 vote between matches offers it. Every mode but Firefight can be played there; Firefight
