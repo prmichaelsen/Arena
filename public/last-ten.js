@@ -14,7 +14,7 @@
 //   - "Which ArenaCraft modes have a clock that pulses in the last ten seconds?"
 //   - "match timer last ten seconds slam"
 // @scry.entry.end
-export const FROM = 10, HOLD = 700, OUT = 500; // the first number that lands; ms that 0:00 stays where the line would change at once; ms: with less than this left, a clock that is gone has run out
+export const FROM = 10, HOLD = 700, OUT = 250; // the first number that lands; ms that 0:00 stays where the line would change at once; ms: a clock that is gone this near its end, or later, has run out
 
 // The clock in the line under the score: the round's where a mode is played in rounds, else the match's. null: that line has none.
 // The hill's "it moves in 0:05" is neither. Its match has its clock in the line above, as Relic, Titan and Outbreak have.
@@ -22,16 +22,16 @@ export const goalClock = (mode, gm) => (['flag', 'territories'].includes(mode) ?
 
 // One line with a clock at its end. Gives what to write and the number that counts, or null when it is drawn as always.
 export function counter() {
-  let n = null, left = Infinity, line = '', until = 0;
+  let n = null, end = Infinity, line = '', until = 0;
   return (text, ms, ended, now) => { // ms: what its clock shows, or null; ended: the match is over, and a clock that still runs means nothing
     if (ms === null) {
-      if (n !== null && until === 0 && left < OUT) until = now + HOLD;
+      if (n !== null && until === 0 && now > end - OUT) until = now + HOLD;
       if (now < until) return { text: line, n: 0 };
-      n = null; left = Infinity; until = 0; return { text, n };
+      n = null; end = Infinity; until = 0; return { text, n };
     }
     const s = Math.max(0, Math.ceil(ms / 1000)), was = n; until = 0;
     n = s > FROM || (ended && (s > 0 || was === null)) || (s === 0 && was === null) ? null : s;
-    left = ms; line = text.replace(/\d+:\d\d$/, '0:00'); return { text, n };
+    end = now + ms; line = text.replace(/\d+:\d\d$/, '0:00'); return { text, n };
   };
 }
 

@@ -68,6 +68,7 @@ const T = (ms) => `first to 60  ·  ${clockText(ms)}`;
   const won = counter(); assert.equal(won(T(3400), 3400, false, 0).n, 4); for (const ms of [3300, 1500, 300, 0]) assert.equal(won(T(ms), ms, true, 0).n, null, 'its clock runs on and means nothing');
   const early = counter(); early(T(3400), 3400, false, 0); assert.deepEqual(early('next round', null, false, 100), { text: 'next round', n: null });
   const out = counter(); out(T(90), 90, false, 0); assert.equal(out('next round', null, false, 100).text, T(0)); assert.equal(out('next round', null, false, 1000).text, 'next round');
+  const slow = counter(); slow(T(900), 900, false, 0); assert.equal(slow('next round', null, false, 1100).text, T(0), 'a page that draws seldom too');
 }
 assert.equal(goalClock('hill', { left: 5000, marks: [{ k: 'zone', left: 3000 }] }), null, 'the hill moving is not the end of a match');
 assert.equal(goalClock('bomb', { round: 5000, planted: true }), null, 'the time is over the bomb then');
