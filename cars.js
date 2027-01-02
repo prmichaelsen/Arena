@@ -5,6 +5,7 @@
 // { id, kind, home, p, v, yaw, hp, seats: [player id or 0], back: when a wreck returns, left: when its last rider got out, by: who hit it last }
 import * as S from './public/shared.js';
 import * as V from './public/vehicles.js';
+import { knock } from './public/tumble.js';
 import { family } from './public/hit-sounds.js';
 
 export const BACK = 20000, ALONE = 30000, AWAY = 6; // ms before a wreck returns; ms an empty one stays where it was left, if further than AWAY metres from its place
@@ -18,7 +19,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     for (const p of all()) p.car = null;
     st.cars = { level: st.level, list: rows().map((r, i) => ({ id: i + 1, kind: r.kind, home: r, seats: V.KINDS[r.kind].seats.map(() => 0), ...parked(r) })) };
   };
-  const parked = (r) => ({ p: [...r.p], v: [0, 0, 0], yaw: r.yaw, hp: V.KINDS[r.kind].hp, back: 0, left: 0, by: null, fuel: 1, mowed: {} });
+  const parked = (r) => ({ p: [...r.p], v: [0, 0, 0], yaw: r.yaw, hp: V.KINDS[r.kind].hp, back: 0, left: 0, by: null, fuel: 1, mowed: {}, reel: null });
   if (st.cars?.level !== st.level || st.cars.list.length !== rows().length || st.cars.list.some((c, i) => c.kind !== rows()[i].kind)) fresh(); // the level was edited
   else st.cars.list.forEach((c, i) => { c.home = rows()[i]; });
   const list = () => st.cars.list, up = (c) => !c.back;
@@ -34,7 +35,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
   }
   function enter(p, c, seat) {
     c.seats[seat] = p.id; c.left = 0; p.car = { id: c.id, seat }; p.charging = p.dash = null; p.float = undefined; p.hist = []; p.epoch++; place(p, c);
-    send(p.id, { t: 'on', id: c.id, seat, e: p.epoch, p: c.p, v: c.v, yaw: c.yaw });
+    send(p.id, { t: 'on', id: c.id, seat, e: p.epoch, p: c.p, v: c.v, yaw: c.yaw, r: c.reel ?? undefined });
   }
   // out of the vehicle, wherever they go next (dead, gone, or put down beside it by leave)
   function drop(p) {
@@ -59,7 +60,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     for (const p of riders) leave(p, 6);
     c.seats = c.seats.map(() => 0);
     explode({ id: 0, by: by ?? 0, w: WRECK, car: c.id }, [c.p[0], c.p[1] + 0.6, c.p[2]]);
-    Object.assign(c, { v: [0, 0, 0], mowed: {} });
+    Object.assign(c, { v: [0, 0, 0], mowed: {}, reel: null });
   }
   function strike(c, amount, by, weapon) {
     if (!up(c) || amount < 1 || st.overUntil || safe() || friendly(c, by)) return;
@@ -68,8 +69,8 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     if (c.hp <= 0) wreck(c, by?.id ?? (c.by && Date.now() - c.by.at < 8000 ? c.by.id : 0));
   }
   const friendly = (c, by) => c.seats.some((id) => mates(st.players[id], by)); // a teammate is in it
-  // thrown about: the driver's own browser moves it, so tell them
-  function jolt(c, v) { const id = c.seats[0], p = st.players[id]; if (p && !p.bot) send(id, { t: 'jolt', v }); else c.v = c.v.map((x, i) => x + v[i]); }
+  // thrown about: the driver's own browser moves and turns it, so tell them; how it leans is worked out here as well, for everybody else
+  function jolt(c, v, w) { const id = c.seats[0], p = st.players[id], theirs = p && !p.bot; if (theirs) send(id, { t: 'jolt', v, w }); V.jolt(c, theirs ? [0, 0, 0] : v, w); c.still = false; }
 
   // a vehicle at speed against everyone on foot
   function mow(c, was, now) {
@@ -100,7 +101,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
       for (const c of list()) {
         const d = V.offCar(at, c); if (!up(c) || c.id === r.car || d >= w.radius || friendly(c, st.players[r.by]) || S.paned(at, [c.p[0], c.p[1] + 0.3, c.p[2]], [c.p[0], c.p[1] + 1.2, c.p[2]])) continue;
         const power = 1 - d / w.radius, away = dirTo(at, [c.p[0], Math.max(c.p[1] + 0.5, at[1] + 0.4), c.p[2]]);
-        jolt(c, away.map((x) => x * power * (w.push ?? 15) * (V.KINDS[c.kind].hover ? 0.6 : 0.35)));
+        const K = V.KINDS[c.kind], push = power * (w.push ?? 15) * (K.hover ? 0.6 : 0.35); jolt(c, away.map((x) => x * push), knock(at, c, K, push));
         strike(c, w.damage * power * (c.seats.includes(r.by) ? w.self ?? 0.4 : 1), st.players[r.by], w.name);
       }
     },
@@ -119,10 +120,10 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
         }
         const driver = st.players[c.seats[0]];
         if (!driver || driver.bot) {
-          const was = [...c.p], rolling = driver || len(c.v) > 0.05 || !c.still;
-          if (rolling) { V.drive(c, driver?.ai.wheel ?? null, dt, others(c)); c.still = !driver && len(c.v) < 0.05 && c.ground; if (c.still) c.v = [0, 0, 0]; mow(c, was, now); }
+          const was = [...c.p], rolling = driver || len(c.v) > 0.05 || !c.still || c.reel;
+          if (rolling) { V.drive(c, driver?.ai.wheel ?? null, dt, others(c)); c.still = !driver && !c.reel && len(c.v) < 0.05 && c.ground; if (c.still) c.v = [0, 0, 0]; mow(c, was, now); }
           else for (const o of others(c)) if (Math.hypot(o.p[0] - c.p[0], o.p[2] - c.p[2]) < V.KINDS[c.kind].half + o.half + 0.3 && Math.abs(o.p[1] - c.p[1]) < 1.8) c.still = false;
-        } else c.still = false;
+        } else { c.still = false; V.sway(c, dt); }
         c.seats.forEach((id) => { const p = st.players[id]; if (p) place(p, c); });
         if (c.p[1] < S.LOST) { wreck(c); continue; }
         if (c.left && now - c.left > ALONE && len(c.p.map((x, i) => x - c.home.p[i])) > AWAY) Object.assign(c, parked(c.home));
@@ -131,6 +132,6 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     },
     // on foot, a vehicle is in the way
     shove(p) { V.shove(p, list().filter(up)); },
-    rows: () => list().filter(up).map((c) => [c.id, ...c.p.map((x) => Math.round(x * 100) / 100), +c.yaw.toFixed(3), Math.max(0, c.hp), c.seats, ...c.v.map((x) => Math.round(x * 10) / 10), +!!c.boosting]),
+    rows: () => list().filter(up).map((c) => [c.id, ...c.p.map((x) => Math.round(x * 100) / 100), +c.yaw.toFixed(3), Math.max(0, c.hp), c.seats, ...c.v.map((x) => Math.round(x * 10) / 10), +!!c.boosting, ...(c.reel ? c.reel.lean.map((x) => +x.toFixed(2)) : [])]), // and how it leans, while it does
   };
 }

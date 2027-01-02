@@ -4,6 +4,7 @@
 // itself that way. `jump` is the handbrake of the buggy and the boost of the bike.
 import * as S from './shared.js';
 import { glance, past } from './glance.js';
+import { kick, reel } from './tumble.js';
 
 // Metres and seconds. half, tall: the box that walls and rocks stop. long, wide, high: the body that shots hit (half
 // lengths, and the height). seats: how far right, up and back of the vehicle's middle each rider's feet are; the first one drives.
@@ -54,7 +55,12 @@ const under = (p) => p[1] + 0.6 - S.rayWorld([p[0], p[1] + 0.6, p[2]], [0, -1, 0
 // Standing still or nearly, with its middle over a drop and a corner of it on an edge: its wheels find nothing to push on there.
 const beached = (c, K) => Math.hypot(...c.v) < 4 && [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([x, z]) => c.p[1] - under([c.p[0] + x * K.half * 0.98, c.p[1], c.p[2] + z * K.half * 0.98]) < 0.35);
 
-// c: { kind, p, v, yaw, fuel }. input as for walking, or null when nobody drives. `others`: [{ p, half }] to bump into.
+// Thrown about: v is the speed it gets, w how it turns and tips (knock() in tumble.js).
+export function jolt(c, v, w) { c.v = c.v.map((x, i) => x + v[i]); kick(c, w); }
+// Turns and tips on by itself, for the server while somebody's own browser drives it: how it leans, as which way it points comes from there.
+export function sway(c, dt) { if (!c.reel) return; const { yaw } = c; c.ground = c.p[1] - under(c.p) < 0.35; reel(c, KINDS[c.kind], dt); c.yaw = yaw; }
+
+// c: { kind, p, v, yaw, fuel, reel }. input as for walking, or null when nobody drives. `others`: [{ p, half }] to bump into.
 // Returns how hard it hit something, in m/s, or 0. `help`: what Vehicle Assist does to it in this step (vehicle-assist.js), or nothing.
 export function drive(c, input, dt, others = [], help = null) {
   const K = KINDS[c.kind], sin = Math.sin(input?.yaw ?? 0), cos = Math.cos(input?.yaw ?? 0);
@@ -63,7 +69,7 @@ export function drive(c, input, dt, others = [], help = null) {
   const len = Math.hypot(dx, dz); if (len > 0) { dx /= len; dz /= len; }
   const bend = () => { if (help?.turn) { const s = Math.sin(help.turn), k = Math.cos(help.turn); [dx, dz] = [k * dx + s * dz, k * dz - s * dx]; } }; bend();
   const push = Math.min(1, len), gap = c.p[1] - under(c.p); c.ground = gap < 0.35 || (!!help?.grip && beached(c, K));
-  c.boosting = false;
+  c.boosting = false; const held = 1 - reel(c, K, dt); // how much of the steering is left while a blast turns it
   if (K.hover) {
     // it slides over the ground: any direction at once, with the nose following where the driver looks
     if (!input?.jump || c.fuel >= AGAIN) c.dry = false; const boost = c.boosting = !!input?.jump && c.fuel > 0 && !c.dry;
@@ -72,9 +78,9 @@ export function drive(c, input, dt, others = [], help = null) {
     const top = boost ? K.boost : K.top * push, pull = (input ? (boost ? K.pull * 1.4 : len ? K.pull : 16) : 9) * (c.ground ? 1 : 0.45) * dt;
     const x = dx * top - c.v[0], z = dz * top - c.v[2], l = Math.hypot(x, z), k = l > pull ? pull / l : 1;
     c.v[0] += x * k; c.v[2] += z * k;
-    if (input) c.yaw = wrap(c.yaw + Math.max(-K.turn * dt, Math.min(K.turn * dt, wrap(input.yaw - c.yaw) * Math.min(1, 12 * dt))));
+    c.yaw = wrap(c.yaw + (input ? Math.max(-K.turn * dt, Math.min(K.turn * dt, wrap(input.yaw - c.yaw) * Math.min(1, 12 * dt))) * held : 0));
   } else {
-    const [fx, fz] = ahead(c.yaw), slip = input?.jump ? 0.25 : 1; // the handbrake lets it slide round
+    const [fx, fz] = ahead(c.yaw), slip = (input?.jump ? 0.25 : 1) * (1 - 0.75 * (1 - held)); // the handbrake lets it slide round, and so does a blast
     let u = c.v[0] * fx + c.v[2] * fz, w = -c.v[0] * fz + c.v[2] * fx, turn = 0;
     if (len) {
       const to = Math.atan2(-dx, -dz), off = wrap(to - c.yaw), rear = input.f < -0.3 && Math.abs(off) > 1.9;
@@ -83,7 +89,7 @@ export function drive(c, input, dt, others = [], help = null) {
       if (c.ground) { const step = (Math.sign(want) !== Math.sign(u) && Math.abs(u) > 1 ? K.brake : Math.abs(want) < Math.abs(u) ? 14 : K.pull) * dt; u += Math.max(-step, Math.min(step, want - u)); }
     } else if (c.ground) u -= Math.sign(u) * Math.min(Math.abs(u), (input ? 7 : 11) * dt);
     if (c.ground) { if (input?.jump) u -= Math.sign(u) * Math.min(Math.abs(u), 9 * dt); w *= Math.exp(-K.grip * slip * dt); } else turn *= 0.35;
-    c.yaw = wrap(c.yaw + turn * dt);
+    c.yaw = wrap(c.yaw + turn * held * dt);
     const [gx, gz] = ahead(c.yaw), keep = c.ground ? 1 : 0; // on the ground the speed ahead turns with it; in the air it does not
     c.v[0] = keep ? gx * u - gz * w : fx * u - fz * w; c.v[2] = keep ? gz * u + gx * w : fz * u + fx * w;
   }

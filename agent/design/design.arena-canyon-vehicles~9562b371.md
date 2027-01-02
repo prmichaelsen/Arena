@@ -19,7 +19,7 @@ summary: >
   buggy railgun, BUGGY RAIL, six barrels, volley, buggy-gun.js, buggy-body.js, PLASMA BOLTS (named Bike Bolts until
   2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js, bike-body.js, hover bike body model,
   bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
-  bots fire backwards, bot-drive.js.
+  bots fire backwards, bot-drive.js, a blast spins and tips a vehicle (tumble.js, rotation, two wheels, question 1887).
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -27,7 +27,7 @@ rationale: >
   vehicle that was already weighed and turned down.
 applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
-  vehicle, changing the buggy's or the hover bike's gun or its shots,
+  vehicle, changing what an explosion does to a vehicle, changing the buggy's or the hover bike's gun or its shots,
   changing how bots drive or shoot from a vehicle, changing move() or
   rayWorld() in shared.js
 seeded_questions:
@@ -35,6 +35,7 @@ seeded_questions:
   - "Can the ruin in the middle of Gulch be walked onto from every side?"
   - "How does sloped ground work in Arena?"
   - "What vehicles does Arena have and how are they driven?"
+  - "What does an explosion do to a vehicle?"
   - "Which vehicle ideas were turned down?"
   - "Which levels have vehicles?"
   - "gulch canyon level layout"
@@ -185,6 +186,18 @@ same triangles, in the browser and on the server.
 - **Being shot.** Riders can be hit. The body takes hits of its own, and
   halves the splash damage its riders take. Riders of one vehicle cannot hurt
   each other.
+- **A blast turns and tips a vehicle** (2027-01-02, question 1887; before,
+  it only slid). The blast pushes the nearest point of the body. Beside the
+  front or the back, that spins the vehicle; in the middle of a side it
+  does not. The side that is hit rises. A rocket beside the front turns the
+  buggy by about 50 degrees and the lighter bike by about 100, and tips
+  them by 25 to 45. The buggy drops back onto its wheels after about a
+  second. The bike swings back level. Neither ever lands on its roof. The
+  gravity gun pulls, so it does all this the other way round. While a
+  vehicle spins, its driver has less steering and the wheels slide, for half
+  a second to a second. The shots of the Plasma Gun and Plasma Bolts are too
+  weak to turn one. `public/tumble.js` has the numbers. Shots still hit the
+  upright body, also while the vehicle is drawn tipped.
 - **Wrecks.** At no health it explodes for up to 95 damage. Its riders are
   thrown out beside it and are part of that blast. Whoever destroyed it gets
   the credit. A new one stands in its place 20 s later.

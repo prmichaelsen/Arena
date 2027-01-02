@@ -11,6 +11,7 @@ import { bikeGun } from './bike-gun.js';
 import { bikeBody } from './bike-body.js';
 import { buggyGun } from './buggy-gun.js';
 import { buggyBody } from './buggy-body.js';
+import { raise } from './tumble.js';
 
 const HULL = 0xa9b4c4, DARK = 0x353c4b, IDLE = 0xffb23f; // IDLE: its lights with nobody in it; ridden, they take the driver's colour
 const UPRIGHT = new THREE.Vector3(0, 1, 0);
@@ -91,25 +92,25 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
 
   return {
     cars,
-    // what the server says: rows of [id, x, y, z, yaw, hp, seats, vx, vy, vz, boosting]
+    // what the server says: rows of [id, x, y, z, yaw, hp, seats, vx, vy, vz, boosting, and while a blast has it off level: pitch, roll]
     snap(t, rows = []) {
       for (const id of [...cars.keys()]) if (!rows.some((r) => r[0] === id) || cars.get(id).kind !== kindOf(id)) drop(id);
-      for (const [id, x, y, z, yaw, hp, seats, vx, vy, vz, boosting] of rows) {
+      for (const [id, x, y, z, yaw, hp, seats, vx, vy, vz, boosting, pitch = 0, roll = 0] of rows) {
         const kind = kindOf(id); if (!kind) continue;
         let c = cars.get(id);
         if (!c) { cars.set(id, c = { id, kind, snaps: [], look: model(kind), p: [x, y, z], yaw, v: [vx, vy, vz], tilt: [0, 0], turn: 0, puff: 0 }); c.look.g.position.set(x, y, z); c.look.g.rotation.y = yaw; scene.add(c.look.g); }
         Object.assign(c, { hp, seats, boosting });
-        c.snaps.push({ t, p: [x, y, z], yaw, v: [vx, vy, vz] }); if (c.snaps.length > 20) c.snaps.shift();
+        c.snaps.push({ t, p: [x, y, z], yaw, v: [vx, vy, vz], lean: [pitch, roll] }); if (c.snaps.length > 20) c.snaps.shift();
       }
     },
     // `own`: { id, car, yaw, pitch } for the one driven on this page; aim(id): where a player aims, [yaw, pitch]
     frame(t, dt, now, own, aim) {
       for (const c of cars.values()) {
         const { look } = c, K = V.KINDS[c.kind], was = c.yaw;
-        if (own?.id === c.id) { c.p = [...own.car.p]; c.yaw = own.car.yaw; c.v = own.car.v; c.boosting = own.car.boosting; } else {
+        if (own?.id === c.id) { c.p = [...own.car.p]; c.yaw = own.car.yaw; c.v = own.car.v; c.boosting = own.car.boosting; c.lean = own.car.reel?.lean ?? [0, 0]; } else {
           const s = c.snaps; let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
           const a = s[i], b = s[i + 1] ?? a, k = a === b ? 0 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
-          c.p = a.p.map((x, j) => x + (b.p[j] - x) * k); c.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * k; c.v = b.v;
+          c.p = a.p.map((x, j) => x + (b.p[j] - x) * k); c.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * k; c.v = b.v; c.lean = a.lean.map((x, j) => x + (b.lean[j] - x) * k);
         }
         const g = look.g, near = g.position.distanceTo(seen()) < 120, [fx, fz] = V.ahead(c.yaw), along = c.v[0] * fx + c.v[2] * fz, speed = Math.hypot(c.v[0], c.v[2]), driver = c.seats?.[0];
         const spin = Math.atan2(Math.sin(c.yaw - was), Math.cos(c.yaw - was)) / Math.max(dt, 0.001); c.turn += (Math.max(-3, Math.min(3, spin)) - c.turn) * Math.min(1, 8 * dt);
@@ -117,12 +118,12 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
         const gap = c.p[1] - floor(c, 0, 0); let up = Math.atan2(c.v[1], Math.max(6, Math.abs(along))) * 0.5, roll = 0;
         if (gap < 0.5 && near) { up = Math.atan2(floor(c, 0, -K.long * 0.7) - floor(c, 0, K.long * 0.7), K.long * 1.4); roll = Math.atan2(floor(c, K.wide * 0.8, 0) - floor(c, -K.wide * 0.8, 0), K.wide * 1.6); }
         const ease = Math.min(1, (gap < 0.5 ? 12 : 4) * dt), most = (x) => Math.max(-0.8, Math.min(0.8, x)); c.tilt[0] += (most(up) - c.tilt[0]) * ease; c.tilt[1] += (most(roll) - c.tilt[1]) * ease;
-        g.position.set(...c.p); g.rotation.set(c.tilt[0], c.yaw, c.tilt[1]);
+        g.position.set(...c.p); g.position.y += raise(c.lean, K, gap); g.rotation.set(c.tilt[0] + c.lean[0], c.yaw, c.tilt[1] + c.lean[1]); // tipped by a blast: tumble.js
         if (K.hover) { look.frame.rotation.z = c.turn * 0.16; look.frame.position.y = 0.28 + Math.sin(now / 330 + c.id) * 0.04; look.frame.rotation.x = -Math.max(-0.12, Math.min(0.12, along * 0.004)); } else look.frame.rotation.z = -c.turn * Math.min(1, speed / 15) * 0.05;
         look.beams.visible = use.beams && (!!driver || !look.beams.userData.drawn); // once by itself, so that getting in does not wait for the shader
         look.pods?.frame(dt); look.block?.frame(dt);
         look.wheels.forEach(({ hub, w }, i) => { if (i < 2) hub.rotation.y = Math.max(-0.5, Math.min(0.5, c.turn * 0.35 * Math.sign(along || 1))); w.rotation.x -= along * dt / 0.56; });
-        if (look.gun) { const [y, p] = (driver && (own?.id === c.id ? [own.yaw, own.pitch] : aim(driver))) || [c.yaw, 0]; look.gun.rotation.set(p - c.tilt[0] * Math.cos(y - c.yaw), y - c.yaw, 0); }
+        if (look.gun) { const [y, p] = (driver && (own?.id === c.id ? [own.yaw, own.pitch] : aim(driver))) || [c.yaw, 0]; look.gun.rotation.set(p - (c.tilt[0] + c.lean[0]) * Math.cos(y - c.yaw), y - c.yaw, 0); }
         look.glow.color.copy(driver ? c1.set(colourOf(driver)).lerp(white, 0.2) : c1.set(IDLE)).multiplyScalar(c.boosting ? 1.8 : driver ? 1.1 : 0.7 + 0.2 * Math.sin(now / 500 + c.id));
         if (c.hp < K.hp * 0.4 && (c.puff += dt) > (c.hp < K.hp * 0.2 ? 0.06 : 0.14)) { c.puff = 0; smoke(V.spot(c, [0, K.high, K.long * 0.5]), c.hp < K.hp * 0.2); }
         // its engine, heard while somebody drives
