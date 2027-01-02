@@ -21,8 +21,8 @@ import { terrain } from './public/terrain.js';
 import { grip, trunks, vein } from './public/ice-nest.js';
 
 const HEAD = 4.8; // metres over the floor: as high as a head gets in a jump
-const TRUNK = 6.4, HUNG = 0; // and how high the lowest box of a limb reaches: one that stands on the floor so high that nobody gets on top of it, also from the heaps of ice along the walls. One that hangs aslant is made of LAYERs from the start
-const FOOT = 0.5, LAYER = 0.8, THICK = 0.25, IN = 0.08, CLEAR = 0.25; // what is lower than this is stepped over; how high the boxes over the first one are; how thick a vein is that counts, unless it is a `post`; how much smaller a box is than the outline, and round the arches' feet, where somebody has to get out again between the limb and the wall
+const TRUNK = 6.4, HUNG = 0; // and how high the lowest box of a limb reaches: one that stands on the floor so high that nobody gets on top of it, also from the heaps of ice along the walls. One that hangs aslant, its lower end over people's heads, is made of LAYERs from the start
+const FOOT = 0.5, LAYER = 0.8, THICK = 0.25, IN = 0.08, CLEAR = 0.25; // what is lower than this is stepped over; how high the boxes over the first one are; how thick a vein is that counts; how much smaller a box is than the outline, and round the arches' feet, where somebody has to get out again between the limb and the wall
 
 // `l`: the level as far as it is known, with ground, land and boxes
 export function nestSolids({ ground: grid, land, boxes }) {
@@ -41,14 +41,19 @@ export function nestSolids({ ground: grid, land, boxes }) {
   const put = ({ pos }, thick, standing = true, less = IN) => {
     if (!thick) return; const layers = new Map();
     for (let t = 0; t < pos.length; t += 9) for (let u = 0; u <= 6; u++) for (let v = 0; v <= 6 - u; v++) { const p = [0, 1, 2].map((k) => pos[t + k] + (pos[t + 3 + k] - pos[t + k]) * u / 6 + (pos[t + 6 + k] - pos[t + k]) * v / 6), k = Math.floor(p[1] / LAYER); let b = layers.get(k); if (!b) layers.set(k, b = [9e9, 9e9, -9e9, -9e9]); b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[2]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[2]); }
+    const mid = ([x0, z0, x1, z1]) => [(x0 + x1) / 2, (z0 + z1) / 2];
+    if (!standing) { // a vein that comes up from the floor nearly upright: people would walk up its layers as up a stair
+      const all = [...layers].sort((a, b) => a[0] - b[0]), first = all.find(([k, b]) => floor(...mid(b), k * LAYER, HEAD) < Infinity), last = first && all.findLast(([k]) => k * LAYER < first[0] * LAYER + HEAD);
+      if (first) standing = first[0] * LAYER < floor(...mid(first[1]), first[0] * LAYER, HEAD) + 0.5 && Math.hypot(...mid(first[1]).map((v, i) => v - mid(last[1])[i])) < 2.2;
+    }
     const leap = standing ? TRUNK : HUNG; let first = []; // the layers of the box that reaches from the lowest one that counts up to `leap`
     for (const [k, b] of [...layers].sort((a, b) => a[0] - b[0])) {
-      const y = k * LAYER, f = floor((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, y, standing ? TRUNK : HEAD); if (f === Infinity) { if (first.length) box(first, first.y, y, standing, less); first = []; continue; }
+      const y = k * LAYER, f = floor(...mid(b), y, standing ? TRUNK : HEAD); if (f === Infinity) { if (first.length) box(first, first.y, y, standing, less); first = []; continue; }
       if (!first.length && y + LAYER >= f + leap) { box([b], y, y + LAYER, false, less); continue; }
       if (!first.length) first.y = y; first.push(b); if (y + LAYER >= f + leap) { box(first, first.y, y + LAYER, standing, less); first = []; }
     }
     if (first.length) box(first, first.y, first.y + LAYER * first.length, standing, less);
   };
-  trunks(S, put); grip(S, (shape, thick) => put(shape, thick, true, CLEAR)); (land.veins ?? []).forEach((v, k) => (v.r >= THICK || v.post) && put(vein(S, v, k), true, !!v.post));
+  trunks(S, put); grip(S, (shape, thick) => put(shape, thick, true, CLEAR)); (land.veins ?? []).forEach((v, k) => v.r >= THICK && put(vein(S, v, k), true, false));
   return out;
 }

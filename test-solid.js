@@ -30,6 +30,7 @@ const LEAST = 0.75; // square metres
 const LEFT = [
   ['mirewood', [-8.7, 3.7, -8.7], [8.7, 5, 8.7], 'the outermost half metre of the ribs under the shrine, over people\'s heads: solid, they would be a way up without the stairs (public/hull-plan.js)'],
   ['ice', [-20.5, 2, -22], [-15, 4.6, -16.5], 'the lower edge of a roof in the north canyon, over people\'s heads, where its boxes end a little inside what is drawn'],
+  ...[[-26.5, -25], [36.5, 38.5]].map(([x0, x1]) => ['ice', [x0, 3.5, -6.5], [x1, 4.7, 6.5], 'the lowest edge of the cavern\'s dome, where it hangs over the two ways in: a jump gets a head into it, and solid it would be too low for the largest creature of the firefight']),
 ];
 
 // ---------- the search finds what it should: a floor of 20 m with things on it ----------

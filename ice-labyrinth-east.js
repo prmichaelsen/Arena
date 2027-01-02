@@ -79,7 +79,7 @@ export function labyrinthEast({ on, lid }) {
 function crown(spot) {
   const top = FLOOR + HEAD - 0.03;
   return RIBS.map((rib, k) => { const deg = rib + 6, bend = (far) => deg + 9 * Math.sin(far * 1.3 + k * 2.1), at = (far, y) => { const [x, z] = spot(bend(far), far); return [x, y, z]; };
-    return { pts: [at(6.6, FLOOR - 0.3), at(6.25, FLOOR + 1.2), at(6.1, FLOOR + 2.4), at(5.7, top - 0.15), ...[5, 4, 3, 2].map((far) => at(far, top)), at(1 + (k % 3) * 0.6, top + 0.3)], r: k % 2 ? 0.08 : 0.17, glow: k % 2 === 1, ...(k % 2 === 0 && { post: true }) }; }); // `post`: stops people (ice-nest-solid.js)
+    return { pts: [at(6.6, FLOOR - 0.3), at(6.25, FLOOR + 1.2), at(6.1, FLOOR + 2.4), at(5.7, top - 0.15), ...[5, 4, 3, 2].map((far) => at(far, top)), at(1 + (k % 3) * 0.6, top + 0.3)], r: k % 2 ? 0.08 : 0.17, glow: k % 2 === 1 }; });
 }
 
 // the nest's veins along the tunnels' walls, for the picture: on both sides of every leg, out of the ice and back into it. Every third glows
