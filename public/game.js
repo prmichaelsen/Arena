@@ -42,6 +42,9 @@ import { planet } from './planet.js';
 import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
 import { touchSides } from './touch-sides.js';
+import * as auto from './auto-fire.js';
+import { fireChoice } from './fire-choice.js';
+import { leafScreen } from './leaf-screen.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
 import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
@@ -210,6 +213,7 @@ export function start(keep) {
     cloud.renderOrder = -1; cloud.material.map.repeat.set(4, 2); space.add(cloud); space.userData.cloud = cloud;
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
+  let hides = null; // whether the level's leaves hide a place from the camera (leaf-screen.js), made when auto fire first asks
   let world = null, forest = null, walks = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {}, setShadows = () => {};
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
@@ -276,7 +280,7 @@ export function start(keep) {
     storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone()), null) : null;
     pit = S.deathBog ? gfx.piece('death bog', () => bogLook(world, S, clockU, gfx.phone()), null) : null;
     gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
-    forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
+    hides = null; forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
     { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
     techniques();
     padRings = S.pads.map((p) => {
@@ -794,6 +798,15 @@ export function start(keep) {
     const t = sighted(from, d, others, (w.kind === 'beam' && w.wide) || 0.1 + assist * S.ASSIST, hull);
     return { o, ...shot(o, from.map((x, i) => x + d[i] * t)) };
   }
+  // Auto fire, for whoever plays on a touch screen and chose it: the crosshair is on an enemy they can see, and has been for a moment (auto-fire.js).
+  const fires = fireChoice(local, signal), finger = auto.trigger();
+  function autoFires(now) {
+    const w = S.WEAPONS[weapon]; if (!touching || byPad() || fires.way !== 'auto' || wheel || !alive || over || !auto.covers(weapon, w)) return finger.pull(now, weapon, null, false);
+    const foes = [], { o, d } = aimed(), who = { me: myId, mate, aboard: (id) => !!ride && cars.riding(id)?.c.id === ride.id };
+    for (const [id, x] of people) if (x.mesh?.visible && auto.enemy(id, x, who)) { const c = cars.riding(id)?.c; foes.push({ id, p: x.mesh.position.toArray(), h: sizeOf(x).h ?? S.stature({ low: (x.mesh.userData.low || 0) > 0.5 }), half: sizeOf(x).half, hull: c && ((a, b) => VH.rayCar(a, b, c)) }); }
+    const on = foes.length ? auto.onEnemy(S, { o, d, foes, metal: hull, most: w.range, fog: scene.fog, leaves: (at) => (hides ??= leafScreen(world))(camera.position, V(at)) }) : null;
+    return finger.pull(now, weapon, on, now >= ready && now >= (cool[weapon] ?? 0));
+  }
   function shootCar(now) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready || !S.carGuns) return;
     if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); }
@@ -1206,7 +1219,7 @@ export function start(keep) {
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
     $('set-switch').value = picks.choice; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
-    $('set-overlay').checked = overlay; $('set-joystick').value = sides.stick; $('touch').classList.toggle('bare', !overlay);
+    $('set-fire').value = fires.way; $('set-overlay').checked = overlay; $('set-joystick').value = sides.stick; $('touch').classList.toggle('bare', !overlay);
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
@@ -1222,6 +1235,7 @@ export function start(keep) {
   $('set-camera').onchange = (e) => setCamera(e.target.value);
   $('set-switch').onchange = (e) => { picks.choice = e.target.value; store('switch', keptAs(picks.choice)); showSettings(); };
   $('set-joystick').onchange = (e) => sides.set(e.target.value);
+  $('set-fire').onchange = (e) => { fires.set(e.target.value); showSettings(); };
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
@@ -1231,10 +1245,13 @@ export function start(keep) {
   showSettings();
   $('name').value ||= local.getItem('arena-name') || '';
   $('menu').onsubmit = (e) => {
-    e.preventDefault(); startAudio(); local.setItem('arena-name', $('name').value);
+    e.preventDefault(); if (byTouch && overlay && fires.unasked && !keep.level.tutorial) fires.ask(() => { showSettings(); begin(); }); else begin(); // asked once, before the first match on a touch screen. The tutorial is none
+  };
+  function begin() {
+    startAudio(); local.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
     if (byTouch || !renderer.domElement.requestPointerLock) touchOn(); else grab(); // some tablets cannot capture a mouse
-  };
+  }
   // some browsers refuse a new lock for a second after Esc; the menu stays up, so just click again
   function grab() { hold(); if (wide) widen().then((ok) => { if (ok && !signal.aborted && locked()) hold(); }); }
   function hold() { if (document.pointerLockElement !== renderer.domElement) try { renderer.domElement.requestPointerLock()?.catch?.(() => {}); } catch { /* same */ } }
@@ -1264,7 +1281,7 @@ export function start(keep) {
   // Without the mouse you are paused: the server takes you out of the arena until you return.
   const tellPause = () => { if (joined && !watching) tell({ t: 'pause', on: !locked() }); };
   function showMenu() {
-    showWide();
+    showWide(); if (locked()) fires.shut(); // a controller's button started the match meanwhile
     if (locked() && !touching) { if (!chatting) catchKeys(); } else typing.blur();
     $('touch').style.display = touching && !picking ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
@@ -1499,7 +1516,7 @@ export function start(keep) {
   // Puts a charge away unfired: dying, changing gun and the menu all do. It costs no shot.
   function unload() { if (charging) { charging = null; tell({ t: 'charge' }); } }
   function shoot() {
-    const now = performance.now(), pressed = firing || (touching && pad.firing(now)) || hand.fire;
+    const now = performance.now(), pressed = firing || (touching && pad.firing(now)) || hand.fire || autoFires(now);
     if (wheel) { if (pressed && alive && !over) { pad.fired(); shootCar(now); } return; }
     if (charging ? pressed : !pressed) return; // a gun being charged fires when it is let go
     if (!alive || over || now < ready) return;
@@ -1514,7 +1531,7 @@ export function start(keep) {
       if (S.charge(w, bars[weapon], now, k).dry) return;
       bars[weapon] = S.drain(w, bars[weapon], now, k); if (bars[weapon].dry) sfx.empty();
     }
-    ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : w.charge ? 0.6 + 2.2 * power : w.kind === 'dash' ? 0 : 1;
+    finger.fired(w); ready = now + (w.swap ?? w.reload) * k; reloadStart = now; kick = w.swap ? 2.5 : w.burst ? 0.35 : w.charge ? 0.6 + 2.2 * power : w.kind === 'dash' ? 0 : 1;
     if (w.swap) { coolFor[weapon] = w.reload * k; cool[weapon] = now + coolFor[weapon]; }
     if (w.spray) volley[weapon] = S.wander(w, volley[weapon], now, k);
     report();
@@ -1536,7 +1553,7 @@ export function start(keep) {
     const show = lesson && alive && !over && !wheel && lesson.gun === weapon, w = S.WEAPONS[weapon];
     $('how').style.display = show ? '' : 'none'; if (!show) return;
     lesson.since ||= performance.now();
-    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? sides.tap : 'Left-click')
+    $('how').firstElementChild.textContent = (touching && !byPad() && fires.way === 'auto' && auto.covers(weapon, w) ? 'Fires by itself with an enemy on the crosshair. ' : '') + (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? sides.tap : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
     const pickKey = PICKS[Object.keys(S.WEAPONS).indexOf(weapon)];
     const shots = w.burst || sick() ? 'Never runs out' : `${ammo[weapon]} shots`;

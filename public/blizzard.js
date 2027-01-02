@@ -20,7 +20,7 @@
 // The rules are in storm.js. A level's `storm` also says: colour, what everything fades into; high: how high the curtains are, in metres; blind: how far one sees where
 // it is thickest; room: [x0, z0, x1, z1], outside of which the curtains are not drawn.
 import * as THREE from 'three';
-import { into, rim, thick } from './storm.js';
+import { closed, into, rim, thick } from './storm.js';
 import { setFog, veil } from './fog.js';
 import { drift } from './drift.js';
 
@@ -105,8 +105,7 @@ export function blizzard(world, S, land, clockU, few) {
       const see = (far) => { if (Math.abs(camera.far - far) > 0.1) { camera.far = far; camera.updateProjectionMatrix(); } }, left = walls.material.uniforms.left.value = 1 - THREE.MathUtils.smoothstep(k, 0.3, 0.6); walls.visible = left > 0;
       if (!k) { if (usual) { scene.fog.color.copy(usual.colour); setFog(scene, usual, false, false); see(usual.end); usual = null; } return; }
       usual ??= { end: camera.far, near: scene.fog.near, far: scene.fog.far, colour: scene.fog.color.clone() };
-      // it closes in quickly at first and then more slowly, as the same few metres matter more the less one sees
-      const far = usual.far * (s.blind / usual.far) ** (k ** 0.6), near = Math.min(usual.near, far * 0.25) * (1 - k); scene.fog.color.lerpColors(usual.colour, colour, Math.min(1, k * 5));
+      const { near, far } = closed(s, usual, k); scene.fog.color.lerpColors(usual.colour, colour, Math.min(1, k * 5));
       setFog(scene, { near, far }, true, false); veil(scene, space);
       const shut = k > 0.2, end = shut ? far + 8 : usual.end; see(end); // once all behind the fog has its colour, the level and the sky need not be drawn
       sky.position.copy(camera.position); sky.scale.setScalar(shut ? (far + 4) / 500 : 1); sky.material.opacity = Math.min(1, k * 5);

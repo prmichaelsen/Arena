@@ -32,6 +32,9 @@ export function into({ min, max, inward }, x, z) {
 // how thick it is there, from 0 to 1
 export const thick = (s, x, z) => Math.max(0, Math.min(1, (into(s, x, z) - s.from) / (s.deep - s.from)));
 
+// The fog where it is k thick, { near, far } in metres: it closes in quickly at first and then more slowly, as the same few metres matter more the less one sees.
+export function closed(s, usual, k) { const far = usual.far * (s.blind / usual.far) ** (k ** 0.6); return { near: Math.min(usual.near, far * 0.25) * (1 - k), far }; }
+
 // Is a second of it over for p? Called for everybody alive, many times a second, with whether they are `in` it. p[key]: when it next hurts, 0 outside. The death bog has it too.
 export function due(p, key, inIt, now) {
   if (!inIt) { p[key] = 0; return false; }

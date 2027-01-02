@@ -125,6 +125,41 @@ words that name a side.
   clear of the notch and rounded corners.
 - Checked only in an emulated phone browser. Not yet tried on a real phone.
 
+### Auto fire
+
+Chosen by the originator in question 1765 (2027-01-02). The gun of somebody on a
+touch screen fires by itself while the crosshair is on an enemy (`public/auto-fire.js`).
+The first time they press Fight, before the match, they are asked how they want to
+fire: Auto fire, marked as recommended, or Fire by hand (`public/fire-choice.js`). The
+device keeps the answer, and Settings has the same choice. Until somebody has answered,
+they fire by hand. With auto fire on, a tap still fires every gun. Players with a mouse, a
+keyboard or a controller do not have it.
+
+| Gun | The crosshair must be on them for | Up to | At best |
+|---|---|---|---|
+| Rail | 250 ms, again after each reload | any distance | a shot every 1.25 s, by hand every 1 s |
+| Shotgun | 200 ms, again after each reload | 12 m | a shot every 1.1 s, by hand every 0.9 s |
+| Assault rifle | 150 ms, then it keeps firing | 25 m | as by hand |
+
+- Every other gun is fired by hand, and so is the rail in Instagib, where one shot kills.
+  A driver fires the vehicle's guns by hand; a passenger has auto fire.
+- The waits are there because touch players share rooms with mouse players. The
+  crosshair must also be on the body itself: a hand-fired shot that passes up to 0.1 m
+  beside somebody hits them (0.3 m with the shotgun), but auto fire does not fire there.
+  A slip of up to 0.1 s does not start the wait again.
+- It fires only at whom the player can see. Walls, vehicles and ice stop it. In fog it
+  reaches as far as a bot sees, 25 m on Mirewood. In a blizzard it reaches as far as the
+  storm lets one see, whether the player or the enemy is in it. Ferns, bushes, reeds, grass
+  and leaves count as solid (`public/leaf-screen.js`), though shots go through them. On
+  Mirewood that keeps it silent at 15% of the people who stand in the open within 25 m and
+  at 39% of those who crouch (3,000 places picked at random).
+- It does not fire at teammates, paused people, the people in the player's own vehicle
+  or practice boards. It does fire at the Sandbox's dummies and walking figures, so that
+  it can be tried there, and at creatures. `enemy()` in `public/auto-fire.js` is the one
+  place that says who counts.
+- The browser decides all this, as it decides when a mouse button is down. The server
+  sees an ordinary shot.
+
 ## Movement
 
 Distances are in metres. The browser and the server share one movement model,
