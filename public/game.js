@@ -68,7 +68,8 @@ import { files as hitFiles, hitSounds } from './hit-sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
 import { chooser, switchLook, struck } from './chooser.js';
-import { MODELS, TRACKS, STOP, track, under, musicPlayer } from './music.js';
+import { LOUD, MODELS, STOP, TRACKS, UNDER_FIRE, track, under, musicPlayer } from './music.js';
+import { called, matchMusic } from './match-music.js';
 import { circleLook } from './musicfloor.js';
 import { rockets, SMOKE_LIFE } from './rocket.js';
 import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
@@ -556,20 +557,21 @@ export function start(keep) {
   function roar(who, at) { // called every frame while they thrust; true once the recording plays
     return !ac || jetAudio().burn(who, jetPick(), muted ? 0 : jetLoud(at ? camera.position.distanceTo(V(at)) : 0));
   }
-  // Music (music.js), only where the level has circles on its floor, and only for you. It starts when you step onto one, or pick one from the jukebox.
-  let music = null, onCircle = null, { tune = null } = was; // tune: what an earlier version of this page was playing
+  // Music, only for you: a random track for each match (match-music.js), until you step onto a circle on the floor (music.js) or pick one from the jukebox or in Settings.
   const loadSound = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b));
-  function playMusic(id) {
-    if (id === STOP || !track(id)) music?.stop();
-    else if (ac) { music ??= musicPlayer(ac, master, loadSound); music.mute(muted); music.play(id).catch((e) => { console.error(`music ${id} not loaded`, e); showTune(); }); }
-    showTune();
+  let music = null, onCircle = null;
+  const song = matchMusic({ tune: was.tune, player: () => music ??= ac && musicPlayer(ac, master, loadSound), changed: showTune });
+  function showTune() {
+    const t = track(song.tune), floor = S.circles.length > 0; $('tune').hidden = !t || !floor; $('tune').lastElementChild.textContent = called(t?.id); lightCircle?.(t?.id);
+    $('set-music').textContent = joined ? called(t?.id) : 'Starts with the match'; $('set-music').disabled = !joined; choice.use(t?.id ?? STOP);
   }
-  function showTune() { const t = track(music?.playing); $('tune').hidden = !t; if (t) $('tune').lastElementChild.textContent = `${t.model} · ${t.n} ${t.name}`; lightCircle?.(t?.id); }
-  function stepMusic() { // every frame, while you walk about
-    music?.mute(muted); if (tune) { playMusic(tune); tune = null; }
+  function stepMusic() { // every frame, and when the page is hidden, which stops the frames
+    song.step(joined && !watching, muted || document.hidden ? 0 : S.circles.length ? LOUD : UNDER_FIRE);
+    if (!S.circles.length || !alive || !locked() || watching) return;
     const on = under(S.circles, me.p)?.play; if (on === onCircle) return;
-    onCircle = on; if (on) playMusic(on);
+    onCircle = on; if (on) song.pick(on);
   }
+  document.addEventListener('visibilitychange', stepMusic, { signal });
   // the energy laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
   const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, master) : null);
   // `way`: the corners of a shot that bent (bend.js). They run from the shooter's eye, so they are shifted to start at the muzzle.
@@ -883,7 +885,7 @@ export function start(keep) {
     step(m) { lessons.said(m); }, // the tutorial's targets (course.js)
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
-      myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
+      myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause(); song.join(m.resumed);
       if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
       if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
       if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
@@ -895,13 +897,13 @@ export function start(keep) {
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
-    elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
+    elsewhere() { joined = alive = false; showTune(); big('You opened the game in another tab', 1e9); },
     full(m) { if (m.why) tutorial.turnedAway(m.why); else big('The arena is full', 1e9); },
     level(m, quiet) {
       showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit); dials.show(m.level.dials);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
-      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); lessons.level(m.level.steps); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
+      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); lessons.level(m.level.steps); showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
       if (alive) me.p = S.unstick(me.p, S.tall(me));
       swap(usable(weapon) ? weapon : starter());
       if (!quiet && !other && !rearmed) note('Arena updated');
@@ -1035,10 +1037,10 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; voice.clear(); flags.clear(); won = m.fire ? ending(m.fire) : m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; fireEnd = m.fire ?? null; big(won); if (m.fire) voice.tell(won, m.fire.won ? 'You win' : undefined); else voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
+    over(m) { over = true; song.end(); voice.clear(); flags.clear(); won = m.fire ? ending(m.fire) : m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; fireEnd = m.fire ?? null; big(won); if (m.fire) voice.tell(won, m.fire.won ? 'You win' : undefined); else voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
     voted(m) { note(`${m.n ? m.tied ? 'A tie, drawn by lot' : 'The vote' : 'Nobody voted, so once more'}: ${MODES[m.mode]?.name} on ${m.name}${KITS[m.kit] ? `, ${KITS[m.kit].name}` : ''}`); },
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
-    start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
+    start(m) { poll.done(); song.start(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
       over = false; fireEnd = null; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); rounds.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
@@ -1412,11 +1414,13 @@ export function start(keep) {
   const menus = {
     jetpack: () => ({ title: 'Jetpack sound', about: 'Pick one to hear it. Your pick stays until you change it, in the Sandbox only.', options: JETS, current: jetPick(),
       pick(id) { local.setItem('arena-jet-sound', id); if (ac && !muted) jetAudio().hear(id); }, left() { jets?.hush(); } }),
-    music: () => ({ title: 'Jukebox', about: 'Pick a track. It plays for you alone, over and over, until you pick another or stop it. The circles behind the start play the same tracks.', word: 'Playing', stop: STOP, current: music?.playing ?? STOP,
-      groups: [{ options: [{ id: STOP, name: 'No music' }] }, ...MODELS.map((m) => ({ name: m.name, by: m.by, options: TRACKS.filter((t) => t.model === m.name) }))], pick: playMusic }),
+    music: () => ({ title: 'Jukebox', about: `Pick a track. It plays for you alone, over and over, until this match ends. The next match starts with another one at random.${S.circles.length ? ' The circles behind the start play the same tracks.' : ''}`, word: 'Playing', stop: STOP, current: song.tune ?? STOP,
+      groups: [{ options: [{ id: STOP, name: 'No music' }] }, ...MODELS.map((m) => ({ name: m.name, by: m.by, options: TRACKS.filter((t) => t.model === m.name) }))], pick: song.pick }),
   };
+  let fromMenu = null;
   const choice = chooser($('chooser'), signal, () => {
     picking = false; spot = null; outline(false);
+    if (fromMenu) { const e = spot = $(fromMenu); fromMenu = null; changed(); e.focus({ preventScroll: true }); return; } // back to where it was opened
     if (!touching && !onPad) { loose = true; grab(); } // as Esc in the menu does: playing, whether or not the browser gives the mouse at once
     changed();
   });
@@ -1428,12 +1432,16 @@ export function start(keep) {
     const show = vt && over && joined && (watching || locked()) && !keys.Tab && !hand.scores;
     poll.frame(show ? vt : null, { me: myId, won, direct: touching, hint: watching ? 'Everyone who plays has a vote.' : byPad() ? 'Move with the stick, vote with A or Cross.' : touching ? 'Tap the match you want.' : 'Press its number, or point with the mouse and click. TAB shows the scores.' });
   }
-  function openChoice(what) {
+  // from: the id of the button in the menu that opened it; without one it was a box in the level, and the game goes on afterwards.
+  function openChoice(what, from = null) {
     if (!menus[what] || picking) return;
-    const pad = onPad; picking = true; spot = null; choice.show(menus[what]());
+    fromMenu = from;
+    const pad = onPad; picking = true; spot = null; choice.show(menus[what](), from ? 'Back to Settings' : undefined);
     if (document.pointerLockElement) document.exitPointerLock();
     onPad = pad; changed();
   }
+  $('set-music').onclick = () => openChoice('music', 'set-music');
+  showTune(); // a page that goes on from an earlier version is in its match already
   function touchOn() {
     touching = true; document.activeElement?.blur(); changed();
     // Full screen and sideways where the phone allows it; an iPhone does not, and plays in the page.
@@ -1893,7 +1901,7 @@ export function start(keep) {
     drawPeople(dt); names.frame(now); if (lent) lent.mesh.visible = false; targets.frame(); beasts.frame(dt, camera); calls.frame(dt); vein?.frame(mode === 'firefight' ? gm : null, dt, now); throwDust(dt, now);
     teach(now); drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     bar.frame(joined && !watching && !lessons.on && keep.level.dials?.compass ? { yaw: lent ? lent.mesh.rotation.y : yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
-    if (alive && locked() && !watching && S.circles.length) stepMusic();
+    stepMusic();
     if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
     if ((wide?.kind === 'cone' || wide?.lock || wide?.spray) && alive && !over && joined && !watching) {
@@ -1955,8 +1963,8 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); scan.heard(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flags.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
+      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flags.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      return { lines, draft, ac, tune: song.tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, course: lessons.on ? lessons.kept() : null, used: used.by, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

@@ -25,10 +25,12 @@ export function chooser(root, signal, closed) {
   return {
     get open() { return !!now; },
     close,
+    // What is in use has changed by itself while the list with it was open.
+    use(id) { if (now && rows().some((b) => b.dataset.id === id)) { now.current = id; mark(); } },
     // what: { title, about, options: [{ id, name, about }], current, pick(id), left() }. `word` is what the picked one is marked with.
     // With `groups`, [{ name, by, options }], it is a long list under headings; the options are numbered in each, and number keys do nothing.
-    show(what) {
-      now = { ...what }; since = performance.now(); title.textContent = what.title; about.textContent = what.about;
+    show(what, leads = 'Back to the game') { // leads: where the button below the list goes
+      now = { ...what }; since = performance.now(); title.textContent = what.title; about.textContent = what.about; back.textContent = leads;
       root.classList.toggle('long', !!what.groups);
       const row = (o, i) => {
         const b = document.createElement('button'), name = document.createElement('b'), small = document.createElement('small'), tag = document.createElement('i');
@@ -40,7 +42,8 @@ export function chooser(root, signal, closed) {
         if (g.name) { const h = document.createElement('h3'), by = document.createElement('small'); by.textContent = `  ${g.by}`; h.append(g.name, by); d.append(h); }
         d.append(...g.options.map(row)); return d;
       }));
-      mark(); root.hidden = false; list.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+      mark(); root.hidden = false; const at = list.querySelector('[aria-pressed=true]'); at?.focus({ preventScroll: true });
+      if (what.groups && at) list.scrollTop += at.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2; // a long list opens where the one in use is
     },
     here: () => list.querySelector('[aria-pressed=true]') ?? rows()[0], // where a controller starts
   };

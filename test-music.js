@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as S from './public/shared.js';
 import level from './level.js';
-import { MODELS, MOODS, TRACKS, STOP, REACH, EXTRA, INTO, track, musicFile, under, musicPlayer } from './public/music.js';
+import { MODELS, MOODS, TRACKS, STOP, LOUD, REACH, EXTRA, INTO, track, musicFile, under, musicPlayer } from './public/music.js';
 
 const wait = (ms = 1) => new Promise((r) => setTimeout(r, ms)), sandbox = S.allLevels(level).find((l) => l.id === 'sandbox');
 { // ten tracks from each model, all of them there, and the manifest says how each was made and what it cost
@@ -36,13 +36,13 @@ const wait = (ms = 1) => new Promise((r) => setTimeout(r, ms)), sandbox = S.allL
 { // the player: one track at a time, looped, and only the last one asked for
   const made = [], param = () => { const p = { value: 0 }; p.setValueAtTime = p.setTargetAtTime = (v) => { p.value = v; }; return p; }, node = (x) => ({ connect: (to) => to, disconnect() {}, ...x });
   const ctx = { currentTime: 0, createGain: () => node({ gain: param() }), createBufferSource: () => { const s = node({ start(t, at) { this.at = at; }, stop(t) { this.ends = t; } }); s.connect = (g) => { s.g = g; return node(); }; made.push(s); return s; } };
-  const asked = []; let slow = 0; const m = musicPlayer(ctx, node(), async (url) => { asked.push(url); if (slow) await wait(slow); if (/bad/.test(url)) throw new Error('404'); return { duration: 60 + EXTRA + 0.03, url }; }, 0.5);
+  const asked = []; let slow = 0; const m = musicPlayer(ctx, node(), async (url) => { asked.push(url); if (slow) await wait(slow); if (/bad/.test(url)) throw new Error('404'); return { duration: 60 + EXTRA + 0.03, url }; });
   const [a, b, c] = TRACKS.map((t) => t.id), on = () => made.filter((s) => s.ends === undefined).map((s) => s.buffer.url);
-  await m.play(a); assert.equal(m.playing, a); assert.deepEqual(on(), [musicFile(a)]); assert(made[0].loop && made[0].loopStart === INTO && made[0].loopEnd === INTO + 60 && made[0].g.gain.value === 0.5);
+  await m.play(a); assert.equal(m.playing, a); assert.deepEqual(on(), [musicFile(a)]); assert(made[0].loop && made[0].loopStart === INTO && made[0].loopEnd === INTO + 60 && made[0].g.gain.value === LOUD);
   await m.play(a); assert.equal(made.length, 1, 'standing on the circle that is playing does nothing');
   await m.play(b); assert.deepEqual(on(), [musicFile(b)], 'another circle, another track, and the first one ends'); assert.equal(made[0].g.gain.value, 0);
   slow = 5; const one = m.play(c), two = m.play(TRACKS[5].id); await Promise.all([one, two]); assert.deepEqual(on(), [musicFile(TRACKS[5].id)], 'run over two, hear the second');
-  m.mute(true); assert.equal(made.at(-1).g.gain.value, 0); m.mute(false); assert.equal(made.at(-1).g.gain.value, 0.5);
+  m.volume(0); assert.equal(made.at(-1).g.gain.value, 0); m.volume(LOUD); assert.equal(made.at(-1).g.gain.value, LOUD);
   const late = m.play(a); m.stop(); await late; assert.deepEqual(on(), [], 'stopped while it was still loading'); assert.equal(m.playing, null);
   await assert.rejects(m.play('bad')); assert.equal(m.playing, null); slow = 0; await m.play(b); assert.deepEqual(on(), [musicFile(b)], 'and it plays again after a failure');
   assert(new Set(asked).size <= asked.length);
