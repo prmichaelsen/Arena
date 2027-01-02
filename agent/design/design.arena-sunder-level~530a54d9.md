@@ -8,7 +8,7 @@ summary: >
   high walkways, sniper nests, spawns, pickups, bot routes, conveyor belts, its Forerunner look with an
   industrial orange wall and crane, and the five-wake
   build plan with its current position. Also: asymmetric map, snipers nests,
-  Halo-style, levels menu, level-sunder.js, wake notes,
+  Halo-style, grav lifts that throw everyone to their landing, orange lift, pink lift, aim, levels menu, level-sunder.js, wake notes,
   conveyor belts, light lanes, sunder-belts.js, belts-test.js, exploding crates, sunder-crates.js,
   industrial look reverted, works: true, works.js, works-steel.jpg, Dam pillars, Meshy crane,
   capture points A B C, lettered points on landmarks, Territories, Bomb, Advance.
@@ -19,6 +19,7 @@ rationale: >
 applies: >
   building or changing the Sunder level, resuming the five-wake build
 seeded_questions:
+  - "Why does Sunder's orange lift stand where it does, and how do its two lifts aim?"
   - "What is the layout of the Sunder level?"
   - "Which wake of the Sunder build is next?"
   - "Where are the conveyor belts on Sunder and how fast are they?"
@@ -497,3 +498,28 @@ letter means the same place in every mode that has letters. The places are
 - Bomb has its sites at A and B.
 - King of the Hill (`hill-places.js`), Relic (`at` in `mode-places.js`) and
   Capture the Flag (`flag-places.js`) have no letters and keep their places.
+
+## The two lifts throw everyone to their landing (2027-01-02)
+
+The orange lift often threw people somewhere else. It had three faults:
+
+- The Shelf's wall, 3 m high, began 2 m from the pad's middle. Whoever stepped
+  on the north half was thrown into it and lost most of their speed.
+- The flight came down just over the roof of the crow's nest. Most of those who
+  stepped on the south half struck that roof and were thrown off to a side.
+- A pad gives everyone the same speed, so whoever stands off its middle lands
+  that far off the landing, up to 1.5 m.
+
+What holds since:
+
+- Both lifts have `aim` (the last argument of `pad()` in `level-sunder.js`): the
+  throw goes to the landing from wherever on the pad somebody stands. No other
+  pad on Sunder has it, at the originator's word.
+- The orange pad stands at -10, 0, -38 (it was z -40), rises 11 m over its
+  landing (it was 8) and lands at -113, 22, -84 (it was -109, 22, -82).
+- Keep clear: 4 m between the orange pad's middle and the Shelf's wall. At 3 m
+  some riders hit it again.
+- A higher throw is a longer flight, and keys held all the way carry people
+  further: with 12 m some who push north leave the map.
+- `test-sunder-lifts.js` throws riders from every edge of both pads, running in
+  from every side, and checks that the other pads throw as they did.

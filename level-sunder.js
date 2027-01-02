@@ -48,11 +48,13 @@ export function sunder(rules) {
     }
     for (const [x, y, z] of pts.slice(1, -1)) { deck(x - W / 2, x + W / 2, z - W / 2, z + W / 2, y, c); leg(x, z, y); }
   };
-  // A jump pad from one place to another, rising `clear` metres above the higher one.
-  const pad = (from, to, clear) => {
+  // A jump pad from one place to another, rising `clear` metres above the higher one. `aimed`: it throws everyone to `to`
+  // from wherever on it they step; without that they land as far off `to` as they stood off the pad's middle.
+  const pad = (from, to, clear, aimed) => {
     const g = rules.gravity, up = Math.sqrt(2 * g * (Math.max(from[1], to[1]) + clear - from[1]));
     const t = (up + Math.sqrt(up * up - 2 * g * (to[1] - from[1]))) / g;
     pads.push({ p: move(from), v: [(to[0] - from[0]) / t, up, (to[2] - from[2]) / t], to: move(to) });
+    if (aimed) { const end = move(to); pads.at(-1).aim = [end[0], end[2], t]; } // see thrown() in public/shared.js
   };
   const hp = (n, ...p) => items.push({ p: move(p), hp: n, wait: n > 50 ? 30000 : 15000 });
   const gun = (k, ...p) => items.push({ p: move(p), gun: k, wait: 20000 });
@@ -250,10 +252,12 @@ export function sunder(rules) {
   way([146, 14, -21], [149, 14, -11], [152, 14, -11], [166, 18, -11], [169, 18, -11], [169, 21, -28], [169, 21, -31],
     [166, 21, -31], [156, 26, -31], [154, 26, -31], [154, 26, -26], [159, 26, -21]);
   // the grav lift in the middle of the map: straight to the top of the pink tower
-  at('open'); pad([4, 0, -2], [113, 26, -11], 4); Object.assign(pads.at(-1), { colour: ARCH, path: 0x9a1fff }); // pink, with its flight drawn in purple light
+  at('open'); pad([4, 0, -2], [113, 26, -11], 4, true); Object.assign(pads.at(-1), { colour: ARCH, path: 0x9a1fff }); // pink, with its flight drawn in purple light
   // and its twin, the same throw west: to the top of the orange corner (the Gatehouse), by the sniper. The ledge along
-  // the corner's north side catches riders who push hard to the right all the way, who would leave the map without it
-  pad([-10, 0, -40], [-109, 22, -82], 8); Object.assign(pads.at(-1), { colour: 0xff8a1f, path: 0xff6a00 });
+  // the corner's north side catches riders who push hard to the right all the way, who would leave the map without it.
+  // It stands 4 m from the Shelf's wall: any closer, and whoever steps on its north side is thrown into that. And it rises
+  // high enough to come down over the crow's nest, which a flatter throw grazes just before the landing
+  pad([-10, 0, -38], [-113, 22, -84], 11, true); Object.assign(pads.at(-1), { colour: 0xff8a1f, path: 0xff6a00 });
   deck(-120, -102, -94, -90, 22, DAM);
   // the back corner: a rail along the whole west and north edges, so nobody by the sniper runs off into space
   box(-120, -119.7, 22, 23.1, -94, -76, DAM); box(-119.7, -102, 22, 23.1, -94, -93.7, DAM);
