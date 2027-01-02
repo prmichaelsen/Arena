@@ -37,6 +37,7 @@ try {
   // the page is served at a room's link, and the menu has its levels before any room exists
   assert.equal((await fetch(`http://127.0.0.1:${PORT}/r/abcd1234`)).status, 200);
   assert.equal((await fetch(`http://127.0.0.1:${PORT}/r/../server.js`)).status, 404);
+  assert.equal((await fetch(`http://127.0.0.1:${PORT}/none.js`)).headers.get('cache-control'), 'no-store', 'no cache keeps a 404');
   assert((await boot()).menu.length > 1);
   const a = await client({ room: 'friends1', name: 'Ann' }), b = await client({ room: 'friends1', name: 'Bob' });
   const c = await client({ name: 'Cat' }), d = await client({ name: 'Dan' });

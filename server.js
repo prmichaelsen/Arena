@@ -245,7 +245,7 @@ const server = http.createServer(async (req, res) => {
     const body = await fs.promises.readFile(file);
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': url.startsWith('/assets/') ? 'max-age=86400' : frozen ? 'max-age=31536000, immutable' : 'no-cache' });
     res.end(body);
-  } catch { res.writeHead(404); res.end('not found'); }
+  } catch { res.writeHead(404, { 'cache-control': 'no-store' }); res.end('not found'); } // a file asked for just before it landed would otherwise stay away for the minutes a cache keeps this answer
 });
 const wss = new WebSocketServer({ server, maxPayload: 2048 });
 wss.on('connection', (ws) => {
