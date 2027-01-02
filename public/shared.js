@@ -475,12 +475,12 @@ export function move(e, input, dt) {
     if (lips.length && e.v[1] <= 0 && hold(lips, e, HALF, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
       const floor = footing(e.p), under = leafy ? walkOn(leafy, e.p, floor, STEP, onLeaf) : floor, to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz) : null;
-      if (under !== null) { // where the ground falls off steeply onto a box, down its face, not through it
-        const face = ground?.over(e.p[0], e.p[2]) ? ground.height(e.p[0], e.p[2]) : -Infinity; e.p[1] = (face <= e.p[1] + 0.01 ? Math.max(under, face) : under) + 1e-4; e.v[1] = 0; continue;
-      }
+      // where the ground falls off steeply beside a box, people go down its face to the box, not through it
+      const face = ground?.over(e.p[0], e.p[2]) ? ground.height(e.p[0], e.p[2]) : -Infinity, least = face <= e.p[1] + 0.01 ? face + 1e-4 : -Infinity;
+      if (under !== null) { e.p[1] = Math.max(under + 1e-4, least); e.v[1] = 0; continue; }
       if (to) {
         const part = Math.min(1, Math.hypot(e.v[0], e.v[2]) * t / Math.max(to.far, 1e-3));
-        slide(e, 1, (to.top + 1e-4 - e.p[1]) * part); e.v[1] = 0; continue;
+        slide(e, 1, (Math.max(to.top + 1e-4, least) - e.p[1]) * part); e.v[1] = 0; continue;
       }
     }
     const down = e.v[1] <= 0, high = e.p[1];
