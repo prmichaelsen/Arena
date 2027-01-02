@@ -20,7 +20,8 @@ summary: >
   vote between matches (30 s, last countdown of 10 s),
   Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
-  what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch),
+  what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
+  of a picked up gun at the bottom right (pickup-bar.js),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
@@ -169,6 +170,9 @@ Guns found on the map:
 - Pickup is always automatic. What happens to the gun in your hand is a Settings choice for each player, "When you pick up a gun":
   Switch at once (the default), Switch on next press (the change-gun button, or the wheel, takes the new gun for 1 second after the
   pickup, once, and then cycles again), or Don't switch. The rule is in `public/pickup-choice.js`.
+  For that second the gun's name, the button and a bar in the gun's colour are at the bottom right, and the bar is empty at the moment
+  the button stops taking the gun (`public/pickup-bar.js`; the originator asked for this on 2027-01-02). They stand above whatever else
+  has that corner. A shared slot for such messages is sketched in `design.arenacraft-hud-info-slot~90972aac`, and not built.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.

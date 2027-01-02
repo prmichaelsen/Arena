@@ -31,12 +31,12 @@ export function edges(w, h, hud) {
   const small = Math.min(w, h) < 560, half = Math.min(w, h * 16 / 9) / 2, disc = small ? 24 : 30;
   return { small, disc, gap: small ? 74 : 104, x: half - (small ? 50 : Math.max(70, half * 0.09)), top: (small ? 110 : 150) - h / 2, bottom: Math.max(small ? 68 : 130, hud.floor - h / 2 - (small ? 50 : 62)), hud, w, h };
 }
-// What of the screen is taken: `floor`, the top of the health and the gun, and on an upright phone of its buttons; `left`: the buttons at the lower
+// What of the screen is taken: `floor`, the top of the health and the gun, of the text about a gun just picked up, and on an upright phone of its buttons; `left`: the buttons at the lower
 // left of a phone or tablet, as [right, top] in px of the page.
 export function hudOf(doc, w, h) {
   const box = (e) => { const r = e?.getBoundingClientRect(); return r?.width && r.height ? r : null; }, dash = box(doc.getElementById('dash'));
   const left = [...doc.querySelectorAll('#touch button')].map(box).filter((r) => r && r.top > h * 0.3).map((r) => [r.right, r.top]); // not those in the row at the top
-  return { floor: Math.min(dash?.top ?? h - 20, ...(w < h ? left.map((r) => r[1]) : [])), left };
+  return { floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? left.map((r) => r[1]) : [])), left };
 }
 
 // Where the place `c` is, for somebody who looks along -z: [right, up, towards them]. `tan`: the tangent of half the height of their view.

@@ -61,6 +61,10 @@
   .touch #where { font-size: 12px; top: calc(46px + env(safe-area-inset-top)) } .touch #where:not(:empty) ~ #ride.seated { top: calc(64px + env(safe-area-inset-top)) } @media (max-width: 600px) { .touch #where { top: calc(150px + env(safe-area-inset-top)) } .touch #where:not(:empty) ~ #ride.seated { top: calc(72px + env(safe-area-inset-top)) } }
   body.behind:not(.touch) #how { bottom: 116px }
   #how { right: 8px; bottom: 8px; width: max-content; max-width: min(24vw, 420px); text-align: right; font-size: 14px; text-shadow: 0 0 3px #000, 0 1px 4px #000 } #how small { display: block; margin-top: 2px; font-size: 12px; opacity: .85 }
+  /* a gun just picked up, with "Switch on next press" (pickup-bar.js): in the corner, or above what is there. On a very wide screen it is where the corner of a 16:9 one is */
+  #pick { right: max(8px, calc(50vw - 88.89vh + 8px)); bottom: 0; margin-bottom: 8px; min-width: min(24vw, 240px); max-width: min(24vw, 420px); text-align: right; font-size: 14px; visibility: hidden; text-shadow: 0 0 3px #000, 0 1px 4px #000 } #pick :is(b, span) { display: block; min-height: 1.3em } #pick b { font-size: 22px } #pick i { display: block } body:not(.in) #pick { display: none }
+  #pick div { height: 6px; margin-top: 4px; background: #fff3 } #pick div i { height: 100%; background: var(--fill, #00e5ff) }
+  .touch #pick { right: clamp(8px, env(safe-area-inset-right), 18px); margin-bottom: clamp(8px, env(safe-area-inset-bottom), 18px); min-width: 150px; max-width: 28vw; font-size: 12px } .touch #pick b { font-size: 16px } @media (max-width: 600px) { .touch #pick { right: calc(16px + env(safe-area-inset-right)); max-width: 44vw } }
   #pain { inset: 0; opacity: 0; box-shadow: inset 0 0 160px 40px #f00 }
   /* the sniper's scope: a round sight in a dark surround; the rest of the screen's figures are drawn over it */
   #scope { inset: 0; display: none; background: radial-gradient(circle, #0000 44vmin, #9ab8 calc(44vmin + 1px), #000 calc(44vmin + 3px), #000 calc(44vmin + 14px), #000000eb calc(44vmin + 16px)) }
@@ -175,6 +179,7 @@
 <div class="hud" id="goals"></div>
 <div class="hud" id="tune" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span></span></div>
 <div class="hud" id="feed"></div><div class="hud" id="big"></div><div class="hud" id="how" style="display:none"><span></span><small></small></div>
+<div class="hud" id="pick" hidden><b></b><span></span><div><i></i></div></div>
 <div class="hud" id="chat"><div id="log" role="log"></div><input id="say" maxlength="120" placeholder="Enter sends" aria-label="Chat message" autocomplete="off" enterkeyhint="send"></div>
 <div class="hud" id="board"></div>
 <form id="join"></form>

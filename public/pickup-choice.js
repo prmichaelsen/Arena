@@ -33,8 +33,11 @@ export function pickupChoice(choice) {
     set choice(to) { choice = to; fresh = null; },
     // A gun you did not have. Says what to do with it: 'now', 'next' or 'never'. A newer gun starts the time again.
     got(gun, now) { fresh = choice === 'next' ? gun : null; until = now + WINDOW; return choice; },
-    // The change-gun button was pressed: the gun it takes, or null when it goes on to the next one as usual. Works once.
-    press(now, inHand, usable) { const gun = fresh; fresh = null; return gun && now <= until && gun !== inHand && usable(gun) ? gun : null; },
+    // The gun that a press at `now` takes and how much of its time is left, 1 to 0, or null when a press goes on to the next one as usual. What the
+    // screen shows (pickup-bar.js) and what the press does are both asked here, so they end at the same moment.
+    waiting(now, inHand, usable) { return fresh && now <= until && fresh !== inHand && usable(fresh) ? { gun: fresh, left: Math.min(1, (until - now) / WINDOW) } : null; },
+    // The change-gun button was pressed: the gun it takes, or null. Works once.
+    press(now, inHand, usable) { const got = this.waiting(now, inHand, usable); fresh = null; return got?.gun ?? null; },
   };
 }
 

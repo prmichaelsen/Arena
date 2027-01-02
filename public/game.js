@@ -75,7 +75,8 @@ import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
 import { goalClock, lastTen } from './last-ten.js';
-import { WINDOW, chosen, keptAs, pickupChoice } from './pickup-choice.js';
+import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
+import { pickupBar } from './pickup-bar.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
@@ -935,7 +936,7 @@ export function start(keep) {
       if (!had) {
         const then = picks.got(gun, performance.now()), { name } = S.WEAPONS[gun]; lesson = { gun, since: 0 };
         if (then === 'now') { swap(gun); big(name, 1100); } else note(`Picked up: ${name}`);
-        if (then === 'next') big(`${name} · ${gunButton()} to use it`, WINDOW, true); // gone when the button goes back to what it did
+        if (then === 'next') drawLesson(); // how to use another gun goes, and pickup-bar.js has the corner
       }
     },
     kill(m) {
@@ -1178,6 +1179,7 @@ export function start(keep) {
   // The buttons and joystick on a touch screen. Turned off for playing with a controller, only the pause button stays.
   let overlay = local.getItem('arena-overlay') !== '0';
   const byPad = () => onPad || (touching && !overlay); // the hints name controller buttons
+  const pickBar = pickupBar($('pick'));
   const gunButton = () => (byPad() ? `press ${hand.label('gun') || 'your change-gun button'}` : touching ? 'tap GUN' : 'press Q');
   const scopeHint = () => {
     const hold = !scopeToggles();
@@ -1727,7 +1729,7 @@ export function start(keep) {
     if (charging) { const shake = 0.0035 * charging.k; gun.position.x += (Math.random() - 0.5) * shake; gun.position.y += (Math.random() - 0.5) * shake; }
     const filled = charging ? charging.k : auto ? auto.left / inHand.burst : !wheel && cool[weapon] > now ? 1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload) : ready > now ? (now - reloadStart) / (ready - reloadStart) : 1;
     paintReload($('reload'), inHand, filled, { charge: charging ? charging.k : null, dry: !!auto?.dry && !inHand.open, boost: alive && me.haste && boostEnd > now });
-    powerHud(now); rideHud(now);
+    powerHud(now); rideHud(now); pickBar(now, picks.choice === 'next', alive && !over ? picks.waiting(now, weapon, usable) : null, S.WEAPONS, gunButton);
     feet.step(myId, alive && !!me.swift && speedEnd > now, { x: me.p[0], y: me.p[1], z: me.p[2] }, dt); feet.update(dt); // my own too: seen on looking back or down
     if (padScope && !hand.zoom) { scopeKey(false); padScope = false; } // the controller's button was let go
     if (!canScope()) { zooming = 0; padScope = false; } // death, another gun or the menu closes it, and it stays closed
