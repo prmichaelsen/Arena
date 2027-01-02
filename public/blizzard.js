@@ -91,13 +91,13 @@ export function blizzard(world, S, land, clockU, few) {
   sky.renderOrder = -0.3; sky.frustumCulled = false; sky.visible = false; // over the stars and the evening sky, behind everything in the level
   const walls = curtains(S, clockU, colour, few ? 3 : 5), parts = [walls, snow, sky, over]; if (S.ground?.endless && land) parts.push(plane(S, land, colour)); for (const m of parts) { m.name = 'blizzard'; world.add(m); } // named for whoever measures what it costs
   let usual = null, wind = null, last = performance.now(); const blown = new THREE.Vector3();
-  function blow(k, now, { ac, master, noise, muted }) { // k: how loud, 0 to 1
-    if (!wind && k > 0.01 && ac && noise) { const from = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); from.buffer = noise; from.loop = true; from.playbackRate.value = 0.7; f.type = 'bandpass'; f.Q.value = 1.1; g.gain.value = 0; from.connect(f).connect(g).connect(master); from.start(); wind = { from, f, g }; }
+  function blow(k, now, { ac, out, noise, muted }) { // k: how loud, 0 to 1
+    if (!wind && k > 0.01 && ac && noise) { const from = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); from.buffer = noise; from.loop = true; from.playbackRate.value = 0.7; f.type = 'bandpass'; f.Q.value = 1.1; g.gain.value = 0; from.connect(f).connect(g).connect(out); from.start(); wind = { from, f, g }; }
     if (!wind) return; const t = now / 1000, gust = 0.5 + 0.3 * Math.sin(t * 0.9) + 0.2 * Math.sin(t * 2.3 + 1);
     wind.g.gain.setTargetAtTime(muted ? 0 : k * (0.22 + 0.2 * gust), ac.currentTime, 0.15); wind.f.frequency.setTargetAtTime(260 + 420 * gust * (0.5 + 0.5 * k), ac.currentTime, 0.2);
   }
   return {
-    // above: a view that is nobody's own, from over the map, which the blizzard does not blind. sound: { ac, master, noise, muted }
+    // above: a view that is nobody's own, from over the map, which the blizzard does not blind. sound: { ac, out, noise, muted }
     frame(scene, space, camera, above, sound) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
       const { x, z } = camera.position, k = above ? 0 : thick(s, x, z), m = above ? 0 : into(s, x, z); blow(Math.max(k, above || s.inward ? k : THREE.MathUtils.smoothstep(m, s.from * 0.3, s.deep) * 0.6), now, sound);

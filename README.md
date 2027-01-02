@@ -175,6 +175,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/rocket.js` | the rocket in flight, with its flame and smoke | "Game updated" |
 | `public/dash.js`, `public/launcher.js` | how the dash beam looks at work: its blades of light, its jets, the light it leaves behind. How a dash moves is in `shared.js`, and whom it hits is in `sim.js` | "Game updated" |
 | `assets/` | fighter and gun models and surface pictures (`soldier.glb`, `gun-*.glb`, `rocket.glb`, `deck`, `panel`, `glow`, `nebula`) | nothing until `game.js` asks for a new name, as browsers keep them for a day |
+| `public/volume-groups.js` | the sliders for the announcer, the effects and the music in Settings. A new sound is connected to `mix.out.effects`; `test-volume-groups.js` fails for one that goes past its group | "Game updated" |
 | `tools/tts.sh`, `tools/tts.py` | records an announcer line into `assets/voice/`, through reflect's key and spend guard. A new level or bot needs its line recorded and listed in `LINES` in `public/announcer.js` | the next line recorded |
 | `tools/balance.js` | the weapon balance run. It plays the real rules on its own clock and never touches the running game; reports go to `.balance/`. New guns are included by themselves | nothing |
 | `public/main.js` | the page's own swapper | nothing until they refresh |

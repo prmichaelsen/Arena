@@ -33,7 +33,8 @@ summary: >
   Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
   practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about), practice boards (boards.js, board.js, board-look.js, pop-up target, moving target on a rail, target practice),
   hit sounds by family of weapon (hit-sounds.js, ballistic, energy, beam, explosive, impact, boop),
-  the side of the joystick on a phone or tablet (touch-sides.js, Joystick side, left by default, swap sides).
+  the side of the joystick on a phone or tablet (touch-sides.js, Joystick side, left by default, swap sides),
+  separate volume sliders for the announcer, the effects and the music (volume-groups.js, Announcer volume, Effects volume, Music volume).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -47,6 +48,7 @@ seeded_questions:
   - "What does Land Assist do, and how far off may a jump be?"
   - "What does Vehicle Assist do at each step of its scale?"
   - "Can crouching keep people from walking off a ledge in Arena?"
+  - "Can the music be turned down without the shots and the announcer?"
   - "How do private rooms and matchmaking work in Arena?"
   - "Does a private room take me out of the public game?"
   - "What happened to the levels Vantage V2 and Vantage V3?"
@@ -437,6 +439,10 @@ back, so a delayed connection can still aim fairly.
 The menu opens at the start and whenever you press Esc: Fight or Resume, Levels,
 Settings (match mode, weapons, bot difficulty and projectile assist, shared by everyone and set by the host; mouse speed, volume, sound, the camera, and under Graphics glow, shadows and eight more effects (`public/graphics.js`),
 remembered by the browser) and Controls.
+
+Under the volume and the sound switch are three more sliders: Announcer volume, Effects volume and Music volume. The volume is the master
+of all three. What the announcer says is the first, the match's music the third, and every other sound of the page is an effect
+(`public/volume-groups.js`).
 
 ### Third person
 

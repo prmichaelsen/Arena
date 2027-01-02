@@ -76,16 +76,16 @@ function model(kind) {
   return { g, frame, gun, block, pods, beams, jets: kind === 'bike' ? bikeJets(g, frame) : null, wheels: body.wheels ?? [], glow, dispose() { for (const m of own) m.dispose(); for (const x of [pods, block, body]) x?.dispose(); } };
 }
 
-// sound: () => ({ ac, master, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes
+// sound: () => ({ ac, out, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes
 export function garage(scene, { sound, colourOf, smoke, seen }) {
   const cars = new Map(), white = new THREE.Color(0xffffff), c1 = new THREE.Color();
   const small = phone();
   const kindOf = (id) => S.VEHICLES[id - 1]?.kind;
   function drop(id) { const c = cars.get(id); if (!c) return; scene.remove(c.look.g); c.look.dispose(); c.hum?.stop(); cars.delete(id); }
   function engine() {
-    const { ac, master } = sound(); if (!ac) return null;
+    const { ac, out } = sound(); if (!ac) return null;
     const g = ac.createGain(), f = ac.createBiquadFilter(), parts = [['sawtooth', 1], ['square', 0.5], ['sawtooth', 1.51]].map(([type, times]) => { const o = ac.createOscillator(); o.type = type; o.connect(f); o.start(); return [o, times]; });
-    g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 4; f.connect(g).connect(master);
+    g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 4; f.connect(g).connect(out);
     return { set(pitch, open, vol) { const t = ac.currentTime; for (const [o, k] of parts) o.frequency.setTargetAtTime(pitch * k, t, 0.06); f.frequency.setTargetAtTime(open, t, 0.06); g.gain.setTargetAtTime(vol, t, 0.08); },
       stop() { const t = ac.currentTime; g.gain.setTargetAtTime(0, t, 0.05); for (const [o] of parts) o.stop(t + 0.3); setTimeout(() => g.disconnect(), 600); } };
   }

@@ -128,6 +128,7 @@ import { STREAKS, chained, killNews, multiKill, streakLine } from './streaks.js'
 import { advanceNews, deathNews, relicNews, titanNews } from './news.js';
 import { flagVoice } from './flag-voice.js';
 import { tellOutbreak } from './outbreak-voice.js';
+import { mixer, volumeRows } from './volume-groups.js';
 import { territoryCaller, territoryLine } from './territory-voice.js';
 import { countdown } from './outbreak-countdown.js';
 import { bombMarks, bombNews } from './bomb.js';
@@ -281,7 +282,7 @@ export function start(keep) {
     if (misty !== open) { misty = open; const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); setFog(scene, S.fog, S.murk, open, Math.max(90, wide * 1.3), Math.max(260, wide * 4)); // a big level is clear from end to end
       camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); }
     if (S.murk && !open) veil(scene, space);
-    storm?.frame(scene, space, camera, open, { ac, master, noise: noiseBuf, muted });
+    storm?.frame(scene, space, camera, open, { ac, out: mix.out.effects, noise: noiseBuf, muted });
     pit?.frame(scene, camera, open);
     forest?.update(camera, open || !S.murk ? Infinity : S.fog.far); walks?.update(camera, open || !S.murk ? Infinity : S.fog.far);
   }
@@ -377,7 +378,8 @@ export function start(keep) {
   // ---------- sound: synthesised, apart from the recordings in sounds.js ----------
   const saved = (k, or) => { const x = parseFloat(local.getItem(`arena-${k}`)); return Number.isFinite(x) ? x : or; };
   let { ac = null, muted = saved('muted', 0) > 0, noiseBuf = null } = was, volume = saved('volume', 100), master = null;
-  function openMaster() { master = ac.createGain(); turnUp(); master.connect(ac.destination); }
+  const mix = mixer({ saved, store: (k, v) => store(k, v) }); // the announcer, the effects and the music, each with its own slider, all of them into the master
+  function openMaster() { master = ac.createGain(); turnUp(); master.connect(ac.destination); mix.open(ac, master); }
   const unheard = () => document.hidden && !watching; // the page is behind another tab, so its player is paused
   const turnUp = () => { if (master) master.gain.value = loudness(volume, unheard()); };
   document.addEventListener('visibilitychange', () => { turnUp(); if (unheard()) voice.hush(); }, { signal });
@@ -414,7 +416,7 @@ export function start(keep) {
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
   const out = () => !watching && !!people.get(myId)?.paused; // what happens in the match is not announced on a page whose player is paused: in a second tab it would be told from the other team's side as well
-  const voice = announcer({ sound: () => (muted || unheard() ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => out() || tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const voice = announcer({ sound: () => (muted || unheard() ? null : ac && master && { ac, out: mix.out.announcer, volume: volume / 100 * mix.level.announcer / 100 }), quiet: () => out() || tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
   const flags = flagVoice({ voice, out, side: () => people.get(myId)?.side, name: (id) => nameOf(id), note });
   const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side, myId) }); // the countdown before the next round
@@ -430,7 +432,7 @@ export function start(keep) {
     if (at) vol *= Math.min(1, 7 / (1 + camera.position.distanceTo(V(at))));
     if (vol < 0.004) return true;
     const g = ac.createGain(); g.gain.value = vol;
-    if (bass) { const f = ac.createBiquadFilter(); f.type = 'lowshelf'; f.frequency.value = 120; f.gain.value = bass; g.connect(f).connect(master); } else g.connect(master);
+    if (bass) { const f = ac.createBiquadFilter(); f.type = 'lowshelf'; f.frequency.value = 120; f.gain.value = bass; g.connect(f).connect(mix.out.effects); } else g.connect(mix.out.effects);
     for (const rate of name === 'rifle' ? [1, 0.5, 0.25] : [1]) { // the assault rifle plays with copies of itself one and two octaves down
       const src = ac.createBufferSource(); src.buffer = clips[name]; src.playbackRate.value = rate; src.connect(g); src.start();
     }
@@ -452,7 +454,7 @@ export function start(keep) {
       src.frequency.setValueAtTime(from, t); src.frequency.exponentialRampToValueAtTime(to, t + time);
       src.connect(g);
     }
-    g.connect(master); src.start(t); src.stop(t + time);
+    g.connect(mix.out.effects); src.start(t); src.stop(t + time);
   }
   let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
@@ -546,7 +548,7 @@ export function start(keep) {
   function hum() {
     if (!ac || muted) return null;
     const g = ac.createGain(), f = ac.createBiquadFilter(), notes = [['sawtooth', 1], ['square', 1.505], ['sine', 0.5]].map(([type, times]) => { const o = ac.createOscillator(); o.type = type; o.connect(f); o.start(); return [o, times]; });
-    g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 6; f.connect(g).connect(master);
+    g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 6; f.connect(g).connect(mix.out.effects);
     return {
       set(heat, show, at) {
         const t = ac.currentTime, near = Math.min(1, 7 / (1 + camera.position.distanceTo(at)));
@@ -560,27 +562,27 @@ export function start(keep) {
   let jets = null;
   const offered = (menu) => S.switches.some((s) => s.menu === menu);
   const jetPick = () => { const own = offered('jetpack') && local.getItem('arena-jet-sound'); return JETS.some((j) => j.id === own) ? own : JET; };
-  const jetAudio = () => jets ??= jetSounds(ac, master, loadSound);
+  const jetAudio = () => jets ??= jetSounds(ac, mix.out.effects, loadSound);
   function roar(who, at) { // called every frame while they thrust; true once the recording plays
     return !ac || jetAudio().burn(who, jetPick(), muted ? 0 : jetLoud(at ? camera.position.distanceTo(V(at)) : 0));
   }
   // Music, only for you: a random track for each match (match-music.js), until you step onto a circle on the floor (music.js) or pick one from the jukebox or in Settings.
   const loadSound = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b));
   let music = null, onCircle = null;
-  const song = matchMusic({ tune: was.tune, player: () => music ??= ac && musicPlayer(ac, master, loadSound), changed: showTune });
+  const song = matchMusic({ tune: was.tune, player: () => music ??= ac && musicPlayer(ac, mix.out.music, loadSound), changed: showTune });
   function showTune() {
     const t = track(song.tune), floor = S.circles.length > 0; $('tune').hidden = !t || !floor; $('tune').lastElementChild.textContent = called(t?.id); lightCircle?.(t?.id);
     $('set-music').textContent = joined ? called(t?.id) : 'Starts with the match'; $('set-music').disabled = !joined; choice.use(t?.id ?? STOP);
   }
   function stepMusic() { // every frame, and when the page is hidden, which stops the frames
-    song.step(joined && !watching, muted || document.hidden ? 0 : S.circles.length ? LOUD : UNDER_FIRE);
+    song.step(joined && !watching, muted || document.hidden || !mix.level.music ? 0 : S.circles.length ? LOUD : UNDER_FIRE);
     if (!S.circles.length || !alive || !locked() || watching) return;
     const on = under(S.circles, me.p)?.play; if (on === onCircle) return;
     onCircle = on; if (on) song.pick(on);
   }
   document.addEventListener('visibilitychange', stepMusic, { signal });
   // the energy laser (rainbow.js): the glow and climbing sound of anyone charging one, and its beam
-  const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, master) : null);
+  const glows = charges(scene), climb = () => (ac && !muted ? riser(ac, mix.out.effects) : null);
   // `way`: the corners of a shot that bent (bend.js). They run from the shooter's eye, so they are shifted to start at the muzzle.
   function rainbowShot(a, m0, k, own) {
     const b = m0.b, way = m0.way ?? [], from = a.map((x, i) => x - m0.a[i]), wide = S.WEAPONS[m0.w]?.wide;
@@ -649,7 +651,7 @@ export function start(keep) {
   // ---------- other fighters ----------
   const people = new Map(); // id -> {name, c, bot, mesh, hp, frags, deaths, dead, snaps}
   const beasts = creatureLook(scene, { rises: (p) => vein?.nestAt(p) }); signal.addEventListener('abort', () => beasts.dispose());
-  const calls = creatureSounds(() => (ac && master && !muted ? { ac, to: master, noise: noiseBuf } : null), () => ({ at: camera.position.toArray(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).toArray() }));
+  const calls = creatureSounds(() => (ac && master && !muted ? { ac, to: mix.out.effects, noise: noiseBuf } : null), () => ({ at: camera.position.toArray(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).toArray() }));
   const eyes = teammate(); let fireEnd = null; signal.addEventListener('abort', () => vein?.dispose()); // whose eyes I see through while I am out of a firefight; how the last one ended
   const targets = boardLook(scene); signal.addEventListener('abort', () => targets.dispose()); // the practice boards
   const sizeOf = (w) => { if (w.board) return { plate: targets.plateOf(w.id) }; const k = w.beast && CREATURES[w.beast]?.shot; return k ? { h: k.tall, half: k.half } : {}; }; // for aiming at it
@@ -800,7 +802,7 @@ export function start(keep) {
   // ---------- vehicles ----------
   // ride: the vehicle and seat I am in. wheel: the vehicle as this page drives it, when that seat is the driver's.
   let { ride = null, wheel = null, rideAt = 0, bumped = 0 } = was;
-  const cars = garage(scene, { sound: () => ({ ac, master, muted }), colourOf: (id) => people.get(id)?.c ?? 0xffb23f, seen: () => camera.position,
+  const cars = garage(scene, { sound: () => ({ ac, out: mix.out.effects, muted }), colourOf: (id) => people.get(id)?.c ?? 0xffb23f, seen: () => camera.position,
     smoke(at, burning) { const p = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: burning && Math.random() < 0.4 ? 0xff7a1f : 0x2a2624, transparent: true })), side = Math.random() - 0.5; p.position.set(...at); effect(p, 0.9, (k, dt) => { p.position.y += 3 * dt; p.position.x += side * dt; p.scale.setScalar(2.5 + k * 7); p.material.opacity = 0.7 * (1 - k); }); } });
   cars.snap(was.cars?.t ?? 0, was.cars?.rows);
   let carsSaid = was.cars ?? null; // the last word from the server, for the next version of this file
@@ -1329,6 +1331,8 @@ export function start(keep) {
   $('set-fire').onchange = (e) => { fires.set(e.target.value); showSettings(); };
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
+  // Let go of, each is heard once: the effects by the sound the master has, the announcer by a word unless one is being said. The music plays anyway.
+  volumeRows($, mix, (g) => { startAudio(); if (g === 'effects') sfx.item(); else if (g === 'announcer' && voice.busy() <= 0) say('Fight'); });
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
   const noEffects = () => { if (light) big('Performance mode is on: no effects', 1400); return light; }; // B and G
   const setGlow = (x) => { if (noEffects()) return; bloom.enabled = x; store('glow', +x); showSettings(); };
