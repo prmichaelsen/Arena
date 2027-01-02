@@ -17,6 +17,7 @@ import { drive as driveHelped, rivals } from './vehicle-assist.js';
 import { garage } from './garage.js';
 import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
+import { label } from './name-tags.js';
 import { boardLook } from './board-look.js';
 import { creatureLook } from './creature-look.js';
 import { KINDS as CREATURES } from './creature-kinds.js';
@@ -109,7 +110,7 @@ import { tellOutbreak } from './outbreak-voice.js';
 import { countdown } from './outbreak-countdown.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
-import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
+import { feedLine, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 import { panes } from './thin-ice.js';
 import { melt } from './ice-melt.js';
 import { kerbs } from './lip-look.js';
@@ -609,17 +610,6 @@ export function start(keep) {
 
   // ---------- other fighters ----------
   const people = new Map(); // id -> {name, c, bot, mesh, hp, frags, deaths, dead, snaps}
-  function label(text, colour, team) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 80;
-    const g = c.getContext('2d'); g.font = '600 46px monospace'; g.textAlign = 'center';
-    g.lineWidth = 8; g.strokeStyle = '#000'; g.strokeText(text, 256, 55);
-    g.fillStyle = colour; if (colour === 'rainbow') { const half = g.measureText(text).width / 2, fade = g.fillStyle = g.createLinearGradient(256 - half, 0, 256 + half, 0); SPARKS.forEach((c, i) => fade.addColorStop(i / (SPARKS.length - 1), `#${c.toString(16)}`)); }
-    g.fillText(text, 256, 55);
-    if (team !== undefined) drawMark(g, team, Math.max(26, 256 - g.measureText(text).width / 2 - 28), 39, 17);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); // or its clear corners would hide the planet's rings behind it
-    s.scale.set(3.2, 0.5, 1); s.position.y = 2.35;
-    return s;
-  }
   const beasts = creatureLook(scene); signal.addEventListener('abort', () => beasts.dispose());
   const targets = boardLook(scene); signal.addEventListener('abort', () => targets.dispose()); // the practice boards
   const sizeOf = (w) => { if (w.board) return { plate: targets.plateOf(w.id) }; const k = w.beast && CREATURES[w.beast]?.shot; return k ? { h: k.tall, half: k.half } : {}; }; // for aiming at it
