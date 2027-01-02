@@ -14,8 +14,9 @@
 // @scry.entry.end
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { MODE_LINES } from './public/announcer.js';
 import { NEXT, NUMBERS, TALLY_LINES, WON, countdown } from './public/outbreak-countdown.js';
-import { INFECTED, START, lastWord, tellOutbreak } from './public/outbreak-voice.js';
+import { ALL, INFECTED, START, lastWord, tellOutbreak } from './public/outbreak-voice.js';
 import { clip } from './tools/clip-length.js';
 import { lineFile } from './public/teams.js';
 import { REST, ROUND } from './mode-outbreak.js';
@@ -67,7 +68,7 @@ st.nextMode = { id: 'outbreak', at: now }; run(1); assert.equal(sick().length, 1
   until(4600); wipe(); until(3700); strike(z, last); run(0.1); const at = now; assert(st.m.rest, 'the round is over');
   for (const f of four) { const { heard } = pages.get(f.id); assert.deepEqual(heard.map((h) => h.t).filter((t) => t !== INFECTED), ['Four']); if (f !== last) assert(heard.every((h) => h.end <= at), 'the number being said ends with the round'); }
   assert.equal(pages.get(last.id).said.at(-1), INFECTED); wipe(); run(REST / 1000 + 4);
-  for (const f of four) assert.deepEqual(pages.get(f.id).said, [start(f)], 'no count, no winners and no "Next round"');
+  for (const f of four) assert.deepEqual(pages.get(f.id).said.filter((l) => l !== ALL), [start(f)], 'no count, no winners and no "Next round"');
 }
 { // others turn during the countdown: it goes on, without the count of survivors, and "Infected" is said to the end
   const [z] = sick(), [p, q] = well(); until(13000); strike(z, p); until(10600); wipe(); strike(z, q); until(8500);
@@ -85,6 +86,6 @@ st.nextMode = { id: 'outbreak', at: now }; run(1); assert.equal(sick().length, 1
 { // the page and the recordings
   for (const t of NUMBERS) assert(length(t) > 400 && length(t) < 950, `"${t}" takes ${length(t)} ms`); for (const t of TALLY_LINES) assert(fs.existsSync(file(t)), t); assert(length(WON) < REST, 'it is over before the next round');
   const js = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8');
-  assert.match(js, /voice\.fetch\(\[\.\.\.COUNT_LINES, \.\.\.TALLY_LINES\]\)/); assert.match(js, /tally\.clock\(over \|\| mode !== 'outbreak' \? null : gm\)/); assert.match(js, /tally\.news\(m, myId\)/); assert.match(js, /if \(over \|\| !tally\.counting\(\)\) say\(text\)/);
+  for (const t of TALLY_LINES) assert(MODE_LINES.outbreak.includes(t), t); assert.match(js, /tally\.clock\(over \|\| mode !== 'outbreak' \? null : gm\)/); assert.match(js, /tally\.news\(m, myId\)/); assert.match(js, /quiet: \(\) => tally\.counting\(\)/);
 }
 console.log('Outbreak: "Ten" to "One" with the clock, then "Survivors win this round" and "Next round"; it stops when the last survivor turns');

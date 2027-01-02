@@ -85,10 +85,12 @@ import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
 import { levelOf } from './gone-levels.js';
-import { announcer } from './announcer.js';
+import { DRAW, POWERS, announcer } from './announcer.js';
+import { QUICK, STREAKS, killNews, multiKill, streakLine } from './streaks.js';
+import { advanceNews, deathNews, relicNews, titanNews } from './news.js';
 import { caller, flagNews } from './flag.js';
-import { COUNT_LINES, tellOutbreak } from './outbreak-voice.js';
-import { TALLY_LINES, countdown } from './outbreak-countdown.js';
+import { tellOutbreak } from './outbreak-voice.js';
+import { countdown } from './outbreak-countdown.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
@@ -335,7 +337,7 @@ export function start(keep) {
     if (ac) return; ac = new AudioContext(); openMaster();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    loadClips(); loadLaunches(); loadVoice(); if (mode === 'outbreak') loadCounts(); loadDash();
+    loadClips(); loadLaunches(); loadVoice(); voice.mode(mode); loadDash();
   }
   const clips = {};
   function loadClips() {
@@ -357,10 +359,9 @@ export function start(keep) {
   $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
-  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master }), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
   const flagCalls = caller((text) => { if (!voice.has(text)) return 0; say(text); return voice.has(text); });
-  const loadCounts = () => voice.fetch([...COUNT_LINES, ...TALLY_LINES]);
   const tally = countdown({ say: sayHere, next, busy: voice.busy, hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
@@ -425,7 +426,8 @@ export function start(keep) {
     empty: () => sound({ type: 'square', from: 420, to: 110, time: 0.18, vol: 0.12 }),
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
-  function announce(text) { big(text); if (over || !tally.counting()) say(text); }
+  function announce(text) { big(text); voice.kill(text); }
+  function tellEvent({ big: text, ms, note: small, line }) { if (small) note(small); if (text) big(text, ms); if (line) voice.turn(line); } // news.js
 
   // ---------- effects ----------
   const effects = [];
@@ -793,7 +795,7 @@ export function start(keep) {
   let greet = false; // just joined: say which team I am on
   const edges = edgeMarks($('edges')), hitsFrom = hitMarks(edges, () => ({ p: me.p, yaw })); // marks at the edge of the screen, and the red ones among them
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
-  let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
+  let { lastKill = 0, chain = 0, bloodDrawn = false } = was;
   // gunfire beside me, marked at that edge of the screen, in a room that has it on (side-shots.js)
   const shotHeard = sideShots(edges, () => (alive && !watching && keep.level.dials?.sideshots ? { me: me.p, yaw, half: Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) } : null));
   const scan = radar($('radar'), { people, mate, crouch: () => S.SPEED * S.LOW_SPEED, view: () => (alive && !watching ? { mode: keep.level.dials?.radar, id: myId, me: me.p, yaw } : null) }); // a room setting (radar.js)
@@ -888,20 +890,18 @@ export function start(keep) {
     pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) { shotHeard('pulse', m.p); sfx.pulse(m.p); } },
     // what happens in a match mode, for everyone to hear of
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
-    relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
+    relic(m) { if (m.what === 'take') sfx.speed(); tellEvent(relicNews(m, { me: myId, name: nameOf })); },
     flag(m) { const n = flagNews(m, { side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.line) flagCalls.say(n.line); }, // Capture the Flag (flag.js): the announcer tells it, nothing large on the screen
     bomb(m) { // the Bomb mode (bomb.js)
-      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, true); if (n.sound) sfx.speed(); };
+      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, true); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
       if (m.what === 'round') setTimeout(tell, 700); else tell();
     },
     advance(m) {
-      const ours = () => people.get(myId)?.side === m.attack;
-      if (m.what === 'half') setTimeout(() => { if (!signal.aborted && people.get(myId)?.side !== undefined) big(ours() ? 'You attack: take A' : 'You defend A', 2600); }, 700);
-      else if (m.what === 'taken') { sfx.speed(); big(m.on < 2 ? `${'ABC'[m.on]} is taken: ${ours() ? 'on to' : 'fall back to'} ${'ABC'[m.on + 1]}` : `${'ABC'[m.on]} is taken`, 2600); }
-      else big(`${TEAMS[m.attack].name} took ${m.on} of 3. The teams swap`, 4500);
+      const tell = () => { if (!signal.aborted) tellEvent(advanceNews(m, { side: people.get(myId)?.side, teams: TEAMS })); };
+      if (m.what === 'taken') sfx.speed(); if (m.what === 'half') setTimeout(tell, 700); else tell();
     },
-    titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
-    outbreak(m) { if (m.what === 'round') loadCounts(); tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame, counting: tally.counting }); tally.news(m, myId); }, // outbreak-voice.js, outbreak-countdown.js
+    titan(m) { sfx.speed(); tellEvent(titanNews(m, { me: myId, name: nameOf })); },
+    outbreak(m) { tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame, counting: tally.counting }); tally.news(m, myId); }, // outbreak-voice.js, outbreak-countdown.js
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); shotHeard(m.w, m.p); },
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) { beams.fire(m.by, w, m.d, m.k, hum); if (m.by !== myId) shotHeard(m.w, beamFrom(m.by)?.at.toArray()); } },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
@@ -918,7 +918,7 @@ export function start(keep) {
         const p = S.POWERS[power], now = performance.now(), left = [jetEnd - now, boostEnd - now, 0, speedEnd - now];
         left[{ jetpack: 0, haste: 1, speed: 3 }[power]] = p.lasts; powered(left);
         if (power === 'jetpack') { me.fuel = 1; me.dry = false; }
-        if (power === 'speed') sfx.speed(); else sfx.gun();
+        if (power === 'speed') sfx.speed(); else sfx.gun(); voice.aside(POWERS[power]);
         return big({ jetpack: `JETPACK · hold ${byPad() ? 'your jump button' : touching ? 'FLY' : 'Space'}`, haste: 'OVERDRIVE · reload twice as fast', speed: 'SPEED BOOST' }[power], 2000);
       }
       if (!gun) return sfx.item();
@@ -937,20 +937,23 @@ export function start(keep) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
       const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'BOMB' ? [who, ' was caught by the bomb'] : m.w === COLD ? [who, ' froze in the blizzard'] : m.w === SUNK ? [who, ' sank in the death bog'] : m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
-      if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.w === COLD ? 'You froze in the blizzard' : m.w === SUNK ? 'You sank in the death bog' : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
+      if (m.who === myId) { getOut(); alive = false; powered(); const d = deathNews(m, { me: myId, name: nameOf }); big(d.big, d.ms); if (d.line) voice.aside(d.line); }
       else if (m.by === myId) {
-        sfx.kill(); const now = performance.now(); streak++;
-        const quick = now - lastKill < 3000; lastKill = now;
-        if (quick) announce('Double kill'); else if (streak === 5) announce('Rampage'); else if (!bloodDrawn) announce('First blood'); else big(`${m.h ? 'Headshot! ' : ''}You fragged ${nameOf(m.who)}`, 1500);
+        sfx.kill(); const now = performance.now(); chain = now - lastKill < QUICK ? chain + 1 : 1; lastKill = now;
+        const n = killNews({ n: m.n, chain, first: !bloodDrawn, head: m.h, who: nameOf(m.who) }); if (n?.line) announce(n.line); else if (n) big(n.text, n.ms);
+      }
+      if (STREAKS[m.n]) { // for everybody: in the feed always, and large where that takes no other text away. My own "Double kill" comes first
+        const text = streakLine(nameOf(m.by), m.n), mine = m.by === myId, large = () => big(text, 2200, !mine); note(text); voice.streak(nameOf(m.by), m.n);
+        if (mine && chain > 1) inGame(() => { if (!over && $('big').textContent === multiKill(chain)) large(); }, 1100); else if (mine || performance.now() > bigEnd) large();
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; won = m.team === -1 ? 'Nobody wins: a draw' : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; announce(won); $('big').style.opacity = 1; },
+    over(m) { over = true; voice.clear(); flagCalls.clear(); won = m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; big(won); voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
     voted(m) { note(`${m.n ? m.tied ? 'A tie, drawn by lot' : 'The vote' : 'Nobody voted, so once more'}: ${MODES[m.mode]?.name} on ${m.name}${KITS[m.kit] ? `, ${KITS[m.kit].name}` : ''}`); },
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); voice.again(); if (ac) loadVoice(); tally.clock(null); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
+      over = false; bloodDrawn = false; lastKill = chain = 0; clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
@@ -1105,7 +1108,7 @@ export function start(keep) {
   // And the match mode: a new one starts a new match for everyone (sim.js).
   let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null, gm = null } = was; // score: of the two teams; gm: how the match mode stands (objective.js)
   let { vt = null, won = '' } = was; // vt: the vote on the next match, while it is open (vote.js); won: who won the last one
-  function showMode(id) { if (id) mode = id; if (mode === 'bomb') loadBomb(); if (mode === 'outbreak') loadCounts(); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
+  function showMode(id) { if (id) mode = id; if (mode === 'bomb') loadBomb(); voice.mode(mode); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
   $('set-mode').onchange = (e) => {
     const id = e.target.value; $('modeline').textContent = MODES[id].about;
     if (keep.connected() && joined) { tell({ t: 'mode', id }); return; }
@@ -1808,9 +1811,9 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); scan.heard(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
+        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

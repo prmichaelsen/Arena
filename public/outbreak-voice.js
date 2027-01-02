@@ -14,8 +14,8 @@
 //   - "outbreak announcer lines"
 // @scry.entry.end
 // Recorded in assets/voice/. The first three are in LINES in announcer.js; the counts are fetched only when Outbreak is played.
-export const INFECTED = 'Infected', START = { sick: 'You start infected', well: 'Survive' };
-export const OUTBREAK_LINES = [INFECTED, START.sick, START.well];
+export const INFECTED = 'Infected', ALL = 'Everyone is infected', START = { sick: 'You start infected', well: 'Survive' };
+export const OUTBREAK_LINES = [INFECTED, START.sick, START.well, ALL];
 // Ten at most: with more than that left the end is far off and people turn faster than a line is said. The status line always has the number.
 export const COUNT_LINES = ['One survivor remaining', ...['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'].map((n) => `${n} survivors remaining`)];
 export const countLine = (left) => COUNT_LINES[left - 1] ?? null; // none for nobody left: that ends the round, which has its own text
@@ -34,6 +34,6 @@ export function tellOutbreak(m, { me, side, name, note, big, say, next, after, c
     if (m.who === me) { next.clear(); say(INFECTED); return; } // only that; the count is in the status line
     note(m.by === undefined ? `${name(m.who)} is infected` : `${name(m.by)} infected ${name(m.who)}`); // nobody did it when the last of the infected has left and someone is chosen by lot
     const count = countLine(m.left); if (count && side() && !counting()) next.say(count); else next.clear();
-  } else if (m.what === 'end') { next.clear(); big(m.left ? `${m.left} survived` : 'Everyone is infected', 3500); }
+  } else if (m.what === 'end') { next.clear(); big(m.left ? `${m.left} survived` : ALL, 3500); if (!m.left && side()) next.say(ALL); } // "Survivors win this round" is in outbreak-countdown.js
   else after(() => { const mine = side(); big(START[mine] ?? START.well, 2600); if (START[mine]) next.say(START[mine]); }, 700); // at a match's start the level's name is being said
 }

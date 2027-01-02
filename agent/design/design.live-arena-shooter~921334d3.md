@@ -16,6 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
+  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, what is not spoken and why),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   vote between matches (30 s, last countdown of 10 s),
   Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
@@ -30,6 +31,7 @@ rationale: >
 applies: >
   changing the arena game, adding a gun or level, planning the live demo
 seeded_questions:
+  - "Which kill streaks and multi-kills does the announcer call?"
   - "What does Land Assist do, and how far off may a jump be?"
   - "How do private rooms and matchmaking work in Arena?"
   - "What happened to the levels Vantage V2 and Vantage V3?"
@@ -287,8 +289,23 @@ back, so a delayed connection can still aim fairly.
   again. The Sandbox only comes up when it was just played. While others vote,
   the menu cannot change the level or the mode. With only bots there is no
   vote, and the same match starts again after 9 s.
-- The announcer calls first blood, double kill (two within 3 s) and rampage
-  (five without dying).
+- **The announcer says what is written large during a match**
+  (`public/announcer.js`). Ordinary kills and headshots are only written (the
+  originator, 2027-01-02); the other exceptions are in `SILENT` there, each
+  with its reason. `test-announcer.js` fails when a new large text is neither
+  said nor listed.
+  - Kills within 3 s of the one before, heard by whoever makes them: Double,
+    Triple, Quadra, Penta, Hexa, Septa, Octa, Nona and Deca kill, and "Mega
+    kill" for every one after that. The first kill of a match is "First blood".
+  - Kills in a row without dying, told to everybody (`public/streaks.js`):
+    "<name> is on a rampage" at 5, "is dominating" at 10, "is unstoppable" at
+    15, "is godlike" at 20. The server counts them. Bots count like people.
+  - A bot's name is part of a recording. A person's is said by a voice of
+    their listener's own browser, followed by a recording of the rest. Where
+    that cannot be, the announcer says "Rampage" and the name is only read.
+  - When both come from one kill, one's own multi-kill is said first and the
+    streak after it. No line runs over another, except that a newer multi-kill
+    cuts an older one off.
 - On screen, health, gun, shots left, reload bar and speed sit together at the
   bottom centre, with no dark backdrop. The score stays at the top centre. The
   kill feed is top right.

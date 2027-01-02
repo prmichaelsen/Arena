@@ -133,7 +133,8 @@ export function create(st, level, { send, cast }) {
     if (p.car) cars.drop(p);
     p.dead = true; p.has = {}; p.thrust = false; p.charging = null; p.deaths++; p.respawn = Date.now() + 1800;
     if (by !== p) { by.frags++; sides.score(by); } // dying never costs points, even by your own hand
-    cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p) });
+    p.row = 0; if (by !== p && person(by)) by.row = (by.row || 0) + 1; // kills in a row, which the page tells of (public/streaks.js)
+    cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p), ...(by !== p && by.row && { n: by.row }) });
     if (modes.on) { modes.ask('killed', p, by); roster(); } // its points decide it, in modes.js
     else if (sides.on() ? st.score[by.team] >= limit() : by.frags >= limit()) finish(sides.on() ? { team: by.team, name: TEAMS[by.team].name } : { id: by.id, name: by.name });
   }
@@ -861,7 +862,7 @@ export function create(st, level, { send, cast }) {
   // the same level from the start
   function again(name) {
     st.overUntil = 0; st.vote = null; st.rockets = []; crates.reset(); cars.reset(); sides.deal();
-    for (const p of all()) { p.frags = 0; p.deaths = 0; }
+    for (const p of all()) { p.frags = 0; p.deaths = 0; p.row = 0; }
     modes.begin(); for (const p of all()) spawn(p);
     roster(); cast({ t: 'start', name });
   }
@@ -896,7 +897,7 @@ export function create(st, level, { send, cast }) {
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (!person(p)) dismiss(p);
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit, dials: st.dials } });
-    for (const p of all()) { p.frags = 0; p.deaths = 0; p.dead = true; }
+    for (const p of all()) { p.frags = 0; p.deaths = 0; p.row = 0; p.dead = true; }
     sides.deal(); modes.begin();
     for (const p of all()) spawn(p);
     setDummies(); setFlyers(); setWanderers(); beasts.setPens(); roster();

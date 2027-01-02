@@ -78,14 +78,16 @@ export function bombStatus(gm, who, mine, side, clock) {
   const it = by ? (by === mine ? 'You have the bomb: plant it on A or B' : `${who(by)} has the bomb`) : loose ? `${ours ? 'Pick up the bomb' : 'Nobody has the bomb'}${bomb.left !== undefined ? `, ${Math.ceil(bomb.left / 1000)} s left` : ''}` : 'Attack: plant the bomb on A or B';
   return `${ours ? '' : `${TEAMS[gm.attack]?.name} attacks  ·  `}${it}${time}`;
 }
-// What to tell of an event: { big, ms, note, sound }. The defenders are not told who has the bomb.
+const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ROUND = ['Your team takes the round', 'The other team takes the round'], START = ['You attack: get the bomb', 'You defend A and B'], MINE = 'You have the bomb', LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
+export const BOMB_LINES = [...Object.values(REASONS), ...ROUND, ...START, MINE, LOOSE, HOME, planted(0), planted(1)]; // recorded in assets/voice/
+// What to tell of an event: { big, ms, note, sound, lines }, `lines` for the announcer. The defenders are not told who has the bomb.
 export function bombNews(m, { mine, side, name, attack }) {
   const theirs = side !== undefined && side !== (m.attack ?? attack);
-  if (m.what === 'round') return side === undefined ? {} : { big: theirs ? 'You defend A and B' : 'You attack: get the bomb', ms: 2600 };
-  if (m.what === 'take') return m.by === mine ? { big: 'You have the bomb', ms: 1800, sound: true } : theirs ? {} : { note: `${name(m.by)} has the bomb` };
-  if (m.what === 'drop') return theirs ? {} : { note: `${name(m.by)} dropped the bomb` };
-  if (m.what === 'back') return theirs ? {} : { note: 'The bomb is back at the start' };
-  if (m.what === 'planted') return { big: `Bomb planted on ${'AB'[m.site]}`, ms: 2200, note: `${name(m.by)} planted the bomb`, sound: true };
+  if (m.what === 'round') return side === undefined ? {} : { big: START[+theirs], ms: 2600, lines: [START[+theirs]] };
+  if (m.what === 'take') return m.by === mine ? { big: MINE, ms: 1800, sound: true, lines: [MINE] } : theirs ? {} : { note: `${name(m.by)} has the bomb` };
+  if (m.what === 'drop') return theirs ? {} : { note: `${name(m.by)} dropped the bomb`, lines: [LOOSE] };
+  if (m.what === 'back') return theirs ? {} : { note: HOME, lines: [HOME] };
+  if (m.what === 'planted') return { big: planted(m.site), lines: [planted(m.site)], ms: 2200, note: `${name(m.by)} planted the bomb`, sound: true };
   if (m.what === 'defused') return { note: `${name(m.by)} defused the bomb` };
-  return { big: `${{ boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }[m.what]}: ${m.won === side ? 'your team takes' : `${TEAMS[m.won].name} takes`} the round`, ms: 4000 };
+  return { lines: [REASONS[m.what], ...(side === undefined ? [] : [ROUND[+(m.won !== side)]])], big: `${REASONS[m.what]}: ${m.won === side ? 'your team takes' : `${TEAMS[m.won].name} takes`} the round`, ms: 4000 };
 }

@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -19,6 +19,7 @@ applies: >
 seeded_questions:
   - "What do I have to do when I add something new to Arena?"
   - "Does a new gun or vehicle go in the Sandbox?"
+  - "Does a new text on the screen need an announcer line?"
   - "arena sandbox standing rule"
 @scry.entry.end -->
 
@@ -58,6 +59,10 @@ Not everybody in `st.players` plays. Dummies, flyers and wanderers are part of t
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a
 person in a browser and `person(p)` for whoever fights, people and bots, not `!p.bot`. On the page leave out
 `w.beast` where you leave out `w.dummy`.
+
+A large text about something that happens in a match is also said by the
+announcer: record a line and list it in `public/announcer.js`, or put the text
+into `SILENT` there with the reason. `test-announcer.js` checks it.
 
 Add a check to the tests that the Sandbox has it. `test.js` does this for
 guns and `test-vehicles.js` for vehicles.

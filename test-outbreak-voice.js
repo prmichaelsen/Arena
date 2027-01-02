@@ -14,7 +14,7 @@
 // @scry.entry.end
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { LINES } from './public/announcer.js';
+import { LINES, MODE_LINES } from './public/announcer.js';
 import { COUNT_LINES, OUTBREAK_LINES, countLine, lastWord, tellOutbreak } from './public/outbreak-voice.js';
 import { lineFile } from './public/teams.js';
 import { REST, ROUND } from './mode-outbreak.js';
@@ -57,7 +57,7 @@ const heard = (who, line, ...others) => assert.deepEqual(said(), four.map((p) =>
   for (const [id, { notes }] of pages) assert.deepEqual(notes, id === p.id ? [] : [`P${z.id} infected P${p.id}`], 'the others keep their line in the feed');
   run(3); wipe(); strike(p, q); heard(q, 'One survivor remaining');
   const [r] = well(); run(3); wipe(); put(r, [0, 0.01, 0], { hp: 1 }); game.message(r.id, { t: 'fire', w: 'rocket', d: [0, -1, 0] }); run(0.3); assert(r.dead && !r.sick); assert.deepEqual(said(), [], 'dying by your own hand is no infection');
-  run(3); wipe(); strike(q, r); run(3); heard(r, null, 'the last one ends the round: no count of nobody'); assert(pages.get(z.id).large.includes('Everyone is infected'));
+  run(3); wipe(); strike(q, r); run(3); assert.deepEqual(said(), four.map((p) => [p.id, ...(p === r ? ['Infected'] : []), 'Everyone is infected']), 'the last one ends the round: that is said, and no count of nobody'); assert(pages.get(z.id).large.includes('Everyone is infected'));
   run(REST / 1000); wipe(); run(ROUND / 1000); run(REST / 1000); assert.equal(said().length, 4); assert(said().every(([, ...lines]) => lines.every((l) => l === 'Survive' || l === 'You start infected')), 'a new round is no infection, also for a survivor who starts it infected');
 }
 { // two turn at once: the count that waits gives way to the newer one
@@ -83,6 +83,6 @@ const heard = (who, line, ...others) => assert.deepEqual(said(), four.map((p) =>
 assert.equal(countLine(0), null); assert.equal(countLine(1), 'One survivor remaining'); assert.equal(countLine(10), 'Ten survivors remaining'); assert.equal(countLine(11), null);
 { // the page: the recordings, the lines it loads, and the large text as it was
   for (const t of [...OUTBREAK_LINES, ...COUNT_LINES]) assert(fs.statSync(new URL(`.${lineFile(t)}`, import.meta.url)).size > 10000, `no recording of "${t}"`);
-  const js = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'); for (const t of OUTBREAK_LINES) assert(LINES.includes(t), t); assert.match(js, /outbreak\(m\) \{ if \(m\.what === 'round'\) loadCounts\(\); tellOutbreak\(m, \{ me: myId,/); assert.match(js, /if \(turned\) big\('You are infected', 2600\)/);
+  const js = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'); for (const t of OUTBREAK_LINES) assert(LINES.includes(t), t); for (const t of COUNT_LINES) assert(MODE_LINES.outbreak.includes(t), t); assert.match(js, /outbreak\(m\) \{ tellOutbreak\(m, \{ me: myId,/); assert.match(js, /if \(turned\) big\('You are infected', 2600\)/);
 }
 console.log('Outbreak: "Infected" is said to whoever turns and to nobody else, the others hear how many survivors are left; each hears their side at the start of a round');
