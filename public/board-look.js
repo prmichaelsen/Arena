@@ -22,7 +22,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHAPES, THICK, plate } from './board.js';
 import { flasher } from './soldier.js';
 
-const YELLOW = '#ffc21f', BLACK = '#14161c', LIT = 0x9dff6a, GLOW = 0.35;
+const YELLOW = '#ffc21f', BLACK = '#14161c', LIT = 0x7dff5a, GLOW = 0.35, PLAIN = new THREE.Color(1, 1, 1), GREEN = new THREE.Color(0.2, 1.2, 1); // times the yellow of the painting that is green, and its black stays dark
 
 function paint(b) { // both faces: black, and everything a little inside its edge yellow, with the mark of a crash test dummy
   const { parts, head } = SHAPES[b.shape] ?? SHAPES.plain, k = Math.min(128, 512 / Math.max(b.w, b.h)), c = document.createElement('canvas'), g = c.getContext('2d'), edge = Math.min(0.07, b.w * 0.06) * k; c.width = Math.ceil(b.w * k); c.height = Math.ceil(b.h * k);
@@ -67,7 +67,7 @@ export function boardLook(scene) {
       const key = kept(b); let c = about.get(id); if (c && c.key !== key) { gone(id); c = null; } if (!c) about.set(id, c = { ...make(b), key });
       const own = told.get(id), lit = own?.lit ?? b.lit, full = own?.full ?? b.full ?? (b.hp && hp < b.hp ? Math.max(0, hp / b.hp) : undefined);
       Object.assign(c, { seen: true, b, pose: { p, yaw, lean } }); c.stand.position.set(...p); c.stand.rotation.set(lean, yaw, 0); c.flash(hit);
-      c.face.emissive.set(lit ? LIT : 0xffffff); c.face.emissiveIntensity = lit ? 1.1 : GLOW; c.meter.set(lean < 0.5 ? full : undefined, lit ? LIT : YELLOW);
+      c.face.color.copy(lit ? GREEN : PLAIN); c.face.emissive.copy(c.face.color); c.face.emissiveIntensity = lit ? 0.6 : GLOW; c.meter.set(lean < 0.5 ? full : undefined, lit ? LIT : YELLOW);
     },
     frame() { for (const [id, c] of about) if (c.seen) c.seen = false; else gone(id); },
     tell(id, what) { if (what) told.set(id, what); else told.delete(id); },
