@@ -15,7 +15,7 @@ import { beside } from './public/vehicles.js';
 import { trace } from './rail-bounce.js';
 import { FLYING, flying, takeOff, thrustLeft } from './bot-jet.js';
 import { NEWBIE, newbie } from './newbie.js';
-import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf } from './public/modes.js';
+import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf, plays } from './public/modes.js';
 import { KITS, isKit, outfit } from './public/kits.js';
 import { changes, clean, tuned } from './public/dials.js';
 import { aimsDown, ownShare } from './public/rocket-jump.js';
@@ -31,8 +31,9 @@ import { ringPoints } from './hill-places.js';
 import { checkCreatures, creatures, kindOf } from './creatures.js';
 import { boards } from './boards.js';
 import { checkBoards } from './public/board.js';
+import { checkNests } from './public/firefight.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
-export const checkLevel = (l) => { S.checkLevel(l); checkCreatures(l); for (const x of S.allLevels(l)) checkBoards(x); };
+export const checkLevel = (l) => { S.checkLevel(l); checkCreatures(l); for (const x of S.allLevels(l)) { checkBoards(x); checkNests(x); } };
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
 const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is kept, ms (nobody sees them meanwhile)
@@ -53,7 +54,7 @@ export function create(st, level, { send, cast }) {
   const menu = levels.filter((l) => !l.hidden).map(({ id, name, about, card, boxes, ground, land, wood }) => (card ? { id, name, about, card } : { id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
     plan: boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(tuned(bare(), st.dials), st.kit), menu, ...(st.tutorial ? { tutorial: true } : {}) }); // with the room's dials (dials.js), and the guns and pickups of the kit (kits.js)
-  let now_ = playing(); st.level = now_.id; S.setLevel(now_);
+  let now_ = playing(); st.level = now_.id; S.setLevel(now_); if (!plays(st.mode, now_)) st.mode = 'deathmatch';
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
   const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
   const all = () => Object.values(st.players);
@@ -74,7 +75,7 @@ export function create(st, level, { send, cast }) {
   const prop = (p) => p.dummy || p.flyer || p.wander || p.pen || p.board; // part of the level, not a fighter
   const human = (p) => !p.bot && !p.beast; // a person in a browser
   const person = (p) => !prop(p) && !p.beast; // somebody who plays, or a bot in their place: all that scores, teams, modes and pickups are about. A creature is not, but it can be fought
-  const sides = twoTeams(st, { fighters: () => all().filter(person) }), modes = matchModes(st, { fighters: () => all().filter(person), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
+  const sides = twoTeams(st, { fighters: () => all().filter(person) }), modes = matchModes(st, { fighters: () => all().filter(person), human, get beasts() { return beasts; }, level: () => now_, over: (what) => finish(what), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
   const mates = (a, b) => sides.mates(a, b) || (!!a && !!b && (a.beast && b.beast ? a !== b : person(a) && person(b) && !!modes.ask('mates', a, b))); // cannot hurt each other
   const colourOf = (p) => (!person(p) ? p.colour : modes.ask('colour', p) ?? sides.colour(p));
   // a Titan is bigger than the rest: how high and how much wider someone is to a shot. On top of that goes S.SIZE, how big everybody is
@@ -126,7 +127,7 @@ export function create(st, level, { send, cast }) {
     if (p.flyer) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return; } // never harmed
     if (p.board) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return targets.hurt(p, amount, by, weapon, head); }
     if (p.beast) { // no score for it, and nobody's death to the match
-      p.hp -= Math.round(amount); if (by && by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
+      modes.ask('wounded', p, by, Math.min(p.hp, Math.round(amount))); p.hp -= Math.round(amount); if (by && by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
       if (p.hp <= 0) beasts.die(p, by, weapon, head);
       return;
     }
@@ -795,7 +796,7 @@ export function create(st, level, { send, cast }) {
     }
     if (S.move(b, leafward(b, heed(b, input), now), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
-  const beasts = creatures(st, { all, add, cast, level: () => now_, slowed, here, person, hurt, graph: () => { routes(true); return paths; }, still: (f) => { S.setCrates(0); const got = f(); crates.place(); return got; } }); beasts.settle(); // creatures.js
+  const beasts = creatures(st, { all, add, cast, level: () => now_, slowed, here, person, hurt, graph: () => { routes(true); return paths; }, still: (f) => { S.setCrates(0); const got = f(); crates.place(); return got; }, slain: (...a) => modes.ask('slain', ...a) }); beasts.settle(); // creatures.js
   const targets = boards(st, { all, add, cast, level: () => now_, roster: () => roster() }); // boards.js
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
@@ -829,7 +830,7 @@ export function create(st, level, { send, cast }) {
   // The host's too. A new mode is a new match for everyone. Alone, or between matches, it starts at once; with others in the
   // fight they get a few seconds' notice, as for another level.
   function setMode(me, id) {
-    if (!isMode(id) || id === (st.nextMode?.id ?? st.mode) || voting(me)) return;
+    if (!isMode(id) || !plays(id, now_) || id === (st.nextMode?.id ?? st.mode) || voting(me)) return;
     const now = Date.now(), wait = !st.overUntil && all().some((p) => p !== me && human(p) && !p.away && !p.paused) ? 5000 : 0;
     if (id === st.mode) { st.nextMode = null; cast({ t: 'mode', id, by: me.name, kept: true }); return roster(); }
     st.nextMode = { id, at: st.nextMode?.at ?? st.nextKit?.at ?? now + wait };
@@ -859,7 +860,7 @@ export function create(st, level, { send, cast }) {
   }
   function startMode() {
     const { nextMode: m, nextKit: k } = st; st.nextMode = st.nextKit = null;
-    if (m) { modes.ask('end'); st.mode = m.id; }
+    if (m && plays(m.id, now_)) { modes.ask('end'); st.mode = m.id; }
     if (k) rearm(k.id);
     again(m ? MODES[st.mode].name : KITS[st.kit].guns ? KITS[st.kit].name : undefined);
   }
@@ -892,7 +893,7 @@ export function create(st, level, { send, cast }) {
   const dismiss = (b) => { if (b.car) cars.drop(b); delete st.players[b.id]; cast({ t: 'left', id: b.id }); };
   function balanceBots() {
     const everyone = all().filter(person), bots = everyone.filter((p) => p.bot);
-    const count = botCount(), humans = everyone.length - bots.length, want = count !== 'auto' ? count : Math.min(sides.on() ? Infinity : now_.soloBots ?? Infinity, Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans));
+    const count = botCount(), humans = everyone.length - bots.length, fill = modes.ask('fill'), want = count !== 'auto' ? count : fill !== undefined ? FILL && Math.max(0, fill - humans) : Math.min(sides.on() ? Infinity : now_.soloBots ?? Infinity, Math.max(0, sides.want(FILL && Math.max(FILL, now_.fill || 0), humans) - humans));
     if (bots.length < want) {
       const used = new Set(bots.map((b) => b.name));
       const b = add(BOT_NAMES.find((n) => !used.has(n)) || 'Bot', null); sides.place(b); modes.ask('joined', b, Date.now()); spawn(b);
@@ -904,7 +905,7 @@ export function create(st, level, { send, cast }) {
   // Everyone shares one arena, so a new level is a new match for everyone.
   function change(id) {
     st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.vote = null; st.rockets = []; st.itemAt = [];
-    now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places();
+    now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places(); if (!plays(st.mode, now_)) st.mode = 'deathmatch'; // the mode cannot be played here
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
     for (const p of all()) if (!person(p)) dismiss(p);
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit, dials: st.dials } });
@@ -940,7 +941,7 @@ export function create(st, level, { send, cast }) {
       charged(p, now);
       if (p.board) { targets.step(p, dt, now); p.hist.push({ t: now, p: [...p.p], yaw: p.yaw, lean: p.pitch }); if (p.hist.length > 40) p.hist.shift(); continue; }
       if (p.dead && p.beast) { beasts.dead(p, now); continue; }
-      if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
+      if (p.dead) { if (!st.overUntil && now > p.respawn && !modes.ask('out', p, now)) spawn(p); continue; }
       if (p.dash) rush(p, dt, now);
       else if (p.dummy) tumble(p, dt, now);
       else if (p.flyer) cruise(p, dt, now);

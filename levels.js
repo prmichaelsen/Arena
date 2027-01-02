@@ -6,6 +6,7 @@ import { sirocco } from './level-sirocco.js';
 import { ice } from './level-ice.js';
 import { vantage3 } from './level-vantage3.js';
 import { training } from './level-training.js';
+import { firefightYard } from './level-firefight-yard.js';
 import { KINDS } from './public/vehicles.js';
 import { PACE } from './sunder-belts.js';
 import { treeWalks } from './tree-walks.js';
@@ -22,9 +23,10 @@ import { HOLE, PENS, creatureYard } from './creature-yard.js';
 // `soloBots`: at most this many bots when everyone plays for themselves and nobody has set a number. People and bots together still stop at `fill`.
 // `shows`: models that stand there to be looked at (public/stands.js).
 // `unfinished`: a level that is still being built: the vote between matches leaves it out (next-vote.js).
-// `hidden`: a level nobody can choose: not in the menu, nor the vote, and choose() in sim.js refuses it. Only a tutorial room opens on it (public/tutorial-room.js).
+// `hidden`: a level nobody can choose: not in the menu, nor the vote, and choose() in sim.js refuses it. A tutorial room opens on the tutorial's (public/tutorial-room.js); the other is for trying the firefight on (level-firefight-yard.js).
 // `steps`: what the tutorial goes through: [{ id, name, start }] (level-training.js, public/steps.js).
 // `pens`: marked places where the creature's stages walk about (creatures.js, public/creature-kinds.js).
+// `nests` and `vein`: where creatures come out in a firefight, and the line of what they feed (public/firefight.js).
 // `flyers`: figures that fly round a `path` wearing the jetpack, to be looked at (sim.js).
 // `vehicles`: what stands where to be driven, [{ kind, p, yaw }] (public/vehicles.js, cars.js); bots drive them round a `track`, a loop of places.
 // `circles`: places on the floor that each play a piece of music to whoever stands there, [{ p, play: a track }] (public/music.js).
@@ -157,5 +159,5 @@ export function more({ rules, weapons = {} }) {
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage3({ B, launch: throwFrom(rules.gravity), hp, gun }), sunder(rules), canyon(rules), sirocco(rules), forest(rules), ice(), sandbox(), training()];
+  return [foundry(), moonshot(), pocket(), vantage3({ B, launch: throwFrom(rules.gravity), hp, gun }), sunder(rules), canyon(rules), sirocco(rules), forest(rules), ice(), sandbox(), training(), firefightYard()];
 }

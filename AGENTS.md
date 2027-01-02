@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, say a place in the screen's letters (Z is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, nests and vein for a firefight, hidden levels, say a place in the screen's letters (Z is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -51,8 +51,12 @@ get there. Then run `node tools/advance-starts.js <level>`, which picks where
 people start in Advance there (`test-advance-starts.js` checks it). Run it again
 when the ground or the circles of a level change.
 
-A `hidden` level, which nobody can choose, needs none of these: no mode is played on it. There is one, the
-tutorial's (`level-training.js`).
+A `hidden` level, which nobody can choose, needs none of these. There are two: the tutorial's (`level-training.js`),
+and the plain one on which the firefight is tried (`level-firefight-yard.js`).
+
+A level with `nests` and a `vein` (`public/firefight.js`) has the match mode Firefight as well. `test-firefight.js` checks
+that each stage of the creature gets from its nest to the vein, and `node tools/firefight-bots.js <level>` plays whole
+matches on it. A new stage needs `feeds`, and a wave it comes in.
 
 Nobody may start a life looking at a wall, or out of the level. Everybody looks at the
 middle of the level, or at the circle in Advance. Put a start where that view is open, or

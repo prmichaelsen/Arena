@@ -9,6 +9,9 @@
 //                        or { among, face }: the only places they may start at, and what they look at
 //   view(now)            what the page is shown: { marks, ... }
 //   goal(b, now)         where a bot should be: { p, r: how near will do, push: also past enemies it sees, hold: a circle to stay in while it fights }, or null
+//   out(p, now)          whether somebody who died has to wait, instead of coming back after a moment
+//   fill()               how many fighters bots top the team up to, instead of the level's number
+//   wounded(creature, by, n), slain(creature, by)     a creature was hurt or died (creatures.js)
 //   bias(b, e)           how much nearer an enemy counts when a bot picks one: below 1 is sooner
 import * as S from './public/shared.js';
 import { MODES, limitOf } from './public/modes.js';
@@ -23,10 +26,11 @@ import { territories } from './mode-territories.js';
 import { bomb } from './mode-bomb.js';
 import { advance } from './mode-advance.js';
 import { flag } from './mode-flag.js';
+import { firefight } from './mode-firefight.js';
 
-const PLAY = { hill, relic, titan, outbreak, territories, bomb, advance, flag };
+const PLAY = { hill, relic, titan, outbreak, territories, bomb, advance, flag, firefight };
 
-export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, stop, explode, win(p), winTeam(t) }; in winTeam -1 is a draw
+export function matchModes(st, ctx) { // ctx: { fighters, human, here, cast, respawn, stop, explode, beasts, level(), win(p), winTeam(t), over(what) }; in winTeam -1 is a draw; over: for a mode with an end of its own
   let play = null, of = null, where = {}, whereOf = null;
   const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= use === 'hills' ? hills(st.level) : use === 'flags' ? flags(st.level) : places(st.level, use); };
   const gain = (team, n) => { st.score[team] += n; };
@@ -36,7 +40,7 @@ export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, s
   const now_ = () => { if (of !== st.m) make(); return st.m ? play : null; };
   const begin = (now = Date.now()) => {
     now_()?.end?.();
-    st.m = PLAY[st.mode] ? { id: st.mode, level: st.level, ends: now + MODES[st.mode].time * 1000, pts: {} } : null;
+    st.m = PLAY[st.mode] ? { id: st.mode, level: st.level, ends: now + (MODES[st.mode].time ?? 0) * 1000, pts: {} } : null;
     now_()?.begin?.(now);
   };
   return {
@@ -46,11 +50,11 @@ export function matchModes(st, ctx) { // ctx: { fighters, here, cast, respawn, s
     tick(dt, now) {
       if (!!st.m !== !!PLAY[st.mode] || (st.m && (st.m.id !== st.mode || st.m.level !== st.level))) begin(now);
       const m = now_(); if (!m || st.overUntil) return;
-      m.tick?.(dt, now); if (st.overUntil) return;
+      m.tick?.(dt, now); if (st.overUntil || MODES[st.mode].own) return;
       if (MODES[st.mode].teams) { const [a, b] = st.score, d = a - b; if (Math.max(a, b) >= limitOf(st.mode) || now >= st.m.ends) ctx.winTeam(Math.abs(d) < 0.001 ? -1 : d > 0 ? 0 : 1); return; }
       const top = ctx.fighters().sort((a, b) => points(b) - points(a) || b.frags - a.frags || a.deaths - b.deaths)[0];
       if (top && (points(top) >= limitOf(st.mode) || now >= st.m.ends)) ctx.win(top);
     },
-    view(now) { const m = now_(); return m ? { left: Math.max(0, st.m.ends - now), ...(MODES[st.mode].teams ? {} : { pts: ctx.fighters().map((p) => [p.id, points(p)]) }), ...m.view?.(now) } : undefined; },
+    view(now) { const m = now_(); return m ? { left: MODES[st.mode].own ? null : Math.max(0, st.m.ends - now), ...(MODES[st.mode].teams ? {} : { pts: ctx.fighters().map((p) => [p.id, points(p)]) }), ...m.view?.(now) } : undefined; },
   };
 }

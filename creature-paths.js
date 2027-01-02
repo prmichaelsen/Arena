@@ -86,7 +86,8 @@ export function mapFor(g) {
     s.links.set(k, way); return way;
   }
   const near = (p) => g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).sort((a, b) => a[0] - b[0]).slice(0, 24);
-  const begin = (s, p) => { const all = near(p); return (all.find(([, i]) => seat(s, i) && walk(p, seat(s, i), s.body)) ?? all.find(([, i]) => seat(s, i)))?.[1]; };
+  // [the point it starts from, whether it can walk there]: from a place without one in reach, as in a hole, it makes for the nearest
+  const begin = (s, p) => { const all = near(p), on = all.find(([, i]) => seat(s, i) && walk(p, seat(s, i), s.body)); return [(on ?? all.find(([, i]) => seat(s, i)))?.[1], !!on]; };
   // the point this size can reach somebody at `to` from, or null. Many creatures are after the same person, so it is kept for a while
   function end(s, to) {
     const k = to.map((v) => Math.round(v)).join(); if (!s.ends.has(k)) { if (s.ends.size > 400) s.ends.clear(); s.ends.set(k, near(to).find(([, i]) => seat(s, i) && walk(seat(s, i), to, s.body, s.body.half + (s.body.reach ?? 1)))?.[1] ?? null); }
@@ -94,7 +95,7 @@ export function mapFor(g) {
   }
   // The shortest way: { path: the places it goes by, all: whether it leads to `to` or only as near as this body can get }.
   function way(from, to, body) {
-    const s = of(body), a = begin(s, from), goal = end(s, to); if (a === undefined) return null;
+    const s = of(body), [a, on] = begin(s, from), goal = end(s, to); if (a === undefined) return null;
     const cost = new Map([[a, 0]]), came = new Map(), done = new Set(), heap = [[flat(g.nodes[a], to), a]]; let best = a, left = Infinity;
     const push = (e) => { let i = heap.push(e) - 1; while (i) { const up = (i - 1) >> 1; if (heap[up][0] <= e[0]) break; heap[i] = heap[up]; i = up; } heap[i] = e; };
     const pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= e[0]) break; heap[i] = heap[c]; i = c; } heap[i] = e; } return top; };
@@ -109,7 +110,7 @@ export function mapFor(g) {
     }
     const all = goal !== null && done.has(goal), path = all ? [to] : []; let i = all ? goal : best;
     while (came.has(i)) { path.unshift(...along(s, came.get(i), i)); i = came.get(i); }
-    path.unshift(seat(s, i)); return { path, all };
+    path.unshift(seat(s, i)); return { path, all: all && on };
   }
   return { way, room, along: (i, j, body) => along(of(body), i, j), seat: (i, body) => seat(of(body), i) };
 }

@@ -12,6 +12,7 @@ import { bombModel } from './bomb-model.js';
 import { beside, bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
 import { hillLight } from './hill-blink.js';
+import { foesLine, teamLine } from './firefight.js';
 import { FREE, ring } from './ring.js';
 import { TOP, inView, pointAt } from './survivors.js';
 import { aim, badge, edges, hudOf, seek, spread } from './way-arrows.js';
@@ -36,6 +37,7 @@ export function status(mode, gm, who, mine, side) {
   if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the hill' : m.by > 0 ? `${who(m.by)} holds the hill` : m.by < 0 ? 'The hill is contested' : 'Nobody holds the hill'}  ·  it moves in ${clockText(m.left)}`;
   if (mode === 'relic' && m) return m.by === mine ? 'You have the relic: stay alive' : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
   if (mode === 'titan') return !m ? 'The next Titan is about to be chosen' : m.by === mine ? 'You are the Titan: every frag is a point' : `${who(m.by)} is the Titan`;
+  if (mode === 'firefight') return teamLine(gm, mine, clockText);
   // the team modes; `side`: my team
   if (mode === 'flag') return m ? `${flagStatus(gm, who, mine, side)}  ·  ${clockText(gm.left)}` : '';
   if (mode === 'territories') { const n = (t) => gm.marks.filter((z) => z.team === t).length, taken = gm.marks.find((z) => z.take); return `${side === undefined ? `Magenta holds ${n(0)}, cyan ${n(1)}` : `You hold ${n(side)} of ${gm.marks.length}`}${taken ? `  ·  ${taken.name} is being taken: ${taken.take}%` : ''}  ·  ${clockText(gm.left)}`; }
@@ -50,6 +52,7 @@ export function status(mode, gm, who, mine, side) {
 }
 // The line at the top: my points and the best of the others.
 export function pointsLine(mode, gm, mine, who) {
+  if (mode === 'firefight') return foesLine(gm);
   const mark = new Map(gm.pts), top = gm.pts.filter(([id]) => id !== mine).sort((a, b) => b[1] - a[1])[0];
   return `You ${mark.get(mine) ?? 0}${top ? `  ·  ${who(top[0])} ${top[1]}` : ''}  ·  first to ${MODES[mode].to}  ·  ${clockText(gm.left)}`;
 }

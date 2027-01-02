@@ -24,6 +24,7 @@
 //   stoop: its height under a low roof, with its tail bent down, where that is less.
 //   body: what walls, roofs and gaps stop: half its width, and its height. shot: what a shot meets: the same two, and its head, a ball of radius r
 //     `up` metres over the floor and `fore` metres ahead of its middle. Legs, scythes and the tail stick out of that box.
+//   feeds: how many metres a minute one that feeds moves the vein of a firefight on (mode-firefight.js); 0 for a stage that does not feed.
 //   grows: { into: another stage, after: seconds }, or null. model: a file in assets/, its scale, and the parts it is drawn without (by the start of their names).
 // run 0, bite null, leap null and grows null are all allowed, for a stage that lies still.
 import larva from './creature-larva.js';
@@ -49,6 +50,7 @@ export function checkKinds(kinds = KINDS) {
     need(k.blind === undefined || typeof k.blind === 'boolean', 'blind must be true or left out'); need(k.roof === undefined || within(k.roof, body.tall, 12), 'roof must be at least its height'); need(k.stoop === undefined || within(k.stoop, s?.tall, body.tall), 'stoop must be between what a shot meets and its height');
     need(within(s?.half, 0.1, 10) && within(s.tall, 0.2, 20), 'shot needs a half of 0.1 to 10 m and a tall of 0.2 to 20 m');
     need(within(s.head?.r, 0.05, s.tall) && within(s.head.up, 0, s.tall) && within(s.head.fore, -10, 10), 'shot needs a head { up, fore, r } no higher than itself');
+    need(within(k.feeds, 0, 200), 'feeds must be 0 to 200 metres a minute');
     need(g === null || (g && g.into !== id && Object.hasOwn(kinds, g.into) && within(g.after, 1, 3600)), 'grows must be null, or name another stage and the seconds until then');
     need(typeof m?.file === 'string' && /^[\w-]+$/.test(m.file) && within(m.scale, 0.01, 20) && (m.without === undefined || (Array.isArray(m.without) && m.without.every((x) => typeof x === 'string' && x))), 'model needs a file in assets and a scale, and `without` is a list of names');
   }

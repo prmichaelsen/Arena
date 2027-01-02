@@ -22,17 +22,17 @@
 // What is offered: the match just played, and random pairs of a mode and a level, all of them team modes after a team match and none of
 // them after any other. Everything is in st.vote, plain data that outlasts a swap: { from, o: [{ mode, level, kit }], by: { id: which }, last: whether the last countdown runs }.
 // `kit`: the weapons (kits.js), left out for Normal. The match just played keeps its own, and of the others one card has each other set of weapons.
-import { MODES } from './public/modes.js';
+import { MODES, plays } from './public/modes.js';
 import { KITS, isKit } from './public/kits.js';
 import { hasFlags } from './flag-places.js';
 import { hasHills } from './hill-places.js';
 import { hasPlaces } from './mode-places.js';
 
 export const SHOW = 3000, VOTE = 30000, LAST = 10000, OPTIONS = 8;
-const NEEDS = { flag: hasFlags, hill: hasHills, deathmatch: () => true, teams: () => true }; // the other modes use the places in mode-places.js
+const NEEDS = { firefight: () => true, flag: hasFlags, hill: hasHills, deathmatch: () => true, teams: () => true }; // the other modes use the places in mode-places.js
 
 // Whether a mode is offered on a level: the level has places for it, and bots, and is not still being built. The Sandbox has none, so it only comes up when it was just played.
-export const suits = (mode, level) => !level.hidden && !level.noBots && !level.unfinished && (NEEDS[mode] ?? hasPlaces)(level.id);
+export const suits = (mode, level) => !level.hidden && !level.noBots && !level.unfinished && plays(mode, level) && (NEEDS[mode] ?? hasPlaces)(level.id);
 
 // The matches to pick from, the one just played last. No mode and no level comes up more than twice, as long as there are enough others.
 export function options(last, levels, luck = Math.random) {

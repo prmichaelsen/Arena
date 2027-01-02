@@ -21,10 +21,11 @@
 // anyone; sim.js leaves whoever has a `beast` out of all that counts people. They are plain data, like everything in `st`:
 //   beast: 'larva'; no `bot`, as it is none (but !p.bot is not a person either: see human() in sim.js and people() in server.js); half, tall: its own body, for move(); pen: where it belongs, for one that only walks about in a level's marked place.
 //   up: when its raised blade comes down, or 0; job: see creature-mind.js.
-// put() and turn() are for a match mode: a creature without a `pen` goes for good when it dies, and a new match starts without any.
+// put(), turn(), back(), way() and gone() are for a match mode: a creature without a `pen` goes for good when it dies, and a new match starts without any.
+// The mode is told of each that dies: slain(creature, by, weapon, head).
 import * as S from './public/shared.js';
 import { KINDS, checkKinds, checkPens, headAt } from './public/creature-kinds.js';
-import { creatureMind } from './creature-mind.js';
+import { bodyFor, creatureMind } from './creature-mind.js';
 import { mapFor } from './creature-paths.js';
 
 export function checkCreatures(level) { checkKinds(); for (const l of S.allLevels(level)) checkPens(l); }
@@ -36,7 +37,7 @@ const still = { f: 0, s: 0, jump: false, yaw: 0 }, between = (lo, hi) => lo + Ma
 // What a shot meets of somebody: half a width, a height and a head, which is its own for a creature.
 export const kindOf = (p) => KINDS[p.beast];
 
-export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.dead, person = (p) => !p.beast, hurt, graph = () => null, still: steady = (f) => f() }) {
+export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.dead, person = (p) => !p.beast, hurt, graph = () => null, still: steady = (f) => f(), slain = () => {} }) {
   const beasts = () => all().filter((p) => p.beast), pens = () => level().pens ?? [];
   function shape(p) { const { half, tall } = kindOf(p).body; p.half = half; p.tall = tall; p.unaided = true; p.low = false; } // unaided: Land Assist is for people
   function gone(p) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); }
@@ -48,6 +49,9 @@ export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.
   }
   // another stage in the same place, with the share of its health that it had
   function turn(p, kind) { const share = p.hp / kindOf(p).hp; p.beast = kind; p.name = KINDS[kind].name; shape(p); p.p = S.unstick(p.p, p.tall, p.half); p.hp = Math.max(1, Math.round(KINDS[kind].hp * share)); }
+
+  // to another place, as it is
+  function back(p, at) { const { hp } = p; whole(p, at, p.yaw); p.hp = hp; }
 
   // ---------- what those do that are out for somebody, creature-mind.js ----------
   let map, mapOf; // the bots' map with what each size of creature can use of it, made when one first needs it
@@ -97,14 +101,16 @@ export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.
   }
 
   return {
-    put, turn, setPens, all: beasts,
+    put, turn, back, gone, setPens, all: beasts,
+    // the way a stage has from one place to another, as creature-paths.js gives it: { path, all: whether it gets there }, or null
+    way(from, to, kind) { const map = mapHere(); return map && steady(() => map.way(from, to, bodyFor(KINDS[kind]))); },
     // a level or a rule changed under them, or this file did
     settle() { for (const p of beasts()) if (kindOf(p)) shape(p); else gone(p); },
     spawn(p) { if (p.pen && penOf(p)) home(p); else gone(p); }, // a new match
     clear() { for (const p of beasts()) gone(p); },
     step(p, dt, now) { if (st.overUntil && !p.pen) S.move(p, { ...still, yaw: p.yaw }, dt); else if (!p.pen) act(p, dt, now); else if (!wild(p, dt, now)) { p.up = 0; stroll(p, dt, now); } },
     dead(p, now) { if (!p.pen) gone(p); else if (now > p.respawn) home(p); },
-    die(p, by, weapon, head) { p.dead = true; p.deaths++; p.respawn = Date.now() + (penOf(p)?.hunts ? 3 * BACK : BACK); cast({ t: 'slain', who: p.id, by: by?.id, w: weapon, h: head, p: p.p.map((x) => Math.round(x * 100) / 100) }); },
+    die(p, by, weapon, head) { p.dead = true; p.deaths++; p.respawn = Date.now() + (penOf(p)?.hunts ? 3 * BACK : BACK); cast({ t: 'slain', who: p.id, by: by?.id, w: weapon, h: head, p: p.p.map((x) => Math.round(x * 100) / 100) }); slain(p, by, weapon, head); },
     head: (p, at, yaw) => headAt(kindOf(p), at, yaw),
   };
 }
