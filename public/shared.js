@@ -1,7 +1,7 @@
 // Movement, ray tests and level checks. The browser and the server both run this
 // file, so a player and a bot obey exactly the same physics. Units are metres.
 import { terrain, checkGround, CLIMB } from './terrain.js';
-import { hold, off } from './lips.js';
+import { hold, off, ray as lipRay } from './lips.js';
 import { keepIn } from './slots.js';
 import { floating, weight, floatOk } from './dash-float.js';
 import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
@@ -528,7 +528,8 @@ export function entered(o, d, min, max) {
 // How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit. A box marked `rail`
 // is a thin rail: it stops people, but shots, looks and whatever flies go through.
 export function rayWorld(o, d) {
-  let far = ground ? Math.min(500, ground.ray(o, d)) : 500, x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
+  let far = ground ? Math.min(500, ground.ray(o, d)) : 500; if (lips.length) far = lipRay(lips, o, d, far, rayBox);
+  let x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
   if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) if (!b.rail) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
   const sx = d[0] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1, flat = (v) => Math.abs(v) < 1e-9;
   let tx = flat(d[0]) ? Infinity : ((x + gx + (sx > 0 ? 1 : 0)) * CELL - o[0]) / d[0], tz = flat(d[2]) ? Infinity : ((z + gz + (sz > 0 ? 1 : 0)) * CELL - o[2]) / d[2];

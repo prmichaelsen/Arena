@@ -31,7 +31,7 @@ function* along({ pts, y }, step = 1) { for (let i = 1; i < pts.length; i++) { c
 const free = (p) => !S.blocked(p) && !(S.ground && S.ground.height(p[0], p[2]) > p[1]);
 
 { // in the Sandbox, on the orange deck
-  const l = at('sandbox'), [q] = l.lips; let n = 0; assert.equal(l.lips.length, 1);
+  const l = at('sandbox'), own = l.lips.filter((x) => !x.board), [q] = own; let n = 0; assert.equal(own.length, 1); // the wooden ones are in test-hex-deck.js
   for (const { p, way } of along(q, 3)) { if (Math.abs(p[2] + 20) > 4) continue; // not so near its ends that one runs past them
     for (const dt of [1 / 125, 1 / 60, 1 / 30]) for (let a = -1.5; a <= 1.5; a += 0.25) { // at any angle
       const c = Math.cos(a), s = Math.sin(a), d = [-way[0] * c + way[1] * s, -way[1] * c - way[0] * s], e = run(body([p[0] + way[0] * 3, q.y + 0.01, p[2] + way[1] * 3]), facing(d), 0.3, dt); n++;

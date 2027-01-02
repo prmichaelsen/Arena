@@ -94,12 +94,13 @@ export function plan(S, wood, plantAt, tone) {
 // The great trees that hold walkways and platforms (tree-walks.js). beam(from, to, thick, tint) is a strut
 export function greatTrees(w, put, tone, beam) {
   dice(907); const foliage = () => tone(some(0.2, 0.32), 0.32, some(0.4, 0.7)), old = () => tone(some(0.07, 0.11), some(0.12, 0.3), some(0.42, 0.68));
+  const over = ([x, y, z], m) => w.floors.some((f) => x > f.x0 - m && x < f.x1 + m && z > f.z0 - m && z < f.z1 + m && y > f.y - 1 && y < f.y + 4); // leaves of one tree that would hang over a neighbour's platform, where people stand
   for (const [x, z, r, g, tall] of w.trees) {
     put('trunk', [x, g, z], [0, rnd() * 6.3, 0], [r * 1.12, tall, r * 1.12], tone(some(0.06, 0.1), 0.18, some(0.6, 0.78)));
     const tops = w.floors.filter((f) => x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1).map((f) => f.y), top = Math.max(g + 7, ...tops), roof = Math.max(top + 5.5, g + tall - 5); // no bough or leaf lower than that over a platform
     for (let i = 0; i < 3; i++) { const a = rnd() * 6.3, y = g + some(1.5, 5); put('vine', [x + Math.sin(a) * r * 1.14, y, z + Math.cos(a) * r * 1.14], [0, a, 0], [r * some(0.8, 1.4), Math.min(y - g, some(1.5, 4)), 1], foliage()); }
-    for (let i = 0; i < 6; i++) { const a = i * 1.05 + some(0, 0.5), up = some(0.15, 0.5), long = some(2.4, 4.4), y = roof - some(0, 1.6); put('bough', [x, y, z], [0, a, up], [long, 0.26, 0.26]); put('crown', [x + Math.cos(a) * long * 0.9, y + Math.sin(up) * long + 0.3, z - Math.sin(a) * long * 0.9], [some(-0.2, 0.2), rnd() * 6, 0], [some(4.5, 7), 2.2, some(4.5, 7)], foliage()); }
-    for (const y of tops) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) beam([x + i * 0.75, y - 2.9, z + j * 0.75], [x + i * 2.9, y - 0.3, z + j * 2.9], 0.2, old()); // struts
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + some(0, 0.5), up = some(0.15, 0.5), long = some(2.4, 4.4), y = roof - some(0, 1.6); put('bough', [x, y, z], [0, a, up], [long, 0.26, 0.26]); const at = [x + Math.cos(a) * long * 0.9, y + Math.sin(up) * long + 0.3, z - Math.sin(a) * long * 0.9], turn = [some(-0.2, 0.2), rnd() * 6, 0], size = [some(4.5, 7), 2.2, some(4.5, 7)], tint = foliage(); if (!over(at, Math.max(size[0], size[2]) / 2)) put('crown', at, turn, size, tint); }
+    for (const y of tops) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) beam([x + i * 0.75, y - 2.9, z + j * 0.75], [x + i * 2.3, y - 0.3, z + j * 2.3], 0.2, old()); // struts
   }
 }
 export function greatTops(w, put, tone) {

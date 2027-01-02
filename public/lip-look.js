@@ -30,7 +30,7 @@ export function lip({ y, pts }) {
 }
 // for the levels that are not ice
 export function kerbs(world, S) {
-  if (!S.lips.length || S.look === 'ice') return;
-  const all = S.lips.map(lip), g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 'pos'], ['normal', 'nor']]) g.setAttribute(k, new THREE.Float32BufferAttribute(all.flatMap((s) => s[n]), 3));
+  const plain = S.lips.filter((l) => !l.board); if (!plain.length || S.look === 'ice') return; // wooden ones are drawn by hex-look.js
+  const all = plain.map(lip), g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 'pos'], ['normal', 'nor']]) g.setAttribute(k, new THREE.Float32BufferAttribute(all.flatMap((s) => s[n]), 3));
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x9fdcf2, emissive: 0x15414f })); m.name = 'lips'; world.add(m);
 }

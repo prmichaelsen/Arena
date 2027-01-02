@@ -5,9 +5,9 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:mirewood", "mirewood", "topic:walkways", "walkways", "topic:rendering", "rendering"]
 // summary: >
-//   How ArenaCraft's wooden walkways between trees look: the great trees, planks, thin rails, struts, the shelf fungi that throw people up, and
+//   How ArenaCraft's wooden walkways between trees look: the great trees, planks, struts, the shelf fungi that throw people up, and
 //   the glowing mushrooms at the foot of a way up. Where the great trees have their leaves, and where no leaves may hang, is in forest-plan.js.
-//   Also: walkLook, leafless, plank, bracket fungus, rail bar, tree crown, tree-walks.js.
+//   Also: walkLook, leafless, plank, bracket fungus, floor lips, hexagon platforms (hex-look.js), tree crown, tree-walks.js.
 // applies: >
 //   changing how a tree walkway or a shelf fungus looks, adding walkways to another level
 // seeded_questions:
@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import * as A from './forest-art.js';
 import { greatTops, greatTrees } from './forest-plan.js';
 export { leafless } from './forest-plan.js';
+import { hexDeck, lipBoards } from './hex-look.js';
 
 const TILE = 66, CORAL = 0xff6f91;
 const planks = () => A.picture('planks', 128, 256, (g, w, h) => { // the grain runs up the picture
@@ -47,15 +48,14 @@ export function walkLook(S, world) {
   const bright = new THREE.MeshBasicMaterial({ vertexColors: true }); kind('cap', cap(), bright); kind('stem', A.shape(new THREE.CylinderGeometry(0.8, 1, 1, 16, 4, true).translate(0, 0.5, 0), ([x, y, z]) => { const q = 1 - 0.22 * Math.sin(y * Math.PI) + 0.05 * Math.sin(Math.atan2(z, x) * 6); return [x * q, y, z * q]; }, ([, y]) => [0.5 + 0.4 * y, 0.36 + 0.26 * y, 0.3 + 0.24 * y]), new THREE.MeshLambertMaterial({ map: A.bark(), vertexColors: true })); kind('shroom', A.shroom(), bright);
 
   greatTrees(w, put, tone, beam); // trunks, boughs, leaves and struts
-  for (const f of w.floors) { // planks across, on two long beams
+  kind('deck', hexDeck(old, some), new THREE.MeshLambertMaterial({ map: wood.map, vertexColors: true }));
+  for (const f of w.floors) { // a platform; or planks across, on two long beams, whose ends go in under the platforms
+    if (f.hex) { put('deck', [f.hex.x, f.y, f.hex.z], [0, f.hex.turn * Math.PI / 2 + Math.floor(rnd() * 6) * Math.PI / 3, 0], [1, 1, 1]); continue; }
     const east = f.along === 0, [a0, a1, b0, b1] = east ? [f.x0, f.x1, f.z0, f.z1] : [f.z0, f.z1, f.x0, f.x1], at = (a, y, b) => (east ? [a, y, b] : [b, y, a]), n = Math.round((a1 - a0) / 0.46), each = (a1 - a0) / n;
     for (let i = 0; i < n; i++) put('beam', at(a0 + each * (i + 0.5), f.y - 0.055 - some(0, 0.02), (b0 + b1) / 2 + some(-0.06, 0.06)), [Math.PI / 2, east ? some(-0.012, 0.012) : Math.PI / 2 + some(-0.012, 0.012), 0], [each * some(0.88, 0.95), b1 - b0 + some(-0.1, 0.12), 0.1], old());
     for (const b of [b0 + 0.35, b1 - 0.35]) beam(at(a0, f.y - 0.26, b), at(a1, f.y - 0.26, b), 0.26, tone(0.08, 0.2, 0.36));
   }
-  for (const [x0, y, z0, x1, , z1, n] of w.rails) { // a bar on thin posts
-    const bar = 0.07, high = 0.75; beam([x0, y + high - bar / 2, z0], [x1, y + high - bar / 2, z1], bar, tone(0.1, 0.24, 0.66));
-    for (let i = 0; i <= n; i++) { const k = (0.05 + (Math.hypot(x1 - x0, z1 - z0) - 0.1) * i / n) / Math.hypot(x1 - x0, z1 - z0), p = [x0 + (x1 - x0) * k, z0 + (z1 - z0) * k]; beam([p[0], y - 0.3, p[1]], [p[0], y + high - bar, p[1]], 0.075, old()); }
-  }
+  lipBoards(S.lips, some, (at, turn, size) => put('beam', at, turn, size, tone(0.1, 0.24, some(0.58, 0.68))));
   for (const [x, y, z, dx, dz, stem] of w.shelves) { // the cap, half sunk in the bark, and small ones round the trunk under it
     put('cap', [x - dx * 0.25, y, z - dz * 0.25], [0, rnd() * 6, 0], [2.05, 1.25, 2.05]);
     const [tx, tz, r, g, tall] = w.trees.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a)), facing = Math.atan2(dx, dz);

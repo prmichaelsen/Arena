@@ -18,6 +18,7 @@
 // @scry.entry.end
 import * as S from './public/shared.js';
 import { faceCar } from './public/vehicles.js';
+import { faces } from './public/lips.js';
 
 const OFF = 0.01; // the next stretch starts this far off the surface, or it would meet the same one again
 
@@ -28,6 +29,7 @@ export function facing(o, d, far) {
     if (b.rail || Math.abs(S.rayBox(o, d, b.min, b.max) - far) > 1e-6) continue;
     const at = S.entered(o, d, b.min, b.max); if (at >= 0) return [0, 1, 2].map((i) => (i === at ? -Math.sign(d[i]) : 0));
   }
+  const board = faces(S.lips, o, d, far, S.rayBox, S.entered); if (board) return board;
   if (!S.ground?.over(p[0], p[2]) || Math.abs(p[1] - S.ground.height(p[0], p[2])) > 0.05) return null;
   const [x, z] = S.ground.slope(p[0], p[2]), l = Math.hypot(x, 1, z); return [-x / l, 1 / l, -z / l];
 }

@@ -8,12 +8,14 @@ summary: >
   trails, how thick fog works (how far players and bots see), how bogs
   slow people, what is solid and what is only for show, and how the
   plants are drawn cheaply, and the wooden walkways 18 m up in the trees
-  with their four ways up of two trick jumps each, and the room setting
+  with their four ways up of two trick jumps each, hexagon platforms
+  and low floor lips up there, and the room setting
   Leaf Landing, which lets people jump up through the leaves and stand on
   them. Also: leaf landing, leaf bunches, one-way platforms, crouch on
   leaves, leaf-landing.js, forest-plan.js, treetops, top
   canopy, treetops.js, tree walkways,
-  tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level,
+  tree platforms, trick jump, shelf fungus, tree-walks.js, hex-deck.js, hexagon platform
+  7.6 m, slats, floor lip 0.3 m instead of rails, forest level,
   King of the Hill circle 6.25 m, fog, bog, swamp, wading,
   level-forest.js, public/forest.js, public/fog.js, forest-art.js,
   test-forest.js, fog sight distance, wood, bogs, SIGHT, veil.
@@ -34,7 +36,8 @@ seeded_questions:
   - "How do I give an Arena level fog?"
   - "How do players get up to the walkways in Mirewood's trees?"
   - "Which trees on Mirewood have a canopy on top?"
-  - "mirewood tree walkways height rails fall damage"
+  - "mirewood tree walkways height lips fall damage"
+  - "How wide are the platforms round Mirewood's trees?"
   - "Can players stand on the leaves in Mirewood?"
   - "leaf landing one-way platforms mirewood"
 extras:
@@ -148,7 +151,7 @@ is the same shape, turned (`tree-walks.js`):
 | step          | from                    | onto                                | and it throws them to           |
 |---------------|-------------------------|-------------------------------------|---------------------------------|
 | first jump    | the ground              | a fungus 2 to 3 m up, on a stem     | a platform, 9 m over the ground |
-| second jump   | that platform's open side | a fungus 2.2 m higher, across a gap of about 6 m | the walkway              |
+| second jump   | that platform's open side | a fungus 2.2 m higher, across a gap of 5 to 6 m | the walkway              |
 
 ```
    walkway 18 m  ====[D]====
@@ -171,10 +174,7 @@ is the same shape, turned (`tree-walks.js`):
   who holds a key pulling away from it can miss the platform.
 - **Where.** One way up is 11 m from each team's flag. The one in the north
   is 55 and 61 m from the two flags, the one in the south 65 and 78 m.
-- **Rails** are drawn 0.75 m high. They stop people up to 1.05 m, or they
-  would walk up onto them (`STEP`), and a jump clears them. Shots hit the bar,
-  the posts and the planks and pass between them. The platforms half way
-  have no rail on the side where the second jump starts.
+- **Platforms and lips** have a section of their own, below.
 - **A fall does no damage,** as everywhere in the game.
 - **Leaves keep away** from a strip 7 m wide on both sides of a walkway
   (`leafless` in `public/walks.js`), so that people on it and on the ground
@@ -187,6 +187,43 @@ is the same shape, turned (`tree-walks.js`):
   about 39 health.
 - **After a change to the ground** run `test-tree-walks.js`. The first
   fungus and the platform follow the ground, the walkway stays at 18.
+
+### Hexagon platforms and floor lips
+
+The originator, on 2027-01-01, asked for the platforms round the trees to
+be "a little wider and also hexagonal", with slats that "spiral out in a
+hexagonal shape" and "one wood slat at the end of each [...] like it's
+capping it off"; and for "floor lips that just keep you from walking over
+the edge without jumping" in place of the rails.
+
+- **Size.** Every platform, on the walkways and half way up, is a regular
+  hexagon 7.6 m from side to side and 8.8 m from corner to corner. The
+  squares before were 6.6 m. 7.6 m leaves 2.6 m between the trunk and the
+  edge, as wide as a walkway, so nobody has to squeeze past a tree.
+- **Slats.** 42 go round the trunk one after the other, each along the next
+  side and against the end of the one before it, so they wind outward in seven
+  turns. Six more, as long as the sides, cap the edges off. All are about
+  0.4 m wide. `slats()` in `public/hex-deck.js` works them out.
+- **Solid.** Solid things are boxes that lie square to the map. Ten of them,
+  one inside the other, make a hexagon whose slanting edges go in steps of
+  0.38 by 0.22 m, at most 0.1 m off the edge that is drawn.
+- **Where walkways come in.** They still run due east or due south and are
+  2.6 m wide. One to the east or west meets a flat side. One to the north or
+  south would meet a corner, so it runs about 1.9 m beside the trunk and
+  meets the slanting side there.
+- **Lips** are boards 0.3 m high and 0.14 m thick along every edge, where the
+  rails were 0.75 m. They are as high as the lips on the ice level's bridges.
+  Right behind one you see the ground from 8 m out on; behind a rail it was
+  12 m. Whoever walks, runs or slides into one stays on the floor, a jump
+  goes over it, and who comes in from outside is let through, as the fungi
+  throw people in over them. Shots stop at them. They are `lips` of the level
+  (`public/lips.js`) with `board: true`, because a low box would stop nobody:
+  the game lifts whoever runs at it over it.
+- **Open side.** The platforms half way up have no lip on the side where the
+  second jump starts.
+
+`test-hex-deck.js` runs at every metre of every lip and lets people wander
+about up there.
 
 ## Solid, or only for show
 
