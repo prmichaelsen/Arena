@@ -158,12 +158,11 @@ export function ice(world, S, land, later = []) {
   for (const t of L.tubes ?? []) hull(t, { ice: (s) => { rock(s); edges.push(...boxEdges({ min: [t.x - 3.55, t.y - 1.3, t.from], max: [t.x + 3.55, t.y, t.to] })); }, hoop: (s, east) => (east > 0.3 ? limb(s) : rock(s)) });
   for (const b of S.boxes) {
     if (b.ice === 'fallen') { rock(box(b)); if (Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) > 20 && b.max[1] < 0.1) edges.push(...boxEdges(b)); }
-    else if (b.ice === 'stand') put(`plain ${b.c}`, box(b), shade);
   }
   (L.veins ?? []).forEach((v, k) => { const s = vein(S, v, k), at = v.pts[v.pts.length >> 1]; if (nest(at[0], at[2]) > 0.25) limb(s); else rock(s, lit, false); });
   for (const f of [trunks, ribs, doors, grip]) f(S, limb);
   hangers(S, edges, { ice: (s) => rock(s, shade, false), dark: limb });
-  const stuffs = new Map(), made = (k) => { if (!stuffs.has(k)) stuffs.set(k, k === 'ice' ? land.rock : k === 'resin' ? resin(land.clockU) : new THREE.MeshLambertMaterial({ vertexColors: true, color: +k.split(' ')[1] })); return stuffs.get(k); };
+  const stuffs = new Map(), made = (k) => { if (!stuffs.has(k)) stuffs.set(k, k === 'ice' ? land.rock : resin(land.clockU)); return stuffs.get(k); };
   const tilesDrawn = []; for (const { stuff, deep, pos, nor, grain, runs } of tiles.values()) {
     const g = new THREE.BufferGeometry(), put3 = (k, a) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)), col = new Float32Array(pos.length); for (let i = 0; i < col.length; i += 3) GUESS.toArray(col, i);
     put3('position', pos); put3('normal', nor); put3('color', col); if (stuff === 'resin') put3('grain', grain); jobs.push(paint(g, runs)); const m = new THREE.Mesh(g, made(stuff)); world.add(m); g.computeBoundingSphere(); tilesDrawn.push([m, stuff === 'resin' ? 130 : Infinity, deep ? 90 : Infinity]);

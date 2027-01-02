@@ -512,7 +512,9 @@ for fairness (wake 7 of the build plan) are not.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
-Levels menu, and every mode can be played there. Each base has its flag,
+Levels menu, and every mode can be played there. Each base has its flag
+(the pink and cyan plates under them are drawn in Capture the Flag only, by
+`public/flag.js`, and are no part of the level),
 and the circles lie over the whole level: King of the Hill moves between the bends of
 both canyons and the hall, Territories and Bomb use the north canyon and the labyrinth's chamber, Territories also
 the big bridge, and Advance goes from the big bridge's west end over its east end into the
