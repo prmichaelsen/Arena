@@ -30,6 +30,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { CANYON, CAVERN, E, HALF_X, HALF_Z, W, nests, thin, ways } from '../../../ice-plan.js';
+import { LEDGE, WATER } from '../../../ice-perch.js';
 export { CANYON, CAVERN, E, HALF_X, HALF_Z, W, nests, thin, ways };
 export const places = { 'big bridge, middle': [6, 0, 0], 'lower bridge, middle': [6, 0, -10], 'labyrinth, middle': [-2, 49, -10], 'north canyon, middle': [0, -41, 0], 'south canyon, middle': [-2, 70, 0], 'bridge 1 (high)': [-14, -85, 12], 'bridge 4 (high)': [44, 85, 12] };
 
@@ -64,8 +65,8 @@ if (main) {
   const B = (x0, x1, z0, z1, top, h = 1) => ({ min: [x0, top - h, z0], max: [x1, top, z1], c: 0 });
   const nest = (n) => B(n.p[0] - n.size[0] / 2, n.p[0] + n.size[0] / 2, n.p[1] - n.size[1] / 2, n.p[1] + n.size[1] / 2, n.p[2]);
   const [bigW, lowW] = ['big bridge', 'lower bridge'].map((n) => ways.find((w) => w[0] === n)[1] / 2), front = (n) => Math.abs(n.p[1]) - n.size[1] / 2;
-  const boxes = [B(-26, 38, -bigW, bigW, 0), B(6 - lowW, 6 + lowW, -27, 27, -10), ...nests.map(nest), B(-60, 60, -60, -27, 16, 60), B(-60, 60, 27, 60, 16, 60), B(20, 28, -40, -22.3, 16, 60), B(-16, -8, 22.3, 40, 16, 60)];
-  S.setLevel({ ...level, levels: undefined, boxes, pads: [], items: [], spawns: [[0, 0, 0]] });
+  const boxes = [B(-26, 38, -bigW, bigW, 0), B(6 - lowW, 6 + lowW, -27, 27, -10), ...nests.map(nest), B(...LEDGE.x, ...LEDGE.z, -0.38), B(-60, 60, -60, -27, 16, 60), B(-60, 60, 27, 60, 16, 60), B(20, 28, -40, -22.3, 16, 60), B(-16, -8, 22.3, 40, 16, 60)];
+  S.setLevel({ ...level, levels: undefined, boxes, pads: [], items: [], spawns: [[0, 0, 0]], bogs: [{ x: -17.8, z: -19.5, r: 3.9, y: WATER }] });
   // runs from a place towards another and jumps at the edge (or `early` metres before it); the height it ends at
   const leap = (from, to, edge, axis, high) => {
     const e = { p: [from[0], from[2] + 0.02, from[1]], v: [0, 0, 0], ground: true }; let up = false;
@@ -88,6 +89,11 @@ if (main) {
   say('south nest back up to big bridge', 0, [-12, 21.5, -4], [-12, 0], front(n2), 1);
   say('south nest down to lower bridge', -10, [-13, 20.4, -4], [6, 20.4], n2.p[0] + n2.size[0] / 2, 0);
   say('big bridge, a step off, to lower bridge', -10, [6, 0, 0], [6, 9], bigW, 1);
+  // the firing ledge. Its water makes a jump from it low and slow; test-ice-perch.js tries two thousand ways off it on the level itself
+  const HERE = [(LEDGE.x[0] + LEDGE.x[1]) / 2, LEDGE.z[1] - 2], big2 = ways.find((w) => w[0] === 'big bridge')[1] / 2, low2 = ways.find((w) => w[0] === 'lower bridge')[1] / 2;
+  say('big bridge to firing ledge', -0.38, [-14, 0, 0], HERE, -big2, 1);
+  say('firing ledge back to big bridge', 0, [HERE[0], LEDGE.z[0] + 0.5, -0.38], [HERE[0], 1 - big2], LEDGE.z[1], 1);
+  say('firing ledge down to lower bridge', -10, [LEDGE.x[0] + 0.5, HERE[1], -0.38], [7 - low2, HERE[1]], LEDGE.x[1], 0);
 
   // ---------- a crouch tunnel, 1.2 m wide and 1.3 m high ----------
   S.setLevel({ ...level, levels: undefined, boxes: [B(-5, 5, -40, 20, 0), B(-5, -0.6, -20, 0, 6, 6), B(0.6, 5, -20, 0, 6, 6), B(-0.6, 0.6, -20, 0, 6, 4.7)], pads: [], items: [], spawns: [[0, 0, 0]] });
@@ -115,7 +121,7 @@ if (main) {
 
   // ---------- plan.svg ----------
   const K = 6, X = (x) => (x + HALF_X + 6) * K, Z = (z) => (z + HALF_Z + 6) * K, o = [];
-  const COL = { open: '#8fd6ef', roofed: '#5fa9c9', high: '#ffffff', tunnel: '#d9c8ff', under: '#3f5f9a', crouch: '#ff8a1f', bridge: '#ffd35a', drop: '#ff5a3c' };
+  const COL = { open: '#8fd6ef', roofed: '#5fa9c9', high: '#ffffff', tunnel: '#d9c8ff', under: '#3f5f9a', crouch: '#ff8a1f', bridge: '#ffd35a', drop: '#ff5a3c', cave: '#9ff5c0' };
   const line = ([, w, pts, kind], extra = '') => `<polyline fill="none" stroke="${COL[kind]}" stroke-width="${Math.max(w, 1.6) * K}" stroke-linejoin="round" stroke-linecap="${kind === 'bridge' ? 'butt' : 'round'}" points="${pts.map((p) => `${X(p[0])},${Z(p[1])}`).join(' ')}" ${extra}/>`;
   const text = (x, z, t, size = 15, c = '#06222f', more = '') => o.push(`<text x="${X(x)}" y="${Z(z)}" font-size="${size}" fill="${c}" text-anchor="middle" font-weight="600" ${more}>${t}</text>`);
   const pick = (...k) => ways.filter((w) => k.includes(w[3]));
@@ -125,6 +131,7 @@ if (main) {
   o.push(`<ellipse cx="${X(CAVERN.x)}" cy="${Z(CAVERN.z)}" rx="${CAVERN.rx * K}" ry="${CAVERN.rz * K}" fill="#07121c" stroke="#bfe9f7" stroke-width="4"/>`);
   const [big, low] = pick('bridge'); o.push(line(low, 'opacity=".65"'), line(big));
   for (const n of nests) o.push(`<rect x="${X(n.p[0] - n.size[0] / 2)}" y="${Z(n.p[1] - n.size[1] / 2)}" width="${n.size[0] * K}" height="${n.size[1] * K}" fill="#ff70e4"/>`);
+  for (const w of pick('cave')) o.push(line(w)); o.push(`<rect x="${X(LEDGE.x[0])}" y="${Z(LEDGE.z[0])}" width="${(LEDGE.x[1] - LEDGE.x[0]) * K}" height="${(LEDGE.z[1] - LEDGE.z[0]) * K}" fill="${COL.cave}"/>`);
   for (const w of pick('high', 'tunnel')) o.push(line([w[0], w[1] * 0.55, w[2], w[3]], 'opacity=".9"'));
   for (const w of pick('crouch')) o.push(line(w, 'stroke-dasharray="12 7"'));
   for (const [p, c] of [[W, '#ff70e4'], [E, '#10c4ec']]) o.push(`<circle cx="${X(p[0])}" cy="${Z(p[1])}" r="${10 * K}" fill="${c}" opacity=".85"/>`);
@@ -132,14 +139,14 @@ if (main) {
   text(W[0], W[1] + 1, 'WEST', 20); text(E[0], E[1] + 1, 'EAST', 20);
   text(-48, -52, 'north canyon', 17, '#06222f', `transform="rotate(-44 ${X(-48)} ${Z(-52)})"`); text(77, -35, 'north canyon', 17, '#06222f', `transform="rotate(25 ${X(77)} ${Z(-35)})"`);
   text(-50, 57, 'south canyon', 17, '#06222f', `transform="rotate(-42 ${X(-50)} ${Z(57)})"`); text(70, 54, 'south canyon', 17, '#06222f', `transform="rotate(-47 ${X(70)} ${Z(54)})"`);
-  text(-10, 1, 'big bridge', 17); text(6, 17, 'lower', 15, '#fff'); text(6, 19.5, 'bridge', 15, '#fff'); text(24, -15, 'north nest', 14, '#ffb6f2'); text(-11, 16.5, 'south nest', 14, '#ffb6f2');
+  text(-10, 1, 'big bridge', 17); text(6, 17, 'lower', 15, '#fff'); text(6, 19.5, 'bridge', 15, '#fff'); text(-19, -13.6, 'firing ledge', 14, '#9ff5c0'); text(24, -15, 'north nest', 14, '#ffb6f2'); text(-11, 16.5, 'south nest', 14, '#ffb6f2');
   for (const [t, x, z] of [['1', -14, -55], ['2', -18, 74], ['3', 48, -62], ['4', 44, 70]]) { o.push(`<circle cx="${X(x)}" cy="${Z(z)}" r="13" fill="#06222f"/>`); text(x, z + 0.9, t, 17, '#fff'); }
-  const key_ = [['open', 'canyon or cleft, open to the sky'], ['roofed', 'roofed approach'], ['high', 'on top of the ice, 12 m up; 1 and 4 are open bridges'], ['tunnel', 'bridges 2 and 3, closed tunnels of ice'], ['under', 'labyrinth and stairs, 10 m down'], ['crouch', 'crouch tunnel, 1.3 m high'], ['bridge', 'bridges in the cavern'], ['drop', 'hole down to the labyrinth']];
+  const key_ = [['open', 'canyon or cleft, open to the sky'], ['roofed', 'roofed approach'], ['high', 'on top of the ice, 12 m up; 1 and 4 are open bridges'], ['tunnel', 'bridges 2 and 3, closed tunnels of ice'], ['under', 'labyrinth and stairs, 10 m down'], ['crouch', 'crouch tunnel, 1.3 m high'], ['bridge', 'bridges in the cavern'], ['drop', 'hole down to the labyrinth'], ['cave', 'cave and firing ledge']];
   const H = (2 * HALF_Z + 12) * K, WW = (2 * HALF_X + 12) * K;
   key_.forEach(([k, t], i) => { const x = 50 + (i % 3) * 460, y = H + 24 + Math.floor(i / 3) * 34; o.push(`<rect x="${x}" y="${y - 14}" width="34" height="16" fill="${COL[k]}"/><text x="${x + 44}" y="${y}" font-size="16" fill="#eafcff">${t}</text>`); });
-  o.push(`<text x="970" y="${H + 92}" font-size="16" fill="#eafcff">a to f: thin ice. Bar: 50 m</text><rect x="1200" y="${H + 84}" width="${50 * K / 2 * 0.5}" height="0" />`);
+  o.push(`<text x="970" y="${H + 116}" font-size="16" fill="#eafcff">b to f: thin ice. Bar: 50 m</text><rect x="1200" y="${H + 84}" width="${50 * K / 2 * 0.5}" height="0" />`);
   o.push(`<rect x="${X(60)}" y="${Z(86.5)}" width="${50 * K}" height="5" fill="#fff"/>`);
-  writeFileSync(new URL('plan.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WW} ${H + 120}" width="${WW}" height="${H + 120}" font-family="system-ui,sans-serif">${o.join('\n')}</svg>\n`);
+  writeFileSync(new URL('plan.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WW} ${H + 126}" width="${WW}" height="${H + 126}" font-family="system-ui,sans-serif">${o.join('\n')}</svg>\n`);
 
   // ---------- the plan as text: one letter is 3.3 by 6.9 m ----------
   const cols = 70, rows = 26;
@@ -147,7 +154,7 @@ if (main) {
   for (let r = 0; r < rows; r++) { let l = ''; for (let c = 0; c < cols; c++) {
     const x = -HALF_X + (c + 0.5) * 2 * HALF_X / cols, z = -HALF_Z + (r + 0.5) * 2 * HALF_Z / rows, on = (kind, pad = 0) => ways.some((w) => w[3] === kind && far(x, z, w[2]) < Math.max(w[1] / 2, 1.7) + pad);
     const inC = ((x - CAVERN.x) / CAVERN.rx) ** 2 + ((z - CAVERN.z) / CAVERN.rz) ** 2 < 1;
-    l += Math.hypot(x - W[0], z - W[1]) < 9 ? 'W' : Math.hypot(x - E[0], z - E[1]) < 9 ? 'E' : inC && nests.some((n) => Math.hypot(x - n.p[0], z - n.p[1]) < 3.3) ? 'n' : inC ? (Math.abs(z) < 5 ? '=' : Math.abs(x - 6) < 4 ? '|' : ' ') : on('tunnel') ? 'T' : on('high') ? '+' : on('crouch') ? 'c' : on('open') ? '.' : on('roofed') ? '-' : '#';
+    l += Math.hypot(x - W[0], z - W[1]) < 9 ? 'W' : Math.hypot(x - E[0], z - E[1]) < 9 ? 'E' : inC && nests.some((n) => Math.hypot(x - n.p[0], z - n.p[1]) < 3.3) ? 'n' : inC ? (Math.abs(z) < 5 ? '=' : Math.abs(x - 6) < 4 ? '|' : ' ') : on('tunnel') ? 'T' : on('high') ? '+' : on('crouch') ? 'c' : on('cave') ? 'o' : on('open') ? '.' : on('roofed') ? '-' : '#';
   } out.push(l); }
   console.log('\n' + out.join('\n'));
 }

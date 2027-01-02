@@ -27,11 +27,11 @@ let now = 1e12; Date.now = () => now;
 let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 const l = S.allLevels(level).find((x) => x.id === 'ice'); S.setLevel(l);
 const down = (x, y, z) => y - S.rayWorld([x, y, z], [0, -1, 0]), far = (o, d) => S.rayWorld(o, d);
-assert(l.boxes.length < 3200, `${l.boxes.length} boxes`);
+assert(l.boxes.length < 3400, `${l.boxes.length} boxes`);
 
 { // sizes: 64 by 54 m, the big bridge 12 m wide, the lower one 9.6 m wide, 10 m further down and at a right angle, a roof 16 m up
   const ew = far([6, -5, 11], [1, 0, 0]) + far([6, -5, 11], [-1, 0, 0]), ns = far([-4, -3, 8], [0, 0, 1]) + far([-4, -3, 8], [0, 0, -1]);
-  assert(Math.abs(ew - 2 * 30.0) < 4, `${ew} m from west to east at z = 11`); assert(Math.abs(ns - 54) < 2.5, `${ns} m from north to south`);
+  assert(Math.abs(ew - 2 * 30.0) < 4, `${ew} m from west to east at z = 11`); assert(Math.abs(ns - 54) < 3, `${ns} m from north to south`);
   for (let x = -25; x <= 37; x++) for (const z of [-5.9, 0, 5.9]) assert(Math.abs(down(x, 2, z)) < 0.01, `the big bridge has a gap at ${x}, ${z}`);
   for (let z = -27; z <= 27; z++) for (const x of [1.3, 6, 10.7]) if (Math.abs(z) > 6) assert(Math.abs(down(x, -3.5, z) + 10) < 0.06, `the lower bridge has a gap at ${x}, ${z}: ${down(x, -3.5, z)}`);
   assert(down(20, 2, 6.2) < LOST && down(11, -5, 12) < LOST, 'nothing beside the bridges');

@@ -115,10 +115,13 @@ export function more({ rules, weapons = {} }) {
     // the ice level's crouch tunnel, on the level: 14 m long, 1.2 m wide and 1.3 m high, beside the stairs to the orange deck. Bots crouch through it (crawl.js)
     boxes.push(B(35.7, 0, 0, 1.4, 1.3, 14, CYAN), B(38.3, 0, 0, 1.4, 1.3, 14, CYAN), B(37, 1.3, 0, 4, 1, 14, CYAN));
     const crawls = [[[37, 0, 8.4], [37, 0, 6.8], [37, 0, -6.8], [37, 0, -8.4]]];
+    // a basin of meltwater, as on the ice level's firing ledge: 6 by 4 m and knee-deep. Who stands in it jumps low (ice-perch.js)
+    const basin = { x: -13, z: -25, w: 6, d: 4, y: 0.33 }, { x: bx, z: bz, w: bw, d: bd } = basin; boxes.push(B(bx + bw / 2, 0, bz - 0.2, bw + 0.8, 0.35, 0.4, CYAN), B(bx + bw / 2, 0, bz + bd + 0.2, bw + 0.8, 0.35, 0.4, CYAN), B(bx - 0.2, 0, bz + bd / 2, 0.4, 0.35, bd, CYAN), B(bx + bw + 0.2, 0, bz + bd / 2, 0.4, 0.35, bd, CYAN));
+    const bogs = [0, 1, 2, 3].flatMap((i) => [0, 1, 2].map((j) => ({ x: bx + 0.9 + i * 1.4, z: bz + 0.9 + j * 1.1, r: 1.28, y: basin.y }))), melt = [{ y: basin.y - 0.03, end: [bx, bz, bx + bw, bz + bd] }];
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, crawls, switches, cranes: [crane],
+    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row

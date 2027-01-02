@@ -6,8 +6,8 @@
 // tags: ["topic:arena", "arena", "ice-level", "cavern", "topic:level-design", "level-design"]
 // summary: >
 //   The cavern in the middle of ArenaCraft's ice level: an oval 64 by 54 m with nothing under it, a domed roof 16 m above the big bridge, the lower bridge 10 m
-//   further down at a right angle, two crow's nest ledges, thin lips along all four, a wedge in the corner by the way up in the north, a window of thin ice to the north canyon, the roofs of both approaches, and the stair from the lower
-//   bridge up to the north canyon. Also: big bridge, lower bridge, north nest, south nest, chasm, fall kills, dome, rings, resin veins, north stair, pane a.
+//   further down at a right angle, two crow's nest ledges, thin lips along all four, a wedge in the corner by the way up in the north, the roofs of both approaches, and the stair from the lower
+//   bridge up to the north canyon. Also: big bridge, lower bridge, north nest, south nest, chasm, fall kills, dome, rings, resin veins, north stair.
 // rationale: >
 //   One file for each piece of the level.
 // applies: >
@@ -36,11 +36,9 @@ export const chasm = { y: LOST, min: [MID - rx - 1, -rz - 1], max: [MID + rx + 1
 // Nothing like it is at the south end, where the labyrinth begins
 const SLANT = [[17.6, -28.6], [MID + half('lower bridge') - THICK / 2, -20]], LOW = line('lower bridge')[0][2], FILL = (() => { const [[x0, z0], [x1, z1]] = SLANT, l = Math.hypot(x1 - x0, z1 - z0), n = [(z0 - z1) / l, (x1 - x0) / l], deep = 2.7; return { pts: SLANT.map(([x, z]) => [x + n[0] * deep, z + n[1] * deep]), half: deep + THICK, butt: true }; })();
 const WEDGE = { add: [FILL], cut: [{ pts: [[MID, -40], [MID, 40]], half: half('lower bridge') }], y0: LOW - 1.3, y1: LOW, row: 0.8, cell: 0.5 };
-const WINDOW = { x0: -1, x1: 5, y0: 1, y1: 4, z0: -30, z1: -28.6 }; // between the cavern and the north canyon
 
 export const cavernDigs = [
   { pts: AXIS.map((p) => [...p, PIT]), half: EDGE, top: roof }, 'north stair',
-  { pts: [[2, -32, 0], [2, -25, 0]], half: 2, top: roof }, // room for the window
   { pts: [[6, 24, -10], [6, 32, -10]], half: 2 },           // the south door of the lower bridge, where the labyrinth begins
 ];
 
@@ -67,10 +65,6 @@ export function cavern({ on, lid }) {
     const s = Math.sign(z), from = z - s * b / 2, to = z + s * 8, put = (x0, x1, y0, y1, near) => B(x0, x1, y0, y1, Math.min(near, to), Math.max(near, to));
     put(x - a / 2, x + a / 2, y - 0.8, y, from); put(x - 1.2, x + 1.2, y - 1.8, y - 0.8, z); put(x - 1.2, x + 1.2, y - 3, y - 1.8, z + s * 1.6);
   }
-  // the window of thin ice, in a wall of its own
-  { const { x0, x1, y0, y1, z0, z1 } = WINDOW, mid = (z0 + z1) / 2;
-    B(x0 - 4, x0, -1, roof + 1, z0, z1); B(x1, x1 + 4, -1, roof + 1, z0, z1); B(x0, x1, -1, y0, z0, z1); B(x0, x1, y1, roof + 1, z0, z1);
-    boxes.push({ min: [x0, y0, mid - 0.25], max: [x1, y1, mid + 0.25], c: 0xbfeaff, bare: true, pane: true }); }
   // the nest's half: an arch of resin round the way in from the east
   const e = MID + rx - 1.5; B(e, e + 3.5, -0.6, 6, -7, -6, 'resin', RESIN); B(e, e + 3.5, -0.6, 6, 6, 7, 'resin', RESIN); B(e, e + 3.5, 5, 6, -6, 6, 'resin', RESIN);
 
@@ -81,8 +75,7 @@ export function cavern({ on, lid }) {
   const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], cut: ['west crust', 'east crust'].map((n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: 3.9 })).concat({ pts: [[30, 40]], half: 14.6 }) /* it does not hang over them, nor over the edge of the south canyon, where one saw the sky under it */, y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
     ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [cleft('west cleft'), cleft('east cleft'),
       { pts: [[-72, 5.1], [-52.3, 2.05]], half: 14, butt: true }, { pts: [[67, -2.3], [80, -14]], half: 8.7 }] }),
-    // the stair runs under the window, so the ice over it is left out there, and the floor is not
-    ...lid(['north stair']).map((r) => (r.y0 < 0 ? r : { ...r, cut: [...r.cut, { pts: [[2, -34], [2, -24]], half: 3 }] })), ...lid([cavernDigs[3]])];
+    ...lid(['north stair']), ...lid([cavernDigs.at(-1)])];
   for (const r of roofs) boxes.push(...slabs(r, ICE));
 
   const big = (x, z = 0) => [x, 0.02, z], lower = (z, x = MID) => [x, low + 0.02, z];

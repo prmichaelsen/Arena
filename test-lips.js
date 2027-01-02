@@ -48,7 +48,7 @@ const free = (p) => !S.blocked(p) && !(S.ground && S.ground.height(p[0], p[2]) >
   console.log(`Sandbox: ${n} runs at the lip at every angle, none over it; a jump goes over, and who comes from outside is let in`);
 }
 { // in the cavern: every edge holds, all along it
-  const l = at('ice'); let n = 0; assert.equal(l.lips.length, 6);
+  const l = at('ice'); let n = 0; assert.equal(l.lips.length, 7);
   for (const q of l.lips) for (const { p, way } of along(q, 0.5)) {
     const from = [p[0] + way[0] * 1.5, q.y + 0.03, p[2] + way[1] * 1.5]; if (!free(from)) continue;
     for (let a = -1.4; a <= 1.4; a += 0.35) { const c = Math.cos(a), s = Math.sin(a), e = run(body(from), facing([-way[0] * c + way[1] * s, -way[1] * c - way[0] * s]), 1.2); n++; assert(e.p[1] > q.y - 1, `off the edge at ${p.map((v) => v.toFixed(1))}, ${a.toFixed(2)}: ${e.p}`); }
@@ -57,7 +57,7 @@ const free = (p) => !S.blocked(p) && !(S.ground && S.ground.height(p[0], p[2]) >
   for (const [y, from, d] of [[0, [6, 0], [1, 0.5]], [0, [6, 0], [1, -0.5]], [0, [6, 0], [-1, 0.5]], [0, [6, 0], [-1, -0.5]], [-10, [6, 9], [0.5, 1]], [-10, [6, 9], [-0.5, 1]], [-10, [6, -9], [0.5, -1]], [-10, [6, -9], [-0.5, -1]]]) { const e = run(body([from[0], y + 0.03, from[1]]), facing(d), 4); assert(e.p[1] > y - 1, `off the end of a bridge: ${e.p}`); }
   // and from the approaches, along either wall, onto the big bridge
   for (const s of [-1, 1]) for (const [x, to] of [[-44, 1], [50, -1]]) for (const lean of [0.05, 0.2, 0.5]) { const e = run(body([x, S.ground.height(x, 1) + 0.05, 1]), facing([to, s * lean]), 4); assert(e.p[1] > -1, `from the approach into the pit: ${e.p}`); }
-  console.log(`cavern: ${n} runs at the edges of both bridges and both nests, nobody falls`);
+  console.log(`cavern: ${n} runs at the edges of both bridges, both nests and the firing ledge, nobody falls`);
   // leaps from the big bridge to the nests with the key held all the time, from several places and with no care at all: who reaches the nest stays on it
   const leaps = (lips) => { S.setLevel({ ...l, lips }); let on = 0, stay = 0; for (const { p: [x, z, y], size } of nests) { const s = Math.sign(z); for (let u = -6; u <= 6; u += 0.5) for (let aim = -2; aim <= 2; aim += 0.5) for (const back of [0.6, 1, 2]) {
     const e = body([x + u, 0.02, s * (6 - back - 4)]), yaw = facing([x + aim - x - u, z - e.p[2]]); let jumped = false, hit = false;

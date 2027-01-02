@@ -23,7 +23,7 @@ export const W = [-98, 10, 6], E = [101, -10, 0]; // the flag stands
 export const CANYON = 20; // how wide
 export const north = [[-90, -12, 3], [-88, -38, 0], [-60, -42, 0], [-34, -71, 0], [0, -41, 0], [32, -71, 0], [64, -40, 0], [90, -32, 0]];
 export const south = [[-92, 34, 3], [-80, 50, 0], [-66, 69, 0], [-34, 40, 0], [-2, 70, 0], [30, 40, 0], [57, 69, 0], [82, 40, 0], [97, 14, 0]];
-// [name, width, points, kind]: kind is 'open', 'roofed', 'high' (on top of the ice), 'under', 'crouch' or 'drop' (one way down)
+// [name, width, points, kind]: kind is 'open', 'roofed', 'high' (on top of the ice), 'under', 'crouch', 'cave' or 'drop' (one way down)
 export const ways = [
   ['north canyon', CANYON, [W, ...north, E], 'open'],
   ['south canyon', CANYON, [W, ...south, E], 'open'],
@@ -53,9 +53,11 @@ export const ways = [
   // 1.3 m high: crouched only
   ['crouch tunnel 1', 1.2, [[-40, 1, 0], [-36.2, 7, 0], [-21.3, 30.9, -10], [-20, 33, -10]], 'crouch'], // level up to the walls of the rooms it joins
   ['crouch tunnel 2', 1.2, [[44, 0, 0], [47.2, -6.4, 0], [59, -30, 0], [64, -40, 0]], 'crouch'],
+  // the cave in the north canyon's wall, and the passage from it to the ledge over the cavern
+  ['perch', 2.8, [[1, -31, 0], [-3, -30.1, -0.4], [-7, -29.5, -0.4], [-10.2, -28.35, -0.4], [-14.3, -26.8, -0.4], [-17.8, -23.5, -0.4], [-17.8, -19.5, -0.4]], 'cave'],
 ];
 export const nests = [{ name: 'north nest', p: [24, -20.4, 2], size: [5.2, 5] }, { name: 'south nest', p: [-12, 20.4, -4], size: [5.2, 5] }];
-export const thin = [['a', 2, -30, 'between the north canyon and the cavern'], ['b', -27, 45, 'the floor of the south canyon, over the labyrinth'], ['c', 30, 47, 'the same'], ['d', -18, 62, 'the sides of bridge 2'], ['e', 48, -48, 'the sides of bridge 3'], ['f', -36, 50, 'a wall inside the labyrinth']];
+export const thin = [['b', -27, 45, 'the floor of the south canyon, over the labyrinth'], ['c', 30, 47, 'the same'], ['d', -18, 62, 'the sides of bridge 2'], ['e', 48, -48, 'the sides of bridge 3'], ['f', -36, 50, 'a wall inside the labyrinth']];
 // a way's line, and half its width; `n`: which one, when several have the name
 export const line = (name, n = 0) => named(name)[n][2], half = (name) => named(name)[0][1] / 2;
 export const named = (name) => { const found = ways.filter((w) => w[0] === name); if (!found.length) throw new Error(`the plan has no way called ${name}`); return found; };

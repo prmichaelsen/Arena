@@ -7,8 +7,8 @@ summary: >
   The plan for ArenaCraft's ice level, being built on dev
   only, a piece at a time: two winding ice canyons
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
-  10 m under the south canyon, thin ice that can be seen through and not
-  shot through, a cavern with two crossing bridges and two crow's nest
+  10 m under the south canyon, thin ice in five places that can be seen through and not
+  shot through, a small cave with a firing ledge over the cavern that one can leap to and not from, a cavern with two crossing bridges and two crow's nest
   ledges, all four with thin low lips that keep people from sliding off, and two crouch tunnels that bots crouch through as well. 230 by
   180 m, two unlike halves. Has the layout, running times from both bases,
   what the game lacks today, match modes, how bots crouch and what the
@@ -18,7 +18,8 @@ summary: >
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
-  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze.
+  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
+  firing ledge, perch, meltwater, window taken out.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -27,7 +28,8 @@ applies: >
   building the ice level or a rough model of it, answering what it will look
   like, adding a wall that can be seen through, making a level with two
   different halves fair, putting tunnels under a level, teaching bots to
-  crouch, building a tunnel that is crouched through
+  crouch, building a tunnel that is crouched through, moving the firing ledge
+  or a bridge in the cavern
 seeded_questions:
   - "What is planned for the ice level, and is it built?"
   - "How big is the ice level compared with Sunder and Sirocco?"
@@ -48,6 +50,8 @@ seeded_questions:
   - "How is the ice level's look made, and what does a frame of it cost?"
   - "How wide are the bridges in the ice level's cavern?"
   - "What keeps people from falling off the ice bridges?"
+  - "Why can nobody jump from the firing ledge to a bridge?"
+  - "Where did the window onto the ice bridges go?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -80,8 +84,8 @@ The same as text, north at the top. One letter is 3.3 m wide and 6.9 m high:
 ##+++##########.........###...++...........###...TT....###############
 ##++##................#######.++.........########TT.........##########
 ##++#...............##########++.......##########TT...c..........#####
-##++#..........#..###########+++##..#############T+##c............####
-##++#......######..########+++###   ||   ########++#c#######.......###
+##++#..........#..###########+++#ooo#############T+##c............####
+##++#......######..########+++o##   ||   ########++#c#######.......###
 ##++#......######..#####+++##       ||    n #####++c######---...EEE.##
 ##++.......######...###++###        ||        ###++####-------.EEEEE.#
 ###++.....########..---++--===================--c++-#------###..EEEE##
@@ -102,7 +106,8 @@ The same as text, north at the top. One letter is 3.3 m wide and 6.9 m high:
 
 `W` `E` bases, `.` canyons and clefts, `-` roofed approaches, `=` big bridge,
 `|` lower bridge, `n` crow's nest ledges, `+` ways on top of the ice, `T`
-tunnel bridges, `c` crouch tunnels, `#` solid ice. The labyrinth lies under
+tunnel bridges, `c` crouch tunnels, `o` the cave
+and the firing ledge, `#` solid ice. The labyrinth lies under
 the south canyon and shows only on the picture.
 
 ## Size
@@ -153,10 +158,12 @@ west side, another on the east side, the south end of the lower bridge, and a
 hole in the canyon floor that leads down only. The lower bridge's north end has
 a stair up into the north canyon.
 
-**4. Thin ice.** Panes 0.5 m thick, in six places (`a` to `f` on the
-picture): between the north canyon and the cavern, twice in the floor of the
-south canyon with the labyrinth under it, in the sides of both tunnel bridges,
-and in one wall of the labyrinth. The next section says how they work.
+**4. Thin ice.** Panes 0.5 m thick, in five places (`b` to `f` on the
+picture): twice in the floor of the south canyon with the labyrinth under it,
+in the sides of both tunnel bridges, and in one wall of the labyrinth. The next
+section says how they work. A sixth, `a`, was a window from the north canyon
+into the cavern. The originator had it replaced by a cave and a ledge on
+2027-01-02 (see "The cave and the firing ledge").
 
 **5. The cavern.** An oval 64 by 54 m with a roof 16 m above the big bridge.
 The big bridge is 12 m wide and crosses it from west to east. The lower bridge
@@ -240,6 +247,40 @@ lip of ice, 30 cm high and 14 cm thick (`public/lips.js`, a level's `lips`).
 - In 1,350 leaps to the nests with the key held all the time, 1,044 land and 1,024 stay
   on. On the same ledges without lips 574 stay (`test-lips.js`).
 - The Sandbox has one along the edge of the orange deck.
+
+### The cave and the firing ledge
+
+It is in the game, on dev: `ice-perch.js`. The originator, on 2027-01-02, about the
+window: "instead have a tiny little cave there, a little depression that you can walk
+into, and then when you walk to the right ... you can actually walk out onto a little
+ledge, where you are able to fire, but it's too far to actually jump to the bridge ...
+But the other direction, the high bridge can jump and land there."
+
+- **The cave** is 3.8 m wide and lies where the window was. A passage 2.8 m wide and
+  3.5 m high leads from it to the right, through the ice, to an open ledge of 4.4 by 5 m
+  in the cavern's north-west wall. From the canyon to the ledge it takes 3.2 s.
+- **From the ledge one sees** the whole big bridge, which is 11 m away and 40 cm higher,
+  and the whole lower bridge, 17 m away and 10 m further down.
+- **Distance alone cannot do what he asked.** A running jump carries 22 m on the level
+  and about 34 m down to the lower bridge, and no place in the cavern is that far from it. And
+  whatever is near enough to be leapt to from the big bridge is near enough to leap off.
+- **So meltwater stands on the ledge and in the passage,** 30 cm deep. It is a pool like
+  Mirewood's (`bogs`): who wades runs at 45% of their speed and jumps 1.1 m high. Of 2,000
+  leaps from the ledge, hopping through the passage or not, none reached a bridge, and the
+  best ended 4 m short. Without the water 89 of 200 got there. All 42 leaps tried
+  from the big bridge landed on the ledge.
+- **Rockets do carry people over.** One fired at their own feet as they jump takes them to
+  either bridge, and costs them health, as it does everywhere. So would a jetpack, and
+  now and then the speed power-up; the level has neither. There is no grappling hook in the game.
+- **A rule of the game was mended for it.** Who jumped out of a bog could still get quicker
+  by turning in the air, or keep the speed they came in with. Now nobody jumps out of one
+  quicker than they wade. That holds for Mirewood too.
+- **Bots** have a way to the ledge and go there about once in eight minutes at most, as
+  nothing lies there to fetch. Put there by the test every 6 s, they walked back out, and
+  none fell or stood still for 5 s. They do not pick it as a place to shoot from.
+
+`test-ice-perch.js` checks all of this. The Sandbox has a basin of the same water, 6 by 4 m,
+ahead on the left past the dummies. `public/ice-melt.js` draws both.
 
 ### Getting onto the crow's nest ledges
 
@@ -409,7 +450,7 @@ What was planned:
   place. Rooms below are left out of the picture when nobody is near, as
   Sirocco's bunkers are.
 - Thin ice costs extra, because what lies behind it is drawn as well. We want
-  at most two of the six places in view together, and check that on the rough
+  at most two of the five places in view together, and check that on the rough
   level.
 - The cavern is the likely worst view. It is measured first, against
   Sirocco's base.
@@ -499,6 +540,7 @@ It goes on arena.us.org only after he has played it on dev and says so.
 | tunnel bridge 3               | 2027-01-01, 1707 | `ice-bridge-3.js`                               |
 | the way into the labyrinth    | 2027-01-01, 1708 | `ice-labyrinth-entrance.js`                     |
 | the cavern                    | 2027-01-01, 1709 | `ice-cavern.js`                                 |
+| the cave and firing ledge     | his request of 2027-01-02 | `ice-perch.js`                         |
 | crouch tunnel 1               | 2027-01-01, 1710 | `ice-crouch-tunnel.js`                          |
 | the west base                 | 2027-01-01, 1711 | `ice-west-base.js`                              |
 | the labyrinth's east half     | 2027-01-01, 1748 | `ice-labyrinth-east.js`                         |

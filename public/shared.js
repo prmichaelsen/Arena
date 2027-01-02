@@ -65,6 +65,7 @@ export const THICK = 80;
 export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 // Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
 export let bogs = [];
+export let melt = []; // pools of meltwater to be drawn (ice-melt.js)
 export let slots = []; // narrow tunnels that run aslant (slots.js)
 export let lips = []; // low rails along the edges of floors (lips.js)
 export let circles = []; // places on the floor that play music (music.js)
@@ -85,7 +86,7 @@ export function setLevel(l) {
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
-  switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; circles = l.circles ?? [];
+  switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; melt = l.melt ?? []; circles = l.circles ?? [];
   panes = boxes.filter((b) => b.pane);
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; LOST = chasm?.y ?? bounds.min[1] - 12; return; }
@@ -146,7 +147,7 @@ export function checkLevel(l) {
     every.forEach((x, i) => need(/^[\w-]{1,32}$/.test(x.id) && x.name && typeof x.name === 'string' && every.findIndex((y) => y.id === x.id) === i, `level ${i} needs a name and an id of its own`));
     for (const x of every.slice(1)) try { checkLevel(x); } catch (e) { throw new Error(`${x.name}: ${e.message}`); }
   }
-  need(l.boxes.length && l.boxes.length <= 3200, 'needs 1 to 3200 boxes');
+  need(l.boxes.length && l.boxes.length <= 3400, 'needs 1 to 3400 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
   need(l.chasm === undefined || (num(l.chasm.y) && [...l.chasm.min, ...l.chasm.max].every(num)), 'chasm needs a height y and two corners');
@@ -407,6 +408,7 @@ export function move(e, input, dt) {
     if (sp > most) { const k = Math.max(most / sp, e.jet ? 1 - FRICTION * dt : 0); e.v[0] *= k; e.v[2] *= k; }
   }
   if (e.brink) off(e, e.ground && input.jump && !e.jet, dt);
+  const most = bog && !e.flung ? Math.max(SPEED * (e.swift ? SPEED_BOOST : 1) * BOG_SPEED, e.ground && input.jump ? 0 : Math.hypot(e.v[0], e.v[2])) : Infinity; // out of a bog nobody jumps quicker than they wade, nor gets quicker in the air by turning
   if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP * (bog ? BOG_JUMP : 1); e.ground = false; event = 'jump'; }
   if (e.ground) {
     // On a belt, grip and running are worked out relative to it: standing still is going along with it. e.v stays the
@@ -423,6 +425,7 @@ export function move(e, input, dt) {
     e.flung = false;
   } else if (e.jet && !e.flung) accelerate(e.v, dx, dz, wish, JET_STEER, dt);
   else accelerate(e.v, dx, dz, wish, e.flung ? Math.min(AIR_ACCEL, FLUNG / SPEED) : AIR_ACCEL, dt); // a jump pad's throw can only be nudged, so it lands where it is aimed
+  if (most < Infinity && !e.ground) { const sp = Math.hypot(e.v[0], e.v[2]); if (sp > most) { e.v[0] *= most / sp; e.v[2] *= most / sp; } }
   e.v[1] = Math.max(-50, e.v[1] - GRAVITY * dt);
 
   const wasGround = e.ground;
