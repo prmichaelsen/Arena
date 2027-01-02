@@ -21,7 +21,7 @@
 
 const PIN = 'M12 23C10 21.1 2.4 16.2 2.4 10.4a9.6 9.6 0 0 1 19.2 0C21.6 16.2 14 21.1 12 23Z'; // like Lucide's map-pin, with a wider head, so that the letter can be read on a phone
 
-export const pinned = (m, mode) => m.k === 'zone' && !!m.name && (mode === 'territories' || mode === 'advance'); // the places of the Bomb keep their letter in a ring
+export const pinned = (m, mode) => m.k === 'zone' && !!m.name && (!!m.pin || mode === 'territories' || mode === 'advance'); // `pin`: the tutorial's (course.js). The places of the Bomb keep their letter in a ring
 // What is drawn in the icon's svg, a box of 24 by 24
 export function pin(doc, name) {
   const make = (tag, at) => { const e = doc.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); return e; };

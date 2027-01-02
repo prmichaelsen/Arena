@@ -80,7 +80,7 @@ const { body } = document, root = node('div'), bar = compass(root), [left, strip
 { // a room setting, on until the host turns it off; nothing else in the level changes with it
   const d = DIALS.compass; assert.deepEqual([d.min, d.max, d.normal, d.words, !!d.more], [0, 1, 1, ['off', 'on'], false]);
   const plain = (l) => JSON.stringify({ ...l, rules: { ...l.rules, size: 1 } }); assert.equal(plain(tuned(level, { ...normal(), compass: 0 })), plain(level));
-  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(read('public/index.html'), /<div class="hud" id="compass"><\/div>/); assert.match(read('public/game.js'), /bar\.frame\(joined && !watching && keep\.level\.dials\?\.compass \?/);
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(read('public/index.html'), /<div class="hud" id="compass"><\/div>/); assert.match(read('public/game.js'), /bar\.frame\(joined && !watching && !lessons\.on && keep\.level\.dials\?\.compass \?/);
 }
 console.log('compass ok');
 process.exit(0);

@@ -18,7 +18,8 @@
 //   - "training level steps list"
 // @scry.entry.end
 // The tutorial's level. Nobody can choose it (`hidden`): a tutorial room opens on it (public/tutorial-room.js). Step 13 is played on Foundry.
-// `steps`: [{ id, name, start: [x, y, z, degrees] }], in the order they are played. public/steps.js checks them.
+// `steps`: [{ id, name, start: [x, y, z, degrees], rounds }], in the order they are played. public/steps.js says what a round is and checks them. A step without
+// rounds is not built yet: it is in the list and cannot be started.
 // A hall is given in metres from its start, where one looks along -z: `ahead`, `behind`, `left` and `right` are how far its floor goes, `high` its roof.
 // `inside` adds what stands in it, `floor` takes the place of a plain floor, and `kerb` is a low lip that stops whoever runs at it, and no jump (public/lips.js):
 // it keeps people at the distance that the step is about.
@@ -36,10 +37,31 @@ function pitted([x0, x1, z0, z1]) {
 const wall = (x, z, across, c) => (across ? box(x - 2, x + 2, 0, 4, z - 0.5, z + 0.5, c) : box(x - 0.5, x + 0.5, 0, 4, z - 2, z + 2, c));
 const stack = (x, z, across) => [0, 2].flatMap((y) => [-2, 0].map((s) => (across ? box(x + s, x + s + 2, y, y + 2, z - 1, z + 1, GOLD) : box(x - 1, x + 1, y, y + 2, z + s, z + s + 2, GOLD))));
 
+// What is done in a step: its `rounds` (public/steps.js says what one is made of), measured from its start like the hall. {words in braces}: public/control-words.js.
+const facing = (x, z) => Math.atan2(x, z), lit = (x, y, z, w, h, yaw) => ({ at: [x, y, z], yaw, w, h, lit: true, back: 400 }); // `facing`: the yaw of a board there that looks at the start
+const around = (...all) => all.map(([side, far]) => { const a = side * Math.PI / 180, x = Math.sin(a) * far, z = -Math.cos(a) * far; return [x, 0, z, facing(x, z)]; }); // [degrees to the right, metres away]
+const LOOK = [
+  { text: '{Look}. Put the crosshair on each green board.', boards: [lit(-8, 0, -11, 2.5, 2.5, facing(-8, -11)), lit(8, 0, -11, 2.5, 2.5, facing(8, -11)), lit(0, 4.5, -23.8, 3, 2.5, Math.PI)], pass: { look: 400 } },
+  { text: '{Move} to mark 1, then to mark 2.', pass: { go: [[-5, 0, -12], [7, 0, -14]], near: 2 } },
+  { text: 'Look at the green board. Do not turn: {left}, to mark 3.', hint: 'You turned. Step away from the mark, look at the green board, and {left}.', boards: [lit(0, 1, -23.8, 5, 3, Math.PI)], pass: { go: [[-7, 0, -14]], near: 2, face: [0, 45] } },
+];
+// a block 2 m high across the hall; at its far end a wall that only the jump pad gets one over; and beyond that a wall with a tunnel 1.3 m high through it
+const JUMP = [
+  { text: '{Jump} to get onto the block.', pass: { go: [[0, 2, -12]], near: 4 } },
+  { text: 'Walk onto the jump pad. It throws you over the wall.', pass: { go: [[0, 0, -28]], near: 4, past: true } },
+  { text: '{Crouch} and go through the low tunnel.', pass: { go: [[0, 0, -39.5]], near: 2.5, past: true } },
+];
+const HIT = [
+  { text: 'Put the crosshair on the board and {fire}.', gun: 'rail', targets: { w: 3, h: 3, places: around([0, 10], [-25, 10], [30, 10], [-45, 10], [50, 10]) }, pass: { hit: 5 } },
+  { text: 'These go down again after 5 seconds. {Fire} when you are on them.', gun: 'rail', targets: { w: 2, h: 2, stay: 5000, places: around([20, 10], [-35, 12], [5, 15], [-55, 11], [45, 13]) }, pass: { hit: 5 } },
+  { text: 'Aim for the head: a hit there does double damage.', gun: 'rail', targets: { w: 1, h: 1.8, shape: 'soldier', stay: 4000, touch: { w: 1.5, h: 2.7 }, places: around([-15, 15], [30, 16], [0, 20], [-45, 18], [50, 17]) }, pass: { hit: 5 } },
+];
+
 const HALLS = [
-  { id: 'look', name: 'Look and move', c: CYAN, left: 12, right: 12, ahead: 24, behind: 4, high: 8 },
-  { id: 'jump', name: 'Jump and crouch', c: CYAN, left: 10, right: 10, ahead: 42, behind: 4, high: 12 },
-  { id: 'hit', name: 'Hit what stands', c: CYAN, left: 21, right: 21, ahead: 24, behind: 4, high: 8 }, // boards up to 20 m away and 60 degrees to the side
+  { id: 'look', name: 'Look and move', c: CYAN, left: 12, right: 12, ahead: 24, behind: 4, high: 8, rounds: LOOK },
+  { id: 'jump', name: 'Jump and crouch', c: CYAN, left: 10, right: 10, ahead: 42, behind: 4, high: 12, rounds: JUMP, pads: [{ from: [0, 2, -17], to: [0, 0, -28], clear: 7 }],
+    inside: [box(-10, 10, 0, 2, -23, -8, GOLD), box(-10, 10, 2, 7, -23, -22, CYAN), box(-10, -3, 0, 12, -36, -32, GOLD), box(3, 10, 0, 12, -36, -32, GOLD), box(-3, 3, 1.3, 12, -36, -32, GOLD)] },
+  { id: 'hit', name: 'Hit what stands', c: CYAN, left: 21, right: 21, ahead: 24, behind: 4, high: 8, rounds: HIT }, // boards up to 20 m away and 60 degrees to the side
   // the drills: a board slides along a rail across the hall, 10 m ahead and 12 m long, 15 m and 12 m, 15 m and 20 m
   { id: 'strafe', name: 'Strafe only', c: GREEN, left: 12, right: 12, ahead: 15, behind: 4, high: 8, kerb: [[-12, -3], [12, -3]] },
   { id: 'cursor', name: 'Cursor only', c: GREEN, left: 12, right: 12, ahead: 20, behind: 4, high: 8 },
@@ -56,26 +78,27 @@ const HALLS = [
 ];
 const ROWS = [['look', 'jump', 'hit', 'strafe', 'cursor', 'both'], ['guns', 'dodge', 'advance', 'rocket', 'crates'], ['cover']], GAP = 6; // how the halls lie beside each other. Nobody sees another one
 
-function hall(h, x, z) { // around a start at (x, z)
+function hall(h, x, z, launch) { // around a start at (x, z)
+  const put = ([a, y, b, ...more]) => [a + x, y, b + z, ...more], round = (r) => ({ ...r, ...(r.boards ? { boards: r.boards.map((b) => ({ ...b, at: put(b.at) })) } : {}), ...(r.targets ? { targets: { ...r.targets, places: r.targets.places.map(put) } } : {}), pass: { ...r.pass, ...(r.pass.go ? { go: r.pass.go.map(put) } : {}) } });
   const at = (b) => ({ ...b, min: [b.min[0] + x, b.min[1], b.min[2] + z], max: [b.max[0] + x, b.max[1], b.max[2] + z] }), [x0, x1, z0, z1] = [-h.left, h.right, -h.ahead, h.behind], c = h.c, top = h.high;
   const floor = h.floor?.([x0 - 1, x1 + 1, z0 - 1, z1 + 1]) ?? [box(x0 - 1, x1 + 1, -1, 0, z0 - 1, z1 + 1, FLOOR)];
   return {
     boxes: [...floor, box(x0 - 1, x0, 0, top, z0 - 1, z1 + 1, c), box(x1, x1 + 1, 0, top, z0 - 1, z1 + 1, c), box(x0, x1, 0, top, z0 - 1, z0, c), box(x0, x1, 0, top, z1, z1 + 1, c), box(x0 - 1, x1 + 1, top, top + 1, z0 - 1, z1 + 1, c, { roof: true }), ...(h.inside ?? [])].map(at),
     lips: h.kerb ? [{ y: 0, pts: h.kerb.map(([a, b]) => [a + x, b + z]) }] : [],
-    start: [x, 0, z, 0],
+    start: [x, 0, z, 0], rounds: h.rounds?.map(round), pads: (h.pads ?? []).map((p) => launch(put(p.from), put(p.to), p.clear)),
   };
 }
 
-export function training() {
+export function training(launch) {
   const made = new Map(), size = (ids, f) => ids.map((id) => f(HALLS.find((h) => h.id === id))), sum = (a) => a.reduce((p, q) => p + q, 0);
   let z = 60;
   for (const ids of ROWS) {
     z -= Math.max(...size(ids, (h) => h.behind)); let x = -(sum(size(ids, (h) => h.left + h.right)) + GAP * (ids.length - 1)) / 2;
-    for (const h of size(ids, (o) => o)) { made.set(h.id, hall(h, x + h.left, z)); x += h.left + h.right + GAP; }
+    for (const h of size(ids, (o) => o)) { made.set(h.id, hall(h, x + h.left, z, launch)); x += h.left + h.right + GAP; }
     z -= Math.max(...size(ids, (h) => h.ahead)) + GAP;
   }
   const all = HALLS.map((h) => made.get(h.id));
   return { id: 'training', name: 'Tutorial', about: 'A hall for each step of the tutorial.', hidden: true, noBots: true, sky: 0x060d1c,
-    boxes: all.flatMap((h) => h.boxes), lips: all.flatMap((h) => h.lips), pads: [], items: [],
-    steps: HALLS.map(({ id, name }, i) => ({ id, name, start: all[i].start })), spawns: [all[0].start] };
+    boxes: all.flatMap((h) => h.boxes), lips: all.flatMap((h) => h.lips), pads: all.flatMap((h) => h.pads), items: [],
+    steps: HALLS.map(({ id, name }, i) => ({ id, name, start: all[i].start, ...(all[i].rounds ? { rounds: all[i].rounds } : {}) })), spawns: [all[0].start] };
 }

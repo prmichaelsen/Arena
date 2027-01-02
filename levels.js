@@ -161,5 +161,5 @@ export function more({ rules, weapons = {} }) {
       spawns: [[0, 0, 56], [-8, 0, 56], [8, 0, 56], [-16, 0, 56], [16, 0, 56], [-24, 0, 56], [24, 0, 56]] };
   }
 
-  return [foundry(), moonshot(), pocket(), vantage3({ B, launch: throwFrom(rules.gravity), hp, gun }), sunder(rules), canyon(rules), sirocco(rules), forest(rules), ice(), sandbox(), training(), firefightYard()];
+  return [foundry(), moonshot(), pocket(), vantage3({ B, launch: throwFrom(rules.gravity), hp, gun }), sunder(rules), canyon(rules), sirocco(rules), forest(rules), ice(), sandbox(), training(throwFrom(rules.gravity)), firefightYard()];
 }

@@ -41,7 +41,7 @@ const floor = (id, [x0, x1, z0, z1]) => { for (let x = x0 + 0.25; x < x1; x += 0
   console.log('twelve steps, and a bad start is refused');
 }
 { // the room each step needs, as the design says
-  empty('look', [-10, 10, 0, 7, -22, 3]); floor('look', [-10, 10, -22, 3]); empty('jump', [-9, 9, 0, 11, -40, 3]); floor('jump', [-9, 9, -40, 3]);
+  empty('look', [-10, 10, 0, 7, -22, 3]); floor('look', [-10, 10, -22, 3]); empty('jump', [-9, 9, 0, 11, -8, 3]); floor('jump', [-9, 9, -8, 3]); empty('jump', [-9, 9, 2, 11, -22, -8]); empty('jump', [-9, 9, 0, 11, -32, -23]); floor('jump', [-9, 9, -32, -23]); empty('jump', [-2.9, 2.9, 0, 1.29, -42, -23]);
   for (let a = -60; a <= 60; a += 5) for (const d of [10, 15, 20]) { const x = Math.sin(a * Math.PI / 180) * d, z = -Math.cos(a * Math.PI / 180) * d; empty('hit', [x - 1.5, x + 1.5, 0, 4, z - 0.5, z + 0.5]); }
   const rail = (id, off, long) => empty(id, [-long / 2 - 2, long / 2 + 2, 0, 5, -off - 1, 0]); // with a board 4 m wide at either end of it
   floor('strafe', [-12, 12, -10, 2]); rail('strafe', 10, 12); rail('cursor', 15, 12); floor('both', [-6, 6, -3, 3]); rail('both', 15, 20);
@@ -63,6 +63,14 @@ const floor = (id, [x0, x1, z0, z1]) => { for (let x = x0 + 0.25; x < x1; x += 0
   console.log('every hall has the room its step needs');
 }
 const DT = 1 / 60, at = (id, x, y, z) => ({ p: [of(id)[0] + x, y + 0.01, of(id)[2] + z], v: [0, 0, 0], ground: true }), rel = (id, e) => e.p.map((v, i) => v - (i === 1 ? 0 : of(id)[i]));
+{ // step 2: a jump gets one onto the block and not over the wall behind it, the pad throws one over that, and only crouched does one get through the tunnel
+  const run = (x, y, z, n, f) => { const e = at('jump', x, y, z); for (let i = 0; i < n; i++) S.move(e, { f: 1, s: 0, jump: false, yaw: 0, ...f?.(i, e) }, DT); return rel('jump', e); };
+  assert(run(0, 0, -4, 90)[1] < 0.1, 'one walks onto the block'); assert(run(0, 0, -4, 30, (i) => ({ jump: i < 3, f: i < 20 ? 1 : 0 }))[1] > 1.9, 'a jump gets one onto it');
+  for (let lead = 0; lead < 60; lead += 3) { const [, , z] = run(5, 2, -12, 200, (i) => ({ jump: i >= lead })); assert(z > -23, `a jump gets one over the wall: ${z}`); }
+  for (const dx of [-1, 0, 1]) for (const hold of [0, 1]) { const e = at('jump', dx, 2, -15); let top = 0; for (let i = 0; i < 240 && !(top > 5 && e.ground); i++) { S.move(e, { f: i < 20 || hold ? 1 : 0, s: 0, jump: false, yaw: 0 }, DT); top = Math.max(top, e.p[1]); } const [x, y, z] = rel('jump', e); assert(top > 7.5 && y < 0.1 && Math.hypot(x, z + 28) < 4, `the pad lands one at ${[x, y, z].map((v) => v.toFixed(1))}`); }
+  assert(run(0, 0, -28, 120)[2] > -32.5, 'one walks through the tunnel'); assert(run(0, 0, -28, 120, () => ({ crouch: true }))[2] < -39, 'crouched one gets through');
+  console.log('the block, the pad and the tunnel do what step 2 says');
+}
 const SIZES = { look: [12, 12, 24, 4, 8], jump: [10, 10, 42, 4, 12], hit: [21, 21, 24, 4, 8], strafe: [12, 12, 15, 4, 8], cursor: [12, 12, 20, 4, 8], both: [14, 14, 20, 4, 8], crates: [22, 22, 46, 12, 24], guns: [10, 10, 35, 4, 8], rocket: [25, 25, 20, 12, 30], dodge: [12, 12, 26, 5, 8], cover: [4, 32, 64, 4, 10], advance: [10, 10, 55, 4, 10] };
 { // nobody gets out: a pilot who runs, turns and jumps at random, and is thrown about by blasts in the air and on the ground, for four minutes in each hall
   for (const { id } of l.steps) {

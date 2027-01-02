@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, say a place in the game's own axes (Y is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -86,6 +86,12 @@ Not everybody in `st.players` plays. Dummies, flyers, wanderers and practice boa
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a
 person in a browser and `person(p)` for whoever fights, people and bots, not `!p.bot`. On the page leave out
 `w.beast` and `w.board` where you leave out `w.dummy`.
+
+A step of the tutorial is data: its `rounds` in `level-training.js`, in the format that `public/steps.js` describes. Code is needed
+only for a new way to pass a round (`public/course.js`) or a new kind of target (`step-targets.js`). Its texts say `{fire}` or `{jump}`
+and never a key's name: `public/control-words.js` has the words for keys, controllers and touch, and a new control gets its words
+there. `test-course.js` plays the steps to the end. Ask `lessons.on` (the level
+has steps) for what must not show in a hall, as the score.
 
 Something new that is only for show (a glow, smoke, a shader with more in it, a lamp) is
 left out or drawn plainer in Performance mode, for slow phones and tablets: ask `mode.on` from

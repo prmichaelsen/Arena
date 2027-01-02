@@ -23,8 +23,10 @@ const STICKS = 4; // the first four steps are sticks
 
 // menu() says whether the menu is open. Then press() gets select, back or pause, and otherwise the game's controls.
 export function controller({ press, gone, menu }) {
-  const pad = { f: 0, s: 0, x: 0, y: 0, fire: false, jump: false, crouch: false, zoom: false, scores: false, name: '', known: true, poll, learn, prompt, label: (what) => buttonName(id, standard, layout?.[what]) }; // label: what is printed on that button, if we know
+  const pad = { f: 0, s: 0, x: 0, y: 0, fire: false, jump: false, crouch: false, zoom: false, scores: false, name: '', known: true, poll, learn, prompt, label: (what) => buttonName(id, standard, layout?.[what]), stick: stickOf }; // label: what is printed on that button, if we know
   let index = -1, id = '', layout = null, before = null, lesson = null, standard = false, steps = STEPS;
+  // Which stick moves or looks, 'left' or 'right': the usual one, unless setup was told otherwise on a controller whose sticks the browser knows
+  function stickOf(what) { const [kind, axis] = layout?.[what === 'move' ? 'right' : 'lookRight']?.[0] ?? [], usual = what === 'move' ? 'left' : 'right'; return standard && kind === 'a' ? (axis < 2 ? 'left' : 'right') : usual; }
   const list = () => { try { return [...(navigator.getGamepads?.() || [])].filter((g) => g?.connected); } catch { return []; } };
   const take = (g) => ({ b: g.buttons.map((x) => (x.pressed ? 1 : x.value)), a: [...g.axes] });
   const read = (now, what) => (layout[what] || []).reduce((most, [kind, i, way, rest]) => {

@@ -56,6 +56,9 @@ import { ballot } from './vote.js';
 import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
 import { roomMenu } from './join-room.js';
 import { isTutorial, tutorialMenu } from './tutorial-room.js';
+import { course } from './course.js';
+import { stepLine, stepList } from './step-line.js';
+import { controlWords, lastUsed } from './control-words.js';
 import { firefightMenu } from './firefight-room.js';
 import { testMark } from './safe-start.js';
 import { SOUNDS } from './sounds.js';
@@ -835,6 +838,11 @@ export function start(keep) {
     for (const [id, x] of people) if (x.board) plates.push(targets.plateOf(id)); else if (x.mesh?.visible && counts(id, x)) { const c = cars.riding(id)?.c; foes.push({ id, p: x.mesh.position.toArray(), h: sizeOf(x).h ?? S.stature({ low: (x.mesh.userData.low || 0) > 0.5 }), half: sizeOf(x).half, hull: c && ((a, b) => VH.rayCar(a, b, c)) }); }
     return foes.length ? auto.onEnemy(S, { o, d, foes, metal: (a, b) => Math.min(hull(a, b), ...plates.map((q) => q?.ray(a, b).t ?? Infinity)), most, fog: scene.fog, leaves: (at) => (hides ??= leafScreen(world))(camera.position, V(at)) }) : null;
   }
+  function boardOn() { // the practice board under the crosshair
+    const { o, d } = aimed(); let t = S.rayWorld(o, d), on = null;
+    for (const [id, x] of people) if (x.board && !x.dead) { const k = targets.plateOf(id)?.ray(o, d, 0).t; if (k < t) { t = k; on = id; } }
+    return on;
+  }
   // The names over heads (name-tags.js). In a vehicle everyone in it is aimed at together.
   const names = nameTags({ people, mate, view: () => ({ id: myId, mode: keep.level.dials?.enemynames, storm: S.storm, eye: camera.position, aim() {
     const on = alive && !watching ? onCrosshair((id, w) => id !== myId && !w.dead && !mate(w) && !aboard(id)) : null, c = on !== null && cars.riding(on)?.c.id;
@@ -865,6 +873,7 @@ export function start(keep) {
   const homeward = wayHome($('home')); // the arrow out of a blizzard
   const scan = radar($('radar'), { people, mate, crouch: () => S.SPEED * S.LOW_SPEED, view: () => (alive && !watching ? { mode: keep.level.dials?.radar, id: myId, me: me.p, yaw } : null) }); // a room setting (radar.js)
   const on = {
+    step(m) { lessons.said(m); }, // the tutorial's targets (course.js)
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
       myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause();
@@ -875,7 +884,7 @@ export function start(keep) {
       if (drivingWish !== null) { tell({ t: 'driving', on: drivingWish }); drivingWish = null; }
       if (modeWish) { tell({ t: 'mode', id: modeWish }); modeWish = null; }
       if (kitWish) { tell({ t: 'kit', id: kitWish }); kitWish = null; } else if (KITS[kit]?.guns && !watching) note(`Weapons: ${KITS[kit].name}`);
-      dials.flush(); if (!watching) for (const k in DIALS) if (m.level.dials && m.level.dials[k] !== DIALS[k].normal) note(`${DIALS[k].name}: ${says(k, m.level.dials[k])}`);
+      if (!watching) lessons.begin(); dials.flush(); if (!watching) for (const k in DIALS) if (m.level.dials && m.level.dials[k] !== DIALS[k].normal) note(`${DIALS[k].name}: ${says(k, m.level.dials[k])}`);
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
@@ -885,7 +894,7 @@ export function start(keep) {
       showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit); dials.show(m.level.dials);
       if (plain(m.level) === levelText) return;
       const other = m.level.id !== keepId; keepId = m.level.id;
-      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
+      levelText = plain(m.level); S.setLevel(m.level); buildWorld(); lessons.level(m.level.steps); if (!S.circles.length) playMusic(STOP); else showTune(); if (other) { clearFlying(); pending = ''; } drawLevels(m.level); manual.refresh();
       if (alive) me.p = S.unstick(me.p, S.tall(me));
       swap(usable(weapon) ? weapon : starter());
       if (!quiet && !other && !rearmed) note('Arena updated');
@@ -916,7 +925,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people, camera.position, innerWidth < 700 || innerHeight < 430); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round, mode); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people, camera.position, innerWidth < 700 || innerHeight < 430); goals.set(lessons.on ? lessons.marks() : survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round, mode); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
       holding(over || watching ? null : cardOf(mode, gm, { mine: myId, side: people.get(myId)?.side, alive }));
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
@@ -1084,6 +1093,18 @@ export function start(keep) {
   let sens = 0.0022 * saved('mouse', 1);
 
   // ---------- menu ----------
+  // The tutorial's steps (course.js), on a level that has some
+  const lessons = course({ steps: keep.level.steps, store: local, tell, was: was.course, touch: () => touching, sound: (what) => (what === 'step' ? sfx.speed : sfx.item)(), gun: (k) => { if (usable(k)) swap(k); } });
+  const used = lastUsed(was.used ?? (onPad ? 'pad' : byTouch ? 'touch' : 'keys'), signal), stepText = stepLine();
+  const words = controlWords(() => ({ by: used.by === 'touch' && !(touching && overlay) ? (byPad() ? 'pad' : 'keys') : used.by, toggles: crouchToggles(), sides, label: hand.label, stick: hand.stick }));
+  const HOW = { keys: 'N skips it', pad: 'skip it from the menu', touch: '' };
+  function teach(now) { // once a frame
+    if (!lessons.on) return stepText(null);
+    const here = joined && locked() && !watching && !over; if (hand.f || hand.s || hand.x || hand.y || hand.fire || hand.jump || hand.crouch) used.saw('pad');
+    if (here && alive) lessons.frame(now, { p: me.p, yaw, on: boardOn() });
+    for (const [id, what] of lessons.lights()) targets.tell(id, what);
+    stepText(here ? lessons.line() : null, words, { skip: () => lessons.skip(), how: HOW[used.by] }, now);
+  }
   let { tab = 'levels', wish = null, pending = '' } = was, keepId = keep.level.id; // wish: a level chosen before joining
   const wishFor = (m) => { wish = !m || m.id === keep.level.id ? null : m.id; pending = wish ? `Fight starts a new match on ${m.name}.` : ''; };
   if (wish && !keep.level.menu?.some((m) => m.id === wish)) wishFor(levelOf(keep.level.menu ?? [], wish)); // it was taken out of the game in the meantime (gone-levels.js)
@@ -1113,7 +1134,8 @@ export function start(keep) {
   }
   // One card for each level: a picture of it, or without one a plan of it from above. Higher floors are brighter.
   function drawLevels(l) {
-    if (l.tutorial) { $('levels').replaceChildren(); $('choice').textContent = 'The tutorial has a level of its own. In the public game and in private rooms you choose one here.'; return; }
+    document.body.classList.toggle('steps', !!l.tutorial); document.querySelector('#menu [data-tab=levels]').textContent = l.tutorial ? 'Steps' : 'Levels';
+    if (l.tutorial) { stepList($('levels'), lessons.list(), (id, e) => { lessons.choose(id); if (e.isTrusted) fight(); else padOn(); }); $('choice').textContent = l.steps ? 'Choose a step to play it.' : ''; return; }
     const chosen = wish || l.id;
     $('levels').replaceChildren(...(l.menu || []).map((m) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), about = document.createElement('small'), tag = document.createElement('i');
@@ -1337,7 +1359,7 @@ export function start(keep) {
   // Without the mouse you are paused: the server takes you out of the arena until you return.
   const tellPause = () => { if (joined && !watching) tell({ t: 'pause', on: !locked() }); };
   function showMenu() {
-    showWide(); if (locked()) fires.shut(); // a controller's button started the match meanwhile
+    showWide(); if (keep.level.tutorial && !locked()) drawLevels(keep.level); if (locked()) fires.shut(); // a controller's button started the match meanwhile
     if (locked() && !touching) { if (!chatting) catchKeys(); } else typing.blur();
     $('touch').style.display = touching && !picking ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
@@ -1362,7 +1384,7 @@ export function start(keep) {
   document.addEventListener('mousedown', () => { if (loose) grab(); }, { signal });
   const pad = touchPad($('touch'), signal, {
     isStick: sides.isStick, byIndex: () => tips.on,
-    aim(dx, dy) { const k = sens * 2.5 / zoom; yaw -= dx * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * k)); },
+    aim(dx, dy) { if (lessons.hold === 'view') return; const k = sens * 2.5 / zoom; yaw -= dx * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * k)); },
     press(what, down) {
       if (what === 'jump') keys.Space = down && performance.now();
       if (what === 'crouch') { if (!crouchToggles()) keys.KeyC = down && performance.now(); else if (down) keys.low = !keys.low; }
@@ -1413,7 +1435,7 @@ export function start(keep) {
   // A controller needs no captured mouse. Start plays from the menu, as does A or Cross on Fight, and Start pauses.
   function padOn() {
     if (tutorial.away) return tutorial.others(true);
-    startAudio(); local.setItem('arena-name', $('name').value);
+    startAudio(); used.saw('pad'); local.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
     onPad = true; document.activeElement?.blur(); changed();
     setTimeout(() => { if (!signal.aborted && ac?.state === 'suspended') note('Click the page once to turn the sound on'); }, 800);
@@ -1499,7 +1521,7 @@ export function start(keep) {
   function readPad(dt) {
     if (watching) return;
     if (locked() && hand.prompt()) hand.learn(); // playing ends the button setup
-    hand.poll(); menuPad(performance.now()); if (!locked()) return;
+    hand.poll(); menuPad(performance.now()); if (!locked() || lessons.hold === 'view') return;
     const k = dt * sens / 0.0022 / zoom, bend = Math.hypot(hand.x, hand.y); // gentle near the middle, for fine aim
     yaw -= hand.x * bend * TURN * k; pitch = Math.max(-1.55, Math.min(1.55, pitch + hand.y * bend * TILT * k));
   }
@@ -1519,7 +1541,7 @@ export function start(keep) {
   addEventListener('pointerdown', (e) => { if (byTouch !== (e.pointerType === 'touch')) { byTouch = !byTouch; showMenu(); showSettings(); resize(); } }, { signal, capture: true });
   document.addEventListener('mousemove', (e) => {
     if (!locked() || (onPad && !document.pointerLockElement)) return;
-    if (poll.open) return poll.move(e.movementX, e.movementY);
+    if (poll.open) return poll.move(e.movementX, e.movementY); if (lessons.hold === 'view') return;
     const fine = sens / zoom;
     yaw -= e.movementX * fine; pitch = Math.max(-1.55, Math.min(1.55, pitch - e.movementY * fine));
   }, { signal });
@@ -1556,6 +1578,7 @@ export function start(keep) {
     if (locked() && crouchToggles() && ['ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) keys.low = !keys.low;
     if (locked() && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyT') && !e.ctrlKey && !e.metaKey && !e.altKey) return openChat();
     const pick = Object.keys(S.WEAPONS)[PICKS.findIndex(([code]) => code === e.code)]; if (pick) { if (usable(pick)) swap(pick); else if (!sick()) big(`Find the ${S.WEAPONS[pick].name} on the map`, 1200); } if (e.code === 'KeyQ') swap(); if (e.code === 'KeyE') askRide();
+    if (e.code === 'KeyN' && locked() && !e.ctrlKey && !e.metaKey && !e.altKey) lessons.skip();
     if (e.code === 'KeyB') setGlow(!bloom.enabled); if (e.code === 'KeyM') setMuted(!muted);
     if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey) otherCamera();
     if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.altKey) setGraphics('all', !gfx.allOn());
@@ -1661,7 +1684,8 @@ export function start(keep) {
     const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : '', clock = gm?.pts && !score ? MODES[mode].own ? pointsLine(mode, gm, myId, nameOf) : clockText(gm.left) : ''; // the clock of a mode with points, or the wave
     myTeam(mine?.team);
     const ends = mine && bar.ends ? split({ mode, score, pts: gm?.pts, mine, top, name: nameOf, limit: S.FRAG_LIMIT }) : null, [first, second] = bar.lines(ends, text, clock, mode); // the scores beside the compass bar
-    if (ends) scoreClock(first, clock ? gm.left ?? (gm.rest || null) : null, over);
+    if (lessons.on) { delete $('score').dataset.said; $('score').textContent = ''; } // nobody wins anything in a hall
+    else if (ends) scoreClock(first, clock ? gm.left ?? (gm.rest || null) : null, over);
     else if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
     else if (mine && gm?.pts) scoreClock(pointsLine(mode, gm, myId, nameOf), gm.left ?? (gm.rest || null), over);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
@@ -1784,7 +1808,7 @@ export function start(keep) {
       const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true, edges: true, climb: true };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
-      input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
+      input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch; if (lessons.hold === 'feet') Object.assign(input, { f: 0, s: 0, jump: false });
       if (crouchToggles() || !input.crouch) stale = false; else if (stale) input.crouch = false;
       // fixed steps, so jump height and strafe speed do not depend on frame rate
       const dashing = !!me.dash; if (now >= slowEnd) me.slowed = sick() ? RUN : 1;
@@ -1868,8 +1892,8 @@ export function start(keep) {
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
     drawPeople(dt); names.frame(now); if (lent) lent.mesh.visible = false; targets.frame(); beasts.frame(dt, camera); calls.frame(dt); vein?.frame(mode === 'firefight' ? gm : null, dt, now); throwDust(dt, now);
-    drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
-    bar.frame(joined && !watching && keep.level.dials?.compass ? { yaw: lent ? lent.mesh.rotation.y : yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
+    teach(now); drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
+    bar.frame(joined && !watching && !lessons.on && keep.level.dials?.compass ? { yaw: lent ? lent.mesh.rotation.y : yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
@@ -1932,7 +1956,7 @@ export function start(keep) {
     stop() {
       off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flags.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
-        tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
+        tab, wide, course: lessons.on ? lessons.kept() : null, used: used.by, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },

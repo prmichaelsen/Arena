@@ -31,6 +31,7 @@ import { facing } from './facing.js';
 import { ringPoints } from './hill-places.js';
 import { checkCreatures, creatures, kindOf } from './creatures.js';
 import { boards } from './boards.js';
+import { stepTargets } from './step-targets.js';
 import { checkBoards } from './public/board.js';
 import { checkNests } from './public/firefight.js';
 import { family } from './public/hit-sounds.js';
@@ -112,6 +113,9 @@ export function create(st, level, { send, cast }) {
       near += Math.random() * 8 - (by?.p ? by.k * Math.hypot(s[0] - by.p[0], s[2] - by.p[2]) : 0);
       if (near > score) { score = near; best = s; }
     }
+    begin(p, course.start ?? best, face);
+  }
+  function begin(p, best, face) { // a new life, at `best`
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null, float: undefined,
       yaw: facing(best, face), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
@@ -803,6 +807,7 @@ export function create(st, level, { send, cast }) {
   }
   const beasts = creatures(st, { all, add, cast, level: () => now_, slowed, here, person, hurt, graph: () => { routes(true); return paths; }, still: (f) => { S.setCrates(0); const got = f(); crates.place(); return got; }, slain: (...a) => modes.ask('slain', ...a) }); beasts.settle(); // creatures.js
   const targets = boards(st, { all, add, cast, level: () => now_, roster: () => roster() }); // boards.js
+  const course = stepTargets(st, { level: () => now_, targets, send, put: (p, start) => { if (p.car) cars.drop(p); begin(p, start); } }); // the tutorial's steps
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
   // a number is exactly that many however many people there are, and 0 is none.
@@ -939,7 +944,7 @@ export function create(st, level, { send, cast }) {
     if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); beasts.setPens(); targets.setBoards(); roster(); }
     if (now >= (st.nextMode ?? st.nextKit)?.at) startMode();
     vote.tick(now); if (st.overUntil && now > st.overUntil) { if (st.vote) startVoted(); else again(); }
-    modes.tick(dt, now); cars.tick(dt, now);
+    modes.tick(dt, now); cars.tick(dt, now); if (st.step) course.tick(now, all().find(human));
     for (const p of all()) {
       if (p.dash && !here(p)) p.dash = null;
       if (p.away) { if (now > p.away) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); } continue; }
@@ -1045,6 +1050,7 @@ export function create(st, level, { send, cast }) {
         return m.t === 'dials' ? setDials(me, m.set) : m.t === 'mode' ? setMode(me, m.id) : m.t === 'kit' ? setKit(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
+      if (m.t === 'step') return course.ask(me, m, Date.now());
       if (m.t === 'vote') return vote.pick(me, m.i, Date.now());
       if (me.paused) return;
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
