@@ -163,6 +163,7 @@
   @media (max-width: 600px) { .touch #score { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none } }
   /* upright, chat is wide enough to stay short, and the big message sits below it */
   @media (max-width: 600px) { .touch #chat { width: min(220px, 56vw) } .touch #big { top: 38% } }
+  @media (max-width: 600px) and (max-height: 400px) { .touch #radar { left: calc(160px + env(safe-area-inset-left)) } } /* a very small phone on its side: beside CROUCH and the camera's button */
   .touch.radar #chat { left: calc(max(var(--corner), env(safe-area-inset-left)) + 28px + var(--radar)); width: min(220px, 24vw) }
   @media (max-width: 600px) { .touch.radar #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(76px + var(--radar) + env(safe-area-inset-top)); width: min(220px, 56vw) } .touch.radar #where { top: calc(158px + var(--radar) + env(safe-area-inset-top)) } }
   .turn { display: none } @media (orientation: portrait) { .touch .turn { display: block; color: #7cff4f; opacity: 1 } }
