@@ -487,8 +487,8 @@ export function move(e, input, dt) {
     if (ground) onto(e, from);
     if (lips.length && e.v[1] <= 0 && hold(lips, e, half, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
-      const floor = (p) => { const top = footing(p, half); return leafy ? walkOn(leafy, p, top, STEP, onLeaf) : top; }; let under = floor(e.p);
-      if (held && under === null) under = keepOn(e, from, STEP, ground, floor, (p) => !blocked(p, tall(e), e.half));
+      const floor = (p, wide = half) => { const top = footing(p, wide); return leafy ? walkOn(leafy, p, top, STEP, onLeaf) : top; }; let under = floor(e.p);
+      if (held) under = keepOn(e, from, STEP, ground, floor, (p) => !blocked(p, tall(e), e.half));
       const to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz, half) : null;
       // where the ground falls off steeply beside a box, people go down its face to the box, not through it
       const face = ground?.over(e.p[0], e.p[2]) ? ground.height(e.p[0], e.p[2]) : -Infinity, least = face <= e.p[1] + 0.01 ? face + 1e-4 : -Infinity;

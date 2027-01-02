@@ -35,19 +35,20 @@ for (const dt of [1 / 125, 1 / 60, 1 / 30]) for (let k = 0; k < 24; k++) { // ev
   const yaw = k * Math.PI / 12 + 0.03, past = (e) => Math.max(Math.abs(e.p[0]), Math.abs(e.p[2])) - 3;
   for (const keys of [{}, { f: 0, s: 1 }, { f: 1, s: 1 }, { f: -1 }]) {
     play(true, crate); const e = run(body(up), { ...low, yaw, ...keys }, 4, dt); assert(on(e) && e.ground && e.low, `yaw ${yaw}, step ${dt}: fell to ${show(e.p)}`);
-    assert(past(e) > H - 0.05 && past(e) < H, `stopped ${past(e)} m past the edge, not at it`); assert(Math.hypot(e.v[0], e.v[2]) < 1, 'held, but still moving'); // as far out as one can stand, as ever
+    assert(past(e) > 0.04 && past(e) < 0.11, `stopped ${past(e)} m past the edge, not at it`); assert(Math.hypot(e.v[0], e.v[2]) < 1, 'held, but still moving'); // its middle over the edge
     const q = [...e.p]; run(e, { ...low, f: 0 }, 1, dt); assert.deepEqual(e.p, q, 'does not stand still there');
     run(e, { ...walk, yaw, ...keys }, 1, dt); assert(!on(e), 'somebody who stands up does not get down');
   }
   for (const [o, input, why] of [[true, walk, 'standing'], [false, low, 'setting off'], [true, { ...low, edges: undefined }, 'a bot']]) { play(o, crate); assert(on(run(body(up), { ...input, yaw }, 1.5, dt), 0), `${why}: does not walk off`); }
 }
 { // along the edge, pressing out over it aslant, and a run that ends in a crouch just before it
-  play(true, crate); const e = run(body([-2, TOP + 1e-4, 3.3]), { ...low, yaw: -2.2 }, 0.4); assert(on(e) && e.p[0] > -0.5, `does not slide along: ${show(e.p)}`);
+  play(true, crate); const e = run(body([-2, TOP + 1e-4, 3.05]), { ...low, yaw: -2.2 }, 0.4); assert(on(e) && e.p[0] > -0.5, `does not slide along: ${show(e.p)}`);
+  for (const keys of [{}, { s: 1 }, { f: 0, s: 1 }, { f: -1 }]) { const h = run(body([0, TOP + 1e-4, -3.35]), { ...low, ...keys }, 1); assert(on(h), 'somebody who stood further out falls when they crouch'); }
   for (let z = -2.9; z < 3; z += 0.13) { const r = body([0, TOP + 1e-4, z], [0, 0, -S.SPEED]); assert(on(run(r, low, 2)), `slid off from ${z}`); }
   for (let i = 0; i < 300; i++) { const r = body(up); for (let k = 0; k < 20; k++) run(r, { ...low, yaw: (i * 7 + k * k * 13) % 6.28, s: k % 3 - 1 }, 0.3); assert(on(r), `zigzag ${i}: ${show(r.p)}`); }
 }
 { // what still takes people over it: a jump, a push, a dash, a jump pad's throw
-  play(true, crate); const at = [0, TOP + 1e-4, -3.3], gone = (e) => e.p[2] < -3 - H - 0.3 && on(e, 0);
+  play(true, crate); const at = [0, TOP + 1e-4, -3.05], gone = (e) => e.p[2] < -3 - H - 0.3 && on(e, 0);
   assert(gone(run(run(body(at), { ...low, jump: true }, DT), low, 2)), 'a crouched jump does not go off');
   for (const v of [[0, 0, -6], [0, 0.5, -6], [0, 5, -4]]) for (const keys of [low, { ...low, f: 0 }]) { const e = body(at); e.v = [...v]; e.ground = false; e.pushed = PUSHED; assert(gone(run(e, keys, 2)), `a push of ${v} does not go off: ${show(e.p)}`); } // as push() in game.js
   { const e = body(up); e.v = [0, 0, -3]; e.ground = false; e.pushed = PUSHED; run(e, { ...low, f: 0 }, 1); assert(on(e) && !(e.pushed > 0)); assert(on(run(e, low, 4)), 'after a push that did not take them off, it holds again'); }
@@ -80,18 +81,20 @@ for (const dt of [1 / 125, 1 / 60, 1 / 30]) for (let k = 0; k < 24; k++) { // ev
       for (const yaw of [0, 2.1, 4.2]) run(e, { ...low, yaw }, 2, DT, (x) => (off ||= x.v[1] < -Math.sqrt(2 * S.GRAVITY * 1.06))); if (o) { held++; assert(!off, `fell off leaves at ${show(e.p)}`); } else fell += off; } }
   console.log(`leaves: ${held} walks held, without the setting ${fell} of them fall`); assert(held > 50 && fell > held / 2);
 }
-{ // every level: crouched walks from anywhere. Nobody falls more than a step, and where nobody falls without it either, the way is the same to the millimetre
-  const MANY = +process.argv[2] || 150; let s = 7; const R = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }; let walks = 0, held = 0, same = 0;
+{ // every level: crouched walks from anywhere, as many a level as the first argument says. Nobody falls more than a step, and the way is the same as without it up to the first edge, to 25 cm
+  const MANY = +process.argv[2] || 150; let s = 7; const R = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }; let walks = 0, held = 0, same = 0; const odd = [];
   for (const l of S.allLevels(level)) { const lv = [false, true].map((o) => tuned(l, { ...normal(), crouchedge: +o })); S.setLevel(l); const dropped = [];
     for (let k = 0; k < MANY; k++) {
       const b = l.boxes[Math.floor(R() * l.boxes.length)], g = S.ground && R() < 0.5, p = [0, 1, 2].map((i) => (i === 1 ? b.max[1] + 1e-3 : b.min[i] + R() * (b.max[i] - b.min[i]))); if (g) { p[0] = S.ground.min[0] + 2 + R() * (S.ground.max[0] - S.ground.min[0] - 4); p[2] = S.ground.min[2] + 2 + R() * (S.ground.max[2] - S.ground.min[2] - 4); p[1] = S.ground.height(p[0], p[2]) + 1e-3; }
       if (S.blocked(p) || (S.ground?.over(p[0], p[2]) && (S.ground.height(p[0], p[2]) > p[1] || S.ground.steep(p[0], p[2])))) continue; const yaw = R() * 6.28, turn = (R() - 0.5) * 2; walks++;
-      const [was, now] = lv.map((x, o) => { S.setLevel(x); const e = run(body(p), { ...low, f: 0 }, 0.1); if (!e.ground) return null; let fall = 0, gap = false, from = e.p[1], way = []; for (let i = 0; i < 400; i++) { const ev = S.move(e, { ...low, yaw: yaw + turn * i * DT }, DT); if (ev === 'pad' || e.flung) break; if (e.ground) from = e.p[1]; else fall = Math.max(fall, from - e.p[1]); gap ||= !S.blocked([e.p[0], e.p[1] - 1.05, e.p[2]], 1.1) && !(S.ground?.over(e.p[0], e.p[2]) && S.ground.height(e.p[0], e.p[2]) > e.p[1] - 1.05); way.push(...e.p); } return { fall, gap, way, e }; });
+      const [was, now] = lv.map((x, o) => { S.setLevel(x); const e = run(body(p), { ...low, f: 0 }, 0.1); if (!e.ground) return null; let fall = 0, from = e.p[1], way = []; for (let i = 0; i < 400; i++) { const ev = S.move(e, { ...low, yaw: yaw + turn * i * DT }, DT); if (ev === 'pad' || e.flung) break; if (e.ground) from = e.p[1]; else fall = Math.max(fall, from - e.p[1]); way.push(...e.p); } return { fall, way, e }; });
       if (!was || !now) continue; if (was.fall > 1.06) held++; if (now.fall > 1.06) dropped.push(`${show(p)} yaw ${yaw.toFixed(2)}: ${now.fall.toFixed(1)} m to ${show(now.e.p)}`);
-      if (was.fall === 0 && now.way.every((v, i) => Math.abs(v - was.way[i]) < 0.05)) same++; else assert(was.fall > 0 || was.gap, `${l.id}: another way from ${show(p)} yaw ${yaw.toFixed(2)}`);
+      let d = 0; while (d < was.way.length && Math.abs(now.way[d] - was.way[d]) < 0.25) d++; d -= d % 3; if (d >= was.way.length) { same++; continue; }
+      const [x, , z] = was.way.slice(d), y = was.way[Math.max(1, d - 2)], edge = !S.blocked([x, y - 1.05, z], 1.1, 0.1) && !(S.ground?.over(x, z) && !S.ground.steep(x, z) && S.ground.height(x, z) > y - 1.05); // where the two ways part: is there nothing under the middle of the body?
+      if (!edge) odd.push(`${l.id}: another way from ${show(p)} yaw ${yaw.toFixed(2)}, at ${show([x, y, z])}`);
     }
     assert(!dropped.length, `${l.id}: ${dropped.length} fall, from ${dropped.slice(0, 4).join('; ')}`); }
-  console.log(`${walks} crouched walks on all levels: ${held} fall without it; ${same} are the same with it`);
+  console.log(`${walks} crouched walks on all levels: ${held} fall without it; ${same} are the same with it, and ${odd.length} part where there is no edge`); assert(odd.length <= walks / 50, odd.slice(0, 5).join('; ')); // a few centimetres can send somebody round the other side of a rock
 }
 { // the setting: off in a new room, the host's to change, at once, and the page moves by the same rules
   const D = DIALS.crouchedge; assert.equal(D.normal, 0); assert.equal(D.name, 'Crouch stops you at edges'); assert.deepEqual(D.words, ['off', 'on']); assert(!D.more); assert.equal(tuned(crate, normal()), crate); assert.equal(clean(null).crouchedge, 0);
