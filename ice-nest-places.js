@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "ice-level", "nest", "topic:level-design", "level-design"]
 // summary: >
 //   Where the nest's trunks climb the walls of ArenaCraft's ice level: every dozen metres along both canyons, the east cleft and the east approach, on either
-//   side in turn, and only in the east. Nothing of it stops anyone. Also: ice-nest-places.js, nestPlaces, climbs, land.climbs, trunks.
+//   side in turn, and only in the east. The trunks stop people (ice-nest-solid.js). Also: ice-nest-places.js, nestPlaces, climbs, land.climbs, trunks.
 // rationale: >
 //   The browser does not have the plan, and the trunks follow its lines.
 // applies: >

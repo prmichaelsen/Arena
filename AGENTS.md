@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, the Bomb's sites equally far and unlike each other (tools/bomb-sites.js), say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, what looks solid stops people (test-solid.js, drawn-solid.js), walk through a wall, the Bomb's sites equally far and unlike each other (tools/bomb-sites.js), say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -23,6 +23,7 @@ seeded_questions:
   - "Where on the screen does something go that a player must not miss?"
   - "What does a new effect have to do in Performance mode?"
   - "Where do the Bomb's sites A and B go on a level?"
+  - "What has to stop people on a level, and which test checks it?"
   - "arena sandbox standing rule"
   - "In which order do I tell somebody the coordinates of a place?"
 @scry.entry.end -->
@@ -82,9 +83,12 @@ ledge between two cliffs, give it a direction: a fourth number, `[x, y, z, degre
 leads into the level. Nothing turns anybody by a rule. A wall with a window or a firing slit
 in it is a wall too, however far one sees through it. `test-spawn-views.js` checks it.
 
-What is drawn outside a level's boxes stops nobody. A wide floor with no other floor below it, as over
-sloped ground, is drawn with a deep hull underneath. Where people can reach that hull, give it
-`hullSolids()` from `public/hull-plan.js`, as Mirewood's shrine has. `node test-shrine-hull.js list <level>` names such places.
+What is drawn outside a level's boxes stops nobody, so whatever looks solid needs boxes as far out as it is drawn,
+to within 0.4 m: a model, a shape of a level's scenery, a rock that bulges. Give those boxes `bare: true`, so that they
+are not drawn. `test-solid.js` is red when people can walk or jump into something, and `node tools/drawn-solid.js <level>`
+lists the places. Plants, thin boughs, light and water are left out by name. Keep ledges out of such boxes that people could climb by.
+A wide floor with no other floor below it, as over sloped ground, is drawn with a deep hull underneath: where people can
+reach that, give it `hullSolids()` from `public/hull-plan.js`, as Mirewood's shrine and Gulch's bridges have.
 
 Not everybody in `st.players` plays. Dummies, flyers, wanderers and practice boards (`board`) are part of the level, and a
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a

@@ -77,6 +77,7 @@ export function tunnel({ B, way, SIDE, bridge, seen, floor }) {
 
   // ---------- where it meets the bunker: through the rock and the wall, onto a landing over the foot of the stairs, with a door to the command room ----------
   W(-177.4, -170.6, 14, 21.5, 22.8, 24.6, 'crag');
+  W(-178.2, -170.2, 14, 21.5, 22.45, 22.8); W(-180, -177.4, 14, 22.5, 23.1, 24); // how far that rock and the hillside beside it bulge out over the shelf in the picture
   W(-178, -172.46, UPPER - 0.5, UPPER, 16, 21, 'plate');                              // open to the east: one can drop onto the stairs, and so to the lower floor
   W(X1, X1 + 0.3, UPPER, 7.5, 20.7, 21, 'hazard'); W(X0 - 0.3, X0, UPPER, 7.5, 20.7, 21, 'hazard'); W(X0, X1, 7.2, 7.5, 20.7, 21, 'hazard');
 

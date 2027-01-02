@@ -71,6 +71,8 @@ export function cavern({ on, lid }) {
   // the dome stops people and shots in rings that hang a little under or over what is drawn, and a flat roof closes it from above
   const rings = [4, 6.5, 9, 11.5, 14, 15.6, roof].flatMap((y, i, all) => (i + 1 === all.length ? [] : [{ add: [{ pts: AXIS, half: i ? wide(y) : rz + 3.4 }], cut: y < 15 ? [{ pts: AXIS, half: wide(all[i + 1]) }] : [], y0: (y + all[i + 1]) / 2, y1: 17, row: 1.5 }]));
   for (const r of rings) boxes.push(...slabs(r, ICE));
+  // its lowest edge, where it hangs over the two ways in: the rings begin 1.25 m over it, and heads went through it in a jump
+  for (const s of [-1, 1]) for (let z = -7.5; z < 7.5; z += 1.5) { const a = AXIS[s < 0 ? 0 : 1][0] + s * Math.sqrt(wide(4.6) ** 2 - (z + 0.75) ** 2); boxes.push({ min: [Math.min(a, a + s), DOME.y0 + 0.1, z], max: [Math.max(a, a + s), 5.25, z + 1.5], c: ICE, bare: true }); }
   // the roofs of the approaches begin where those of the two bases end
   const roofs = [{ add: [{ pts: AXIS, half: rz + 4 }], cut: ['west crust', 'east crust'].map((n) => ({ pts: line(n).map((p) => p.slice(0, 2)), half: 3.9 })).concat({ pts: [[30, 40]], half: 14.6 }) /* it does not hang over them, nor over the edge of the south canyon, where one saw the sky under it */, y0: 17, y1: 18.5, row: 1.5, cell: 3, hide: 'under' },
     ...lid([['west approach', { within: [-52, -20, 0, 20] }], ['east approach', { within: [20, -20, 67, 20] }]], { head: 5, cut: [cleft('west cleft'), cleft('east cleft'),

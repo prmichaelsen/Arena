@@ -38,7 +38,7 @@ const GUESS = C(0x6f8ba0), DIM = C(0x35465a); // the light under the ice before 
 const THROUGH = C(0x5f9fb4), EMBER = C(0xa8764a); // what comes through the ice of a roof in the glacier, and what the nest's amber gives in its half
 // shade(p, n): the colour of the light on a place that looks along n
 function lights(S) {
-  const sun = new THREE.Vector3(...S.LAND.sun).normalize().toArray(), solid = S.boxes.filter((b) => !b.pane), at = lighter(solid, quick(solid, S.ground), sun), day = C(S.LAND.light), dark = C(S.LAND.shade), own = C(0);
+  const sun = new THREE.Vector3(...S.LAND.sun).normalize().toArray(), solid = S.boxes.filter((b) => !b.pane && !b.limb), at = lighter(solid, quick(solid, S.ground), sun), day = C(S.LAND.light), dark = C(S.LAND.shade), own = C(0);
   return (p, n) => {
     const [sky, sunny] = at(p.map((v, i) => v + n[i] * OUT), n), c = dark.clone().lerp(day, sunny > 0 ? 1 : 0).multiplyScalar(0.3 + 0.9 * sky + (sunny > 0 ? 0.2 : 0)), shut = 1 - smooth(sky, 0.15, 0.6); // `shut`: how little of the sky is seen
     own.copy(THROUGH).lerp(EMBER, nest(p[0], p[2])).multiplyScalar(shut * (0.34 - 0.12 * n[1]) * smooth(p[1], -40, -9)); return c.add(own);

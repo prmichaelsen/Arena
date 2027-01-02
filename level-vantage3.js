@@ -5,6 +5,7 @@
 import { layout } from './vantage-layout.js';
 import { deck, uppers, rails, RAIL, slopes, ramps, rampWide, rampHigh, floorAt, PIECES, LOUNGES, CLAWS, HALF_SIZE } from './public/vantage2-plan.js';
 import { SOLID } from './vantage2-solid.js';
+import { keels } from './vantage-keel.js';
 
 const GREY = 0x55617c, PEARL = 0x9aa8c4, LIFT = 0xd6a8ff, SHADE = (h) => (h > 0 ? 0x3d5478 : h < 0 ? 0x263853 : 0x2f4468); // colours for the menu's plan, but LIFT: of the carets on a jump pad, of which alien.js draws the rest
 
@@ -72,6 +73,8 @@ export function vantage3(make) { // `make`: the helpers of levels.js
     const [a, b] = [place(s[0], s[2]), place(s[3], s[5])];
     boxes.push({ min: [Math.min(a[0], b[0]), p.at[1] + s[1] * p.size[1], Math.min(a[1], b[1])], max: [Math.max(a[0], b[0]), p.at[1] + s[4] * p.size[1], Math.max(a[1], b[1])], c: GREY, bare: true, part: 'piece' });
   }
+
+  boxes.push(...keels(PIECES).map((b) => ({ ...b, c: GREY, bare: true, part: 'keel' }))); // what hangs under the bridges
 
   for (const { x, z, nx, nz } of CLAWS) { // the shoulder of a claw can be stood on, as far as it is level
     const mid = [x + nx * 1.1, z + nz * 1.1], w = Math.abs(nx) * 1.5 + Math.abs(nz) * 1.6, d = Math.abs(nz) * 1.5 + Math.abs(nx) * 1.6; boxes.push({ min: [mid[0] - w, -2.4, mid[1] - d], max: [mid[0] + w, -1, mid[1] + d], c: PEARL, bare: true, edge: true, part: 'claw' });

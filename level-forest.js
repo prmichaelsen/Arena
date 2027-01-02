@@ -89,7 +89,7 @@ export function forest(rules) {
   // ---------- north-west: the great stump, wide enough to fight on ----------
   {
     const [x, z] = [-42, -40], g = high(x, z), top = r2(g + 4.4);
-    for (const [w, d] of [[5.2, 2.3], [2.3, 5.2], [4, 4]]) solid(x - w, x + w, g - 2, top, z - d, z + d, BARK);
+    for (const [w, d] of [[5.2, 2.3], [2.3, 5.2], [4, 4], [4.7, 3.1], [3.1, 4.7]]) solid(x - w, x + w, g - 2, top, z - d, z + d, BARK);
     const steps = [];
     for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0]]) for (let i = 0; i < 5; i++) { // roots that climb it on three sides
       const a = 5 + i * 1.4, up = top - 0.8 * (i + 1) + 0.1, mx = x + dx * (a + 0.7), mz = z + dz * (a + 0.7), w = dx ? 0.75 : 1.5, d = dx ? 1.5 : 0.75;

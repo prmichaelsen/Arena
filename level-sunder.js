@@ -75,6 +75,8 @@ export function sunder(rules) {
   for (const [z, half, top] of [[-68, 1.5, 31], [-46, 1, 29], [-30, 2, 33], [-12, 1, 28.5], [14, 1.5, 31], [30, 2, 34], [52, 1.2, 29.5]]) works(-155, -152.8, 0, top, z - half, z + half, 0x8e98b0);
   // tanks and a stack on top of it, out of reach; the scenery draws them
   for (const [z, r, top] of [[-58, 2.6, 33], [-21, 2.8, 36], [41, 2.4, 32], [4, 1.1, 48]]) { box(-157 - r, -157 + r, 26, top, z - r, z + r, DAM); boxes.at(-1).bare = true; }
+  // the two pipes along its top, and the ones on its face where the Gatehouse's stair passes them
+  for (const [x0, x1, y0, y1, z0, z1] of [[-155.25, -154.35, 26.5, 27.45, -75, 57], [-156.05, -155.15, 27.95, 28.85, -75, 57], [-154, -153.3, 21.1, 21.9, -75.5, -62], [-154, -153.45, 20.15, 20.65, -75.5, -62]]) { box(x0, x1, y0, y1, z0, z1, DAM); Object.assign(boxes.at(-1), { bare: true, slim: true }); }
   stair([-142.5, 0, 16], [-142.5, 14, -14], 7, DAM); deck(-146, -138, -21, -14, 14, DAM); // ground to ledge, with a landing
   way([-142.5, 0, 19], [-142.5, 14, -17], [-150, 14, -17]);
   at('damS'); pad([-128, 0, 58], [-150, 14, 54], 3);

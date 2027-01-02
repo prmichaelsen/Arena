@@ -129,6 +129,9 @@ export function bunker({ B, way, on, SIDE, prisms }) {
   W(-178, -164, DECK, TOP, 3.1, 21, 'crag');
   W(-178, -167, DECK, TOP, -21, -3.1, 'crag'); W(-167, -164, DECK, TOP, -21, -18, 'crag');
   for (let k = 0; k < 10; k++) W(-167, -164, DECK, DECK + 0.5 * (k + 1), -7.2 - 1.2 * k, -6 - 1.2 * k, 'plate');
+  // The rock is drawn bulging out of its boxes by up to half a metre. Where people walk along it, over the gun deck and up its stairs, something stops them that much earlier
+  const bulge = (x0, x1, y0, y1, z0, z1) => B((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, GREY, { bare: true });
+  bulge(-164, -163.7, DECK, TOP, 3.1, 24); bulge(-164, -163.7, DECK, TOP, -24, -18); bulge(-167, -166.7, DECK, TOP, -18, -3.1);
   M(-160.6, -159.2, DECK, DECK + 1.1, 9.4, 13, 'conc'); W(-158.2, -156.8, DECK, DECK + 1.1, -2.2, 2.2, 'conc');
 
   // ---------- the crow's nest, out over the front edge of the rock ----------
@@ -143,7 +146,7 @@ export function bunker({ B, way, on, SIDE, prisms }) {
   W(-167, -166.4, NEST + 3.7, NEST + 13, 9.7, 10.3, 'glow', SIDE);                     // a mast that can be seen from the middle
 
   // ---------- a radar dish on the other end of the rock, looking out over the field ----------
-  { const x = -176, z = 17; W(x - 2, x + 2, TOP, TOP + 1.2, z - 2, z + 2, 'dish', GREY, { prop: ['radar', 6.5] }); W(x - 1, x + 1.1, TOP + 1.2, TOP + 3, z - 1.9, z + 1.9, 'dish');
+  { const x = -176, z = 17; W(x - 2, x + 2, TOP, TOP + 1.2, z - 2, z + 2, 'dish', GREY, { prop: ['radar', 6.5] }); bulge(x - 2.6, x - 1, TOP, TOP + 2.4, z - 2, z + 1.5); /* its arm */ W(x - 1, x + 1.1, TOP + 1.2, TOP + 3, z - 1.9, z + 1.9, 'dish');
     W(x + 1, x + 2.6, TOP + 2, TOP + 3.6, z - 2.2, z + 2.2, 'dish'); W(x - 0.4, x + 1, TOP + 3, TOP + 5, z - 3.1, z + 3.1, 'dish'); W(x - 1.8, x - 0.4, TOP + 4.4, TOP + 6.3, z - 2.2, z + 2.2, 'dish'); }
 
   // ---------- light ----------

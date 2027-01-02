@@ -17,7 +17,7 @@
 //   - "What are the dark ribbed things on the ice level's walls?"
 //   - "ice level nest trunks roots code"
 // @scry.entry.end
-// Only the picture: nobody is stopped by any of it, so it lies close to the walls. ice-nest-places.js says where the trunks stand, ice-skin.js what they are made of.
+// Only the picture, close to the walls. The thick ones, put with `true`, stop people as high as they get: ice-nest-solid.js. ice-nest-places.js says where the trunks stand, ice-skin.js what they are made of.
 // Each function calls put({ pos, nor, grain }).
 import { covered } from './ice-roof.js';
 import { under } from './ice-arch.js';
@@ -52,7 +52,7 @@ export function trunks(S, put) {
     const base = floorOf(S, x, z), foot = wall(0, base + 0.9); if (!foot) continue; const lid = covered(S.LAND.roofs, foot[0] - dx * 0.6, base + 1, foot[1] - dz * 0.6), high = Math.min(lid ? lid.y0 - base - 0.2 : 99, 7 + 9 * some(k + 0.3)), out = [-dx, 0, -dz], r0 = 0.34 + 0.34 * big;
     const up = (from, tall, sway, lean) => { const pts = []; for (let y = from; y <= tall + 0.01; y += 1.5) { const s = lean * (y - from) + sway * Math.sin(y * 0.42 + k * 2.1) * Math.min(1, (y - from) / 3 + (from ? 0 : 0.2)), at = wall(s, base + Math.max(y, 0.5)); if (!at || (pts.length && Math.abs(at[2] - pts.at(-1)[3]) > 2.4)) break; pts.push([at[0] - dx * 0.06, base + y, at[1] - dz * 0.06, at[2]]); } return pts; };
     const main = up(-0.4, high, 0.8, (some(k) - 0.5) * 0.35); if (main.length < 4) continue; const cut = (pts) => pts.map((p) => p.slice(0, 3)), end = main.at(-1); end[0] += dx * 0.5; end[2] += dz * 0.5;
-    put(limb(cut(main), (t) => r0 * (1.5 * (1 - t) ** 6 + 1 - 0.72 * t), { out, amber: 0.5 + 0.5 * some(k + 5), sides: 6 }));
+    put(limb(cut(main), (t) => r0 * (1.5 * (1 - t) ** 6 + 1 - 0.72 * t), { out, amber: 0.5 + 0.5 * some(k + 5), sides: 6 }), true);
     for (const s of [-1, 1]) { // a limb to each side of it, further up, thinner
       const at = 1.5 + 1.5 * Math.floor(some(k * 2 + s) * 2.5) - 0.4, i = Math.round((at + 0.4) / 1.5), from = main[i]; if (!from || i + 2 > main.length) continue;
       const lean = s * (0.55 + 0.5 * some(k * 3 + s)), pts = [from.slice(0, 3)], base2 = (from[0] - x) * -dz + (from[2] - z) * dx; for (let y = at + 1.3; y < Math.min(high, at + 7); y += 1.3) { const p = wall(base2 + lean * (y - at) + 0.35 * Math.sin(y * 1.1 + k), base + y); if (!p || Math.abs(p[2] - from[3]) > 3.5) break; pts.push([p[0] - dx * 0.03, base + y, p[1] - dz * 0.03]); }
@@ -92,7 +92,7 @@ export function grip(S, put) {
     for (const [i, x] of a.x.entries()) for (const s of [-1, 1]) for (const [j, reach] of [0.96, 0.62].entries()) {
       const out = i ? 1 : -1, mid = a.mid[i], pts = [], edge = x - out * (0.1 + j * 1.9), outs = [];
       for (let n = 0; n <= 9; n++) { const q = n / 9 * reach, far = a.half * Math.cos(q * Math.PI / 2), y = n ? under(a, Math.max(a.x[0], Math.min(a.x[1], edge)), mid + s * Math.min(far, a.half * 0.999)) : -0.4; pts.push([edge, n ? y - 0.02 : y, mid + s * (far - 0.05)]); outs.push(unit([out * (j ? 0.1 : 0.8), -0.9 * q, -s * (1 - q)])); }
-      pts.at(-1)[1] += 0.5; put(limb(pts, (t) => (j ? 0.3 : 0.5) * (1 + 0.5 * (1 - t) ** 5 - 0.7 * t), { out: outs, amber: j ? 0 : 0.7, sides: 6, free: !j }));
+      pts.at(-1)[1] += 0.5; put(limb(pts, (t) => (j ? 0.3 : 0.5) * (1 + 0.5 * (1 - t) ** 5 - 0.7 * t), { out: outs, amber: j ? 0 : 0.7, sides: 6, free: !j }), true);
     }
   }
 }

@@ -55,12 +55,12 @@ export function scenery(solids = []) {
   const spike = (c, kind, base, tip) => { solid(...base, tip); const o = mid([...base, tip]); face(c, kind, base, o); base.forEach((p, i) => face(c, kind, [p, base[(i + 1) % base.length], tip], o)); };
   const gem = (c, kind, x, y, z, w, up, down) => { const r = [[x - w, y, z], [x, y, z - w], [x + w, y, z], [x, y, z + w]]; solid(...r, [x, y + up, z], [x, y - down, z]); for (const tip of [[x, y + up, z], [x, y - down, z]]) r.forEach((p, i) => face(c, kind, [p, r[(i + 1) % 4], tip], [x, y, z])); };
   // a thick ring round (x,y,z): `flat` lies level, else it stands facing south
-  const ring = (c, kind, [x, y, z], r, wide, deep, flat, sides = 24, from = 0, to = 1) => {
+  const ring = (c, kind, [x, y, z], r, wide, deep, flat, sides = 24, from = 0, to = 1, stop = 0) => { // `stop`: people are stopped this much further in than the ring, by what lies in it
     const n = Math.max(1, Math.round(sides * (to - from)));
     for (let i = 0; i < n; i++) {
       const [a, b] = [i, i + 1].map((k) => (from + (to - from) * k / n) * Math.PI * 2);
-      const end = (t) => [[r, 0], [r + wide, 0], [r + wide, deep], [r, deep]].map(([q, h]) => flat ? [x + Math.cos(t) * q, y + h, z + Math.sin(t) * q] : [x + Math.cos(t) * q, y + Math.sin(t) * q, z + h - deep / 2]);
-      block(c, kind, end(a), end(b)); if (kind === 'wall') solid(...end(a), ...end(b));
+      const end = (t, r0 = r) => [[r0, 0], [r + wide, 0], [r + wide, deep], [r0, deep]].map(([q, h]) => flat ? [x + Math.cos(t) * q, y + h, z + Math.sin(t) * q] : [x + Math.cos(t) * q, y + Math.sin(t) * q, z + h - deep / 2]);
+      block(c, kind, end(a), end(b)); if (kind === 'wall') solid(...end(a, r - stop), ...end(b, r - stop));
     }
   };
   const DAM = 0xff5a3c, SHELF = 0x9fb4e8, SPIRE = 0x9b6bff, RIDGE = 0x00a8bb, RAFT = 0x00e5ff, YARD = 0x7cff4f, ZIG = 0xffc23f, ARCH = 0xff2bd6;
@@ -157,7 +157,7 @@ export function scenery(solids = []) {
 
   // ---------- Shelf: a great standing ring behind the top terrace ----------
   at('shelf');
-  ring(SHELF, 'wall', [-83, 26, -116], 13, 3, 2.5, false, 32);
+  ring(SHELF, 'wall', [-83, 26, -116], 13, 3, 2.5, false, 32, 0, 1, 0.6); // the light that lines it is half a metre thick
   ring(SHELF, 'lit', [-83, 26, -116], 12.4, 0.35, 2.8, false, 32);
   // (its two feet stand past the map's edge and bend in under it: sunder-columns.js)
 

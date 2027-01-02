@@ -4,6 +4,7 @@
 // Shelves run along the outside of the loop at the height of the mesas, joined to them by two bridges.
 // The ground is worked out here from those lines and handed out as a grid of heights; boxes are only for the
 // bridges, the ruins and the boulders. x runs east, z runs south.
+import { hullSolids, size } from './public/hull-plan.js';
 import { looking } from './facing.js';
 import { TOP, RAMPS, RUIN, CRAGS, hash, ring, inside, river, height } from './canyon-ground.js';
 
@@ -25,6 +26,7 @@ export function canyon(rules) {
   const hops = [], bridge = (x, z0, z1, wide, c, open) => {
     const y = Math.max(at(x, z0), at(x, z1), TOP) + 0.12;
     B(x, y - 0.8, (z0 + z1) / 2, wide, 0.8, z1 - z0, c);
+    { const deck = boxes.at(-1); for (const h of hullSolids(deck, deck.min[1] - size(deck).deep * 2)) boxes.push({ ...h, c, bare: true, slim: true }); } // the hull that is drawn under it, down to its keel's edge: it hangs low where the bridge leaves the shelf
     for (const s of [-1, 1]) for (const z of [z0 + 5, (z0 + z1) / 2, z1 - 5]) B(x + s * (wide / 2 - 0.3), y, z, 0.6, 1.1, 5, c); // low rails with gaps
     ways.push([[x, y, z0 + 1], [x, y, z1 - 1]]);
     const [[z, s], [end, out]] = open ? [[z0, -1], [z1, 1]] : [[z1, 1], [z0, -1]]; ways.push([[x, y, z - s], on(x, z + s * 5)]);

@@ -47,7 +47,7 @@ const floor = (x, z) => S.ground.height(x, z), up = (x, z, y = floor(x, z) + 0.1
     if (free > HALL + 2) { open++; assert(S.blocked([x, floor(x, z) + 0.1, z], 1) || Math.abs(up(x, z) - DOOR) < 0.01, `${a}: a way in ${up(x, z)} m high`); }
     for (let r = 0; r <= HALL + 0.7; r += 0.1) { const [u, v] = at(r), g = floor(u, v); assert(g > DOOR || up(u, v) <= HIGH + 0.01, `${a}: open sky at ${u}, ${v}`); }
   }
-  for (let x = 69; x < 88; x += 0.5) for (let z = -24; z < 6; z += 0.5) if (off(APPROACH, x, z) < 8 && off(NORTH_CANYON, x, z) > 12) assert(floor(x, z) > DOOR || Math.abs(up(x, z) - DOOR) < 0.01, `the approach has no roof at ${x}, ${z}`);
+  for (let x = 69; x < 88; x += 0.5) for (let z = -24; z < 6; z += 0.5) if (off(APPROACH, x, z) < 8 && off(NORTH_CANYON, x, z) > 12 && !l.boxes.some((b) => b.limb && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2])) assert(floor(x, z) > DOOR || Math.abs(up(x, z) - DOOR) < 0.01, `the approach has no roof at ${x}, ${z}`);
   for (let x = 69; x < 99; x += 1) for (let z = -50; z < 32; z += 1) if (off(NORTH_CANYON, x, z) < 9.9 || off(SOUTH_CANYON, x, z) < 9.9 || off(APPROACH, x, z) < 5.9) assert(floor(x, z) < 0.5, `less room than on the plan at ${x}, ${z}: ${floor(x, z)}`);
   assert(open > 180 && open < 290, `${open} degrees of the hall are open`);
   for (const r of l.land.roofs) for (const b of slabs(r, 0)) for (const x of [b.min[0], b.max[0]]) assert(Math.abs(outside(r, x, (b.min[2] + b.max[2]) / 2)) < 0.15, 'a box ends where the outline does');

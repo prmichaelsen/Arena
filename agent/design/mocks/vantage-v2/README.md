@@ -16,7 +16,7 @@ summary: >
   level-vantage3.js, vantage-layout.js,
   vantage2-plan.js, swoop.js, look swoop, canopy, pier, bridge span, claws,
   conversation pit, 70s living room, space platform taper, vantage2, old Vantage,
-  374 credits, block.py, pack.py, collision from a model, notes
+  374 credits, block.py, pack.py, collision from a model, walk into the base's wall, vantage-keel.js, notes
   after the first playtest, pits too dark, floor like the bridges, lag,
   triangles, floating pillar, kerb, ribs, bake.py, baked picture, far
   version, first-view jerk, initTexture, purple, Covenant look,
@@ -111,6 +111,15 @@ slick", but:
   in sunken courts and ended 3 m above the floor. `foot` in `PIECES` now says how
   deep a pier goes. `test-vantage3-build.js` checks that whatever
   stands somewhere has something under it.
+
+## What stops people
+
+Boxes stop people and shots, not the models. `vantage2-solid.js` has those of each
+piece, written by `originals/solid.py`: cut from the model, and by hand for the
+bases. Until 2027-01-02 the bases' walls were half as thick as they are drawn and
+people could stand inside them. What spreads out over people's heads, where a jump
+gets them, is in `solid.py` as well, and the undersides of the bridges are in
+`vantage-keel.js`. `test-solid.js` compares all of it with the picture.
 
 ## What V3 changed
 
