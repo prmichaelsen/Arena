@@ -15,7 +15,7 @@ summary: >
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
-  circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
+  circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, You control the hill, hill plate in the lower third, bots stay in the hill), match modes, Teams,
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, 5 s between two quick kills (QUICK, chained), sniper triple kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   the break between rounds (round-break.js, Round won, Round lost, respawn, Next round, 3 2 1 Go, nobody is frozen, nothing counts),
@@ -666,7 +666,9 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   last 5 s before that its ring, its beam and its crown blink twice a second
   (`public/hill-blink.js`, test `test-hill-blink.js`). With two people in it nobody
   scores, and the line under the score says "The hill is contested". Whoever holds it alone sees it, as everyone does, in
-  the colour of their own character; red is a fight and white is nobody. Its places
+  the colour of their own character; red is a fight and white is nobody. Whoever holds it also has a plate in that
+  colour in the centre of the lower third, "You control the hill", with the time until it moves (`public/lower-third.js`).
+  The plate is there only then: not in a fight, nor when it is somebody else's or nobody's. Its places
   are its own, in `hill-places.js`: a whole circle on one floor, with no edge to
   fall off and no conveyor belt in it. Pocket has room for 10 m and Moonshot's
   islands for 8.5 m. Mirewood's is 6.25 m, half as wide, because the originator

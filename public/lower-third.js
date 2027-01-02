@@ -3,23 +3,25 @@
 // kind: code
 // status: active
 // weight: 0.6
-// tags: ["topic:arena", "arena", "topic:hud", "hud", "topic:bomb-mode", "bomb-mode", "topic:capture-the-flag", "capture-the-flag", "topic:relic", "relic", "lower-third"]
+// tags: ["topic:arena", "arena", "topic:hud", "hud", "topic:bomb-mode", "bomb-mode", "topic:capture-the-flag", "capture-the-flag", "topic:relic", "relic", "lower-third", "topic:king-of-the-hill", "king-of-the-hill"]
 // summary: >
 //   The card in the centre of the lower third of ArenaCraft's screen, where the originator wants what a player really needs to see: that you hold the bomb, the
 //   enemy flag or the relic and what to do with it; a bar while you plant or defuse the bomb; and, once it is planted, what your side has to do and the
-//   seconds until it explodes, for everybody on a team. cardOf() says what it shows and when it is there, place() where it stands: above health and gun, between the
+//   seconds until it explodes, for everybody on a team. In King of the Hill it says that you control the hill, as a plate filled with your own colour (`solid`),
+//   and there is no card while it is fought over, somebody else's or nobody's. cardOf() says what it shows and when it is there, place() where it stands: above health and gun, between the
 //   buttons of a phone held sideways, above them on one held upright. Also: lower-third.js, #hold, carrier display, carrier HUD, plant bar, planting
-//   progress, defuse bar, bomb countdown, You have the bomb, You have the relic, Keep them off the bomb, lowerThird().
+//   progress, defuse bar, bomb countdown, You have the bomb, You have the relic, Keep them off the bomb, You control the hill, hold the hill, lowerThird().
 // rationale: >
 //   People forgot that they carried something, and read "planting 40%" off the top of the screen in the middle of a fight (the originator, 2027-01-02).
 // applies: >
-//   changing what somebody sees who carries the bomb, a flag or the relic, changing the plant or defuse bar, changing the countdown of a planted bomb, adding something a
+//   changing what somebody sees who carries the bomb, a flag or the relic, changing the plant or defuse bar, changing the countdown of a planted bomb, changing how somebody sees that they hold the hill, adding something a
 //   player must not miss, putting anything else in the lower middle of ArenaCraft's screen
 // seeded_questions:
 //   - "How does an ArenaCraft player see that they carry the bomb?"
 //   - "Where is the plant bar drawn?"
 //   - "Where on the screen does something go that a player must not miss?"
 //   - "arena carrier display lower third"
+//   - "How does a player see that they control the hill in King of the Hill?"
 // depends_on:
 //   - "code.arena-bomb-hud~34bea28c"
 //   - "code.arena-way-arrows~cd23694e"
@@ -27,16 +29,18 @@
 import { HAVE, HOLD } from './bomb.js';
 import { carrying } from './flag.js';
 import { TEAMS } from './modes.js';
-import { GAINED, ICONS, tintOf } from './objective.js';
+import { GAINED, ICONS, clockText, tintOf } from './objective.js';
 
+export const CONTROL = 'You control the hill'; // nothing is there when you do not, so that seeing the plate is enough in a fight
 export const SOON = 10; // seconds: from here on the countdown is red
 const parts = (text) => { const [title, ...rest] = text.split(': '), more = rest.join(': '); return [title, more && more[0].toUpperCase() + more.slice(1)]; };
 
-// What the card shows, or null for no card. `gm`: how the match mode stands (objective.js); `mine`: my id; `side`: my team; `alive`: me.
-// { icon, title, text, tint, bar: per cent done, secs: until the bomb explodes }
-export function cardOf(mode, gm, { mine, side, alive }) {
+// What the card shows, or null for no card. `gm`: how the match mode stands (objective.js); `mine`: my id; `side`: my team; `alive`: me; `colour`: my character's.
+// { icon, title, text, tint, bar: per cent done, secs: until the bomb explodes, solid: filled with the tint }
+export function cardOf(mode, gm, { mine, side, alive, colour = 0xffffff }) {
   if (!gm?.marks || !mine) return null;
   if (mode === 'relic') { const m = gm.marks.find((x) => x.k === 'relic'); return alive && m?.by === mine ? of('relic', GAINED, m) : null; }
+  if (mode === 'hill') { const m = gm.marks[0]; return alive && m?.by === mine ? { icon: 'zone', title: CONTROL, text: `It moves in ${clockText(m.left)}`, tint: colour, solid: true } : null; }
   if (side === undefined) return null;
   if (mode === 'flag') { const m = gm.marks.find((x) => x.k === 'flag' && x.by === mine && x.team !== side); return alive && m ? of('flag', `You have the enemy flag: ${carrying(gm, side)}`, m) : null; }
   const m = mode === 'bomb' && gm.round ? gm.marks.find((x) => x.k === 'bomb') : null; if (!m) return null; // between two rounds nobody has anything to do with it
@@ -68,9 +72,10 @@ export const CSS = `#hold { left: 0; top: 0; width: max-content; min-width: 340p
 #hold > div { display: flex; align-items: center; gap: 16px } #hold svg { flex: none; width: 44px; height: 44px; fill: none; stroke: var(--tint); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
 #hold b { display: block; font-size: 24px; line-height: 1.2; font-weight: 800 } #hold span { display: block; font-size: 17px; line-height: 1.3; color: #ffe9c4 }
 #hold output { width: auto; min-width: 2ch; font-size: 50px; line-height: 1; font-weight: 800 } #hold output:empty { display: none } #hold.soon output { color: #ff6a5a }
+#hold.solid { border: 3px solid #fff; background: var(--tint); box-shadow: 0 0 34px 4px var(--tint); color: #05070f; text-shadow: none } #hold.solid svg { stroke: #05070f } #hold.solid b { font-size: 30px } #hold.solid span { color: #05070f; font-weight: 700 }
 #hold.busy { min-width: 440px } #hold > i { display: none; height: 26px; margin-top: 8px; border: 2px solid #fff; background: #000a } #hold.busy > i { display: block } #hold > i i { display: block; width: 0; height: 100%; background: var(--tint) } #hold.busy > i i { transition: width .1s linear }
-.touch #hold { min-width: 210px; padding: 5px 10px; border-width: 1.5px } .touch #hold > div { gap: 9px } .touch #hold svg { width: 28px; height: 28px } .touch #hold b { font-size: 16px } .touch #hold span { font-size: 13px } .touch #hold output { font-size: 32px } .touch #hold.busy { min-width: 270px } .touch #hold > i { height: 16px; margin-top: 4px }
-.touch #hold.tight { min-width: 0 !important; padding: 4px 7px } .touch #hold.tight svg { display: none } .touch #hold.tight b { font-size: 14px } .touch #hold.tight span { font-size: 11px } .touch #hold.tight output { font-size: 26px } .touch #hold.tight > i { height: 11px; margin-top: 3px }`;
+.touch #hold { min-width: 210px; padding: 5px 10px; border-width: 1.5px } .touch #hold > div { gap: 9px } .touch #hold svg { width: 28px; height: 28px } .touch #hold b { font-size: 16px } .touch #hold.solid { border-width: 2px } .touch #hold.solid b { font-size: 20px } .touch #hold span { font-size: 13px } .touch #hold output { font-size: 32px } .touch #hold.busy { min-width: 270px } .touch #hold > i { height: 16px; margin-top: 4px }
+.touch #hold.tight { min-width: 0 !important; padding: 4px 7px } .touch #hold.tight svg { display: none } .touch #hold.tight b { font-size: 14px !important } .touch #hold.tight span { font-size: 11px } .touch #hold.tight output { font-size: 26px } .touch #hold.tight > i { height: 11px; margin-top: 3px }`;
 
 // Gives a function that shows a card, or takes it away for null. It makes its own element, so that a page opened before there was one has it too.
 export function lowerThird(doc = document) {
@@ -87,7 +92,7 @@ export function lowerThird(doc = document) {
     if (!card) { el.hidden = true; return; }
     if (icon.dataset.of !== card.icon) { icon.dataset.of = card.icon; icon.replaceChildren(...ICONS[card.icon].map((d) => { const p = doc.createElementNS(NS, 'path'); p.setAttribute('d', d); return p; })); }
     say(title, card.title); say(text, card.text); say(secs, card.secs === undefined ? '' : `${card.secs}`);
-    el.style.setProperty('--tint', `#${card.tint.toString(16).padStart(6, '0')}`); el.classList.toggle('soon', card.secs <= SOON);
+    el.style.setProperty('--tint', `#${card.tint.toString(16).padStart(6, '0')}`); el.classList.toggle('soon', card.secs <= SOON); el.classList.toggle('solid', !!card.solid);
     el.classList.toggle('busy', card.bar !== undefined); fill.style.width = `${card.bar ?? 0}%`; el.hidden = false;
     if (!other && now - stood < 100) return; // where it stands: looked at ten times a second
     stood = now; const w = win.innerWidth, h = win.innerHeight, at = place(w, h, { below: boxes('#dash, #ride'), beside: boxes('#touch button, #chat, #how, #pick:not([style*="hidden"])') });

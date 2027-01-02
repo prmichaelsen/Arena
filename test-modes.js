@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import { BIG, HIDE, MODES, MOST, RUN, TOUGH } from './public/modes.js';
+import { cardOf } from './public/lower-third.js';
 import { outline, status, pointsLine } from './public/objective.js';
 import { graph, route } from './paths.js';
 import { places } from './mode-places.js';
@@ -42,10 +43,10 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   console.log('every level has places for the modes, and they can be reached');
 }
 { // King of the Hill
-  const a = arena(flat, { mode: 'hill', bots: 0 }), me = a.join('Me'), foe = a.join('Foe'), zone = () => a.gm().marks[0]; a.run(0.1);
+  const a = arena(flat, { mode: 'hill', bots: 0 }), me = a.join('Me'), foe = a.join('Foe'), zone = () => a.gm().marks[0], told = (p) => cardOf('hill', a.gm(), { mine: p.id, alive: !p.dead })?.title; a.run(0.1); // told: on the card in the lower third
   const hold = (secs) => { const from = a.pts(me); a.run(secs); return a.pts(me) - from; };
-  put(me, zone().p); put(foe, [0, 0.01, 0]); near(hold(2), 2, 0.05, 'alone in it: a point a second'); assert.equal(zone().by, me.id);
-  put(foe, zone().p); assert.equal(hold(2), 0, 'with someone else in it nobody scores'); assert.equal(zone().by, -1); assert.equal(a.pts(foe), 0);
+  put(me, zone().p); put(foe, [0, 0.01, 0]); near(hold(2), 2, 0.05, 'alone in it: a point a second'); assert.equal(zone().by, me.id); assert.equal(told(me), 'You control the hill'); assert.equal(told(foe), undefined, 'somebody else holds it');
+  put(foe, zone().p); assert.equal(hold(2), 0, 'with someone else in it nobody scores'); assert.equal(zone().by, -1); assert.equal(told(me) ?? told(foe), undefined, 'fought over'); assert.equal(a.pts(foe), 0);
   put(foe, [0, 0.01, 0]); me.paused = now; assert.equal(hold(1), 0, 'nobody scores while paused'); me.paused = 0;
   put(me, [zone().p[0] + zone().r + 0.5, 0, zone().p[2]]); assert.equal(hold(1), 0, 'beside it');
   const seen = new Set(); for (let i = 0; i < 5; i++) { const was = zone().p; seen.add(String(was)); a.run(MOVE / 1000 + 0.1); assert.notDeepEqual(zone().p, was, 'it moves'); } assert(seen.size >= 3);

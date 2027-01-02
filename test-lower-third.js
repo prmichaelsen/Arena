@@ -5,12 +5,12 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:hud", "hud", "topic:testing", "testing", "lower-third", "topic:bomb-mode", "bomb-mode"]
 // summary: >
-//   Checks the card in the lower third of ArenaCraft's screen by playing Bomb, Capture the Flag and Relic in the simulator and asking, with every snapshot, what
+//   Checks the card in the lower third of ArenaCraft's screen by playing Bomb, Capture the Flag, Relic and King of the Hill in the simulator and asking, with every snapshot, what
 //   each player would see: who carries something sees it until they drop, score or plant it or die, the plant and defuse bars are there from start to end and
-//   only for whoever does it, both teams see what to do and the seconds to the explosion, and nobody sees anything else at any other time. Also that on every size of
-//   screen it is off the crosshair, the health and a phone's buttons. Also: test-lower-third.js, cardOf(), place(), carrier display, plant bar, countdown.
+//   only for whoever does it, both teams see what to do and the seconds to the explosion, whoever is alone in the hill sees that they control it, and nobody sees anything else at any other time. Also that on every size of
+//   screen it is off the crosshair, the health and a phone's buttons. Also: test-lower-third.js, cardOf(), place(), carrier display, plant bar, countdown, You control the hill.
 // applies: >
-//   changing lower-third.js, changing the words of the Bomb mode, Capture the Flag or Relic, changing what the server says of a bomb
+//   changing lower-third.js, changing the words of the Bomb mode, Capture the Flag, Relic or King of the Hill, changing what the server says of a bomb
 // seeded_questions:
 //   - "What checks the carrier display and the plant bar?"
 //   - "test-lower-third.js"
@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DEFUSE, FUSE, PLANT } from './mode-bomb.js';
-import { across, cardOf, GAP, place, SOON } from './public/lower-third.js';
+import { across, cardOf, CONTROL, GAP, place, SOON } from './public/lower-third.js';
 import { MODES, TEAMS, plays } from './public/modes.js';
 import { status } from './public/objective.js';
 import { PLACES, SMALL, UPRIGHT } from './public/touch-sides.js';
@@ -75,9 +75,17 @@ for (const flaghome of [1, 0]) { // Capture the Flag, with and without the need 
   const m = match('relic', ['Ann', 'Ben']), { st, all: [a, b] } = m; m.off(a, 0); m.off(b, 6); m.run(100); m.none(a, b); m.put(a, st.m.p); m.run(100); const c = m.card(a);
   assert.deepEqual([c.title, c.text, c.icon], ['You have the relic', 'Stay alive', 'relic']); said(m, a, c); m.none(b); m.off(a, 0); m.run(3000, () => assert(m.card(a))); m.die(a); m.run(100); m.none(a, b);
 }
-for (const mode of Object.keys(MODES).filter((x) => !['bomb', 'flag', 'relic'].includes(x) && plays(x, flat))) { const m = match(mode, ['Ann', 'Ben', 'Cleo']); m.run(3000, () => m.none(...m.all)); } // nothing new in any other mode
+{ // King of the Hill: only whoever is in it alone. Fought over, somebody else's or nobody's: no card, and the line under the score says which
+  const m = match('hill', ['Ann', 'Ben']), { all: [a, b] } = m, hill = () => m.gm().marks[0], line = (p) => status('hill', m.gm(), who, p.id); m.off(a, 0); m.off(b, 6); m.run(100); m.none(a, b); assert.match(line(a), /^Nobody holds/);
+  m.put(a, hill().p); m.run(100); const c = cardOf('hill', m.gm(), { mine: a.id, side: a.team, alive: true, colour: 0x00e5ff }); assert.deepEqual([c.title, c.icon, c.tint, c.solid], [CONTROL, 'zone', 0x00e5ff, true]); assert.equal(CONTROL, 'You control the hill'); assert.match(c.text, /^It moves in 0:\d\d$/);
+  m.none(b); assert.match(line(b), /^Somebody holds the hill/); m.run(3000, () => { assert(m.card(a), 'for as long as they hold it'); m.none(b); });
+  m.put(b, hill().p); m.run(100); m.none(a, b); assert.match(line(a), /^The hill is contested/); m.off(b, 6); m.run(100); assert(m.card(a)); // and back when the other one is gone
+  m.off(a, 0); m.put(b, hill().p); m.run(100); m.none(a); assert(m.card(b)); m.die(b); m.run(100); m.none(a, b);
+  m.put(a, hill().p); m.run(100); assert(m.card(a)); m.run(hill().left + 50); if (hill().by !== a.id) m.none(a); assert.equal(!!m.card(a), hill().by === a.id); // it has moved
+}
+for (const mode of Object.keys(MODES).filter((x) => !['bomb', 'flag', 'relic', 'hill'].includes(x) && plays(x, flat))) { const m = match(mode, ['Ann', 'Ben', 'Cleo']); m.run(3000, () => m.none(...m.all)); } // nothing new in any other mode
 for (const gm of [null, undefined, {}]) assert.equal(cardOf('bomb', gm, { mine: 1, side: 0, alive: true }), null);
-console.log('Capture the Flag and Relic: for as long as it is held; nothing in any other mode');
+console.log('Capture the Flag, Relic and King of the Hill: for as long as it is held; nothing in any other mode');
 
 { // where it stands, on every screen, with the buttons of a phone at the left or the right
   const SCREENS = [['desktop', 1440, 900], ['ultrawide', 3440, 1440], ['portrait', 1080, 1920], ['laptop', 1280, 720], ['phone', 844, 390], ['phone upright', 390, 844], ['small phone upright', 320, 568], ['phone upright', 360, 640], ['phone upright', 375, 667], ['small phone', 667, 375], ['small phone', 568, 320], ['tablet', 1180, 820], ['tablet upright', 820, 1180]];
@@ -92,6 +100,6 @@ console.log('Capture the Flag and Relic: for as long as it is held; nothing in a
     assert((box.top + box.bottom) / 2 > h * (w < h && touch ? 0.55 : 0.62), `too high, ${where}`);
   }
 }
-{ const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), page = read('public/game.js'); assert.match(page, /holding\(over \|\| watching \? null : cardOf\(mode, gm, \{ mine: myId, side: people\.get\(myId\)\?\.side, alive \}\)\)/); assert.match(read('public/index.html'), /#speed \{[^}]*min-height/, 'the health is as high while I am dead'); }
+{ const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), page = read('public/game.js'); assert.match(page, /holding\(over \|\| watching \? null : cardOf\(mode, gm, \{ mine: myId, side: people\.get\(myId\)\?\.side, alive, colour: people\.get\(myId\)\?\.c \}\)\)/); assert.match(read('public/index.html'), /#speed \{[^}]*min-height/, 'the health is as high while I am dead'); }
 console.log('the card stands off the crosshair, the health and the buttons on 13 screens');
 process.exit(0);
