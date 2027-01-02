@@ -54,9 +54,10 @@ export function css(w, h, stick, how) {
   // the left hand's buttons: the team's name goes inward past them, and the chat too or, where that would lead over the crosshair, under them
   const left = stick === 'left' ? reach(at.fire) : reach(at.jump, at.crouch), right = stick === 'left' ? reach(at.jump, at.crouch) : reach(at.fire), inward = left.in + 10, room = w / 2 - inward - 12;
   const beside = room >= 150, where = `left: calc(${px(beside ? inward : stick === 'left' ? 16 : at.scope.x + at.scope.d / 2 + 10)} + env(safe-area-inset-left))`, under = beside ? '' : `; top: calc(${px(left.down + 6)} + env(safe-area-inset-top)) !important`;
+  const name = beside || w < 800 ? `${where}${under}` : `left: calc(${px(inward)} + env(safe-area-inset-left))`; // under the buttons a mark of an objective can come over it, so it goes there only where the lines under the compass bar need the room
   return `${rules.join('\n')}
 .index-fingers.touch #chat#chat#chat { ${where}${under}; width: ${beside ? px(Math.min(300, room)) : 'min(220px, 24vw)'} }
-.index-fingers.touch #team#team#team { ${where}${under} }${beside ? '' : '\nbody.index-fingers.teamed.touch.touch.touch { --named: 18px }'}${h < 380 && !beside ? '\n.index-fingers.touch #log > :nth-last-child(n+3) { display: none }' : ''}
+.index-fingers.touch #team#team#team { ${name} }${beside ? '' : `\nbody.index-fingers.teamed.touch.touch.touch { --named: ${w < 800 ? 18 : 0}px }`}${h < 380 && !beside ? '\n.index-fingers.touch #log > :nth-last-child(n+3) { display: none }' : ''}
 body.index-fingers.touch { --aside: calc(env(safe-area-inset-right) + 12px) }
 .index-fingers.touch #feed#feed#feed#feed { top: calc(${phone ? 14 : 16}px + env(safe-area-inset-top)) !important; right: var(--aside) } .index-fingers.compass.touch #feed#feed#feed#feed { top: calc(var(--bar) + 26px) !important } .index-fingers.touch.radar #feed#feed#feed#feed { right: calc(var(--aside) + var(--radar) + 10px) }
 ${phone ? '.index-fingers.touch #feed > :nth-last-child(n+4) { display: none }\n' : ''}.index-fingers.touch #tune#tune { right: calc(${px(right.in + 10)} + env(safe-area-inset-right)); top: calc(${ROW}px + env(safe-area-inset-top)) }`;

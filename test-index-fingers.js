@@ -106,6 +106,7 @@ function page(kept = {}, { w = 844, h = 390, upright = false, off = false, stick
   p.tips.choose(true); assert(p.tips.on && p.on.has('index-fingers')); const first = p.made['index-fingers'].textContent; assert.match(first, /data-do=fire\] \{ left:/); assert.match(first, /data-do=jump\] \{ right:/); p.sides.stick = 'right'; p.tips.show(); assert.match(p.made['index-fingers'].textContent, /data-do=fire\] \{ right:/); assert.match(p.made['index-fingers'].textContent, /data-do=jump\] \{ left:/); p.sides.stick = 'left';
   p.tips.size = 120; p.tips.height = 0; assert.notEqual(p.made['index-fingers'].textContent, first); const next = page(p.kept); assert(next.tips.on && next.tips.size === 120 && next.tips.height === 0, 'the next visit'); next.tips.choose(false); assert(!next.tips.on && !next.on.size && !page(p.kept).tips.chosen);
   assert(!page({ 'arena-fingers': 'index' }, { upright: true }).tips.on, 'not on an upright phone'); assert(!page({ 'arena-fingers': 'index' }, { off: true }).tips.on, 'not without buttons'); assert.equal(page({ 'arena-index-size': '900', 'arena-index-height': 'x' }).tips.size, SIZE.normal);
+  const name = (w, h, stick) => /#team#team#team \{ left: calc\(([\d.]+)px(?:[^}]*(; top))?/.exec(css(w, h, stick, {})); assert(+name(844, 390, 'right')[1] > 270 && !name(844, 390, 'right')[2], 'the name is beside CROUCH, where no mark comes'); assert(name(667, 375, 'right')[2]);
   for (const rule of css(844, 390, 'left', {}).split('\n')) assert(/^(body)?\.index-fingers/.test(rule), rule);
 }
 { // the page
