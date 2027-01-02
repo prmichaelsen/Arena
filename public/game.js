@@ -823,7 +823,7 @@ export function start(keep) {
     resume(m) {
       if (m.dead || m.e !== epoch) getOut();
       if (m.dead) alive = false;
-      else if (!alive || m.e !== epoch) { me.p = m.p; me.v = m.v; me.low = m.low; delete me.dash; yaw = m.yaw; pitch = m.pitch; alive = true; ready = 0; }
+      else if (!alive || m.e !== epoch) { me.p = m.p; me.v = m.v; me.low = m.low; delete me.dash; delete me.float; yaw = m.yaw; pitch = m.pitch; alive = true; ready = 0; }
       epoch = m.e;
     },
     who(m) {
@@ -858,12 +858,12 @@ export function start(keep) {
       }
     },
     on(m) { // in a seat, and out of it again
-      unload(); delete me.dash; epoch = m.e; ride = { id: m.id, seat: m.seat }; rideAt = performance.now(); zooming = 0; standUp(); me.low = true; me.v = [...m.v];
+      unload(); delete me.dash; delete me.float; epoch = m.e; ride = { id: m.id, seat: m.seat }; rideAt = performance.now(); zooming = 0; standUp(); me.low = true; me.v = [...m.v];
       wheel = m.seat === 0 ? { kind: S.VEHICLES[m.id - 1].kind, p: m.p, v: m.v, yaw: m.yaw, fuel: 1 } : null; ready = 0; sfx.gun();
     },
     off(m) { getOut(); epoch = m.e; me.p = m.p; me.v = m.v; me.ground = me.flung = false; },
     jolt(m) { if (wheel) wheel.v = wheel.v.map((x, i) => x + m.v[i]); },
-    spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; delete me.float; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { if (ride) return; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { shotHeard(m.w, m.p); if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
@@ -1270,7 +1270,7 @@ export function start(keep) {
   });
   const changed = () => {
     showMenu(); tellPause();
-    if (!locked()) { closeChat(); unload(); delete me.dash; firing = false; zooming = 0; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
+    if (!locked()) { closeChat(); unload(); delete me.dash; delete me.float; firing = false; zooming = 0; pad.clear(); for (const k in keys) keys[k] = false; $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', false); }
   };
   // The lists that boxes in a level open when shot, by the name in their `menu`.
   const menus = {

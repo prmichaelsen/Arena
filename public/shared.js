@@ -3,6 +3,7 @@
 import { terrain, checkGround, CLIMB } from './terrain.js';
 import { hold, off } from './lips.js';
 import { keepIn } from './slots.js';
+import { floating, weight, floatOk } from './dash-float.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
 
@@ -171,6 +172,7 @@ export function checkLevel(l) {
     if (w.kind === 'cone') need(w.range > 0 && w.angle > 0 && w.angle < 1.5 && w.ramp >= 1 && w.warm > 0, `weapon ${id} needs a range, an angle, a ramp and a warm`);
     need(w.slow === undefined || (w.slow > 0 && w.slow <= 1 && w.slowFor > 0 && w.slowFor <= 5000), `weapon ${id}: slow must be above 0 and at most 1, with a slowFor of up to 5000 ms`);
     if (w.kind === 'dash') need(w.range > 0 && w.range <= 60 && w.lasts >= 50 && w.lasts <= 2000 && w.wing >= 0.5 && w.wing <= 12 && (w.bow === undefined || (w.bow >= 0 && w.bow <= 6)) && (w.swift === undefined || (w.swift >= 1 && w.swift <= 3)) && (w.strike === undefined || (w.strike.from >= 0 && w.strike.full > w.strike.from && w.strike.full <= 90 && w.strike.more >= 0 && w.strike.more <= 2)) && w.least >= 0 && w.full > 0, `weapon ${id} needs a range, a time it lasts, a wing, a least damage and a full`);
+    need(floatOk(w), `weapon ${id}: float must be 0 to 0.9, with a floatFor of up to 10000 ms`);
     for (const k of ['colour', 'push', 'pellets', 'spread', 'lift', 'drop', 'size', 'self', 'ammo', 'range', 'wide', 'swap', 'burst', 'refill', 'spray', 'wild', 'charge', 'tap']) need(w[k] === undefined || num(w[k]), `weapon ${id}: ${k} must be a number`);
     need(w.size === undefined || (w.size > 0 && w.size <= 3), `weapon ${id}: size must be above 0 and at most 3`);
     need((w.pellets ?? 1) >= 1 && (w.pellets ?? 1) <= 20, `weapon ${id}: pellets must be 1 to 20`);
@@ -348,6 +350,7 @@ export function dash(e, w, d) {
   if (stood(e) && d[1] < 0 && flat > 0) d = [d[0] / flat, 0, d[2] / flat]; // standing on it, aiming down goes along the floor
   const far = dashFar(w, d, e.swift);
   e.dash = { d: [...d], left: w.lasts / 1000, all: w.lasts / 1000, speed: far / w.lasts * 1000, far };
+  e.float = floating(w); // lighter until a while after it
 }
 function rush(e, dt) {
   const q = e.dash, { speed } = q, t = Math.min(dt, q.left), n = Math.max(1, Math.ceil(speed * t / 0.3)), step = speed * t / n;
@@ -431,7 +434,7 @@ export function move(e, input, dt) {
   } else if (e.jet && !e.flung) accelerate(e.v, dx, dz, wish, JET_STEER, dt);
   else accelerate(e.v, dx, dz, wish, e.flung ? Math.min(AIR_ACCEL, FLUNG / SPEED) : AIR_ACCEL, dt); // a jump pad's throw can only be nudged, so it lands where it is aimed
   if (most < Infinity && !e.ground) { const sp = Math.hypot(e.v[0], e.v[2]); if (sp > most) { e.v[0] *= most / sp; e.v[2] *= most / sp; } }
-  e.v[1] = Math.max(-50, e.v[1] - GRAVITY * dt);
+  e.v[1] = Math.max(-50, e.v[1] - GRAVITY * weight(e, dt) * dt);
 
   const wasGround = e.ground;
   const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));

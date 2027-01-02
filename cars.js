@@ -32,7 +32,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     return best;
   }
   function enter(p, c, seat) {
-    c.seats[seat] = p.id; c.left = 0; p.car = { id: c.id, seat }; p.charging = p.dash = null; p.hist = []; p.epoch++; place(p, c);
+    c.seats[seat] = p.id; c.left = 0; p.car = { id: c.id, seat }; p.charging = p.dash = null; p.float = undefined; p.hist = []; p.epoch++; place(p, c);
     send(p.id, { t: 'on', id: c.id, seat, e: p.epoch, p: c.p, v: c.v, yaw: c.yaw });
   }
   // out of the vehicle, wherever they go next (dead, gone, or put down beside it by leave)

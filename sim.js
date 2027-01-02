@@ -96,7 +96,7 @@ export function create(st, level, { send, cast }) {
       near += Math.random() * 8 - (by?.p ? by.k * Math.hypot(s[0] - by.p[0], s[2] - by.p[2]) : 0);
       if (near > score) { score = near; best = s; }
     }
-    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null,
+    Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null, float: undefined,
       yaw: facing(best, face), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
@@ -375,7 +375,7 @@ export function create(st, level, { send, cast }) {
       }
     }
     p.p = [...body.p]; p.v = [...body.v]; p.ground = body.ground; p.flung = body.flung;
-    if (!body.dash) p.dash = null;
+    if (!body.dash) { p.dash = null; p.float = body.float; } // lighter for a while yet (dash-float.js): a bot, which moves here
   }
   // A beam that meets the head (public/head.js) does the gun's damage times `crit`, or 2.
   // how far along a ray it meets the ball at `mid`, or Infinity
@@ -560,7 +560,7 @@ export function create(st, level, { send, cast }) {
       input.jump = false;
       if (a.thrown) { input.f = input.s = 0; return; }
       // Where will this come down? If that is open space, make for a jump's landing spot or the last safe footing.
-      const down = (h) => Math.max(0.1, (b.v[1] + Math.sqrt(Math.max(0, b.v[1] ** 2 + 2 * S.GRAVITY * (y - h)))) / S.GRAVITY);
+      const g = S.GRAVITY * (1 - (b.float?.share ?? 0)), down = (h) => Math.max(0.1, (b.v[1] + Math.sqrt(Math.max(0, b.v[1] ** 2 + 2 * g * (y - h)))) / g);
       const base = (a.hop || a.safe || b.p)[1], t0 = down(base);
       const lost = [0.5, 1, 1.15].some((k) => drop(x + b.v[0] * t0 * k, Math.max(y, base), z + b.v[2] * t0 * k) > 12);
       const to = a.hop || (lost && a.safe);
@@ -758,7 +758,7 @@ export function create(st, level, { send, cast }) {
     if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.
     if (b.ground && (!S.ground || S.overChasm(b.p[0], b.p[2])) && !input.jump && !b.ai.leap && !b.ai.lip) {
-      const e = { p: [...b.p], v: [...b.v], ground: true, swift: b.swift, slowed: b.slowed }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
+      const e = { p: [...b.p], v: [...b.v], ground: true, swift: b.swift, slowed: b.slowed, float: b.float }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
       // off a low edge at a run they may miss what is under it

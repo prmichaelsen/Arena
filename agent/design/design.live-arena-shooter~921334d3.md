@@ -10,7 +10,7 @@ summary: >
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
   jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
-  Vantage (id vantage3, named Vantage V3 until 2027-01-01, look swoop, violet, rails that let shots through, which took the place of the first Vantage and Vantage V2; alien.js: towers, domes and ships outside it), what a room on a removed level gets (gone-levels.js), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
+  Vantage (id vantage3, named Vantage V3 until 2027-01-01, look swoop, violet, rails that let shots through, which took the place of the first Vantage and Vantage V2; alien.js: towers, domes and ships outside it), what a room on a removed level gets (gone-levels.js), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, lighter gravity after a dash (float, floatFor, dash-float.js), dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
@@ -202,6 +202,11 @@ Guns found on the map:
   of light, and a rocket nozzle stands behind each arm (`public/launcher.js`). At rest the blades are short; they grow back as it reloads. In a
   dash their tips are where the server has the beams, and they start at the weapon, so near the body the picture runs up to about half a
   metre ahead of what hits. Nothing stands between the arms (he had a sword taken out). How they were made: `agent/design/mocks/dash-beam/originals/`. Pictures, slowed down: `agent/design/mocks/dash-beam/`.
+- The Dash Beam makes whoever fires it lighter (the originator, 2027-01-02): a fifth of their gravity is gone from the shot until 1 s after
+  the dash. He asked for a value of the gun and not a room setting, one that may be turned off for good some day: `float: 0.2` and
+  `floatFor: 1000` on `weapons.dash` in `level.js`, and `float: 0` turns it off. The dash itself is a straight line that gravity never bent,
+  so it shows in the jump or fall after it. A second dash starts the second again and does not add to it. Whoever a jump pad
+  throws has their full weight, or they would fly past the place it is aimed at. It is `public/dash-float.js`; the test is `test-dash-float.js`.
 - The Dash Beam's blades are black and glow white, for everyone (the originator's pick, question 1658, 2027-01-01, over blue-white blades;
   his words: "where the beam itself is black, but it glows white"). What they leave behind in a dash is white, with a black line behind each
   tip. The jets burn blue. `launcher.js` and `dash.js` draw it. The black is drawn below zero, or the bloom of its white edges would turn it

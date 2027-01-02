@@ -42,7 +42,7 @@ export const thrustLeft = (b, now) => Math.min((b.fuel ?? 1) * S.JET_BURN, (b.ha
 export function flight(b, to, now, high = 0) {
   for (const steep of [false, true]) {
     const f = { to: [...to], over: Math.max(b.p[1], to[1]) + 2 + high, steep, born: now, air: 0, burn: false };
-    const e = { p: [...b.p], v: [...b.v], ground: b.ground, jet: true, swift: b.swift, slowed: b.slowed, haste: b.haste, fuel: b.fuel ?? 1 }, had = thrustLeft(b, now);
+    const e = { p: [...b.p], v: [...b.v], ground: b.ground, jet: true, swift: b.swift, slowed: b.slowed, float: b.float, haste: b.haste, fuel: b.fuel ?? 1 }, had = thrustLeft(b, now);
     let used = 0, t = 0;
     for (; t < 5; t += 1 / 30) {
       S.move(e, pilot(e, f), 1 / 30); if (e.thrust) used += 1 / 30;
