@@ -58,11 +58,11 @@ export const SILENT = {
 
 // Says every line in its turn, without cutting anything off. What has waited longer than LATE ms is old news and left out.
 const LATE = 4500, STALE = 2500; // STALE: the same for a kill of my own that had to wait
-export function inTurn({ busy, say, after, now = () => performance.now() }) {
+export function inTurn({ busy, say, after, ready = () => true, now = () => performance.now() }) {
   let wait = [], waits = false;
   const go = () => {
     waits = false; wait = wait.filter((w) => now() - w.at < LATE); if (!wait.length) return;
-    if (busy() <= 0) say(wait.shift().line);
+    if (busy() <= 0 && ready(wait[0].line)) say(wait.shift().line); // `ready`: fetched, which the first line of a mode often is not yet
     if (wait.length) { waits = true; after(go, Math.max(0, busy()) + 80); }
   };
   return { say(line) { wait.push({ line, at: now() }); if (!waits) go(); }, clear() { wait = []; } };
@@ -89,7 +89,7 @@ export function announcer({ ac, sound, after, quiet = () => false, now = () => p
     hush(); saying = s.ac.createBufferSource(); saying.buffer = buffer; saying.connect(s.out); saying.start(); saidAt = now() + buffer.duration * 1000; firm = false;
   }
   const sayHere = (text) => say(text), timed = { busy, after: (f, ms) => after(f, Math.min(ms, 200)) }; // asked again often: a name may take less time than was kept for it
-  let killed = 0; const mine = lastWord({ ...timed, say: (text) => { if (now() - killed < STALE) say(text); } }), turn = inTurn({ ...timed, say: sayHere, now });
+  let killed = 0; const mine = lastWord({ ...timed, say: (text) => { if (now() - killed < STALE) say(text); } }), turn = inTurn({ ...timed, say: sayHere, ready: has, now });
   const streaks = streakCaller({ has, say: (text) => { say(text); firm = true; }, hold: (ms) => { hush(); saidAt = now() + ms; firm = true; }, sound, after, speech, Words });
   const global = lastWord({ ...timed, say: (s) => { if (sound() && !quiet()) streaks.call(s); } });
   return {

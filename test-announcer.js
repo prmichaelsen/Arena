@@ -75,7 +75,7 @@ function ears({ voices = [{ localService: true, lang: 'en-US', name: 'own' }], w
   const speech = { getVoices: () => voices, speak(u) { if (works === 'throws') throw new Error('no'); speaking = u; if (!works) return; after(() => { if (speaking !== u) return; u.onstart(); heard.push([Math.round(t), `(${u.text})`]); if (works !== 'endless') after(() => { if (speaking === u) { speaking = null; u.onend(); } }, 600); }, 100); }, cancel() { const u = speaking; speaking = null; u?.onerror?.(); } };
   globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => lines.find((l) => lineFile(l) === url) ?? Promise.reject(new Error('404')) });
   let on = true; const v = announcer({ ac: () => ac, sound: () => (on ? { ac, out: null, volume: 0.5 } : null), after, quiet, now: () => t, speech, Words: class { constructor(text) { this.text = text; } } });
-  return { v, run, heard, said: () => heard.map((h) => h[1]).filter((x) => x !== 'cut'), at: () => heard.filter((h) => h[1] !== 'cut'), mute() { on = false; }, async ready() { const warn = console.warn; console.warn = () => {}; v.load([]); for (const m in MODE_LINES) v.mode(m); await this.fetched(); console.warn = warn; return this; }, fetched: () => new Promise((r) => setImmediate(r)) };
+  return { v, run, heard, said: () => heard.map((h) => h[1]).filter((x) => x !== 'cut'), at: () => heard.filter((h) => h[1] !== 'cut'), mute() { on = false; }, async ready(modes = true) { const warn = console.warn; console.warn = () => {}; v.load([]); if (modes) for (const m in MODE_LINES) v.mode(m); await this.fetched(); console.warn = warn; return this; }, fetched: () => new Promise((r) => setImmediate(r)) };
 }
 { // the name: in the recording for a bot, by the browser for a person, and "Rampage" where neither can be
   const tell = async (name, o, n = 5) => { const e = await ears(o).ready(); e.v.streak(name, n); e.run(9000); return e.said(); }, RAMPAGE_TAIL = 'is on a rampage';
@@ -103,6 +103,7 @@ function ears({ voices = [{ localService: true, lang: 'en-US', name: 'own' }], w
   e = await ears().ready(); e.mute(); e.v.streak('Ben', 5); e.v.streak('Segfault', 5); e.v.kill('Double kill'); e.run(6000); assert.deepEqual(e.heard, [], 'the sound is off');
   e = await ears().ready(); e.v.turn('The bomb went off'); e.v.turn('Your team takes the round'); e.run(6000); assert.deepEqual(e.said(), ['The bomb went off', 'Your team takes the round']);
   e = await ears().ready(); e.v.say('Mode X', 'Fight'); e.v.say('You'); e.run(3000); assert.deepEqual(e.said(), ['Fight'], '"Fight" is the general line for a level only');
+  { const { bomb } = MODE_LINES, all = [...known]; e = ears({ lines: all }); await e.ready(false); e.v.turn(bomb[5]); e.run(1000); assert.deepEqual(e.said(), []); e.v.mode('bomb'); await e.fetched(); e.run(1000); assert.deepEqual(e.said(), [bomb[5]], 'the first line of a mode waits until it is fetched'); }
   let t = 0; const due = [], out = [], q = inTurn({ busy: () => 9000 - t, say: (l) => out.push(l), after: (f, ms) => due.push([t + ms, f]), now: () => t }); q.say('old'); while (due.length && t < 20000) { const [at, f] = due.shift(); t = at; f(); } assert.deepEqual(out, [], 'old news');
 }
 { // the server counts: five without dying, and everybody is told the same
