@@ -758,7 +758,7 @@ export function create(st, level, { send, cast }) {
     if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.
     if (b.ground && (!S.ground || S.overChasm(b.p[0], b.p[2])) && !input.jump && !b.ai.leap && !b.ai.lip) {
-      const e = { p: [...b.p], v: [...b.v], ground: true, swift: b.swift, slowed: b.slowed, float: b.float }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
+      const e = { p: [...b.p], v: [...b.v], ground: true, unaided: true, swift: b.swift, slowed: b.slowed, float: b.float }, brake = () => ({ f: Math.hypot(e.v[0], e.v[2]) > 2 ? 1 : 0, s: 0, jump: false, yaw: Math.atan2(e.v[0], e.v[2]) });
       S.move(e, input, dt);
       for (let i = 0; i < 12 && e.ground; i++) S.move(e, brake(), dt);
       // off a low edge at a run they may miss what is under it
