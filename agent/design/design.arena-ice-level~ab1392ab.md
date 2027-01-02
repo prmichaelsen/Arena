@@ -516,6 +516,21 @@ That is where an invisible wall stood before.
 
 `test-blizzard.js` checks all of this but the look.
 
+What a frame of it costs, measured on dev on 2027-01-02 on our server without a graphics card,
+at 1200 x 720, each view 21 times with and without the blizzard and the ice outside:
+
+| view                                 | without | with   |
+|--------------------------------------|---------|--------|
+| middle of the map, north canyon      | 341 ms  | 376 ms |
+| southern ledge, looking out          | 216 ms  | 238 ms |
+| edge of the map, looking out         | 177 ms  | 248 ms |
+| 57 m out, looking out                | 152 ms  | 247 ms |
+| 80 m out, where it hurts             | 114 ms  | 216 ms |
+
+So nobody outside waits longer for a frame than somebody in the canyon. The server's speed
+changes while it measures: the middle was 291 and 303 ms an hour earlier. Nobody has
+measured it on a real graphics card or a phone.
+
 ## Names
 
 The list puts his three names first. No level has any of these names today.
