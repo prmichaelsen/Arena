@@ -1009,6 +1009,7 @@ Ziggurat's 17 m deck). `haste` is on Sunder's crane cab, the green 18 m deck. `j
 Whoever thrusts with the jetpack has a jet of moving plasma out of each nozzle, with bright shock diamonds in it and a faint
 light on the floor when that is less than 7 m below (`public/plume.js`). The jet is drawn by adding up light through a volume,
 so it has no hard edge from any side, and everybody's jets share one shape and one material.
+The hover bike's two nozzles have the same jets, pointing back (`public/bike-jets.js`).
 
 ### Bots with a power-up
 

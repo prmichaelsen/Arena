@@ -3,12 +3,13 @@
 // The bike's body is made here from plain shapes, merged by surface, so that it costs a handful of draw calls; the buggy is in buggy-body.js.
 import * as THREE from 'three';
 import { headlights } from './headlights.js';
-import { use } from './graphics.js';
+import { phone, use } from './graphics.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as S from './shared.js';
 import * as V from './vehicles.js';
 import { bikeGun } from './bike-gun.js';
 import { bikeBody } from './bike-body.js';
+import { bikeJets } from './bike-jets.js';
 import { buggyGun } from './buggy-gun.js';
 import { buggyBody } from './buggy-body.js';
 import { raise } from './tumble.js';
@@ -72,12 +73,13 @@ function model(kind) {
   let gun = null; if (shape.gun) { gun = new THREE.Group(); gun.rotation.order = 'YXZ'; gun.position.set(...shape.gun); frame.add(gun); }
   const pods = shape.pods ? bikeGun(frame) : null, block = gun && buggyGun(gun), body = kind === 'buggy' ? buggyBody(g, frame, glow) : bikeBody(frame, glow, plain);
   const beams = headlights(frame, shape.beam?.[0] ?? (kind === 'buggy' ? 1.95 : 1.4), kind === 'buggy' ? 0.62 : 0.5);
-  return { g, frame, gun, block, pods, beams, wheels: body.wheels ?? [], glow, dispose() { for (const m of own) m.dispose(); for (const x of [pods, block, body]) x?.dispose(); } };
+  return { g, frame, gun, block, pods, beams, jets: kind === 'bike' ? bikeJets(g, frame) : null, wheels: body.wheels ?? [], glow, dispose() { for (const m of own) m.dispose(); for (const x of [pods, block, body]) x?.dispose(); } };
 }
 
 // sound: () => ({ ac, master, muted }); colourOf(id): a player's colour; hurtAt(p): called now and then for one that smokes
 export function garage(scene, { sound, colourOf, smoke, seen }) {
   const cars = new Map(), white = new THREE.Color(0xffffff), c1 = new THREE.Color();
+  const small = phone();
   const kindOf = (id) => S.VEHICLES[id - 1]?.kind;
   function drop(id) { const c = cars.get(id); if (!c) return; scene.remove(c.look.g); c.look.dispose(); c.hum?.stop(); cars.delete(id); }
   function engine() {
@@ -105,6 +107,7 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
     },
     // `own`: { id, car, yaw, pitch } for the one driven on this page; aim(id): where a player aims, [yaw, pitch]
     frame(t, dt, now, own, aim) {
+      const few = small || !use.dust; // as little as will do of what is only for show
       for (const c of cars.values()) {
         const { look } = c, K = V.KINDS[c.kind], was = c.yaw;
         if (own?.id === c.id) { c.p = [...own.car.p]; c.yaw = own.car.yaw; c.v = own.car.v; c.boosting = own.car.boosting; c.lean = own.car.reel?.lean ?? [0, 0]; } else {
@@ -121,7 +124,7 @@ export function garage(scene, { sound, colourOf, smoke, seen }) {
         g.position.set(...c.p); g.position.y += raise(c.lean, K, gap); g.rotation.set(c.tilt[0] + c.lean[0], c.yaw, c.tilt[1] + c.lean[1]); // tipped by a blast: tumble.js
         if (K.hover) { look.frame.rotation.z = c.turn * 0.16; look.frame.position.y = 0.28 + Math.sin(now / 330 + c.id) * 0.04; look.frame.rotation.x = -Math.max(-0.12, Math.min(0.12, along * 0.004)); } else look.frame.rotation.z = -c.turn * Math.min(1, speed / 15) * 0.05;
         look.beams.visible = use.beams && (!!driver || !look.beams.userData.drawn); // once by itself, so that getting in does not wait for the shader
-        look.pods?.frame(dt); look.block?.frame(dt);
+        look.pods?.frame(dt); look.block?.frame(dt); look.jets?.frame({ driver, boosting: c.boosting, speed, top: K.top, gap }, dt, now / 1000, few);
         look.wheels.forEach(({ hub, w }, i) => { if (i < 2) hub.rotation.y = Math.max(-0.5, Math.min(0.5, c.turn * 0.35 * Math.sign(along || 1))); w.rotation.x -= along * dt / 0.56; });
         if (look.gun) { const [y, p] = (driver && (own?.id === c.id ? [own.yaw, own.pitch] : aim(driver))) || [c.yaw, 0]; look.gun.rotation.set(p - (c.tilt[0] + c.lean[0]) * Math.cos(y - c.yaw), y - c.yaw, 0); }
         look.glow.color.copy(driver ? c1.set(colourOf(driver)).lerp(white, 0.2) : c1.set(IDLE)).multiplyScalar(c.boosting ? 1.8 : driver ? 1.1 : 0.7 + 0.2 * Math.sin(now / 500 + c.id));

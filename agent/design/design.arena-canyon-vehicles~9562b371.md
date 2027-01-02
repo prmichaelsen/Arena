@@ -20,7 +20,8 @@ summary: >
   2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js, bike-body.js, hover bike body model,
   bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
   bots fire backwards, bot-drive.js, a blast spins and tips a vehicle (tumble.js, rotation, two wheels, question 1887),
-  a boosting hover bike rides up the mesas' sides and over low boulders (bike-climb.js, ramp up, stopped dead at a slope).
+  a boosting hover bike rides up the mesas' sides and over low boulders (bike-climb.js, ramp up, stopped dead at a slope),
+  the hover bike's jets (bike-jets.js, plasma, turbine, exhaust, boost seen from outside).
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -29,7 +30,8 @@ rationale: >
 applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
   vehicle, changing what an explosion does to a vehicle, changing the buggy's or the hover bike's gun or its shots,
-  changing how bots drive or shoot from a vehicle, changing what a hover bike gets over, changing move() or
+  changing how bots drive or shoot from a vehicle, changing what a hover bike gets over, changing the
+  hover bike's jets, changing move() or
   rayWorld() in shared.js
 seeded_questions:
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
@@ -46,6 +48,7 @@ seeded_questions:
   - "plasma bolts bike bolts rename"
   - "Can a bot on a hover bike shoot behind it?"
   - "What can a boosted hover bike ride up or over on Gulch?"
+  - "How can I see from outside that a hover bike boosts?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -192,6 +195,14 @@ same triangles, in the browser and on the server.
   guns, `public/bike-body.js`. How it was made is in
   [its own page](mocks/hover-bike/README.md). It has the size of the plain one
   it replaced.
+- **The hover bike's jets** (2027-01-02, `public/bike-jets.js`): a stream of
+  blue plasma out of each rear nozzle, the jetpack's own (`plume.js`) at 1.7
+  times its size. They point straight back, as the engines do. With somebody
+  on it who gives no thrust they are short and faint; they grow with the
+  speed to half strength at 27 m/s, and a boost brings them to full strength,
+  about 3 m long. A light on the ground goes with them. Nobody on it, no
+  jets. On a phone, and with Dust from vehicles off, the shader does less and
+  the light on the ground is left out.
 - **The hover bike's gun, Plasma Bolts** (2026-12-31; it was called Bike
   Bolts), is a pair of alien pods in the style of the Energy Laser, one on
   each front fin. They fire in turn: magenta darts with three hooked blades,
