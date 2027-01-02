@@ -16,6 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
+  Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   vote between matches (30 s, last countdown of 10 s),
   Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
@@ -549,7 +550,13 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   remaining", from ten down, and have a line in the feed. A count waits for the
   line being said, and a newer count takes its place. At the start of a round each hears their
   own side, "You start infected" or "Survive" (`public/outbreak-voice.js`, test
-  `test-outbreak-voice.js`).
+  `test-outbreak-voice.js`). With ten seconds left and a survivor alive, the
+  announcer counts "Ten" to "One" with the clock on the screen, then says
+  "Survivors win this round", and "Next round" as the next one starts, 4 s later.
+  The count ends when the last survivor turns. While it runs no count of
+  survivors and no "Double kill" is spoken; only your own "Infected" is, and the
+  number gives way to it (`public/outbreak-countdown.js`, test
+  `test-outbreak-countdown.js`).
 - **Infected bots** (`bot-dash.js`) run at the nearest survivor and dash at them
   from as far as a dash reaches, aiming where the survivor will be. They do not dash
   where it would take them off the level. `node tools/outbreak-bots.js` shows how

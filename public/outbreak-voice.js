@@ -28,12 +28,12 @@ export function lastWord({ busy, say, after }) {
 }
 
 // m: the server's message. `side()`: mine, 'sick' or 'well', or undefined for someone who watches. `say` cuts off what is being said, `next` is a lastWord();
-// `after(f, ms)` is a timer. The large "You are infected" is not from here: it comes with the change of colour, in who() in game.js.
-export function tellOutbreak(m, { me, side, name, note, big, say, next, after }) {
+// `after(f, ms)` is a timer. `counting()`: whether the last ten seconds are being counted down (outbreak-countdown.js), when no count of survivors is said. The large "You are infected" is not from here: it comes with the change of colour, in who() in game.js.
+export function tellOutbreak(m, { me, side, name, note, big, say, next, after, counting = () => false }) {
   if (m.what === 'turned') {
     if (m.who === me) { next.clear(); say(INFECTED); return; } // only that; the count is in the status line
     note(m.by === undefined ? `${name(m.who)} is infected` : `${name(m.by)} infected ${name(m.who)}`); // nobody did it when the last of the infected has left and someone is chosen by lot
-    const count = countLine(m.left); if (count && side()) next.say(count); else next.clear();
+    const count = countLine(m.left); if (count && side() && !counting()) next.say(count); else next.clear();
   } else if (m.what === 'end') { next.clear(); big(m.left ? `${m.left} survived` : 'Everyone is infected', 3500); }
   else after(() => { const mine = side(); big(START[mine] ?? START.well, 2600); if (START[mine]) next.say(START[mine]); }, 700); // at a match's start the level's name is being said
 }

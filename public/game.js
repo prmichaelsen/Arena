@@ -80,6 +80,7 @@ import { beacon } from './beacon.js';
 import { levelOf } from './gone-levels.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
 import { COUNT_LINES, OUTBREAK_LINES, lastWord, tellOutbreak } from './outbreak-voice.js';
+import { TALLY_LINES, countdown } from './outbreak-countdown.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
@@ -370,7 +371,8 @@ export function start(keep) {
   }
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
   const sayHere = (text) => { if (voice[text]) say(text); }, next = lastWord({ busy: () => saidAt - performance.now(), say: sayHere, after: inGame }); // next: once the line being said is over
-  const loadCounts = () => { for (const t of COUNT_LINES) loadLine(t); };
+  const loadCounts = () => { for (const t of [...COUNT_LINES, ...TALLY_LINES]) loadLine(t); };
+  const tally = countdown({ say: sayHere, next, busy: () => saidAt - performance.now(), hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
   function clip(name, vol, at, bass = 0) {
@@ -434,7 +436,7 @@ export function start(keep) {
     empty: () => sound({ type: 'square', from: 420, to: 110, time: 0.18, vol: 0.12 }),
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
-  function announce(text) { big(text); say(text); }
+  function announce(text) { big(text); if (over || !tally.counting()) say(text); }
 
   // ---------- effects ----------
   const effects = [];
@@ -851,7 +853,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -903,7 +905,7 @@ export function start(keep) {
       else big(`${TEAMS[m.attack].name} took ${m.on} of 3. The teams swap`, 4500);
     },
     titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
-    outbreak(m) { if (m.what === 'round') loadCounts(); tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame }); }, // outbreak-voice.js
+    outbreak(m) { if (m.what === 'round') loadCounts(); tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame, counting: tally.counting }); tally.news(m, myId); }, // outbreak-voice.js, outbreak-countdown.js
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); shotHeard(m.w, m.p); },
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) { beams.fire(m.by, w, m.d, m.k, hum); if (m.by !== myId) shotHeard(m.w, beamFrom(m.by)?.at.toArray()); } },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
@@ -948,7 +950,7 @@ export function start(keep) {
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); tally.clock(null); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
