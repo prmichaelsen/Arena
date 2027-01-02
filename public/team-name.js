@@ -20,11 +20,11 @@
 import { css, teamName } from './teams.js';
 import { TEAMS } from './modes.js';
 
-// --named: how far what stood in that corner goes down for it: the radar, and on a touch screen the chat and, upright, the compass bar (compass.js).
+// --named: how far what stood in that corner of a touch screen goes down for it: the chat and, upright, the compass bar (compass.js).
 // On a touch screen the name is under the row of round buttons. In a narrower window the score at the left end of the compass bar is beside it, so it goes under that.
 export const CSS = `#team { left: calc(var(--corner) + 24px); top: 14px; font-size: 26px; line-height: 32px; font-weight: 800; white-space: nowrap; text-shadow: 0 0 3px #000, 0 2px 6px #000 } #team svg { margin-right: -.1em; filter: drop-shadow(0 0 2px #000) } body:not(.in) #team, #team:empty { display: none }
-body { --named: 0px } body.teamed { --named: 38px } #radar { margin-top: var(--named) }
-@media (max-width: 1340px) { body:not(.touch) #team { top: 46px } body.teamed:not(.touch) { --named: 72px } } @media (max-width: 1200px) { body.teamed:not(.touch) { --named: 12px } }
+body { --named: 0px }
+@media (max-width: 1340px) { body:not(.touch) #team { top: 46px } }
 .touch #team { left: calc(env(safe-area-inset-left) + 16px); top: calc(64px + env(safe-area-inset-top)); font-size: 14px; line-height: 18px } body.teamed.touch { --named: 18px } .touch #chat { margin-top: var(--named) }
 @media (max-width: 740px) and (max-height: 430px) { .compass.compass-ends.touch #team { top: calc(var(--under) + var(--lines) * var(--line)) } body.compass.compass-ends.teamed.touch { --named: 30px } }
 @media (max-width: 600px) and (min-height: 401px) { .touch #where { margin-top: var(--named) } .compass.touch :is(#chat, #where) { margin-top: 0 } }`; // on a small phone on its side the line under the compass bar reaches that far to the left, so the name goes under it. Upright, with the compass bar: they hang from it, and it has gone down already
