@@ -83,7 +83,7 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
   t = a.st.players[by()]; a.game.away(t.id); a.run(0.1); assert.equal(by(), 0); a.run(4.5); assert(by() && by() !== t.id, 'a Titan who leaves is replaced');
   t = a.st.players[by()]; put(t, [300, -80, 0]); a.run(0.1); assert(t.dead, 'space is deadly to a Titan too');
   a.run(6); t = a.st.players[by()]; x = [me, foe, third].find((p) => p !== t && !p.away); a.st.m.pts[t.id] = 14; frag(a, t, x); a.run(0.1); assert.equal(a.log.find((m) => m.t === 'over')?.id, t.id);
-  a.game.message(Math.min(...Object.values(a.st.players).map((p) => p.id)), { t: 'mode', id: 'deathmatch' }); a.run(16); assert(Object.values(a.st.players).every((p) => p.big === undefined), 'nobody stays big in another mode');
+  a.game.message(Math.min(...Object.values(a.st.players).map((p) => p.id)), { t: 'mode', id: 'deathmatch' }); a.run((SHOW + VOTE) / 1000 + 1); assert(Object.values(a.st.players).every((p) => p.big === undefined), 'nobody stays big in another mode');
   console.log('Titan: tougher and bigger, only the Titan scores, and whoever kills the Titan is the next');
 }
 { // Outbreak
