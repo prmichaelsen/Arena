@@ -9,6 +9,7 @@ import { build } from './shapes.js';
 import { swoop } from './swoop.js';
 import { landscape } from './land.js';
 import { ice, shelter } from './ice.js';
+import { PUSHED } from './crouch-edge.js';
 import * as VH from './vehicles.js';
 import { drive as driveHelped, rivals } from './vehicle-assist.js';
 import { garage } from './garage.js';
@@ -871,7 +872,7 @@ export function start(keep) {
     off(m) { getOut(); epoch = m.e; me.p = m.p; me.v = m.v; me.ground = me.flung = false; },
     jolt(m) { if (wheel) wheel.v = wheel.v.map((x, i) => x + m.v[i]); },
     spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; delete me.float; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
-    push(m) { if (ride) return; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
+    push(m) { if (ride) return; me.pushed = PUSHED; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { shotHeard(m.w, m.p); if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
     boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (gunFor(r?.w)?.bolt) splash(m.p, m.c, gunFor(r.w).dart); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
@@ -1671,7 +1672,7 @@ export function start(keep) {
     readPad(dt);
     if (ride && !wheel) { const c = cars.cars.get(ride.id); if (c) { me.p = cars.sit(c, ride.seat, new THREE.Vector3()).toArray(); me.v = [...c.v]; me.low = true; me.ground = false; } }
     if (alive && !over && locked()) {
-      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true };
+      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true, edges: true };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;

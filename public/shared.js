@@ -6,6 +6,7 @@ import { keepIn } from './slots.js';
 import { floating, weight, floatOk } from './dash-float.js';
 import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
 import { lift, draw, crest } from './land-assist.js';
+import { keepOn } from './crouch-edge.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
 import { above, sunk } from './death-bog.js';
@@ -80,6 +81,7 @@ export let leafLanding = false; // Leaf Landing, a room setting: people land on 
 const leaves = () => leafTops({ ground, boxes, pads, walks, wood });
 export const onLeaves = (p) => leafLanding && onTop(leaves(), p); // are these feet on one?
 let helpTo = Infinity; // a level's `helpTo`: a height above which Land Assist helps nobody onto anything, as where nobody is meant to get out
+export let crouchEdge = false; // Crouch stops you at edges, a room setting (crouch-edge.js)
 export let assisted = true; // Land Assist, a room setting: a jump a little short of an edge still lands on it (land-assist.js)
 export let circles = []; // places on the floor that play music (music.js)
 // Thin ice: boxes marked `pane`. They stop people, shots and bots' eyes as any box does, and blasts besides, which reach through every other wall.
@@ -101,7 +103,7 @@ export function setLevel(l) {
   carGuns = l.carGuns !== false;
   switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; melt = l.melt ?? []; circles = l.circles ?? [];
   leafLanding = !!l.rules.leafLanding && !!(wood || walks);
-  assisted = l.rules.landAssist !== false; helpTo = l.helpTo ?? Infinity;
+  crouchEdge = !!l.rules.crouchEdge; assisted = l.rules.landAssist !== false; helpTo = l.helpTo ?? Infinity;
   panes = boxes.filter((b) => b.pane);
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; LOST = chasm?.y ?? bounds.min[1] - 12; return; }
@@ -416,7 +418,8 @@ function thrown(e) {
 }
 
 const feet = { tall, around, blocked, slide, rayWorld, HALF, get ground() { return ground; }, get gravity() { return GRAVITY; }, get most() { return helpTo; } }; // what land-assist.js needs of this file
-// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw, leaves}. f is forward, s is right. leaves: lands on leaves, in a room where people do.
+// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw, leaves, edges}. f is forward, s is right. leaves: lands on leaves, in a room where people do.
+// edges: crouched, stops at edges, in a room where people do. e.pushed: for how long that does not hold after a push.
 // e.slowed: the share of their speed a Range Beam leaves them, 1 or nothing for all of it. A jump already in the air when it
 // catches them lands where it would have; the next one starts slowed, so hopping is no way round it, and a jetpack is slowed too.
 // Returns 'jump', 'pad' or null, so the caller can play a sound.
@@ -459,10 +462,12 @@ export function move(e, input, dt) {
   e.v[1] = Math.max(-50, e.v[1] - GRAVITY * weight(e, dt) * dt);
 
   const half = e.half ?? HALF, wasGround = e.ground, keys = [dx, 0, dz], helps = assisted && !e.unaided; // unaided: a bot trying out a move, so that it does not count on help
+  const careful = crouchEdge && input.edges && input.crouch && !(e.pushed > 0);
+  if (e.pushed > 0 && e.ground) e.pushed -= dt;
   const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));
   const t = dt / n;
   for (let i = 0; i < n; i++) {
-    const from = (ground || lips.length) && [...e.p], onLeaf = leafy && e.ground && onTop(leafy, e.p);
+    const from = (ground || lips.length || careful) && [...e.p], held = careful && e.ground, onLeaf = leafy && e.ground && onTop(leafy, e.p);
     if (helps) draw(e, t, keys, feet);
     for (const a of [0, 2]) {
       const before = [...e.p];
@@ -481,7 +486,9 @@ export function move(e, input, dt) {
     if (ground) onto(e, from);
     if (lips.length && e.v[1] <= 0 && hold(lips, e, half, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
-      const floor = footing(e.p, half), under = leafy ? walkOn(leafy, e.p, floor, STEP, onLeaf) : floor, to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz, half) : null;
+      const floor = (p) => { const top = footing(p, half); return leafy ? walkOn(leafy, p, top, STEP, onLeaf) : top; }; let under = floor(e.p);
+      if (held && under === null) under = keepOn(e, from, STEP, ground, floor, (p) => !blocked(p, tall(e), e.half));
+      const to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz, half) : null;
       // where the ground falls off steeply beside a box, people go down its face to the box, not through it
       const face = ground?.over(e.p[0], e.p[2]) ? ground.height(e.p[0], e.p[2]) : -Infinity, least = face <= e.p[1] + 0.01 ? face + 1e-4 : -Infinity;
       if (under !== null) { e.p[1] = Math.max(under + 1e-4, least); e.v[1] = 0; continue; }
