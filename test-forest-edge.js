@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:mirewood", "mirewood", "topic:death-bog", "death-bog", "topic:map-boundary", "map-boundary", "topic:testing", "testing"]
 // summary: >
 //   Checks the edge of ArenaCraft's Mirewood: a real rocket gets people onto the wall all the way round and no walk or jump does, with Land Assist and Leaf Landing
-//   too; nobody gets through the trees behind it or over them from the wall; the death bog outside takes 50 a second and is nobody's kill in every match mode; bots
+//   too; nobody gets through the trees behind it or over them from the wall; the death bog outside takes 20 a second and is nobody's kill in every match mode; bots
 //   stay off the wall and out of the bog, and come down when put there. Also the pool in the Sandbox. Also: test-forest-edge.js, rocket jump test, environment kill.
 // applies: >
 //   changing forest-wall.js, death-bog.js or Mirewood's ground, a red test of Mirewood's edge, adding something that carries people higher
@@ -88,24 +88,24 @@ function rocketJump(a, me, from, yaw, { shots = 1, pitch = -Math.PI / 2, secs = 
   const leaf = Math.max(...leafBunches(S).filter((b) => out(b[0]) > EDGE - 15).map((b) => b[0][1])); console.log(`the highest leaves beside the wall, which people stand on with Leaf Landing, lie at ${leaf.toFixed(0)} m`); assert(high < TREETOP - 10 && leaf + 13 < TREETOP);
 }
 const far = (m, d = SIDES[0], up = -0.99) => { const [x, z] = spot(d, 0, FAR + m); return [x, up, z]; };
-{ // the death bog: everywhere outside, waded through, 50 after each full second, and nobody's kill
-  const b = wood.deathBog; assert.equal(DRAIN, 50); S.setLevel(wood); for (const d of SIDES) for (const m of [0.5, 20, 300]) { assert(above(b, ...[0, 2].map((i) => far(m, d)[i]))); assert(S.wet(far(m, d))); assert.equal(S.waterAt(far(m, d)), 0); } assert(!S.wet([68, 8, 0]));
+{ // the death bog: everywhere outside, waded through, 20 after each full second, and nobody's kill
+  const b = wood.deathBog; assert.equal(DRAIN, 20); S.setLevel(wood); for (const d of SIDES) for (const m of [0.5, 20, 300]) { assert(above(b, ...[0, 2].map((i) => far(m, d)[i]))); assert(S.wet(far(m, d))); assert.equal(S.waterAt(far(m, d)), 0); } assert(!S.wet([68, 8, 0]));
   const e = { p: far(1), v: [0, 0, 0], ground: true }; for (let i = 0; i < 250; i++) S.move(e, { ...still, f: 1, yaw: yawTo(1, 0) }, FINE); const from = e.p[0]; for (let i = 0; i < 125; i++) S.move(e, { ...still, f: 1, yaw: yawTo(1, 0) }, FINE); assert(Math.abs(e.p[0] - from - S.SPEED * S.BOG_SPEED) < 0.3, `waded ${e.p[0] - from} m in a second`); assert(Math.abs(e.p[1] + 1) < 0.01, 'its bed is flat');
   const a = arena(), me = a.join('Me'), foe = a.join('Foe'); a.put(foe, wood.spawns[0]);
-  const lost = []; let hp = 100, t = 0; a.put(me, far(5), { hp: 100 }); a.run(2.5, () => { if (me.hp !== hp) { lost.push([Math.round(t * 10) / 10, hp - me.hp]); hp = me.hp; } t += DT; }); assert.deepEqual(lost.slice(0, 2), [[1, 50], [2, 50]], JSON.stringify(lost)); assert(me.dead);
+  const lost = []; let hp = 100, t = 0; a.put(me, far(5), { hp: 100 }); a.run(5.5, () => { if (me.hp !== hp) { lost.push([Math.round(t * 10) / 10, hp - me.hp]); hp = me.hp; } t += DT; }); assert.deepEqual(lost.slice(0, 5), [1, 2, 3, 4, 5].map((s) => [s, 20]), JSON.stringify(lost)); assert(me.dead);
   assert.deepEqual(a.kills().map((k) => [k.by, k.who, k.w]), [[me.id, me.id, SUNK]]); assert.equal(me.frags, 0); assert.equal(me.deaths, 1);
-  a.log.length = 0; a.put(me, far(5), { hp: 50, shoved: { by: foe.id, at: now } }); a.run(1.1); assert.deepEqual(a.kills().map((k) => [k.by, k.w]), [[me.id, SUNK]], 'not even of whoever threw them in'); assert.equal(foe.frags, 0);
-  const hop = { p: far(5), v: [0, 0, 0], ground: true }; a.put(me, far(5), { hp: 100 }); a.run(2.2, () => { for (let i = 0; i < 2; i++) S.move(hop, { ...still, f: 1, jump: true, yaw: 0 }, DT / 2); me.p = [...hop.p]; }); assert(me.dead, 'hopping does not help');
+  a.log.length = 0; a.put(me, far(5), { hp: 20, shoved: { by: foe.id, at: now } }); a.run(1.1); assert.deepEqual(a.kills().map((k) => [k.by, k.w]), [[me.id, SUNK]], 'not even of whoever threw them in'); assert.equal(foe.frags, 0);
+  const hop = { p: far(5), v: [0, 0, 0], ground: true }; a.put(me, far(5), { hp: 100 }); a.run(5.2, () => { for (let i = 0; i < 2; i++) S.move(hop, { ...still, f: 1, jump: true, yaw: 0 }, DT / 2); me.p = [...hop.p]; }); assert(me.dead, 'hopping does not help');
   a.put(me, [68, topAt(68, 0) + 0.01, 0], { hp: 100 }); a.run(5); assert.equal(me.hp, 100, 'the wall is harmless'); a.put(me, wood.bogs[0] && [34, -0.6, 36], { hp: 100 }); a.run(3); assert.equal(me.hp, 100, 'and so are the bogs in the forest');
-  console.log('the death bog takes 50 after every full second, and nobody gets the kill');
+  console.log('the death bog takes 20 after every full second, and nobody gets the kill');
 }
 for (const mode of Object.keys(MODES)) {
   const a = arena(mode, 7), me = a.join('Me'); a.run(5); a.st.overUntil = 0; if (mode === 'titan') { for (const p of Object.values(a.st.players)) delete p.big; a.st.m.by = me.id; me.big = 1.35; } if (mode === 'outbreak') me.sick = true;
-  a.run(a.st.m?.rest ? 6 : 0); a.put(me, far(8), { hp: 300 }); a.run(1.05); assert.equal(me.hp, 250, `${mode}: it took ${300 - me.hp}`);
-  a.put(me, far(8), { hp: 50 }); a.log.length = 0; a.run(1.05); assert(me.dead && a.kills().some((k) => k.who === me.id && k.by === me.id && k.w === SUNK), `${mode}: no death by the bog`);
+  a.run(a.st.m?.rest ? 6 : 0); a.put(me, far(8), { hp: 300 }); a.run(1.05); assert.equal(me.hp, 280, `${mode}: it took ${300 - me.hp}`);
+  a.put(me, far(8), { hp: 20 }); a.log.length = 0; a.run(1.05); assert(me.dead && a.kills().some((k) => k.who === me.id && k.by === me.id && k.w === SUNK), `${mode}: no death by the bog`);
   // with somebody in plain sight on the wall: no bot comes up, whatever a blast does to them
   let up = 0; a.run(40, () => { a.st.overUntil = 0; a.put(me, [68, topAt(68, 3) + 0.01, 3], { hp: 100 }); for (const b of Object.values(a.st.players)) if (b.bot && !b.dead && out(b.p) > EDGE) up++; });
-  assert(up < 60, `${mode}: bots were on the wall for ${up / 60} s`); console.log(`${mode}: the bog takes 50; bots on the wall for ${(up / 60).toFixed(1)} s of 40`);
+  assert(up < 60, `${mode}: bots were on the wall for ${up / 60} s`); console.log(`${mode}: the bog takes 20; bots on the wall for ${(up / 60).toFixed(1)} s of 40`);
 }
 { // bots: no point of their ways lies on the wall or beyond, and one that lands up there comes down again
   S.setLevel(wood); for (const p of graph(wood).nodes) assert(out(p) < EDGE, `a way of the bots goes to ${show(p)}`);
@@ -114,13 +114,13 @@ for (const mode of Object.keys(MODES)) {
   console.log(`a bot put on the wall is off it after ${worst.toFixed(1)} s at most`); assert(worst < 8);
 }
 { // flag, relic and bomb are not left lying in it
-  const a = arena('flag'), me = a.join('Me'); a.run(0.5); const f = a.st.m.flags[1 - me.team]; a.put(me, f.p, { hp: 100 }); a.run(0.1); assert.equal(f.by, me.id, 'has the flag'); a.put(me, far(8), { hp: 50 }); a.run(1.2); assert(me.dead && a.st.m.flags[1 - me.team].home, 'the flag is back at its stand');
-  const r = arena('relic'), you = r.join('You'); r.run(0.5); r.put(you, r.st.m.p, { hp: 100 }); r.run(0.1); assert.equal(r.st.m.by, you.id); r.put(you, far(8), { hp: 50 }); r.run(1.2); assert(you.dead && out(r.st.m.p) < EDGE, 'the relic is on the map');
-  const b = arena('bomb'), he = b.join('He'), she = b.join('She'); b.run(0.5); const m = b.st.m, by = he.team === m.attack ? he : she; b.put(by, m.at, { hp: 100 }); b.run(0.1); assert.equal(m.by, by.id); b.put(by, far(8), { hp: 50 }); b.run(1.2); assert(by.dead && out(m.at) < EDGE, 'the bomb is on the map');
+  const a = arena('flag'), me = a.join('Me'); a.run(0.5); const f = a.st.m.flags[1 - me.team]; a.put(me, f.p, { hp: 100 }); a.run(0.1); assert.equal(f.by, me.id, 'has the flag'); a.put(me, far(8), { hp: 20 }); a.run(1.2); assert(me.dead && a.st.m.flags[1 - me.team].home, 'the flag is back at its stand');
+  const r = arena('relic'), you = r.join('You'); r.run(0.5); r.put(you, r.st.m.p, { hp: 100 }); r.run(0.1); assert.equal(r.st.m.by, you.id); r.put(you, far(8), { hp: 20 }); r.run(1.2); assert(you.dead && out(r.st.m.p) < EDGE, 'the relic is on the map');
+  const b = arena('bomb'), he = b.join('He'), she = b.join('She'); b.run(0.5); const m = b.st.m, by = he.team === m.attack ? he : she; b.put(by, m.at, { hp: 100 }); b.run(0.1); assert.equal(m.by, by.id); b.put(by, far(8), { hp: 20 }); b.run(1.2); assert(by.dead && out(m.at) < EDGE, 'the bomb is on the map');
 }
 { // the pool in the Sandbox
   const box = find('sandbox'), b = box.deathBog; S.setLevel(box); const a = arena('deathmatch', 0, 'sandbox'), me = a.join('Me'), mid = [(Math.max(b.min[0], -40) + b.max[0]) / 2, 0.01, (b.min[1] + Math.min(b.max[1], 70)) / 2];
-  a.put(me, mid, { hp: 100 }); assert(S.wet(mid)); a.run(1.05); assert.equal(me.hp, 50); a.put(me, [b.max[0] + 0.6, 0.01, mid[2]], { hp: 50 }); a.run(3); assert.equal(me.hp, 50, 'beside it is harmless');
+  a.put(me, mid, { hp: 100 }); assert(S.wet(mid)); a.run(1.05); assert.equal(me.hp, 80); a.put(me, [b.max[0] + 0.6, 0.01, mid[2]], { hp: 50 }); a.run(3); assert.equal(me.hp, 50, 'beside it is harmless');
   for (const p of [...box.spawns, ...box.items.map((i) => i.p), ...box.dummies, ...box.circles.map((c) => c.p), ...box.boxes.slice(1).map((q) => [(q.min[0] + q.max[0]) / 2, 0, (q.min[2] + q.max[2]) / 2])]) assert(!above(b, p[0], p[2]), `${p} lies in it`);
 }
 assert.deepEqual(S.allLevels(level).filter((l) => l.deathBog).map((l) => l.id).sort(), ['mirewood', 'sandbox'], 'no other level has one');
