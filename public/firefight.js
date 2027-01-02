@@ -38,7 +38,7 @@ export const WAVES = [
 ];
 export const LATE = ['crab']; // these come out at the end of their wave
 export const HEALTH = [260, 530, 660, 790, 920, 1050, 1180, 1310, 1440]; // of each wave, for one person on normal
-export const HARD = { newbie: 0.55, easy: 0.7, normal: 1, hard: 1.5, brutal: 2 }; // times that, by the bots' difficulty
+export const HARD = { newbie: 0.6, easy: 0.7, normal: 1, hard: 1.5, brutal: 2 }; // times that, by the bots' difficulty
 export const MORE = 0.8, HELPER = 0.5; // each person after the first adds this much of it; a bot that helps counts as half a person
 
 // What may become room settings: `normal` is what is played, and a value out of its range is not taken.

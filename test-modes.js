@@ -117,7 +117,7 @@ const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (
 }
 { // deathmatch is as it was: nothing of a mode is in it, and a match changes modes cleanly
   const a = arena(level, { level: 'orbit' }), ann = a.join('Ann'); a.run(5); assert(!a.st.m); assert(!('gm' in JSON.parse(JSON.stringify(a.log.findLast((m) => m.t === 's')))));
-  for (const id of [...Object.keys(MODES), 'deathmatch']) { a.game.message(ann.id, { t: 'mode', id }); a.run(6); assert.equal(a.st.mode, id); assert.equal(!!a.gm(), !!MODES[id].to, id); a.game.message(ann.id, { t: 'choose', id: a.st.level === 'orbit' ? 'pocket' : 'orbit' }); a.run(2); assert.equal(a.st.mode, id, 'another level keeps the mode'); }
+  for (const id of [...Object.keys(MODES).filter((m) => !MODES[m].needs), 'deathmatch']) /* Firefight cannot be played there */ { a.game.message(ann.id, { t: 'mode', id }); a.run(6); assert.equal(a.st.mode, id); assert.equal(!!a.gm(), !!MODES[id].to, id); a.game.message(ann.id, { t: 'choose', id: a.st.level === 'orbit' ? 'pocket' : 'orbit' }); a.run(2); assert.equal(a.st.mode, id, 'another level keeps the mode'); }
   for (const p of Object.values(a.st.players)) for (const k of ['sick', 'big', 'team']) assert.equal(p[k], undefined, `${k} is left over`);
   { const f = arena(flat, { bots: 0 }), me = f.join('Me'), foe = f.join('Foe'); me.frags = level.rules.fragLimit - 1; frag(f, me, foe); assert.equal(f.log.findLast((m) => m.t === 'over')?.id, me.id, 'first to the frag limit still wins'); }
   // the page keeps whatever comes as `level` for the next live update, so it has to be a whole one: a name there froze pages on 2026-12-31

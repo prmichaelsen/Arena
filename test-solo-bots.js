@@ -31,7 +31,7 @@ function arena(st, people = 1) {
   for (let i = 0; i < people; i++) join();
   return { game, ids, join, settle };
 }
-const solo = Object.keys(MODES).filter((m) => !MODES[m].teams), team = Object.keys(MODES).filter((m) => MODES[m].teams);
+const solo = Object.keys(MODES).filter((m) => !MODES[m].teams && !MODES[m].needs), /* Firefight has a number of its own, test-firefight.js */ team = Object.keys(MODES).filter((m) => MODES[m].teams);
 assert.deepEqual(solo, ['deathmatch', 'hill', 'relic', 'titan', 'outbreak'], 'a new mode for everyone on their own also gets 4 bots on Mirewood: is that right for it?');
 
 for (const mode of solo) assert.equal(arena({ level: 'mirewood', mode }).settle(), 4, `${mode} on Mirewood`);

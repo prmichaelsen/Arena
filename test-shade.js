@@ -53,5 +53,5 @@ for (const own of [orbit, ...orbit.levels]) { const level = { ...orbit, ...own }
   b.renderer.shadowMap.needsUpdate = false; b.set(true); assert.deepEqual(light(b), on); assert.ok(b.renderer.shadowMap.needsUpdate, 'drawn again'); assert.ok(wanted());
   const c = build('foundry'); c.set(false); assert.deepEqual(light(c), [false, 2.2, 1.6]); assert.equal(wanted(), false, 'it can be switched on a level without them too'); c.set(true); assert.equal(c.sun.castShadow, false);
 }
-assert.deepEqual(Object.keys(has).filter((k) => !has[k]), ['foundry', 'gulch', 'sirocco', 'mirewood', 'ice', 'training']);
+assert.deepEqual(Object.keys(has).filter((k) => !has[k]), ['foundry', 'gulch', 'sirocco', 'mirewood', 'ice', 'training', 'firefight-yard']);
 console.log('shadows: ok');

@@ -52,7 +52,7 @@ assert.equal(levelOf(levels, 'vantage').id, 'vantage3'); assert.equal(levelOf(le
 for (const id of GONE) assert.equal(levelOf([...levels, { id, name: 'again' }], id).name, 'again', 'a level that is there is never replaced');
 
 for (const id of GONE) { // a room saved on one, in every mode, in the middle of a match
-  for (const mode of Object.keys(MODES)) {
+  for (const mode of Object.keys(MODES).filter((m) => !MODES[m].needs)) {
     const a = room({ level: 'vantage3', mode, bots: 6 }); a.join('Ann'); a.run(3); const saved = copy(a.st); saved.level = id; if (saved.m) saved.m.level = id;
     const b = room(saved); plays(b, `${mode}, a room saved on ${id}`); b.run(4); plays(b, `${mode}, 4 s later`); assert.equal(b.st.mode, mode); assert(Object.values(b.st.players).some((p) => p.name === 'Ann'), 'Ann is still there');
   }
