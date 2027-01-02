@@ -85,7 +85,8 @@ export function cavern({ on, lid }) {
   ];
   const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000, leap: true }))];
   const spawns = [[-41, 2.5], [-33, -2.5], [45, 2.5], [56, 1], [19, -35.5]].map(([x, z]) => on(x, z, 0.05));
-  return { roofs: [...roofs, WEDGE], boxes, lips, ways, items, spawns, land: { domes: [DOME], veins: veins(), haze: [HAZE], doors: [{ x: [e + 0.5, e + 3], z: 6, y: 5 }] } };
+  const exits = nests.map(({ p: [x, z, y], size: [a, b] }, i) => { const front = z - Math.sign(z) * b / 2, back = z + Math.sign(z) * 8; return { min: [x - a / 2 - 0.3, Math.min(front, back) - 0.3], max: [x + a / 2 + 0.3, Math.max(front, back) + 0.3], y, to: [[24, 0.02, -2], [MID, low + 0.02, 13]][i] }; }); // how bots get off the nests: the big bridge is too high over the south one
+  return { roofs: [...roofs, WEDGE], boxes, lips, ways, exits, items, spawns, land: { domes: [DOME], veins: veins(), haze: [HAZE], doors: [{ x: [e + 0.5, e + 3], z: 6, y: 5 }] } };
 }
 
 // veins of resin up the wall of the eastern half, for the picture: each a list of points. Every fourth glows. Above the way in from the east there are none

@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:bots", "bots", "edges", "falls", "topic:movement", "movement"]
 // summary: >
 //   How ArenaCraft's bots keep from falling off a level: they stop at edges, jump the gaps they can clear, steer in the air for where they can land, and do not
-//   jump in a fight where they would come down on nothing. Also: bot-edges.js, mindTheGap, lands, drop, void, gap jump, dodge jump, safe footing, landing.
+//   jump in a fight where they would come down on nothing, or more than 3 m lower. The inside of a wall is no floor to them. Also: noFooting, DODGE, bot-edges.js, mindTheGap, lands, drop, void, gap jump, dodge jump, safe footing, landing.
 // rationale: >
 //   Most of the other levels' floors end in the void, and every mode's bots go through this.
 // applies: >
@@ -19,16 +19,22 @@
 import * as S from './public/shared.js';
 
 export const drop = (x, y, z) => S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; // how far down the floor is
-// Thrown from p at v, does a body come down on something, with room to stop?
-export function lands(p, v) {
+// Nowhere to stand: the inside of a wall, or ground too steep. drop() says -0.5 inside a wall, as if a floor were half a metre up, so this looks down from higher up as well
+export function noFooting(x, y, z) {
+  const from = drop(x, y, z) < -0.49 ? 2.5 : 0.5, down = S.rayWorld([x, y + from, z], [0, -1, 0]), floor = y + from - down;
+  return down < 0.01 || (floor > y - 1 && !!S.ground?.over(x, z) && S.ground.steep(x, z) && floor < S.ground.height(x, z) + 0.05);
+}
+// Thrown from p at v, does a body come down on something, with room to stop? `deep`: no further down than this
+export function lands(p, v, deep = 25) {
   let y = p[1];
-  for (let t = 0.1; y > p[1] - 25; t += 0.1) {
+  for (let t = 0.1; y > p[1] - deep; t += 0.1) {
     const x = p[0] + v[0] * t, z = p[2] + v[2] * t, under = y - drop(x, y, z); // the floor there, below where it was a moment ago
     y = p[1] + v[1] * t - S.GRAVITY * t * t / 2;
-    if (y <= under) return drop(x + v[0] * 0.1, under, z + v[2] * 0.1) < 8;
+    if (y <= under) return under > p[1] - deep && !noFooting(x, under, z) && drop(x + v[0] * 0.1, under, z + v[2] * 0.1) < 8;
   }
   return false;
 }
+const DODGE = 3; // m: a jump in a fight comes down no further below than this
 // Keeps a bot out of the void: it stops at edges, jumps gaps it can clear, and
 // leaves its flight alone after a jump pad. Changes `input` to suit.
 export function mindTheGap(b, input) {
@@ -68,11 +74,11 @@ export function mindTheGap(b, input) {
   if (edge && a.to && edge > a.to) { input.jump = false; return; }
   if (!edge) {
     // a jump carries on the way they are already moving, whichever way they would like to go
-    if (input.jump && ([0.35, 0.7, 1, 1.15].some((k) => floor(reach * k) > 8) || !lands(b.p, [b.v[0], S.JUMP, b.v[2]]))) input.jump = false;
+    if (input.jump && ([0.35, 0.7, 1, 1.15].some((k) => floor(reach * k) > 8) || !lands(b.p, [b.v[0], S.JUMP, b.v[2]], DODGE))) input.jump = false;
     return;
   }
   input.jump = false;
-  let land = 0; for (let d = edge + 0.5; d <= edge + reach * 0.8; d += 0.4) if (Math.abs(floor(d)) < 0.8) { land = d; break; }
+  let land = 0; for (let d = edge + 0.5; d <= edge + reach * 0.8; d += 0.4) { if (noFooting(x + dx * d, y, z + dz * d)) break; if (Math.abs(floor(d)) < 0.8) { land = d; break; } } // not past a wall, nor inside one
   a.leap = !!land && speed > top * 0.85;
   if (land && (edge > 0.6 * k || speed > top * 0.85)) {
     if (edge <= 0.6 * k) { input.jump = true; const far = [1.8, 1.2, 0.7].find((k) => Math.abs(floor(land + k)) < 0.8) || 0.3; a.hop = [x + dx * (land + far), y, z + dz * (land + far)]; }

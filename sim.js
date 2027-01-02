@@ -25,6 +25,7 @@ import { care, hand, lookout, shake } from './bot-kit.js';
 import { dashTime, inDash, safeDash } from './bot-dash.js';
 import { leafward } from './bot-leaves.js';
 import { drop, lands, mindTheGap } from './bot-edges.js';
+import { offLedge } from './bot-ledge-exit.js';
 import { twoTeams } from './teams.js';
 import { matchModes } from './modes.js';
 import { nextVote } from './next-vote.js';
@@ -730,7 +731,7 @@ export function create(st, level, { send, cast }) {
       if (S.move(b, leafward(b, heed(b, input), now), dt) === 'pad') { a.fly = null; a.thrown = true; }
       return;
     }
-    mindTheGap(b, input);
+    mindTheGap(b, input); offLedge(now_.exits, b, input, now);
     if (b.ground && a.path?.length && leap(now_, b.p, a.path[0]) && (!onShelf(a.path[0]) || runsAt(b, a.path[0]))) input.jump = true;
     if (b.jet && input.jump) { a.fly = { to: a.hop || [...b.p], over: b.p[1] + 1.5, born: now, air: 0 }; input = flying(b, a.fly, now); } // a gap it would have jumped
     // At speed, make sure they could still stop after this step; if not, brake now.

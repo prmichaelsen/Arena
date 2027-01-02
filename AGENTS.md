@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, what looks solid stops people (test-solid.js, drawn-solid.js), walk through a wall, the Bomb's sites equally far and unlike each other (tools/bomb-sites.js), say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, a ledge bots must get off (exits), what looks solid stops people (test-solid.js, drawn-solid.js), walk through a wall, the Bomb's sites equally far and unlike each other (tools/bomb-sites.js), say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -69,6 +69,9 @@ the public one's settings and checks that. Set `ARENA_TRIALS=on` for a server of
 
 When bots get stuck on a level, change the bots (`sim.js`, `paths.js`, `detour.js`), not the level. Cover, props and
 terrain are not moved or removed for them, unless the originator says so.
+
+A ledge that is reached by a leap and has no way off needs a line in the level's `exits` (`bot-ledge-exit.js`), or bots stay there or
+die jumping off. `test-bridge-bots.js` tries each.
 
 A level with `nests` and a `vein` (`public/firefight.js`) has the match mode Firefight as well. `test-firefight.js` checks
 that each stage of the creature gets from its nest to the vein, and `node tools/firefight-bots.js <level>` plays whole

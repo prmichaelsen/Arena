@@ -21,7 +21,7 @@ summary: >
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, outside the map,
-  endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
+  bots on the bridges, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -38,6 +38,7 @@ seeded_questions:
   - "How big is the ice level compared with Sunder and Sirocco?"
   - "How does thin ice stop shots but not sight?"
   - "How do players get onto the crow's nest ledges?"
+  - "How do bots get off a crow's nest ledge, and why did they jump off the big bridge?"
   - "How are two unlike halves kept fair?"
   - "Do bots go through the crouch tunnels?"
   - "Why must a crouch tunnel that climbs have a smooth floor?"
@@ -298,6 +299,18 @@ this was tried with the game's own movement:
   bridge.
 - From the south nest you can only go down, to the lower bridge.
 - Both nests can be shot at from both bridges, and neither has a wall in front.
+
+A bot that lands on a nest jumps off it again at once: from the north one to the
+big bridge, from the south one to the lower bridge. The level says where to, in
+its `exits`. The bot tries the jump out first and goes only when it comes down
+there (`bot-ledge-exit.js`). A line in the level's `hops` does not do it: in the
+air a bot steers back to where it last stood, unless it knows where it is going.
+
+On the big bridge bots used to jump at the cavern's wall, because a look straight
+down from inside the ice says there is a floor. Since 2027-01-02 they take
+neither the inside of a wall nor ground that is too steep for a landing, and a
+jump to dodge must not end more than 3 m lower (`bot-edges.js`). That holds on
+every level. `test-bridge-bots.js` checks both.
 
 A hook to swing with would be a new feature for the whole game: a place to hang
 on to, the swing itself, a rope that others see, and bots that leave it alone.

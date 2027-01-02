@@ -81,7 +81,7 @@ export function graph(level) {
     const k = v[0] ? 0 : 2, long = max[k] - min[k], n = Math.ceil(long / 12);
     for (let i = 0; i < n; i++) { const p = [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2]; p[k] = min[k] + long * (i + 0.5) / n; node(p, 1); }
   }
-  const hop = level.free ? S.SPEED * 2 * S.JUMP / S.GRAVITY * 0.55 : 0; // a bot at a run clears more than that (mindTheGap in sim.js)
+  const hop = level.free ? S.SPEED * 2 * S.JUMP / S.GRAVITY * 0.55 : 0; // a bot at a run clears more than that (mindTheGap in bot-edges.js)
   const auto = []; nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && !inside.has(i) && !inside.has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) { link(i, j); auto.push([i, j]); } }));
   // `tight`: links over sloped ground on which somebody who sets out a little beside their start runs into something, such as the corner of a boulder
   const tight = new Set(); if (S.ground) for (const [i, j] of auto) if (catches(nodes[i], nodes[j])) tight.add(i * nodes.length + j);
