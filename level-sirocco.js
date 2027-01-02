@@ -4,7 +4,7 @@
 // Everything is laid out once, for side A in the west, and put down twice: at (x, z) and, turned half round, at (-x, -z).
 import { hash, near } from './canyon-ground.js';
 import { HALF_X, HALF_Z, EDGE_X, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
-import { bunker, ROOMS, UPPER, FLOOR, PAD, NEST } from './sirocco-bunker.js';
+import { bunker, ROOMS, FLOOR, PAD, NEST } from './sirocco-bunker.js';
 
 export function sirocco(rules) {
   const X = -HALF_X, Z = -HALF_Z, step = STEP, w = HALF_X * 2 / step + 1, d = HALF_Z * 2 / step + 1, h = [];
@@ -64,8 +64,9 @@ export function sirocco(rules) {
   hp(100, on(-116, 53)); hp(100, on(-130, -72)); // no power-ups: they lie only where the originator has asked for them (jet-test.js)
   for (const [x, z] of [[-104, -50], [-64, -70], [-20, -70], [-100, 26], [-38, 58], [-20, 24], [-70, 84]]) hp(50, on(x, z));
 
-  // ---------- where people start: ten places a side, four of them on the pad and one on the upper floor of the bunker, at its opening ----------
-  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-154.5, UPPER + 0.02, 5.2], ...[[-162.8, -38.2], [-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
+  // ---------- where people start: ten places a side, four of them on the pad and one on the landing between the bunker and the pad, right behind the buggy. None is inside the
+  // bunker: behind its firing slits one looks at a wall 2 m away, its gun deck has no short way down, and below everything is corridors ----------
+  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-145.7, by + 0.27, 0], ...[[-162.8, -38.2], [-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
   const spawns = [...mine, ...mine.map(turned)];
 
   // ---------- for bots: up every ramp, through the Cut, along the dry river, and round the loop, which is also where they drive ----------

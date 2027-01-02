@@ -28,6 +28,11 @@ const fault = (s, to, all) => { const yaw = facing(s, to), v = view(s, yaw); ret
   small(box(-12, 0, 14, 12, 5, 15)); assert.match(fault(s, mid, all), /a wall/, 'a wide wall 5 m ahead fills the view');
   small(box(-20, 0, 8, 20, 5, 9)); assert.match(fault(s, mid, all), /a wall/, 'and a wider one 11 m ahead'); small(box(-2, 0, 8, 2, 5, 9)); assert.equal(fault(s, mid, all), null, 'a narrow one there is fine');
   small(box(-3, 0, -40, -2, 5, 40), box(2, 0, -40, 3, 5, 40)); assert.equal(fault(s, mid, all), null, 'looking along a passage is fine');
+  const slit = (z, sill, top, wide = 12) => [box(-wide, 0, z - 1, wide, sill, z), box(-wide, top, z - 1, wide, 6, z)]; // a wall with an opening from `sill` to `top` all along it
+  small(...slit(18, 1.1, 2)); assert.match(fault(s, mid, all), /a wall/, 'a firing slit 2 m ahead is a wall, though one sees far through it'); small(...slit(18, 0.9, 2.9)); assert.match(fault(s, mid, all), /a wall/, 'and so is a window');
+  small(...slit(8, 1.1, 2, 20)); assert.match(fault(s, mid, all), /a wall/, 'and a wide one 12 m ahead'); small(...slit(-20, 1.1, 2, 30)); assert.equal(fault(s, mid, all), null, 'but not one 40 m off');
+  small(box(-12, 0, 17, -1.2, 6, 18), box(1.2, 0, 17, 12, 6, 18), box(-1.2, 2.4, 17, 1.2, 6, 18)); const door = view(s, 0); assert(door.ahead > 20 && door.chest > 20, 'a door is open');
+  small(box(-12, 0, 14, 12, 1.1, 15)); assert.equal(fault(s, mid, all), null, 'low cover is none'); small(box(-12, 0, 14, 12, 1.1, 15), box(-12, 2.2, 8, 12, 6, 9)); assert.equal(fault(s, mid, all), null, 'nor with a roof far behind it');
 }
 
 let all = 0, own = 0; const bad = [];
