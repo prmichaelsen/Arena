@@ -14,6 +14,7 @@
   body > canvas { position: fixed; left: 0; top: 0; width: 100% !important; height: 100% !important }
   .hud { position: fixed; pointer-events: none; text-shadow: 0 2px 6px #000 }
   #cross { left: 50%; top: 50%; width: 25px; height: 25px; margin: -12.5px; background: linear-gradient(#fff,#fff) 50%/3px 23px no-repeat, linear-gradient(#fff,#fff) 50%/23px 3px no-repeat, linear-gradient(#0009,#0009) 50%/5px 25px no-repeat, linear-gradient(#0009,#0009) 50%/25px 5px no-repeat } /* always white, with an edge that keeps it in sight on white. The white is wider than both edges together, and they are half see-through: thinner arms between solid black ones read as a black cross over anything bright */
+  #edges { left: 50%; top: 50%; width: 0; height: 0 } #edges svg { position: absolute; left: -50px; top: -25px; width: 100px; height: 50px; overflow: visible; will-change: transform, opacity } #edges path { stroke: #0009; stroke-width: 1.5; paint-order: stroke } body:not(.in) #edges { display: none } /* edge-marks.js */
   #mark { left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(45deg); font-size: 44px; color: #ff4040; opacity: 0 }
   /* health, gun and speed sit together, bottom centre, with no backdrop; hidden until you are in a match */
   #dash { left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 28px; row-gap: 4px; white-space: nowrap }
@@ -151,7 +152,7 @@
 <div id="ui">
 <div class="hud" id="scope"><img src="/assets/reticle-1.png" alt=""><b></b></div>
 <div id="touch"><div id="stick"><i></i></div><button type="button" data-do="pause" aria-label="Pause">II</button><button type="button" data-do="chat">CHAT</button><button type="button" data-do="gun">GUN</button><button type="button" data-do="crouch" aria-pressed="false">CROUCH</button><button type="button" data-do="jump">JUMP</button><button type="button" data-do="scope" aria-pressed="false" hidden>SCOPE</button><button type="button" data-do="ride" hidden>RIDE</button><button type="button" data-do="view" aria-label="Third person" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3"/><path d="m6 2 3 3-3 3"/></svg></button></div>
-<div class="hud" id="pain"></div><div class="hud" id="cross"></div><div class="hud" id="mark">+</div>
+<div class="hud" id="pain"></div><div class="hud" id="edges"></div><div class="hud" id="cross"></div><div class="hud" id="mark">+</div>
 <div class="hud" id="aura"></div><div class="hud" id="rush"></div><div class="hud" id="slowed"><b>SLOWED</b></div>
 <div class="hud" id="dash">
   <div class="hud" id="boost"></div>

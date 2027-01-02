@@ -98,7 +98,7 @@ export function create(st, level, { send, cast }) {
       yaw: Math.atan2(best[0] - face[0], best[2] - face[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
-  function hurt(p, amount, by, weapon, head = 0) {
+  function hurt(p, amount, by, weapon, head = 0, from = by?.p) { // `from`: where it was fired from, or null when that is nowhere
     if (!here(p) || st.overUntil || mates(p, by)) return;
     if (!prop(p)) amount = modes.ask('harm', p, amount, weapon) ?? amount;
     if (amount < 1) return;
@@ -113,7 +113,7 @@ export function create(st, level, { send, cast }) {
     if (!by) by = p; // the shooter has left
     if (by !== p) p.shoved = { by: by.id, at: Date.now() };
     if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
-    send(p.id, { t: 'ouch', from: by.p });
+    send(p.id, { t: 'ouch', ...(st.dials.hitmarks && by !== p && from ? { from: round(from) } : {}) }); // public/edge-marks.js points there
     if (p.hp > 0) return;
     if (p.car) cars.drop(p);
     p.dead = true; p.has = {}; p.thrust = false; p.charging = null; p.deaths++; p.respawn = Date.now() + 1800;
@@ -283,7 +283,7 @@ export function create(st, level, { send, cast }) {
       push(p, away.map((x) => x * power * (w.push ?? 15)));
       // a crate leaves nobody alive who is right beside it and in sight of it, riders too; those who cannot die only take the blast
       const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, S.stature(p));
-      hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name); // a vehicle takes half of it for its riders
+      hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name, 0, r.from ?? at); // a vehicle takes half of it for its riders; what nobody fired, as a crate or a wreck, hurts from where it is
     }
     cars.blast(at, w, r);
   }
@@ -338,7 +338,7 @@ export function create(st, level, { send, cast }) {
   function dash(p, w, weapon, aim, seen, now) {
     const body = { p: [...p.p], v: [0, 0, 0], low: !!p.low, swift: has(p, 'speed', now) }; S.dash(body, w, aim);
     const d = body.dash.d, flat = Math.hypot(d[0], d[2]), side = flat > 0.01 ? [-d[2] / flat, 0, d[0] / flat] : [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
-    p.dash = { w: weapon, pad: assist(p), body, side, hit: [], lag: seen ? now - seen : 0 }; p.thrust = false;
+    p.dash = { w: weapon, from: [...p.p], pad: assist(p), body, side, hit: [], lag: seen ? now - seen : 0 }; p.thrust = false;
     const trial = structuredClone(body); let ms = 0; while (trial.dash && ms < 2000) { S.move(trial, STILL, 0.008); ms += 8; }
     cast({ t: 'dash', by: p.id, w: weapon, at: now, ms, p: round(p.p), d: d.map((x) => Math.round(x * 1000) / 1000), side: side.map((x) => Math.round(x * 1000) / 1000) });
   }
@@ -369,7 +369,7 @@ export function create(st, level, { send, cast }) {
         if (!met(PAD) && !(more && met(PAD + more) && exposed(c, at, tall))) continue;
         hit.push(e.id); // once in a dash, whoever it is
         push(e, q.d.map((x, j) => x * (w.push ?? 8) + (j === 1 ? 3 : 0)));
-        hurt(e, S.dashDamage(w, k, q.far), p, w.name);
+        hurt(e, S.dashDamage(w, k, q.far), p, w.name, 0, p.dash.from);
       }
     }
     p.p = [...body.p]; p.v = [...body.v]; p.ground = body.ground; p.flung = body.flung;
@@ -449,7 +449,7 @@ export function create(st, level, { send, cast }) {
       const d = spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * spread)) : aim;
       const o = w.grid ? beside(w, n, d, mid) : mid; // several barrels side by side
       if (w.kind === 'rocket') {
-        const r = { id: st.nextId++, by: p.id, mine: p.car?.id, w, pad, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
+        const r = { id: st.nextId++, by: p.id, from: [...p.p], mine: p.car?.id, w, pad, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
         st.rockets.push(r);
         cast({ t: 'rocket', id: r.id, by: p.id, w: weapon, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
@@ -913,7 +913,7 @@ export function create(st, level, { send, cast }) {
       else if (p.bot && !st.overUntil) { think(p, now, dt); if (!p.car) cars.shove(p); }
       if (p.p[1] < S.LOST) { // lost in space: credit whoever knocked them off
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
-        hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID'); // whoever did it may have changed sides since
+        hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID', 0, null); // whoever did it may have changed sides since
       }
       p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();

@@ -31,6 +31,7 @@ import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { ownLook } from './ownlook.js';
 import { paint as paintReload } from './reloadbar.js';
+import { edgeMarks, hitMarks } from './edge-marks.js';
 import { planet } from './planet.js';
 import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
@@ -778,6 +779,7 @@ export function start(keep) {
     sfx.shot(w);
   }
   let greet = false; // just joined: say which team I am on
+  const edges = edgeMarks($('edges')), hitsFrom = hitMarks(edges, () => ({ p: me.p, yaw })); // marks at the edge of the screen, and the red ones among them
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
   const on = {
@@ -850,7 +852,7 @@ export function start(keep) {
     },
     off(m) { getOut(); epoch = m.e; me.p = m.p; me.v = m.v; me.ground = me.flung = false; },
     jolt(m) { if (wheel) wheel.v = wheel.v.map((x, i) => x + m.v[i]); },
-    spawn(m) { getOut(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { if (ride) return; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
@@ -893,7 +895,7 @@ export function start(keep) {
       const crit = now - critAt < 40; mark.color = crit ? '#ffd21f' : ''; mark.fontSize = crit ? '72px' : ''; mark.opacity = 1;
     },
     beamed(m) { me.slowed = m.k * (sick() ? RUN : 1); slowEnd = performance.now() + m.ms; }, // caught in a Range Beam
-    ouch() { const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
+    ouch(m) { if (m.from) hitsFrom.hit(m.from); const now = performance.now(); if (now - ouchAt > 40) { ouchAt = now; sfx.ouch(); } $('pain').style.opacity = 0.7; },
     item(m) {
       if (m.by !== myId) return;
       const gun = S.items[m.i]?.gun, power = S.items[m.i]?.power;
@@ -1712,6 +1714,7 @@ export function start(keep) {
       gun.position.set(lerp(gun.position.x / zoom, 0, lean), lerp(gun.position.y / zoom, -0.114, lean), gun.position.z - kick * 0.05 * lean);
       gun.scale.set(size, size, 1);
     }
+    edges.frame(now);
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
 
