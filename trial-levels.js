@@ -23,4 +23,4 @@
 export const trialsOn = (env = process.env) => env.ARENA_TRIALS === 'on' && env.NODE_ENV !== 'production';
 
 // level.js's level as this server has it
-export const forThis = (level, on = trialsOn()) => ({ ...level, levels: level.levels.flatMap((l) => (!l.trial ? [l] : on ? [{ ...l, hidden: false }] : [])) });
+export const forThis = (level, on = trialsOn()) => (!level.levels ? level /* a level.js with one level only, as in jet-test.js */ : { ...level, levels: level.levels.flatMap((l) => (!l.trial ? [l] : on ? [{ ...l, hidden: false }] : [])) });
