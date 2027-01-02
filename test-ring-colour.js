@@ -28,18 +28,21 @@ for (const [name, glow] of [['wall', 1], ['line', GLOW], ['beam', 1]]) {
   assert(/fillDone/.test(sh.fragmentShader), `${name} still fills`);
   assert.deepEqual([m.blending, m.blendSrc, m.blendDst], [THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor], `${name} covers what is behind it`);
 }
+// h: hue; l: lightness; rich: how far from grey, 0 to 1. Not HSL's saturation, which calls a nearly white cyan full
+function read(c) { const q = c.getRGB({}, THREE.SRGBColorSpace), all = [q.r, q.g, q.b], { h, l } = c.getHSL({}, THREE.SRGBColorSpace); return { h, l, rich: Math.max(...all) - Math.min(...all) }; }
 // The colour on the screen of `hue` over `ground`, both 0xrrggbb; `adds`: as it was, light only
 function seen(hue, ground, a, glow, adds) {
   const c = new THREE.Color(hue), b = new THREE.Color(ground), cover = adds ? 0 : Math.min(1, Math.max(c.r, c.g, c.b) * a * DENSE), k = adds ? a : a * glow;
-  return new THREE.Color(...['r', 'g', 'b'].map((x) => Math.min(1, c[x] * k + b[x] * (1 - cover)))).getHSL({}, THREE.SRGBColorSpace);
+  return read(new THREE.Color(...['r', 'g', 'b'].map((x) => Math.min(1, c[x] * k + b[x] * (1 - cover)))));
 }
 // grounds as they are on the screen, in the sun
 const GROUNDS = { 'sand of Sirocco': 0xd9ae66, 'rock of Gulch': 0xd2521a, 'snow of Ice': 0xcfd6dc, 'green of Sunder': 0x3f9a4a, 'metal of the Sandbox': 0x6c7389 };
-const off = (a, b) => { const d = Math.abs(a - b) * 360; return Math.min(d, 360 - d); }, hueOf = (c) => new THREE.Color(c).getHSL({}, THREE.SRGBColorSpace).h, line1 = parts.line.opacity;
+const off = (a, b) => { const d = Math.abs(a - b) * 360; return Math.min(d, 360 - d); }, own = (c) => read(new THREE.Color(c)), line1 = parts.line.opacity;
+const good = (s, colour) => off(s.h, own(colour).h) < 15 && s.rich > 0.7 * own(colour).rich;
 for (const [name, ground] of Object.entries(GROUNDS)) for (const team of TEAMS) {
-  const s = seen(team.colour, ground, line1, GLOW); assert(off(s.h, hueOf(team.colour)) < 15 && s.s > 0.5, `${team.name} on the ${name}: ${Math.round(off(s.h, hueOf(team.colour)))} degrees off, saturation ${s.s.toFixed(2)}`);
+  const s = seen(team.colour, ground, line1, GLOW); assert(good(s, team.colour), `${team.name} on the ${name}: ${Math.round(off(s.h, own(team.colour).h))} degrees off, ${Math.round(100 * s.rich / own(team.colour).rich)}% of its richness`);
 }
-{ const s = seen(TEAMS[1].colour, GROUNDS['sand of Sirocco'], 0.8, 1, true); assert(s.l > 0.85, 'the sum is right: as light only, cyan on sand was nearly white'); }
+for (const team of TEAMS) assert(!good(seen(team.colour, GROUNDS['sand of Sirocco'], 0.8, 1, true), team.colour), `the sum is right: as light only, ${team.name} on sand was nearly white`);
 // dimmed, as the hill is between two blinks, it is fainter and not black
 { const dark = new THREE.Color(TEAMS[1].colour).multiplyScalar(0.08), was = new THREE.Color(0xd9ae66).getHSL({}, THREE.SRGBColorSpace).l, s = seen(dark.getHex(), 0xd9ae66, line1, GLOW); assert(was - s.l < 0.08, 'a dimmed ring lets the ground through'); }
 console.log('a held circle has its team\'s colour on sand, rock, snow, green and metal');
