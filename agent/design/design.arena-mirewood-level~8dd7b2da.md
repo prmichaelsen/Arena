@@ -134,8 +134,8 @@ Seen from the side, from the forest on the left to the outside on the right:
   looking along it. These trees have their light worked out beforehand
   (`lit()`). With the level's own lights the same two views cost 29% and 27% more.
 - **The death bog** (`deathBog` in a level, `public/death-bog.js`) is
-  everywhere outside. It takes 50 health after every full second, as the
-  blizzard on the ice level does, and is waded through as slowly as any bog.
+  everywhere outside. It takes 50 health after every full second,
+  a number of its own, apart from the blizzard's, and is waded through as slowly as any bog.
   Nobody gets the kill, in any match mode, and neither a Titan nor the
   infected are tougher against it. A flag, a relic or a bomb dropped there goes
   back. Whoever is in it sees 9 m. The Sandbox has a pool of it behind the

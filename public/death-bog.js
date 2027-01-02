@@ -19,8 +19,8 @@
 // @scry.entry.end
 // A level asks for it with `deathBog`: { min: [x, z], max: [x, z], y }. It is everywhere outside that rectangle, or with `inward` everywhere inside it, and its
 // water is `y` high. What it looks like is in bog-look.js.
-import { BITE, COLD, due } from './storm.js';
-export const DRAIN = BITE, SUNK = 'DEATH BOG'; // health a second, the first after a full second, and what the kill message calls it. Nobody gets the kill
+import { COLD, due } from './storm.js';
+export const DRAIN = 50, SUNK = 'DEATH BOG'; // health a second, whatever the blizzard takes, the first after a full second, and what the kill message calls it. Nobody gets the kill
 export const NATURE = ['VOID', COLD, SUNK]; // what the level itself kills with: no mode makes anybody tougher against it
 const HOP = 1.5; // m: feet this far over the water are still in it as far as the damage goes, or hopping would be a way to live in it. A jump from it rises 0.1 m out of the water
 
