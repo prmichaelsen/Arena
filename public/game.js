@@ -1618,7 +1618,7 @@ export function start(keep) {
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst && !sick() ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
-    const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : '', clock = gm?.pts && !score ? clockText(gm.left) : ''; // the clock of a mode with points
+    const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : '', clock = gm?.pts && !score ? MODES[mode].own ? pointsLine(mode, gm, myId, nameOf) : clockText(gm.left) : ''; // the clock of a mode with points, or the wave
     myTeam(mine?.team);
     const ends = mine && bar.ends ? split({ mode, score, pts: gm?.pts, mine, top, name: nameOf, limit: S.FRAG_LIMIT }) : null, [first, second] = bar.lines(ends, text, clock, mode); // the scores beside the compass bar
     if (ends) scoreClock(first, clock ? gm.left : null, over);

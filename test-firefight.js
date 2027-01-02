@@ -20,6 +20,7 @@ import { create } from './sim.js';
 import { KINDS, checkKinds } from './public/creature-kinds.js';
 import { MODES, plays } from './public/modes.js';
 import { pointsLine, status } from './public/objective.js';
+import { split } from './public/compass.js';
 import { FIRST, HEALTH, MOST, NUMBERS, WAVES, along, checkNests, ending, lengthOf, numbers, offer } from './public/firefight.js';
 import { nestWays } from './firefight-ways.js';
 import { options, suits } from './next-vote.js';
@@ -149,6 +150,7 @@ const quiet = (g) => { g.run(PAUSE + 0.1); for (const p of g.foes()) delete g.st
   // the menu lists it only where it can be played, also on a page that has taken over new code and keeps the list it had
   let shown = null; const doc = { createElement: (tag) => ({ tag, kids: [], append(...k) { this.kids.push(...k); } }) }, list = { ownerDocument: doc, append(x) { assert(!shown); shown = x; }, querySelector: () => shown && { parentNode: { remove() { shown = null; } } } };
   for (const on of [false, true, true, false, false, true]) { offer(list, on); assert.equal(!!shown, on); } assert.deepEqual([shown.label, shown.kids[0].value, shown.kids[0].textContent], ['Everyone together', 'firefight', MODES.firefight.name]);
+  assert.equal(split({ mode: 'firefight', pts: [[1, 3], [2, 5]], mine: { id: 1, frags: 0 }, name: () => 'Bob', limit: 20 }).rest, '', 'there is no first to 20');
   console.log('nine waves won');
 }
 console.log('firefight ok');

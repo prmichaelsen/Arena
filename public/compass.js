@@ -35,7 +35,7 @@ export const MARKS = Array.from({ length: 720 / 15 }, (_, i) => { const d = i * 
 // The scores as the bar has them: what stands at its left and right end, and `rest`, what the score line said besides.
 //   mine: me, { frags, team }; top: the best of the others, or undefined; score: both teams', in a team mode; pts: the points of a mode with points, as [[id, points]]
 export function split({ mode, score, pts, mine, top, name, limit }) {
-  const rest = mode === 'advance' ? '' : `first to ${limitOf(mode, limit)}`;
+  const rest = mode === 'advance' || MODES[mode]?.own ? '' : `first to ${limitOf(mode, limit)}`;
   if (score) { const [a, b] = mine.team === 1 ? [1, 0] : [0, 1], end = (t) => ({ team: t, name: TEAMS[t].name.toUpperCase(), n: score[t] }); return { left: end(a), right: end(b), rest }; }
   if (!pts) return { left: { name: 'You', n: mine.frags }, right: top ? { name: top.name, n: top.frags } : null, rest };
   const best = pts.filter(([id]) => id !== mine.id).sort((a, b) => b[1] - a[1])[0];
