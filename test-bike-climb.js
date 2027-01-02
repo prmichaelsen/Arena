@@ -54,7 +54,7 @@ for (const [what, p, way, v] of SPOTS.slice(0, 2)) for (const more of [{ jump: f
   assert(runs > 2000, `only ${runs} runs`);
 }
 { // the railings of the bridges hold it, also when it is a little in the air: until 2027-01-02T16:20Z that let it over, and between the posts at Sirocco's trenches (test-sirocco-bunker.js)
-  const deck = gulch.boxes[7], top = deck.max[1]; assert.equal(deck.max[0] - deck.min[0], 6, 'not the bridge'); let held = 0;
+  const deck = gulch.boxes.find((b) => b.min[0] === 15 && b.max[0] === 21 && b.max[2] - b.min[2] > 30); assert(deck, 'where is the north bridge?'); const top = deck.max[1]; let held = 0;
   for (const up of [0.02, 0.1, 0.2, 0.3]) for (const side of [-1, 1]) for (const slant of [0.3, 1, 3]) {
     const yaw = Math.atan2(-side, slant), c = { kind: 'bike', p: [18 - side * 1.5, top + up, -58.7], v: [side * 20, 0, -slant * 12], yaw, fuel: 1 }; c.v = c.v.map((v) => v * 0.9);
     for (let i = 0; i < 30; i++) V.drive(c, { f: 1, s: 0, jump: true, yaw }, 1 / 125); if (Math.abs(c.p[0] - 18) < 2.5) held++; else assert(c.p[2] < -63, `over the railing at ${c.p}, from ${up} m up`);
