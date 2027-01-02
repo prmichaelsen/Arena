@@ -77,6 +77,7 @@ import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
 import { levelOf } from './gone-levels.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
+import { OUTBREAK_LINES, tellOutbreak } from './outbreak-voice.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
@@ -344,11 +345,11 @@ export function start(keep) {
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
   // is made by the server while they play, so it is fetched as soon as the name is known.
-  const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
+  const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, ...OUTBREAK_LINES, 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
     'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Sandbox',
     ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
-  let saying = null;
+  let saying = null, saidAt = 0; // saidAt: when the line being said is over
   function loadLine(text, url = lineFile(text)) {
     if (!ac || voice[text] || asked.has(text)) return;
     asked.add(text);
@@ -363,8 +364,10 @@ export function start(keep) {
   function say(text) {
     const buffer = voice[text] || voice[/ wins!?$/.test(text) ? 'We have a winner' : 'Fight'];
     if (!ac || muted || !buffer) return;
-    hush(); saying = ac.createBufferSource(); saying.buffer = buffer; saying.connect(master); saying.start();
+    hush(); saying = ac.createBufferSource(); saying.buffer = buffer; saying.connect(master); saying.start(); saidAt = performance.now() + buffer.duration * 1000;
   }
+  const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
+  const sayAfter = (text) => inGame(() => { if (voice[text]) say(text); }, Math.max(0, saidAt - performance.now() + 100)); // once the line being said is over
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
   function clip(name, vol, at, bass = 0) {
@@ -897,7 +900,7 @@ export function start(keep) {
       else big(`${TEAMS[m.attack].name} took ${m.on} of 3. The teams swap`, 4500);
     },
     titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
-    outbreak(m) { if (m.what === 'turned') { if (m.who !== myId) note(`${nameOf(m.by)} infected ${nameOf(m.who)}`); } else if (m.what === 'end') big(m.left ? `${m.left} survived` : 'Everyone is infected', 3500); else setTimeout(() => { if (!signal.aborted) big(sick() ? 'You start infected' : 'Survive', 2600); }, 700); },
+    outbreak(m) { tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: (text) => { if (voice[text]) say(text); }, sayAfter, after: inGame }); }, // outbreak-voice.js
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); shotHeard(m.w, m.p); },
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) { beams.fire(m.by, w, m.d, m.k, hum); if (m.by !== myId) shotHeard(m.w, beamFrom(m.by)?.at.toArray()); } },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
