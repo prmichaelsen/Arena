@@ -32,7 +32,7 @@ export function course({ steps = [], store, tell, touch = () => false, sound = (
   const index = (id) => steps.findIndex((s) => s.id === id), step = () => steps[index(s.id)], round = () => step()?.rounds?.[s.r];
   const fresh = (id, r = 0) => ({ id, r, phase: 'run', got: [], held: [], count: 0, sure: false, hint: false, boards: [], until: 0 });
   const first = () => (built(steps[index(saved.at)]) ? saved.at : (steps.find((x) => built(x) && !saved.passed.includes(x.id)) ?? steps.find(built))?.id);
-  let s = was && built(steps[index(was.id)]) && steps[index(was.id)].rounds[was.r] ? { ...was } : fresh(first()), last = 0, asked = 0, answered = !!was;
+  let s = was && built(steps[index(was.id)]) && steps[index(was.id)].rounds[was.r] ? { ...was } : fresh(first()), last = 0, asked = 0, answered = !!was?.answered;
   const ask = (put, now = 0) => { asked = now; answered = false; if (round()) tell({ t: 'step', id: s.id, r: s.r, put, touch: touch() }); };
   function go(id) { s = fresh(id); saved.at = id; save(); ask(true); if (round().gun) gun(round().gun); }
   const next = () => steps.slice(index(s.id) + 1).find(built);
@@ -89,6 +89,6 @@ export function course({ steps = [], store, tell, touch = () => false, sound = (
       return { n: index(s.id) + 1, of: steps.length, name: step().name, part: s.r + 1, parts: step().rounds.length, text, count: s.count, need: s.phase === 'run' ? need(r.pass) : 0, phase: s.phase };
     },
     list: () => steps.map((x) => ({ id: x.id, name: x.name, built: built(x), passed: saved.passed.includes(x.id), now: x.id === s.id && s.phase !== 'end' })),
-    kept: () => ({ ...s, boards: [...s.boards], got: [...s.got], held: [...s.held] }),
+    kept: () => ({ ...s, answered, boards: [...s.boards], got: [...s.got], held: [...s.held] }),
   };
 }

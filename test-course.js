@@ -96,6 +96,8 @@ const shoot = (o) => { let wait = 0; return () => { const b = standing(o)[0]; if
   const o = play(); o.c.choose('hit'); const f = shoot(o); o.until(() => o.c.line().count === 3, f); const where = o.e.p.join(), board = o.g.boards.all()[0].id;
   const n = play({ st: JSON.parse(JSON.stringify(o.st)), store: o.store, was: o.c.kept() }); assert(at(n, 3, 1)); assert.equal(n.c.line().count, 3); assert.equal(n.e.p.join(), where, 'one stands where one stood'); assert.equal(n.g.boards.all()[0].id, board); assert.equal(n.asked.length, 0);
   n.until(() => at(n, 3, 2), shoot(n)); const puts = n.asked.length; n.c.begin(); assert.equal(n.asked.length, puts + 1); assert(!n.asked.at(-1).put, 'after a lost connection the round goes on');
+  { // new code arrives just as a step was chosen, and the page's message is lost: it asks once more
+    const q = play(), lost = course({ steps: l.steps, store: q.store, tell() {}, was: q.c.kept() }); lost.choose('jump'); const r = play({ st: q.st, store: q.store, was: lost.kept() }); assert.deepEqual(r.e.p.map(Math.round), l.steps[0].start.slice(0, 3)); r.until(() => r.asked.length, null, 300); r.tick(); assert.deepEqual(r.e.p.map(Math.round), l.steps[1].start.slice(0, 3), 'and one comes to the step'); assert(at(r, 2, 1)); }
   const gone = play({ store: n.store, was: null, st: { level: 'training', tutorial: true } }); assert(at(gone, 3, 1)); assert.equal(gone.g.boards.all().length, 1, 'in a new room the step begins again');
   const other = course({ steps: l.steps.filter((s) => s.id !== 'hit'), store: n.store, tell() {}, was: n.c.kept() }); assert.equal(other.line().n, 1, 'a step that the new code does not have'); console.log('new code and lost connections');
 }
