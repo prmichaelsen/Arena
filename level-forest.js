@@ -179,6 +179,6 @@ export function forest(rules) {
   // the wall, higher than a jump from the ground and from every log and boulder beside it
   wood.wall = wallOf(high, [...wood.logs.map(([x, z, long, , top]) => [x, z, long, top]), ...wood.rocks.map(([x, z, w, d, g, up]) => [x, z, Math.max(w, d), g + up])]);
   for (const [x0, z0, x1, z1, top] of wood.wall) { solid(x0, x1, -4, top, z0, z1, MOSS); boxes.at(-1).edge = true; }
-  return { id: 'mirewood', name: 'Mirewood', card: 'card-mirewood-3.jpg', about: 'An overgrown forest in thick fog. You hear them before you see them, and the bogs slow you down.', sky: FOG.colour, fill: 8, soloBots: 4,
+  return { id: 'mirewood', name: 'Mirewood', card: 'card-mirewood-4.jpg', about: 'An overgrown forest in thick fog. You hear them before you see them, and the bogs slow you down.', sky: FOG.colour, fill: 8, soloBots: 4,
     fog: FOG, bogs, deathBog: { min: [-FAR, -FAR], max: [FAR, FAR], y: 0 }, ground, boxes, pads, items, spawns, ways, hops: up.hops, lips: up.lips, wood, walks: up.walks };
 }

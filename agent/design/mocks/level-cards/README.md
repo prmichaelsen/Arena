@@ -8,7 +8,7 @@ summary: >
   Every card in ArenaCraft's Levels menu, and in the vote between matches, shows a picture taken in the game,
   assets/card-<level>-<number>.jpg, named by the level's `card` field. Where each picture was taken from is in views.json beside this
   page; it does not follow the level by itself, so whoever changes how a level looks takes it again under a new number. Also:
-  thumbnail, level picture, overview map, plan from above, views.json, 780x288, test-level-cards.js, retake a card, free camera.
+  thumbnail, level picture, overview map, plan from above, views.json, 780x288, test-level-cards.js, retake a card, free camera, foggy level, washed out, thin the fog for a picture, gamma.
 rationale: >
   A picture that no longer looks like its level misleads whoever picks a level by it, and nothing in the game notices.
 applies: >
@@ -18,6 +18,7 @@ seeded_questions:
   - "Does a new ArenaCraft level need a picture?"
   - "Where was a level's card picture taken from?"
   - "retake level card picture"
+  - "How do I take a card picture of a level in thick fog?"
 @scry.entry.end -->
 
 # The pictures on the level cards
@@ -38,7 +39,9 @@ its file in `card`; the file is in `assets/`.
 ## Where they were taken from
 
 `views.json` has the place of the camera, the point it looks at and the
-height of the view in degrees, for each level. Vantage has its own
+height of the view in degrees, for each level. `fog`, where it stands, is where
+the fog began and ended in metres for the picture only, and `gamma` how much
+the picture was brightened afterwards. Vantage has its own
 in [the page about it](../vantage-v2/README.md).
 
 To take one: join a private room without bots, put the camera there, draw at
@@ -46,6 +49,10 @@ To take one: join a private room without bots, put the camera there, draw at
 large:
 
     ffmpeg -i big.jpg -vf scale=780:288:flags=lanczos -q:v 4 assets/card-gulch-2.jpg
+
+In thick fog a wide view is pale and empty. For Mirewood's picture the page's own
+copy of the level's `fog` was set to begin and end further off, and `,eq=gamma=1.3`
+was added to the `-vf` above. The level itself was not changed.
 
 Set the camera before `frame()` in `public/game.js` decides what is in view,
 or things like Sunder's crane are missing from the picture.
