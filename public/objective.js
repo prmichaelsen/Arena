@@ -1,5 +1,5 @@
 // What the page shows of a match mode (rules in ../modes.js): circles on the ground, the relic, a mark over each of them that can be
-// seen through walls and points the way from the edge of the screen, and the line of text under the score.
+// seen through walls and points the way from the edge of the screen (way-arrows.js), and the line of text under the score.
 // The server says in every snapshot what there is, as `gm`: { left: ms of the match, pts: [[id, points]], marks: [...] and so on }.
 //   a mark: { k: 'zone', p, r, by, left } or { k: 'relic', p } or { k: 'relic', by } or { k: 'titan', by }
 //   (by: whose it is: a player's id, 0 for nobody, -1 for fought over), or in a team mode
@@ -14,6 +14,7 @@ import { flagModel, flagStatus } from './flag.js';
 import { hillLight } from './hill-blink.js';
 import { FREE, ring } from './ring.js';
 import { TOP, inView, pointAt } from './survivors.js';
+import { aim, badge, edges, hudOf, seek, spread } from './way-arrows.js';
 export { outline } from './ring.js';
 
 // Lucide's icons (ISC licence)
@@ -70,11 +71,19 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
     const d = document.createElement('div'), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), b = document.createElement('b');
     d.className = `goal ${k}`; s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
     if (ICONS[k]) for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
-    d.append(ICONS[k] ? s : document.createElement('i'), b); layer.append(d); return d;
+    d.append(ICONS[k] ? s : document.createElement('i'), ...(k === 'human' ? [] : [badge(document)]), b); layer.append(d); return d;
   }
   function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { o.group.userData.free?.(); scene.remove(o.group); o.group.traverse((x) => { if (x.userData.shared) return; /* the bomb's: every bomb has the same */ x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
   const tint = (m) => tintOf(m, colourOf);
-  const v = new THREE.Vector3();
+  // puts a mark at x, y on the screen, and says in it how far off that is
+  function draw(o, m, far, now, css, light, x, y, out, by) {
+    const t = o.tag.style; t.display = ''; t.color = css; t.opacity = light < 1 ? 0.12 : ''; t.transform = `translate(${by}) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
+    if (o.face) { o.face(m, far, now); return; }
+    const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
+    if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
+    o.tag.classList.toggle('rest', !!m.off);
+  }
+  const v = new THREE.Vector3(); let hud = null, looked = -1e9, order = [], before = 0; // what else is on the screen, when that was last looked at, and the order of the marks at its edge
   return {
     set(list = [], left = 0) {
       marks = list; const got = list.find((m) => m.k === 'flag' && m.by && m.by === mine()), base = got && list[1 - got.team].base;
@@ -86,6 +95,8 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
       const keys = new Set(on ? marks.map(keyOf) : []);
       for (const key of [...shown.keys()]) if (!keys.has(key)) gone(key);
       if (!on) return;
+      if (now - looked > 250 || hud.w !== innerWidth || hud.h !== innerHeight) { looked = now; hud = { ...hudOf(document, innerWidth, innerHeight), w: innerWidth, h: innerHeight }; }
+      const edge = edges(innerWidth, innerHeight, hud), list = [], glide = 1 - Math.exp(-Math.min(100, now - before) / 50); before = now;
       marks.forEach((m, i) => {
         const key = keyOf(m, i); let o = shown.get(key);
         if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team, ring()) : null }; if (m.k === 'bomb') o.face = bombFace(o.tag); if (o.group) scene.add(o.group); shown.set(key, o); }
@@ -99,19 +110,23 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 * S.SIZE : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
           if (light !== 1) for (const x of o.group.userData.mats) x.color.multiplyScalar(light); // the hill is about to move
         }
-        const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; return; }
-        // over it on the screen, or at the edge on the side it is on
+        const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; o.to = null; return; }
+        // over it on the screen, or at its edge with an arrow
         v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
-        v.applyMatrix4(camera.matrixWorldInverse); const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
-        const rim = Math.min(innerWidth < 700 ? 0.82 : 0.92, m.k === 'home' ? 1 - 150 / innerWidth : 1), k = Math.max(Math.abs(v.x) / rim, Math.abs(v.y) / 0.78), out = m.k === 'human' ? !inView(v, back, far) : back || k > 1; if (out && m.near === false) { t.display = 'none'; return; } if (out) { v.x /= k || 1; v.y /= k || 1; if (m.k === 'flag' || m.k === 'home') v.y += (m.k === 'home' ? 92 : m.team ? -28 : 28) / innerHeight * 2; if (m.k === 'bomb') v.y = Math.max(-0.5, v.y); } // all may be the same way: one above the other
-        const x = (v.x + 1) * innerWidth / 2; let y = (1 - v.y) * innerHeight / 2; if (o.face) y = beside(x, y, [...shown.values()].filter((q) => q !== o && q.px && q.tag.style.display !== 'none').map((q) => q.px)); o.px = [x, y];
-        if (m.k === 'human') { pointAt(o.tag, out, v.x * innerWidth, v.y * innerHeight); y = Math.max(y, TOP); }
-        t.display = ''; t.color = css; t.opacity = light < 1 ? 0.12 : ''; t.transform = `translate(-50%,${m.k === 'human' && !out ? -100 : -50}%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
-        if (o.face) return o.face(m, far, now);
-        const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
-        if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
-        o.tag.classList.toggle('rest', !!m.off);
+        v.applyMatrix4(camera.matrixWorldInverse);
+        if (m.k !== 'human') { o.to = Object.assign(seek([v.x, v.y, v.z], 1 / camera.projectionMatrix.elements[5], edge, o.to), { key, o, m, far, css, light }); list.push(o.to); return; }
+        const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
+        const k = Math.max(Math.abs(v.x) / (innerWidth < 700 ? 0.82 : 0.92), Math.abs(v.y) / 0.78), out = !inView(v, back, far); if (out && m.near === false) { t.display = 'none'; return; } if (out) { v.x /= k || 1; v.y /= k || 1; }
+        pointAt(o.tag, out, v.x * innerWidth, v.y * innerHeight); draw(o, m, far, now, css, light, (v.x + 1) * innerWidth / 2, Math.max((1 - v.y) * innerHeight / 2, TOP), out, `-50%,${out ? -50 : -100}%`);
       });
+      // those out of view go round the edge of the screen and point the way (way-arrows.js)
+      order = spread(list, edge, order);
+      for (const p of list) {
+        const { o } = p; let x = p.x + innerWidth / 2, y = p.y + innerHeight / 2;
+        if (p.out) { if (o.at && now - o.at[2] < 200) { x = o.at[0] + (x - o.at[0]) * glide; y = o.at[1] + (y - o.at[1]) * glide; } aim(o.tag.querySelector('.way'), p); } // it glides, so that nothing jumps
+        else if (o.face) y = beside(x, y, list.filter((q) => q !== p).map((q) => q.o.at ?? [q.x + innerWidth / 2, q.y + innerHeight / 2]));
+        o.at = [x, y, now]; draw(o, p.m, p.far, now, p.css, p.light, x, y, p.out, p.out ? '-50%,calc(-1*var(--mid))' : '-50%,-50%');
+      }
     },
     clear() { for (const key of [...shown.keys()]) gone(key); },
   };
