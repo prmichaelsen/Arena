@@ -60,16 +60,16 @@ const runs = (at) => { const snaps = walk(() => ({ f: 1 }), { secs: 0.6 }); cons
   const dots = () => g().filter((d) => +d.style.opacity > 0).map((d) => [d.at.class, ...d.at.transform.match(/-?[\d.]+/g).map((x) => +x + 0), +d.style.opacity]);
   assert(root.hidden && !body.on.has('radar'));
   r.frame(1000); assert(!root.hidden && body.on.has('radar')); assert.deepEqual(dots(), [['foe', 0, -22.5, 1], ['mate', -11.3, 0, 1], ['foe', 0, 11.3, 0.5]], 'Motion: who runs, and neither me, who stands, who is far off, dead or paused, nor creatures');
-  r.heard({ t: 'rail', by: 3 }, 1000); r.frame(1000); assert.equal(dots().length, 3, 'a shot says nothing in Motion');
+  r.heard({ t: 'rail', by: 3 }); r.frame(1000); assert.equal(dots().length, 3, 'a shot says nothing in Motion');
   yaw = Math.PI / 2; r.frame(1000); assert.deepEqual(dots()[0], ['foe', 22.5, 0, 1], 'I turned left, so what was ahead is on the right'); yaw = 0;
   people.get(2).snaps = stands([0, 0, -20]); r.frame(1000 + LASTS[MOTION] * 0.8); assert(dots()[0][3] < 0.6, 'who stops fades'); r.frame(1001 + LASTS[MOTION]); assert.equal(dots().length, 2);
   people.get(5).dead = true; people.delete(4); r.frame(1010 + LASTS[MOTION]); assert.equal(g().length, 1, 'gone at once when they die or leave'); // 6 is too far off to draw
   mode = FIRING; r.frame(3000); assert.equal(g().length, 0, 'Firing: nobody, however they run');
-  for (const t of ['rocket', 'rail', 'pulse', 'dash', 'cone']) { r.heard({ t, by: 3 }, 3000); r.frame(3000); assert.deepEqual(dots(), [['foe', 11.3, 0, 1]], t); r.frame(3001 + LASTS[FIRING]); assert.equal(g().length, 0, 'for a moment'); }
-  r.heard({ t: 'rail', by: 1 }, 5000); r.heard({ t: 'rail', by: 77 }, 5000); r.heard({ t: 'kill', by: 3 }, 5000); r.frame(5000); assert.equal(g().length, 0, 'not my own, and only shots');
-  r.heard({ t: 'rail', by: 3 }, 6000); people.get(3).snaps = stands([0, 0, 10]); r.frame(6300); assert.deepEqual(dots(), [['foe', 11.3, 0, 1]], 'it stays where the shot was fired');
+  for (const t of ['rocket', 'rail', 'pulse', 'dash', 'cone']) { r.heard({ t, by: 3 }); r.frame(3000); assert.deepEqual(dots(), [['foe', 11.3, 0, 1]], t); r.frame(3001 + LASTS[FIRING]); assert.equal(g().length, 0, 'for a moment'); }
+  r.heard({ t: 'rail', by: 1 }); r.heard({ t: 'rail', by: 77 }); r.heard({ t: 'kill', by: 3 }); r.frame(5000); assert.equal(g().length, 0, 'not my own, and only shots');
+  r.heard({ t: 'rail', by: 3 }); people.get(3).snaps = stands([0, 0, 10]); r.frame(6000); r.frame(6300); assert.deepEqual(dots(), [['foe', 11.3, 0, 1]], 'it stays where the shot was fired');
   on = false; r.frame(6400); assert(root.hidden && g().length === 0, 'dead or watching: no radar'); on = true;
-  mode = OFF; r.frame(6500); r.heard({ t: 'rail', by: 3 }, 6500); r.frame(6500); assert(root.hidden && g().length === 0 && !body.on.has('radar'), 'Off: nothing is drawn');
+  mode = OFF; r.frame(6500); r.heard({ t: 'rail', by: 3 }); r.frame(6500); assert(root.hidden && g().length === 0 && !body.on.has('radar'), 'Off: nothing is drawn');
 }
 { // every gun's real shot is a message that shows, and the setting is the host's, for everyone, and changes nothing for the bots
   let t = 1e12; Date.now = () => t; const log = [], st = { bots: 0 }, game = create(st, flat, { send() {}, cast: (m) => log.push(JSON.parse(JSON.stringify(m))) }), join = (name) => { const { id } = game.join(name, `key-${name}`); game.enter(id, false); return st.players[id]; }, a = join('Ann'), b = join('Ben');
@@ -77,7 +77,7 @@ const runs = (at) => { const snaps = walk(() => ({ f: 1 }), { secs: 0.6 }); cons
   const people = new Map([[a.id, { snaps: stands([0, 0, 0]) }]]), root = document.createElementNS(), r = radar(root, { people, mate: () => false, crouch: () => CROUCH, view: () => ({ mode: FIRING, id: b.id, me: [0, 0, 5], yaw: 0 }) }), guns = Object.keys(level.weapons).filter((k) => !level.weapons[k].vehicle);
   for (const gun of guns) {
     Object.assign(a, { p: [0, 0.01, 0], v: [0, 0, 0], hp: 1000, dead: false, ready: 0, cool: {}, bars: {}, dash: null, charging: null, ammo: { [gun]: 5 } }); r.frame(t - 1e12); run(1.2); r.frame(t - 1e12); assert.equal(root.kids[0].kids[2].kids.length, 0); log.length = 0;
-    if (level.weapons[gun].charge) { game.message(a.id, { t: 'charge', w: gun }); run(0.5); } game.message(a.id, { t: 'fire', w: gun, d: [0, 0.6, -0.8] }); run(0.1); for (const m of log) r.heard(m, t - 1e12); r.frame(t - 1e12); assert.equal(root.kids[0].kids[2].kids.length, 1, `${gun}: ${log.map((m) => m.t)}`);
+    if (level.weapons[gun].charge) { game.message(a.id, { t: 'charge', w: gun }); run(0.5); } game.message(a.id, { t: 'fire', w: gun, d: [0, 0.6, -0.8] }); run(0.1); for (const m of log) r.heard(m); r.frame(t - 1e12); assert.equal(root.kids[0].kids[2].kids.length, 1, `${gun}: ${log.map((m) => m.t)}`);
   }
   const d = DIALS.radar; assert.deepEqual([d.min, d.max, d.normal, d.words, d.pick, !!d.more], [0, 2, OFF, ['Off', 'Motion', 'Firing'], true, false]); assert.equal(says('radar', MOTION), 'Motion'); assert.equal(says('radar', FIRING), 'Firing');
   game.message(b.id, { t: 'dials', set: { radar: MOTION } }); assert.equal(st.dials.radar, OFF, 'not for a guest to change'); for (const v of [1, 2, 0]) { game.message(a.id, { t: 'dials', set: { radar: v } }); assert.equal(game.level.dials.radar, v); } game.message(a.id, { t: 'dials', set: { radar: 3 } }); assert.equal(st.dials.radar, OFF);

@@ -53,23 +53,23 @@ export function radar(root, { people, view, mate, crouch }) {
   svg.append(make('circle', { r: 48, class: 'face' }), make('circle', { r: 24, class: 'half' }), dots, make('path', { class: 'me', d: 'M0-5.5L4 4.5L0 2.5L-4 4.5Z' }));
   root.replaceChildren(svg); root.hidden = true; let mode = OFF, shown = false;
   const gone = (id) => { seen.get(id).el.remove(); seen.delete(id); };
-  function see(id, w, now) {
+  function see(id, w) {
     let s = seen.get(id); if (!s) { s = { el: make('circle', {}) }; dots.append(s.el); seen.set(id, s); }
     const friend = !!mate(w); if (s.mate !== friend) { s.mate = friend; s.el.setAttribute('class', friend ? 'mate' : 'foe'); s.el.setAttribute('r', friend ? 3.6 : 4.4); }
-    s.p = w.snaps.at(-1).p; s.at = now;
+    s.p = w.snaps.at(-1).p; s.at = null; // from the next frame on, or a page that draws slowly could miss a shot
   }
   return {
-    heard(m, now = performance.now()) {
-      if (mode !== FIRING || !SHOTS.has(m.t)) return; const v = view(), w = people.get(m.by); if (v && w && m.by !== v.id && !w.dead && !w.beast && w.snaps.length) see(m.by, w, now);
+    heard(m) {
+      if (mode !== FIRING || !SHOTS.has(m.t)) return; const v = view(), w = people.get(m.by); if (v && w && m.by !== v.id && !w.dead && !w.beast && w.snaps.length) see(m.by, w);
     },
     frame(now) {
       const v = view(), want = v?.mode ?? OFF;
       if (want !== mode) { mode = want; for (const id of [...seen.keys()]) gone(id); }
       if (shown !== (mode !== OFF)) { shown = !shown; root.hidden = !shown; document.body.classList.toggle('radar', shown); } // the chat and the arrows make room for it
       if (!shown) return;
-      if (mode === MOTION) for (const [id, w] of people) if (id !== v.id && !w.dead && !w.paused && !w.beast && w.snaps.length && faster(w.snaps, crouch())) see(id, w, now);
+      if (mode === MOTION) for (const [id, w] of people) if (id !== v.id && !w.dead && !w.paused && !w.beast && w.snaps.length && faster(w.snaps, crouch())) see(id, w);
       for (const [id, s] of seen) {
-        const left = 1 - (now - s.at) / LASTS[mode]; if (left <= 0 || !people.has(id) || people.get(id).dead) { gone(id); continue; }
+        s.at ??= now; const left = 1 - (now - s.at) / LASTS[mode]; if (left <= 0 || !people.has(id) || people.get(id).dead) { gone(id); continue; }
         const at = place(v.me, v.yaw, s.p); s.el.style.opacity = at ? ((Math.abs(s.p[1] - v.me[1]) > FLOOR ? 0.5 : 1) * Math.min(1, left / 0.4)).toFixed(2) : 0;
         if (at) s.el.setAttribute('transform', `translate(${(at[0] * 45).toFixed(1)} ${(at[1] * 45).toFixed(1)})`);
       }
