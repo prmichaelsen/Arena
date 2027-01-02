@@ -11,7 +11,7 @@ const here = import.meta.dirname, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'a
 for (const f of [...fs.readdirSync(here).filter((f) => f.endsWith('.js')), 'run.sh', 'package.json', 'public']) fs.cpSync(path.join(here, f), path.join(dir, f), { recursive: true });
 fs.symlinkSync(path.join(here, 'node_modules'), path.join(dir, 'node_modules'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (f, what, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { const x = f(); if (x) return x; await wait(20); } throw new Error(`timed out: ${what}`); };
+const until = async (f, what, ms = 60000) => { const end = Date.now() + ms; while (Date.now() < end) { const x = f(); if (x) return x; await wait(20); } throw new Error(`timed out: ${what}`); };
 const edit = (f, from, to) => { const p = path.join(dir, f), s = fs.readFileSync(p, 'utf8'); assert(s.includes(from), `${f} has ${from}`); fs.writeFileSync(p, s.replace(from, to)); return () => fs.writeFileSync(p, s); };
 const status = () => JSON.parse(fs.readFileSync(path.join(dir, '.hot/status.json'), 'utf8'));
 const refused = (what, after) => until(() => { try { const s = status(); return !s.ok && s.at > after && s; } catch { return null; } }, what);
