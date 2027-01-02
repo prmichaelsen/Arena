@@ -13,7 +13,7 @@
 // @scry.entry.end
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MODES, TEAMS } from './public/modes.js';
+import { MODES, TEAMS, plays } from './public/modes.js';
 import { teamCorner } from './public/team-name.js';
 import level from './level.js';
 import { create } from './sim.js';
@@ -27,7 +27,7 @@ const on = new Set(); globalThis.document = { head: node('head'), body: { classL
 }
 { // the server gives everybody a team in the team modes, dead or alive, and nobody in the others: that is what the page goes by
   let t = 1e12; Date.now = () => t; const st = { bots: 1 }, game = create(st, level, { send() {}, cast() {} }), { id } = game.join('Ann', 'key-Ann'); game.enter(id, false); const run = (n) => { for (let i = 0; i < n; i++) { t += 1000 / 60; game.tick(1 / 60, t); } };
-  for (const mode of Object.keys(MODES)) { game.message(id, { t: 'mode', id: mode }); run(30); assert.equal(st.mode, mode); const p = st.players[id]; assert.equal([0, 1].includes(p.team), !!MODES[mode].teams, mode); const had = p.team; p.dead = true; run(5); assert.equal(p.team, had, `${mode}, dead`); }
+  for (const mode of Object.keys(MODES).filter((m) => plays(m, level))) { game.message(id, { t: 'mode', id: mode }); run(30); assert.equal(st.mode, mode); const p = st.players[id]; assert.equal([0, 1].includes(p.team), !!MODES[mode].teams, mode); const had = p.team; p.dead = true; run(5); assert.equal(p.team, had, `${mode}, dead`); }
 }
 { const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.match(read('public/index.html'), /<div class="hud" id="team"><\/div>/); assert.match(read('public/game.js'), /myTeam\(mine\?\.team\)/); }
 console.log('team name ok');
