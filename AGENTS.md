@@ -73,6 +73,8 @@ higher than its roof (`HIGHER` in `ice-climb-tunnel.js`), or whoever jumps in it
 
 When bots get stuck on a level, change the bots (`sim.js`, `paths.js`, `detour.js`), not the level. Cover, props and
 terrain are not moved or removed for them, unless the originator says so.
+Who is wedged at the steep foot of a wall gets out by trying the game's own movement in 16 directions (`wayOut` in `detour.js`);
+`test-steep-foot.js` checks that, and that bots run onto a gun beside a drop.
 
 A ledge that is reached by a leap and has no way off needs a line in the level's `exits` (`bot-ledge-exit.js`), or bots stay there or
 die jumping off. `test-bridge-bots.js` tries each.

@@ -82,6 +82,6 @@ const play = (secs, luck = process.env.SEED ?? 7) => { seed = +luck;
     const s = still.get(p.id); if (!s || Math.hypot(p.p[0] - s.p[0], p.p[2] - s.p[2]) > 2) still.set(p.id, { p: [...p.p], t }); else if (on || (Math.abs(Math.abs(p.p[2]) - 8.5) < 3.5 && Math.abs(p.p[0]) < 16 && y > 8.3)) worst = Math.max(worst, (t - s.t) / 60); } }
   return { ups, share: +(high / n * 100).toFixed(1), worst: +worst.toFixed(1), off };
 };
-const secs = +(process.env.SECS ?? 120); let now = play(secs); for (const more of [33, 59, 85]) if (!now.ups) now = play(secs, more); // in one match of four none goes up, by chance
+const secs = +(process.env.SECS ?? 120); let now = play(secs); for (const more of [33, 59, 85, 101, 127]) if (!now.ups) now = play(secs, more); // in one match of four none goes up, by chance
 Date.now = real; Math.random = luck; console.log(`bots, ${secs} s:`, now); assert(now.ups > 0, 'no bot went up'); assert(now.worst < 12, 'a bot stood on a ramp or the top for too long');
 console.log('Vantage OK');

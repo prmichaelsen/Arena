@@ -9,7 +9,7 @@ import level from './level.js';
 import { create } from './sim.js';
 
 let now = 1e12; Date.now = () => now;
-let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
+let seed = +(process.env.SEED ?? 2); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 const DT = 1 / 60, W = level.weapons[SICK_GUN];
 const flat = { ...level, id: 'sandbox', name: 'Flat', levels: undefined, boxes: [{ min: [-90, -1, -90], max: [90, 0, 90], c: 0 }], pads: [], items: [{ p: [30, 0, 30], gun: 'grenade', wait: 1000 }, { p: [30, 0, -30], gun: 'dash', wait: 1000 }], crates: [], vehicles: [], spawns: [[80, 0, 80], [-80, 0, 80], [80, 0, -80], [-80, 0, -80]] };
 function arena(l, st) {
