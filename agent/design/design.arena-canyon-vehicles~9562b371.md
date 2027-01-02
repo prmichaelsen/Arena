@@ -21,7 +21,8 @@ summary: >
   bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
   bots fire backwards, bot-drive.js, a blast spins and tips a vehicle (tumble.js, rotation, two wheels, question 1887),
   a boosting hover bike rides up the mesas' sides and over low boulders (bike-climb.js, ramp up, stopped dead at a slope),
-  the hover bike's jets (bike-jets.js, plasma, turbine, exhaust, boost seen from outside).
+  the hover bike's jets (bike-jets.js, plasma, turbine, exhaust, boost seen from outside),
+  vehicle health (buggy 640, hover bike 320, doubled, hits to wreck).
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -34,6 +35,7 @@ applies: >
   hover bike's jets, changing move() or
   rayWorld() in shared.js
 seeded_questions:
+  - "How much health do the buggy and the hover bike have, and how many hits wreck them?"
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
   - "Can the ruin in the middle of Gulch be walked onto from every side?"
   - "How does sloped ground work in Arena?"
@@ -129,7 +131,7 @@ same triangles, in the browser and on the server.
 |---|---|---|
 | Seats | driver and passenger | driver |
 | Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 48 with boost |
-| Health | 320 | 160 |
+| Health (half of this until 2027-01-02) | 640 | 320 |
 | Gun, fired by the driver | six railguns at once: instant beams, 18 damage each, a volley every second | Plasma Bolts: 11 damage each, about 11 a second, from a bar of 24 that refills in 4 s |
 | Space | handbrake, to slide round a corner | boost, 5.2 s of it, refills in 5 s |
 | On Gulch, with Vehicles on | none | 5 |
@@ -176,13 +178,13 @@ same triangles, in the browser and on the server.
   than someone on foot: it hits people up to 1.2 m to each side of the
   crosshair, with one column (36) or, when they stand between two, with two
   (72), so it takes two or three volleys to kill someone at full health. All
-  six (108) hit only a vehicle: a hover bike seen from the side takes two
-  volleys and a buggy three. There is no splash. Beside a wall that leans over
+  six (108) hit only a vehicle: a hover bike seen from the side takes three
+  volleys and a buggy six. There is no splash. Beside a wall that leans over
   the buggy, a beam whose barrel is in the wall starts just in front of it
   (`beside` in `public/vehicles.js`). A beam in the head counts double, as with
   any gun. The next volley comes 1 s later (2.5 s until 2027-01-02; the
   originator asked for one second), so someone on foot at full health dies
-  1 to 2 s after the first volley, a hover bike 1 s and a buggy 2 s after it.
+  1 to 2 s after the first volley, a hover bike 2 s and a buggy 5 s after it.
   Overdrive halves the wait, as with any gun. There is no magazine. The light lines on the barrels go out with a volley and come back
   as it reloads. The model is from Meshy
   ([how it was made](mocks/buggy-volley/README.md)); `public/buggy-gun.js`
@@ -230,6 +232,12 @@ same triangles, in the browser and on the server.
   a second to a second. The shots of the Plasma Gun and Plasma Bolts are too
   weak to turn one. `public/tumble.js` has the numbers. Shots still hit the
   upright body, also while the vehicle is drawn tipped.
+- **Health** was doubled on 2027-01-02, at the originator's word. A buggy
+  takes 8 railgun hits, 7 rockets, 80 rifle bullets or 8 shotgun shots from
+  close by; a hover bike takes half as many of each, and 4 rockets. One sniper
+  shot (1000 damage) still wrecks either. What goes by a vehicle's health uses
+  the share that is left: the ten bars the driver sees, the smoke below 40%,
+  and bots, who get out below 25%.
 - **Wrecks.** At no health it explodes for up to 95 damage. Its riders are
   thrown out beside it and are part of that blast. Whoever destroyed it gets
   the credit. A new one stands in its place 20 s later.

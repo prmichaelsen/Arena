@@ -62,10 +62,11 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
 }
 { // shot to pieces: whoever did it gets the credit, the rider is thrown out hurt, others nearby too, and a new one comes later
   const g = game(), ann = g.player('Ann'), bob = g.player('Bob'); g.at(ann, 18.5, 0); g.sim.message(ann.id, { t: 'ride' }); assert.equal(ann.car?.id, 2); g.at(bob, 20, 30);
-  g.tick(0.1); const before = g.car(1).hp; g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [0, -0.04, -0.999] }); assert.equal(g.car(1).hp, before - 90, 'a railgun hit on the body');
-  g.tick(1.6); g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [0, -0.04, -0.999] }); assert(g.car(1).back > now && !ann.car, 'not wrecked');
+  g.tick(0.1); assert.deepEqual(g.st.cars.list.map((c) => c.hp), [640, 320]); const rail = () => g.sim.message(bob.id, { t: 'fire', w: 'rail', d: [0, -0.04, -0.999] }); // a hover bike takes four
+  for (const left of [230, 140, 50]) { rail(); assert.equal(g.car(1).hp, left, 'a railgun hit on the body'); assert(!g.car(1).back && ann.car, 'wrecked too early'); g.tick(1.6); }
+  rail(); assert(g.car(1).back > now && !ann.car, 'not wrecked');
   assert(ann.hp < 100 || ann.dead, 'the rider was not hurt'); if (ann.dead) assert.equal(bob.frags, 1); else assert(ann.shoved?.by === bob.id);
-  g.tick(0.2); assert.equal(g.last('s').cars.length, 1, 'a wreck is still shown'); g.tick(3); g.at(ann, -50, 0); g.tick(18); assert.equal(g.last('s').cars.length, 2, 'it did not come back'); assert.equal(g.car(1).hp, 160);
+  g.tick(0.2); assert.equal(g.last('s').cars.length, 1, 'a wreck is still shown'); g.tick(3); g.at(ann, -50, 0); g.tick(18); assert.equal(g.last('s').cars.length, 2, 'it did not come back'); assert.equal(g.car(1).hp, 320);
 }
 { // the buggy's gun: six railguns, three across and two down, all fired by one press; then a wait
   const g = game(), ann = g.player('Ann'), bob = g.player('Bob'), w = V.GUNS.buggyrail, beams = () => g.sent.filter((m) => m.t === 'rail' && m.by === ann.id);
@@ -91,8 +92,8 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   g.at(bob, 60, 60); g.tick(6); const count = () => beams().length / 6; let n = count(); pull(); g.tick(0.9); pull(); assert.equal(count(), n + 1, 'it fires before it has reloaded'); g.tick(0.1); pull(); assert.equal(count(), n + 2);
   g.tick(5); n = count(); for (let i = 0; i < 60 * 30; i++) { pull(); g.tick(1 / 60); } assert(count() - n >= 29 && count() - n <= 32, `${count() - n} volleys in 30 s`);
   g.sim.message(ann.id, { t: 'ride' }); g.tick(3); n = count(); pull(); assert.equal(count(), n, 'fired on foot');
-  // against vehicles, with all six on them: a hover bike takes two, a buggy three
-  assert.deepEqual(Object.values(V.KINDS).map((k) => Math.ceil(k.hp / (w.damage * w.pellets))), [3, 2]);
+  // against vehicles, with all six on them: a hover bike takes three, a buggy six
+  assert.deepEqual(Object.values(V.KINDS).map((k) => Math.ceil(k.hp / (w.damage * w.pellets))), [6, 3]);
   g.tick(5); g.at(bob, 18.5, 0); g.sim.message(bob.id, { t: 'ride' }); assert.equal(bob.car?.id, 2); g.sim.message(bob.id, { t: 'fire', w: 'bolts', d: [0, 0, -1] }); assert.equal(g.last('rocket', bob.id)?.w, 'bolts', 'the bike does not fire');
 }
 { // left somewhere, it goes back to its place; a level change empties every seat; the state survives being saved
