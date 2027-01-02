@@ -913,7 +913,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people, camera.position, innerWidth < 700 || innerHeight < 430); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people, camera.position, innerWidth < 700 || innerHeight < 430); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round, mode); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
       holding(over || watching ? null : cardOf(mode, gm, { mine: myId, side: people.get(myId)?.side, alive }));
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;

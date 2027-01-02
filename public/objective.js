@@ -5,7 +5,7 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:objective-marks", "objective-marks", "topic:match-modes", "match-modes"]
 // summary: >
-//   Shows ArenaCraft's match modes on the page: the circles, the relic, the bomb and the flags in the level, the mark over each with its distance, and the line of text under the score. tintOf() says what colour a mark has: its team's, red for a fight, white for nobody. Also: objective.js, objectives(), status, pointsLine, FIGHT, FREE, held zone colour, how strong the ring's wall is from inside and outside.
+//   Shows ArenaCraft's match modes on the page: the circles, the relic, the bomb and the flags in the level, the mark over each with its distance, and the line of text under the score. The circles of Territories and Advance have marks in the form of the flags' (place-mark.js). tintOf() says what colour a mark has: its team's, red for a fight, white for nobody. Also: objective.js, objectives(), status, pointsLine, FIGHT, FREE, held zone colour, how strong the ring's wall is from inside and outside.
 // applies: >
 //   adding a match mode, changing the marks or the line under the score, changing the colour of a held circle
 // seeded_questions:
@@ -28,6 +28,7 @@ import { flagModel, flagStatus } from './flag.js';
 import { hillLight } from './hill-blink.js';
 import { foesLine, teamLine } from './firefight.js';
 import { ICONS as FIRE } from './firefight-page.js';
+import { pin, pinned, words } from './place-mark.js';
 import { FREE, ring } from './ring.js';
 import { roleOf } from './round-break.js';
 import { TOP, inView, pointAt } from './survivors.js';
@@ -80,19 +81,19 @@ export const tintOf = (m, colourOf) => (m.team !== undefined ? TEAMS[m.team]?.co
 
 // `layer`: the element the marks go in. at(id): where someone is now, as [x, y, z] of their feet, or null.
 export function objectives(scene, layer, { at, colourOf, mine, camera, facing = () => 0, third = () => false }) {
-  let marks = [], blink = 0; // blink: ms of one blink of the bomb
+  let marks = [], mode, blink = 0; // mode: the match mode; blink: ms of one blink of the bomb
   const shown = new Map(); // key -> { group, tag, m }
-  const keyOf = (m, i) => `${m.k}${i}${m.name ?? ''}`;
+  const keyOf = (m, i) => `${m.k}${i}${m.name ?? ''}${pinned(m, mode) ? 'pin' : ''}`;
   function gem() {
     const g = new THREE.Group(), stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.3).scale(1, 1.5, 1), new THREE.MeshPhongMaterial({ color: GOLD, emissive: 0xc77b1a, specular: 0xffffff, shininess: 90, flatShading: true }));
     const hoops = [0.5, 0.62].map((r, i) => { const h = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 6, 48), new THREE.MeshBasicMaterial({ color: i ? 0xfff1cf : 0xffd98a })); return h; });
     g.add(stone, ...hoops); g.userData = { mats: [], stone, hoops }; return g;
   }
-  function tag(k) {
+  function tag(k, name) { // name: of a place whose letter is in its icon (place-mark.js)
     const d = document.createElement('div'), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), b = document.createElement('b');
     d.className = `goal ${k}`; s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
-    if (ICONS[k]) for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
-    d.append(ICONS[k] ? s : document.createElement('i'), ...(k === 'human' ? [] : [badge(document)]), b); layer.append(d); return d;
+    if (name) s.append(...pin(document, name)); else if (ICONS[k]) for (const p of ICONS[k]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('d', p); s.append(e); }
+    d.append(ICONS[k] || name ? s : document.createElement('i'), ...(k === 'human' ? [] : [badge(document)]), b); layer.append(d); return d;
   }
   function gone(key) { const o = shown.get(key); if (!o) return; o.tag.remove(); if (o.group) { o.group.userData.free?.(); scene.remove(o.group); o.group.traverse((x) => { if (x.userData.shared) return; /* the bomb's: every bomb has the same */ x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } shown.delete(key); }
   const tint = (m) => tintOf(m, colourOf);
@@ -100,14 +101,14 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
   function draw(o, m, far, now, css, light, x, y, out, by) {
     const t = o.tag.style; t.display = ''; t.color = css; t.opacity = light < 1 ? 0.12 : ''; t.transform = `translate(${by}) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; o.tag.classList.toggle('out', out);
     if (o.face) { o.face(m, far, now); return; }
-    const text = m.take ? `${m.take}%` : m.k === 'home' ? `HOME ${far} m` : `${far} m`; if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
-    if (m.name && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
+    const pins = pinned(m, mode), text = words(m, far, pins); if (o.tag.lastChild.textContent !== text) o.tag.lastChild.textContent = text;
+    if (m.name && !pins && o.tag.firstChild.textContent !== m.name) o.tag.firstChild.textContent = m.name;
     o.tag.classList.toggle('rest', !!m.off);
   }
   const v = new THREE.Vector3(); let hud = null, looked = -1e9, order = [], before = 0; // what else is on the screen, when that was last looked at, and the order of the marks at its edge
   return {
-    set(list = [], left = 0) {
-      marks = list; const got = list.find((m) => m.k === 'flag' && m.by && m.by === mine()), base = got && list[1 - got.team].base;
+    set(list = [], left = 0, now) {
+      mode = now; marks = list; const got = list.find((m) => m.k === 'flag' && m.by && m.by === mine()), base = got && list[1 - got.team].base;
       if (got) marks = [...list.map((m) => (m === got ? m : { ...m, goal: true, quiet: m.home })), { k: 'home', team: 1 - got.team, p: base }]; // I carry their flag: where to?
       blink = Math.max(140, left / 30); },
     // whether someone is drawn bigger, as the Titan is
@@ -120,7 +121,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
       const edge = edges(innerWidth, innerHeight, hud), list = [], glide = 1 - Math.exp(-Math.min(100, now - before) / 50); before = now;
       marks.forEach((m, i) => {
         const key = keyOf(m, i); let o = shown.get(key);
-        if (!o) { o = { tag: tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team, ring()) : null }; if (m.k === 'bomb') o.face = bombFace(o.tag); if (o.group) scene.add(o.group); shown.set(key, o); }
+        if (!o) { o = { tag: pinned(m, mode) ? tag('place', m.name) : tag(m.name ? 'letter' : m.k), group: m.k === 'zone' ? ring() : m.k === 'bomb' ? bombModel() : m.k === 'relic' ? gem() : m.k === 'flag' ? flagModel(m.team, ring()) : null }; if (m.k === 'bomb') o.face = bombFace(o.tag); if (o.group) scene.add(o.group); shown.set(key, o); }
         const light = hillLight(m), own = m.by > 0 && m.by === mine() && m.k !== 'zone', p = m.p ?? at(m.by), hue = tint(m), css = `#${hue.toString(16).padStart(6, '0')}`;
         if (o.group) {
           o.group.visible = m.k === 'flag' || (!!p && !own);
