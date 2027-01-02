@@ -109,7 +109,7 @@ import { mapPosition } from './map-position.js';
 import { compass, split } from './compass.js';
 import { teamCorner } from './team-name.js';
 import { cardOf, lowerThird } from './lower-third.js';
-import { plainBoard, scorePanel } from './score-panel.js';
+import { fell, plainBoard, scorePanel } from './score-panel.js';
 import { radar } from './radar.js';
 import { goalClock, lastTen } from './last-ten.js';
 import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
@@ -688,7 +688,7 @@ export function start(keep) {
   function drop(id) { const w = people.get(id); if (w?.mesh) dispose(w.mesh); people.delete(id); }
 
   // ---------- network ----------
-  let { myId = 0, epoch = 0, alive = false, joined = false, clock = null, over = false, yaw = 0, pitch = 0, hp = 0, lostAt = 0, ammo = {}, bars = {}, lesson = null } = was; // bars: how drained each automatic gun is; ammo: shots left in guns from the map; lesson: the gun being explained
+  let { myId = 0, epoch = 0, alive = false, fallen = false, joined = false, clock = null, over = false, yaw = 0, pitch = 0, hp = 0, lostAt = 0, ammo = {}, bars = {}, lesson = null } = was; // bars: how drained each automatic gun is; ammo: shots left in guns from the map; lesson: the gun being explained
   const me = was.me || { p: [0, 0, 0], v: [0, 0, 0], ground: false };
   for (const w of was.people || []) people.set(w.id, { ...w, mesh: w.id === myId ? null : fighter(w) });
   if (ac) loadVoice(); // a hot swap keeps the audio and the players
@@ -1663,7 +1663,7 @@ export function start(keep) {
   const pointsOf = (id) => gm?.pts?.find(([k]) => k === id)?.[1] ?? 0; // in a mode that has points
   const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
   const hex = (c) => `#${new THREE.Color(c).getHexString()}`;
-  const panel = scorePanel($('board'), { open: () => joined && (keys.Tab || hand.scores || over || watching), corner: () => watching && !over, fill() {
+  const panel = scorePanel($('board'), { open: () => joined && (keys.Tab || hand.scores || over || watching || (fallen && locked())), corner: () => (over ? '' : watching ? '24px' : eyes.id !== null && !keys.Tab && !hand.scores ? 'min(150px, 22vh)' : ''), down: () => fallen && !over, lift(top) { document.body.classList.toggle('fallen', top !== null); document.body.style.setProperty('--board', `${top}px`); }, fill() {
     const rows = ranking().map((w) => ({ ...w, name: w.name + tagOf(w), colour: hex(w.c), points: pointsOf(w.id) }));
     return over && fireEnd ? fireBoard(document, fireEnd, rows, myId) : score ? teamBoard(rows, score) : plainBoard(document, rows, !!gm?.pts);
   } });
@@ -1960,11 +1960,11 @@ export function start(keep) {
 
   return {
     frame, note,
-    message(m) { on[m.t]?.(m); scan.heard(m); },
+    message(m) { fallen = fell(fallen, m, myId); on[m.t]?.(m); scan.heard(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flags.clear(); voice.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
-      return { lines, draft, ac, tune: song.tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
+      return { lines, draft, ac, tune: song.tune, muted, noiseBuf, bloom: light ? glowing : bloom.enabled, myId, epoch, alive, fallen, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, volley, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, course: lessons.on ? lessons.kept() : null, used: used.by, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, lastKill, chain, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };

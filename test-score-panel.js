@@ -23,7 +23,7 @@ const node = () => ({ style: {}, holds: null, filled: 0, replaceChildren(x) { th
 const PICTURE = 1000 / 60; let now = 1000, frags = 3;
 
 { // TAB, as game.js keeps it: a time while it is down, false when it is let go
-  const n = node(), keys = {}, p = scorePanel(n, { open: () => keys.Tab, corner: () => false, fill: () => frags }), picture = () => p.frame(now += PICTURE);
+  const n = node(), keys = {}, p = scorePanel(n, { open: () => keys.Tab, corner: () => '', fill: () => frags }), picture = () => p.frame(now += PICTURE);
   n.style.display = 'block'; picture(); assert(!there(n), 'left open by an earlier version of the page: closed');
   for (let i = 0; i < 20; i++) { // wherever between two fillings the press falls
     for (let k = 0; k < i; k++) picture();
@@ -36,11 +36,11 @@ const PICTURE = 1000 / 60; let now = 1000, frags = 3;
 { // a controller: read in the same picture, before the panel
   const button = (pressed) => ({ pressed, value: +pressed }), pads = [{ connected: true, index: 0, id: 'Pad', mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => button(false)) }];
   Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true });
-  const hand = controller({ press() {}, gone() {}, menu: () => false }), n = node(), p = scorePanel(n, { open: () => hand.scores, corner: () => false, fill: () => 1 }), picture = () => { hand.poll(); p.frame(now += PICTURE); };
+  const hand = controller({ press() {}, gone() {}, menu: () => false }), n = node(), p = scorePanel(n, { open: () => hand.scores, corner: () => '', fill: () => 1 }), picture = () => { hand.poll(); p.frame(now += PICTURE); };
   picture(); assert(!there(n)); pads[0].buttons[8] = button(true); picture(); assert(there(n), 'SCORES: there in the same picture'); pads[0].buttons[8] = button(false); picture(); assert(!there(n));
 }
 { // in the corner for whoever watches, in the middle at the end of the match
-  let corner = true; const n = node(), p = scorePanel(n, { open: () => true, corner: () => corner, fill: () => 1 }); p.frame(now); assert.equal(n.style.left, '24px'); corner = false; p.frame(now += EVERY); assert.equal(n.style.left, '50%');
+  let corner = '24px'; const n = node(), p = scorePanel(n, { open: () => true, corner: () => corner, fill: () => 1 }); p.frame(now); assert.deepEqual([n.style.left, n.style.top], ['min(24px, 2vw)', '24px']); corner = ''; p.frame(now += EVERY); assert.equal(n.style.left, '50%');
 }
 { // what is in it when everybody plays for themselves
   const doc = { createElement: (tag) => ({ tag, style: {}, rows: [], cells: [], insertRow() { const r = doc.createElement('tr'); this.rows.push(r); return r; }, append(c) { this.cells.push(c); } }) };
@@ -49,6 +49,6 @@ const PICTURE = 1000 / 60; let now = 1000, frags = 3;
 }
 { // game.js asks in every picture, after it has read the controller, and nowhere else touches the board
   const js = fs.readFileSync(new URL('./public/game.js', import.meta.url), 'utf8'); assert.match(js, /function frame\(now\) \{[^}]*readPad\(dt\); panel\.frame\(now\);/);
-  assert.equal(js.split("$('board')").length - 1, 1); assert.match(js, /scorePanel\(\$\('board'\), \{ open: \(\) => joined && \(keys\.Tab \|\| hand\.scores \|\| over \|\| watching\)/);
+  assert.equal(js.split("$('board')").length - 1, 1); assert.match(js, /scorePanel\(\$\('board'\), \{ open: \(\) => joined && \(keys\.Tab \|\| hand\.scores \|\| over \|\| watching\b/);
 }
 console.log('score panel ok');
