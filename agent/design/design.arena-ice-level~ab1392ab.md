@@ -20,7 +20,7 @@ summary: >
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, outside the map,
-  endless ice, blizzard, map edge, 50 damage a second.
+  endless ice, blizzard, map edge, 50 damage a second, glare, white bridge, too bright.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -31,7 +31,7 @@ applies: >
   different halves fair, putting tunnels under a level, teaching bots to
   crouch, building a tunnel that is crouched through, moving the firing ledge
   or a bridge in the cavern,
-  changing the blizzard or the ice outside the map
+  changing the blizzard or the ice outside the map, the level being too bright
 seeded_questions:
   - "What is planned for the ice level, and is it built?"
   - "How big is the ice level compared with Sunder and Sirocco?"
@@ -474,6 +474,10 @@ Built on 2027-01-02:
   in the level, so ground, roofs and blocks go on into each other. In the west the ice
   is blue with folds and cracks, with snow on what is flat. In the east it is grey, and dark
   veins with amber in them run over it. They cost no triangles.
+- **Ice and snow never get brighter than the glow allows** (`MOST` in the same file). Sunlit snow
+  used to set off the Glow setting, and bridge 1 and the west crust were all white.
+  Whoever makes the sun or the snow brighter does not bring that back; `test-ice-glare.js`
+  checks the ceiling. The amber has none, so it still glows.
 - **The line between the halves** is `nest(x, z)` in the same file: the first veins show at
   about x = 8, and from x = 36 on the nest has all of it.
 - **Resin that is round** is in `public/ice-nest.js`: trunks up the canyon walls with roots

@@ -7,14 +7,17 @@
 // summary: >
 //   What the surfaces of ArenaCraft's ice level are made of: blue glacier ice with snow on it in the west, and grey ice with dark veins of resin and glowing
 //   amber grown over it in the east, in one material, and the ribbed resin of the nest's trunks in another. nest(x, z) says how far the nest has come at a place.
-//   Also: ice-skin.js, skin(), resin(), growth picture, veins, cracks, snow, bare ice, frontier of the nest, question 1677, half glacier half nest, amber.
+//   The light on the ice has a ceiling (MOST), or sunlit snow glows until all of it is white.
+//   Also: ice-skin.js, skin(), resin(), growth picture, veins, cracks, snow, bare ice, frontier of the nest, question 1677, half glacier half nest, amber, glare, too
+//   bright, blown out, white bridge, bloom, glow on snow.
 // rationale: >
 //   A glance at a wall has to say which half of the level one is in, and drawing the veins on the ice costs no triangles.
 // applies: >
-//   changing the colours of the ice level, moving the line between glacier and nest, making the nest's veins denser or brighter, a new shape for the ice level
+//   the ice level too bright or too dark, changing the colours of the ice level, moving the line between glacier and nest, making the nest's veins denser or brighter, a new shape for the ice level
 // seeded_questions:
 //   - "How are the veins on the ice level's walls drawn?"
 //   - "Where does the glacier end and the nest begin?"
+//   - "Why was the snow on the ice bridge blown out to white?"
 //   - "ice level material shader nest amber"
 // @scry.entry.end
 // Every surface is drawn from where it lies in the level, so neighbours made of different things (ground, roofs, blocks) go on into each other.
@@ -71,6 +74,13 @@ const BUMP = `\n  #define STEP(x) vec2(dFdx(x), dFdy(x))
 const GLINT = (sharp, much) => `
   { vec3 halfway = normalize(directionalLights[0].direction + geometryViewDir); float s = pow(saturate(dot(normal, halfway)), ${sharp}), up = pow(saturate(dot(normal, normalize(geometryViewDir + vec3(0.0, 0.6, 0.0)))), ${sharp} * 0.5);
     reflectedLight.directDiffuse += (directionalLights[0].color * s + vec3(0.25, 0.35, 0.45) * up) * (${much}) * vColor.rgb; }`;
+// Sunlit snow is brighter than what the glow (bloom in game.js) starts at, 0.4, and a whole floor of it lit itself up until nothing on it could be seen.
+// So the light that falls on ice and snow goes up to FROM as it is and from there ever slower towards MOST; the brightest keeps its drifts, and is a little colder. What shines by itself, the amber, is left alone
+export const FROM = 0.27, MOST = 0.5;
+const DIM = `
+  { vec3 fallen = outgoingLight - totalEmissiveRadiance; float l = dot(fallen, vec3(0.2126, 0.7152, 0.0722)), over = l > ${FROM} ? 1.0 - exp((${FROM} - l) / ${(MOST - FROM).toFixed(4)}) : 0.0;
+    if (over > 0.0) fallen *= (${FROM} + ${(MOST - FROM).toFixed(4)} * over) / l * mix(vec3(1.0), vec3(0.92, 1.0, 1.10) * (0.72 + 0.28 * smoothstep(0.3, 0.65, drift)), over);
+    outgoingLight = fallen + totalEmissiveRadiance; }`;
 const PLACE = (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vUp = normal;');
 
 // snow, ice and the veins that lie on it
@@ -115,7 +125,9 @@ export function skin(clockU) {
         normal = normalize(mix(bumped(normal, -vViewPosition, relief * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition)))), (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lip)); // bent first: bumped() has no answer, and draws black, for a normal that lies in the surface`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.36, 0.045) * (amber * 0.95 + 0.05 * warm * (1.0 - vein) * smoothstep(0.7, 0.1, away) * grown) + vec3(0.002, 0.020, 0.028) * flute * flute * (1.0 - grown) * (1.0 - lies);  // and a little light within the glacier's ice`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLINT('40.0', 'mix(0.10, 0.04, lies * (1.0 - swept)) + 0.22 * vein')}`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLINT('40.0', 'mix(0.10, 0.04, lies * (1.0 - swept)) + 0.22 * vein')}`)
+      .replace('#include <opaque_fragment>', `${DIM}
+      #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'ice skin'; return m;
 }
