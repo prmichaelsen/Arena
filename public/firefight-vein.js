@@ -102,6 +102,12 @@ function resin(uniforms, name, head, cut, shine) {
 }
 function glowPicture() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [at, a] of [[0, 1], [0.25, 0.55], [0.6, 0.14], [1, 0]]) g.addColorStop(at, `rgba(255,150,40,${a})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 
+// the head of the vein, a lump
+function knot(r) {
+  const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position, n = p.count; for (let i = 0; i < n; i++) { const [x, y, z] = [p.getX(i) / r, p.getY(i) / r, p.getZ(i) / r], k = 1 + 0.16 * Math.sin(x * 4.1 + 1) * Math.sin(z * 4.7) + 0.1 * Math.sin(y * 6.3 + x * 3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
+  g.computeVertexNormals(); for (const [k, v] of [['thick', 0], ['far', 0], ['glow', 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(n).fill(v), 1)); return g;
+}
+
 // Draws the nests and the vein of one level. ray: S.rayWorld. plain: Performance mode.
 //   frame(v, dt, now)  v: what the match says ({ front, wave, rest, coming }, view() in ../mode-firefight.js), or null while there is none; then the level's own `show` runs by the clock
 //   front              where the front is drawn, in metres; at: that place
@@ -113,7 +119,7 @@ export function veinLook(scene, { nests, vein }, ray, { plain = false, show = fa
   const maw = new THREE.Mesh(nestGeometry(nests, floorAt), resin({ clock, open }, `firefight nests ${nests.length}`, 'attribute float which, leaf, base; attribute vec2 hinge; uniform float open[12]; varying float vOpen, vLeaf;', `vOpen = open[int(which)]; vLeaf = leaf;
     if (leaf > 0.5) { float turn = vOpen * 2.45 + 0.05 * sin(far * 4.0 + which), c = cos(turn), s = sin(turn); vec2 in_ = transformed.xz - hinge; float l = length(in_), h = transformed.y - base; vec2 d = l > 0.001 ? in_ / l : vec2(0.0); transformed.xz = hinge + d * (l * c - h * s); transformed.y = base + l * s * 0.8 + h * c; }`, { head: 'varying float vOpen, vLeaf;',
     body: `if (vLeaf < -0.5) { float deep = vGlow; diffuseColor.rgb *= 0.15; totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * vOpen * (0.25 + 0.9 * deep * deep + 0.35 * ring) * (0.8 + 0.2 * sin(clock * 5.0)); } else totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * (slit * (0.15 + 0.5 * vOpen) + vGlow * vOpen * 0.10 * ring);` }));
-  const bulb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.22, 0.03) })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+  const bulb = new THREE.Mesh(knot(0.62), resin({ clock }, 'firefight bulb', '', '', { head: '', body: `totalEmissiveRadiance += vec3(${AMBER.join(', ')}) * (0.16 + 1.0 * slit + 0.5 * ring * ring * (0.7 + 0.3 * sin(clock * 6.0)));` })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowPicture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
   halo.scale.setScalar(5.5); body.frustumCulled = maw.frustumCulled = false; group.add(body, maw, bulb, halo); scene.add(group); let seen = false;
   const spot = (m) => { const i = Math.max(0, Math.min(line.length - 1, m * 2)), a = line[Math.floor(i)], b = line[Math.min(line.length - 1, Math.floor(i) + 1)], k = i - Math.floor(i); return a.at.map((v, j) => v + (b.at[j] - v) * k); };
   const wants = (n, v) => { const from = n.from ?? 1; return v.rest ? v.rest < OPENS && from <= v.wave + 1 && v.wave < (v.of ?? 99) : v.coming > 0 && from <= v.wave; };
