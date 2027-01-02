@@ -9,7 +9,7 @@ summary: >
   movement, guns, health, scoring, map, bots, big screen view, live updates,
   what is decided and what is open, rooms (private rooms by link,
   matchmaking), exploding crates and the public copy at arena.us.org. Also: fps, three.js, hot reload, rocket
-  jump, railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
+  jump (half self damage when aiming down, selfDown, rocket-jump.js), railgun, live demo, level.js, exploding crate, chain reaction, crates.js, crate-model.js, kill zone (KILL), explosion.js,
   Vantage (id vantage3, named Vantage V3 until 2027-01-01, look swoop, violet, rails that let shots through, which took the place of the first Vantage and Vantage V2; alien.js: towers, domes and ships outside it), what a room on a removed level gets (gone-levels.js), card (a picture for a level in the Levels menu), Energy Laser (named Rainbow Laser until 2026-12-31; hold to charge, bends towards a target, lock rings, reticle, its sight and the Range Beam's behind the gun: behind.js), dash beam, dash weapon, wing beams, dash.js, lighter gravity after a dash (float, floatFor, dash-float.js), dash-gun.js, launcher.js, black blades that glow white, lightsaber blades, jets, crossbow head, gauntlet,
   projectile assist (bigger hitbox for people's shots, set by the host, in
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
@@ -60,6 +60,7 @@ seeded_questions:
   - "How does the dash beam work, and what did the originator choose?"
   - "What does projectile assist do, and who gets it?"
   - "Do walls stop explosions in Arena?"
+  - "How much does a rocket jump cost, and when does my own rocket cost more?"
   - "How much does the Range Beam slow people, and for how long?"
   - "How long does the Range Beam fire on a full bar?"
   - "How does the third-person camera aim, and what does it let a player see?"
@@ -139,8 +140,14 @@ so players and bots obey the same physics.
   you, and low cover hides you. You stay down until there is room to stand. In
   the air it does not slow you. Bots do not crouch. Not Caps Lock (Macs treat it
   as an on/off switch) and not Ctrl (Ctrl+W closes the tab).
-- **Rocket jump:** fire at your feet as you jump. You take 40% of the damage and
-  all of the push.
+- **Rocket jump:** aim down and fire at your feet as you jump. You take 20% of the
+  damage, so at most 20 health, and all of the push. That is for a rocket fired
+  while you aim 45 degrees or more below level (`DOWN` in `public/rocket-jump.js`).
+  Your own rocket fired any other way, as into a wall ahead, takes 40%, so at
+  most 40. The originator, on 2027-01-02: "half of what it is right now",
+  and "that's only if you're aiming down". The room setting for splash damage
+  never makes either cost more. Grenades take 40% however you aim. Bots follow
+  the same rule.
 - **Jump pads** set your velocity, so a pad always throws you the same way.
   Two small green carets lying flat on each pad show where.
   They are aimed from the gravity setting, and in flight you can only nudge your

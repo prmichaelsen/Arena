@@ -79,7 +79,7 @@ function rocket(d, off, self) {
 { const table = []; for (const [name, d] of [['normal', {}], ['radius 7', { blast: 7 }], ['splash 200%', { splash: 200 }], ['both', { blast: 7, splash: 200 }]]) table.push({ name, direct: rocket(d, null), 'at 0.5 m': rocket(d, 0.5), 'at 1.5 m': rocket(d, 1.5), 'at 3 m': rocket(d, 3), 'at 5 m': rocket(d, 5), 'rocket jump': rocket(d, 0, true) });
   console.table(table); const [n, wide, hard, both] = table;
   assert(n.direct >= 95 && n['at 5 m'] === 0 && wide['at 5 m'] > 0, 'the radius'); assert(hard['at 0.5 m'] >= 100 && hard['at 1.5 m'] >= 100 && hard.direct >= 100, 'at their feet it kills'); assert(hard['at 3 m'] < 60 && hard['at 3 m'] > 0, 'and it fades');
-  for (const x of [wide, hard, both]) assert(x['rocket jump'] <= 40, `a rocket jump costs ${x['rocket jump']}`); assert(both['at 3 m'] >= 100); }
+  for (const x of [wide, hard, both]) assert(x['rocket jump'] <= 20, `a rocket jump costs ${x['rocket jump']}`); assert(both['at 3 m'] >= 100); }
 { // the menu is made from the list, and the page asks for both of its places
   const html = fs.readFileSync(new URL('public/index.html', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8');
   // a name the page imports from here and then gives to something of its own would be that instead

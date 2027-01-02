@@ -9,7 +9,7 @@
 //   the rocket launcher's blast radius and splash damage and whether the Railgun goes through players and how often it bounces (Advanced room
 //   settings, Guns), each with its range, step and normal value. tuned() puts them into the
 //   level that server and page play on. Also: dials.js, DIALS, half speed, bigger players, higher jump, more splash damage, room settings, advanced room
-//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump, hitmarks, damage direction, sideshots, gunfire marks, coords, map coordinates, radar, motion tracker, leaflanding, rules.leafLanding, crouchedge, rules.crouchEdge, landassist, rules.landAssist, vehicleassist, steering help, st.dials, sim.js setDials, dial-menu.js.
+//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump (rocket-jump.js halves it for who aims down), hitmarks, damage direction, sideshots, gunfire marks, coords, map coordinates, radar, motion tracker, leaflanding, rules.leafLanding, crouchedge, rules.crouchEdge, landassist, rules.landAssist, vehicleassist, steering help, st.dials, sim.js setDials, dial-menu.js.
 // rationale: >
 //   Both sides read speed, jump, size and guns from the level, so a changed level is enough for the movement, the bots, the hits, the drawing and the
 //   guide, and nobody in a room can have a value of their own.
@@ -53,7 +53,7 @@ export const clean = (set, from = normal()) => Object.fromEntries(Object.keys(DI
 export function tuned(level, d) {
   if (Object.entries(DIALS).every(([k, x]) => d[k] === x.normal)) return level;
   const run = d.speed / 100, hurt = d.splash / 100, { rocket, rail } = level.weapons, guns = { ...level.weapons };
-  // whoever fires it takes no more of a stronger one than of the normal one, or a rocket jump would kill
+  // whoever fires it takes no more of a stronger one than of the normal one. What a rocket jump costs is half of that (rocket-jump.js)
   if (rocket) guns.rocket = { ...rocket, radius: d.blast, damage: rocket.damage * hurt, self: (rocket.self ?? 0.4) / Math.max(1, hurt) };
   if (rail && (d.pierce || d.bounces)) guns.rail = { ...rail, pierce: !!d.pierce, bounces: d.bounces, reach: 500 }; // metres in all (rail-bounce.js)
   return { ...level,

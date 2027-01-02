@@ -4,7 +4,7 @@
 
 // kind 'rocket' flies and explodes; kind 'beam' hits at once;
 // kind 'pulse' hits everyone within `radius` of whoever fires it, all round, and never them.
-// Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share),
+// Optional for both: colour, push, pellets, spread (radians). Rockets: drop (gravity), self (own damage share), selfDown (that share times this, if they aimed down when they fired: public/rocket-jump.js),
 // size (metres: passing this close to anyone is a hit; it flies as a swarm of particles as wide as its `radius`).
 // `ammo` makes a gun a pickup: nobody starts with it, it is found on the map (see `items`), holds that many
 // shots and is lost on death; finding another adds its shots to yours. A gun without `ammo` is everyone's from the start and never runs out.
@@ -33,7 +33,7 @@
 import { more } from './levels.js'; // the other levels
 
 const weapons = {
-  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, colour: 0xff8a1f,
+  rocket: { name: 'ROCKET', kind: 'rocket', reload: 800, speed: 45, damage: 100, radius: 4, push: 15, self: 0.4, selfDown: 0.5, colour: 0xff8a1f,
     how: 'Left-click to fire. Aim at the ground by their feet: the blast hurts even when you miss. Fire at your own feet as you jump to fly, but it costs you health.' },
   rail: { name: 'RAIL', kind: 'beam', reload: 1000, damage: 90, push: 6, zoom: 2, colour: 0x00e5ff,
     how: 'Left-click to fire. It hits the moment you fire, at any distance, and a shot to the head does double damage.' },

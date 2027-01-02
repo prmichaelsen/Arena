@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as S from './shared.js';
 import { holder } from './guns.js';
 import { pickup } from './powers.js';
+import { ownShare } from './rocket-jump.js';
 
 const HEALTH = 100; // what everyone starts a life with
 const tidy = (n) => String(Math.round(n * 10) / 10), secs = (ms) => `${tidy(ms / 1000)} s`;
@@ -27,7 +28,7 @@ export function gunFacts(w) {
     const blast = (d) => Math.max(0, Math.round(w.damage * (1 - d / w.radius))), direct = blast(Math.max(0.1, w.size || 0) + 0.05);
     add('Damage', `${direct} for a direct hit: ${kills(direct)}`);
     add('Blast', `reaches ${tidy(w.radius)} m from where it goes off, weaker further out`);
-    const own = Math.round(w.damage * (w.self ?? 0.4)); add('To yourself', own ? `up to ${own}` : 'none');
+    const [own, jump] = [false, true].map((down) => Math.round(w.damage * ownShare(w, down))); add('To yourself', !own ? 'none' : jump < own ? `up to ${own}, or up to ${jump} if you aim down as you fire` : `up to ${own}`);
     add('Flight', `${w.speed} m/s${w.drop ? ', and it drops as it goes' : ', in a straight line'}`);
     if (each > 3) add('Per second', `${Math.round(direct * each)} if every shot hits`);
     const from = w.radius < 2 ? [0.5, 1] : [1, 2, 3, 5, 7].filter((d) => d < w.radius);

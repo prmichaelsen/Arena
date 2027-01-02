@@ -18,7 +18,7 @@
 //   - "mirewood edge wall rocket jump height"
 // @scry.entry.end
 // The wall follows the ground: it is OVER higher than anything one can stand on within reach of it. Its steps are low enough to run along.
-export const EDGE = 66, WALL = 4, BAND = 12, TREETOP = 56; // metres: from the middle to the wall, how wide the wall is, how deep the trees behind it are, and how high they stop people
+export const EDGE = 66, WALL = 4, BAND = 12, TREETOP = 150; // metres: from the middle to the wall, how wide the wall is, how deep the trees behind it are, and how high they stop people
 export const OUT = EDGE + WALL, FAR = OUT + BAND; // where the trees begin, and where the bog does
 const OVER = 4.3; // a jump rises 3.1 m, and with Land Assist one still gets onto a ledge half a metre higher
 const REACH = 12; // how far off a jump at a run can begin that is at its highest at the wall: 11.3 m. Who hops along the wall gets twice as fast and more, so the wall falls slowly after a hill (STEP)

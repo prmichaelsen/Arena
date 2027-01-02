@@ -101,7 +101,7 @@ second till they die."
 Seen from the side, from the forest on the left to the outside on the right:
 
 ```
-                         56 m | | | | | | |
+                        150 m | | | | | | |
                               | | | | | | |
                               | trees, all |
    a rocket jump              | one solid  |
@@ -120,11 +120,13 @@ Seen from the side, from the forest on the left to the outside on the right:
   slowly after a hill, as who hops along it gets twice as fast as a run.
   One can run all the way round on it.
 - **A rocket jump** from the ground beside it clears its top by nearly 3 m or more
-  and costs 29 health. With the room setting Leaf Landing the leaves are
+  and costs 14 health. With the room setting Leaf Landing the leaves are
   another way up.
-- **The trees** behind it are one solid in the rules, 12 m deep and 56 m high.
-  With up to four rockets, which is more than one survives, people get to 31 m
-  from the wall. The highest leaves beside it, for Leaf Landing, hang at 28 m.
+- **The trees** behind it are one solid in the rules, 12 m deep and 150 m high.
+  Whoever fires rocket after rocket at them, aiming down, climbs them. With 150
+  health that gets one to 108 m since 2027-01-02, when a rocket jump began to
+  cost half. Before that it was 56 m, as high as the trees then were. The highest
+  leaves beside them, for Leaf Landing, hang at 28 m.
 - **The fog in them** is drawn by how far past the wall a thing is
   (`hazy()` in `public/forest-edge.js`), so nothing is seen past about 5 m in.
   Sight inside the forest is not touched by it.
@@ -246,7 +248,7 @@ is the same shape, turned (`tree-walks.js`):
   They see and shoot someone on a walkway, and from it, as far as the fog
   allows: 25 m.
 - **A rocket jump** straight under a walkway can also just reach it, for
-  about 39 health.
+  about 20 health.
 - **After a change to the ground** run `test-tree-walks.js`. The first
   fungus and the platform follow the ground, the walkway stays at 18.
 

@@ -46,8 +46,8 @@ function arena(mode = 'deathmatch', bots = 0, id = 'mirewood') {
   return { st, sim, log, run, join, put: (p, at, more) => Object.assign(p, { p: [...at], v: [0, 0, 0], hist: [], bogged: 0, cold: 0, dead: false, ...more }), kills: () => log.filter((m) => m.t === 'kill') };
 }
 // Somebody at `from` who jumps, fires a rocket at their feet and holds towards `yaw`, as the page does it: it moves them and the server throws them. more: fires again when they can, `down` as steeply as that
-function rocketJump(a, me, from, yaw, { shots = 1, pitch = -Math.PI / 2, secs = 4, until } = {}) {
-  a.put(me, from, { hp: 100, cool: {}, ready: 0, bars: {}, dash: null }); const e = { p: [...from], v: [0, 0, 0], ground: true }; let fired = 0, at = -9, high = -99;
+function rocketJump(a, me, from, yaw, { shots = 1, pitch = -Math.PI / 2, secs = 4, hp = 100, until } = {}) {
+  a.put(me, from, { hp, cool: {}, ready: 0, bars: {}, dash: null }); const e = { p: [...from], v: [0, 0, 0], ground: true }; let fired = 0, at = -9, high = -99;
   for (let t = 0; t < secs; t += DT) {
     for (let i = 0; i < 2; i++) S.move(e, { ...still, f: 1, yaw, jump: t < 0.03 }, DT / 2);
     me.p = [...e.p]; if (fired < shots && t > 0.05 && t - at > 0.85) { const from = a.log.length; me.ammo = { rocket: 9 }; a.sim.message(me.id, { t: 'fire', w: 'rocket', d: S.dir(yaw, pitch) }); if (a.log.slice(from).length || true) { fired++; at = t; } }
@@ -83,8 +83,8 @@ function rocketJump(a, me, from, yaw, { shots = 1, pitch = -Math.PI / 2, secs = 
   for (const d of SIDES) { for (let k = -FAR + 0.5; k < FAR; k += 0.5) for (const far of [OUT + 0.1, OUT + 6, FAR - 0.1]) for (const y of [0, 10, 30, TREETOP - 2]) { const [x, z] = spot(d, k, far); assert(S.blocked([x, y, z])); }
     for (const k of [-60, -30, 0, 30, 60]) { const [x, z] = spot(d, k, 68), y = topAt(x, z), e = { p: [x, y + 0.01, z], v: [0, 0, 0], ground: true }; for (let i = 0; i < 500; i++) S.move(e, { ...still, f: 1, yaw: yawTo(...d), jump: i < 300 && i % 200 < 9 }, FINE); assert(out(e.p) < OUT && onWall(e), `walked into the trees at ${show(e.p)}`);
       const o = [x, y + 1.6, z]; assert(S.rayWorld(o, [d[0], 0, d[1]]) < 2.01, 'a shot ends at the first tree');
-      for (const pitch of [-1.57, -1.3, -1, -0.6]) for (const back of [0, Math.PI]) { tries++; const r = rocketJump(a, me, [x, y + 0.01, z], yawTo(...d) + back, { shots: 4, pitch, secs: 6 }); high = Math.max(high, r.high); assert(out(r.e.p) < OUT || r.hp === 0, `over the trees, at ${show(r.e.p)}`); } } }
-  console.log(`${tries} rocket jumps from the wall with up to four rockets each: the highest gets to ${high.toFixed(0)} m, and the trees stop people up to ${TREETOP}`); 
+      for (const pitch of [-1.57, -1.35, -1.3, -1.25, -1, -0.6]) for (const back of [0, Math.PI]) { tries++; const r = rocketJump(a, me, [x, y + 0.01, z], yawTo(...d) + back, { shots: 9, hp: 150, pitch, secs: 12 }); high = Math.max(high, r.high); assert(out(r.e.p) < OUT || r.hp === 0, `over the trees, at ${show(r.e.p)}`); } } }
+  console.log(`${tries} rocket jumps from the wall with up to nine rockets each and 150 health: the highest gets to ${high.toFixed(0)} m, and the trees stop people up to ${TREETOP}`); 
   const leaf = Math.max(...leafBunches(S).filter((b) => out(b[0]) > EDGE - 15).map((b) => b[0][1])); console.log(`the highest leaves beside the wall, which people stand on with Leaf Landing, lie at ${leaf.toFixed(0)} m`); assert(high < TREETOP - 10 && leaf + 13 < TREETOP);
 }
 const far = (m, d = SIDES[0], up = -0.99) => { const [x, z] = spot(d, 0, FAR + m); return [x, up, z]; };

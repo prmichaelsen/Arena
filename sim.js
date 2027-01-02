@@ -18,6 +18,7 @@ import { NEWBIE, newbie } from './newbie.js';
 import { MODES, RUN, SICK_GUN, TEAMS, isMode, limitOf } from './public/modes.js';
 import { KITS, isKit, outfit } from './public/kits.js';
 import { changes, clean, tuned } from './public/dials.js';
+import { aimsDown, ownShare } from './public/rocket-jump.js';
 import { levelOf, updateSaved } from './public/gone-levels.js';
 import { care, hand, lookout, shake } from './bot-kit.js';
 import { dashTime, inDash, safeDash } from './bot-dash.js';
@@ -300,7 +301,7 @@ export function create(st, level, { send, cast }) {
       push(p, away.map((x) => x * power * (w.push ?? 15)));
       // a crate leaves nobody alive who is right beside it and in sight of it, riders too; those who cannot die only take the blast
       const certain = w.kill && !p.dummy && !p.wander && !p.flyer && gap(p, at, 0) <= w.kill && exposed(at, p.p, p.beast ? high(p) : S.stature(p), p);
-      hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? w.self ?? 0.4 : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name, 0, r.from ?? at); // a vehicle takes half of it for its riders; what nobody fired, as a crate or a wreck, hurts from where it is
+      hurt(p, certain ? Math.max(Math.ceil(p.hp), w.damage) : w.damage * power * (p.id === r.by ? ownShare(w, r.down) : 1) * (p.car ? 0.5 : 1), st.players[r.by], w.name, 0, r.from ?? at); // a vehicle takes half of it for its riders; what nobody fired, as a crate or a wreck, hurts from where it is
     }
     cars.blast(at, w, r);
   }
@@ -467,7 +468,7 @@ export function create(st, level, { send, cast }) {
       const d = spread ? unit(aim.map((x) => x + (Math.random() - 0.5) * 2 * spread)) : aim;
       const o = w.grid ? beside(w, n, d, mid) : mid; // several barrels side by side
       if (w.kind === 'rocket') {
-        const r = { id: st.nextId++, by: p.id, from: [...p.p], mine: p.car?.id, w, pad, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
+        const r = { id: st.nextId++, by: p.id, from: [...p.p], mine: p.car?.id, down: aimsDown(aim), w, pad, p: o, v: d.map((x, i) => x * w.speed + (i === 1 ? w.lift || 0 : 0)), born: now };
         st.rockets.push(r);
         cast({ t: 'rocket', id: r.id, by: p.id, w: weapon, p: round(o), v: round(r.v), drop: w.drop || 0, size: w.size || 0, r: w.radius, c, s: w.sound });
         continue;
