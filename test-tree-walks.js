@@ -21,9 +21,11 @@ import * as sim from './sim.js';
 import { DECK } from './level-forest.js';
 import { RAIL } from './tree-walks.js';
 import { leafless } from './public/walks.js';
+import { normal, tuned } from './public/dials.js';
 S.checkLevel(level);
-const levels = S.allLevels(level), l = levels.find((x) => x.id === 'mirewood'); S.setLevel(l);
-const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0 }, bad = [], show = (p) => p.map((v) => v.toFixed(1)).join(', '), ground = (x, z) => S.ground.height(x, z);
+// `node test-tree-walks.js leaves`: the ways up and the rails once more, in a room where people land on leaves (leaf-landing.js)
+const LEAVES = process.argv[2] === 'leaves', levels = S.allLevels(level), bare = levels.find((x) => x.id === 'mirewood'), l = LEAVES ? tuned(bare, { ...normal(), leaflanding: 1 }) : bare; S.setLevel(l);
+const DT = 1 / 125, idle = { f: 0, s: 0, jump: false, yaw: 0, ...(LEAVES ? { leaves: true } : {}) }, bad = [], show = (p) => p.map((v) => v.toFixed(1)).join(', '), ground = (x, z) => S.ground.height(x, z);
 const body = (p) => ({ p: [p[0], p[1] + 0.02, p[2]], v: [0, 0, 0], ground: false }), head = (a, b) => Math.atan2(a[0] - b[0], a[2] - b[2]), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const { floors, trees, rails } = l.walks, decks = floors.filter((f) => f.y === DECK), nests = floors.filter((f) => f.y < DECK), shelves = l.pads.filter((p) => p.shelf), first = shelves.filter((_, i) => i % 2 === 0), second = shelves.filter((_, i) => i % 2);
 const onDeck = (e) => e.ground && Math.abs(e.p[1] - DECK) < 0.1, onNest = (e) => e.ground && nests.some((f) => Math.abs(e.p[1] - f.y) < 0.1 && e.p[0] > f.x0 && e.p[0] < f.x1 && e.p[2] > f.z0 && e.p[2] < f.z1);
@@ -40,7 +42,7 @@ const onDeck = (e) => e.ground && Math.abs(e.p[1] - DECK) < 0.1, onNest = (e) =>
 function leapAt(from, to, far, aim, after) {
   const e = body(from); let jumps = 0, thrown = false, top = -99;
   for (let t = 0; t < 6; t += DT) {
-    const d = flat(e.p, to), jump = e.ground && !jumps && d < far && t > 0.05, yaw = head(jumps && d > 0.6 ? e.p : from, to) + (jumps ? 0 : aim), ev = S.move(e, thrown ? { ...idle, f: after === null ? 0 : 1, yaw: after ?? 0 } : { f: 1, s: 0, jump, yaw }, DT);
+    const d = flat(e.p, to), jump = e.ground && !jumps && d < far && t > 0.05, yaw = head(jumps && d > 0.6 ? e.p : from, to) + (jumps ? 0 : aim), ev = S.move(e, thrown ? { ...idle, f: after === null ? 0 : 1, yaw: after ?? 0 } : { ...idle, f: 1, jump, yaw }, DT);
     if (ev === 'jump') jumps++; if (ev === 'pad') thrown = true; top = Math.max(top, e.p[1]);
     if (e.ground && (thrown || (jumps && t > 0.3))) break;
   }
@@ -63,7 +65,7 @@ first.forEach((one, i) => {
   // the second jump is over nothing: whoever walks off falls to the ground
   const f = nests.reduce((m, x) => (Math.hypot((x.x0 + x.x1) / 2 - two.p[0], (x.z0 + x.z1) / 2 - two.p[2]) < Math.hypot((m.x0 + m.x1) / 2 - two.p[0], (m.z0 + m.z1) / 2 - two.p[2]) ? x : m)), e = body([(f.x0 + f.x1) / 2 + f.open[0] * 1.9, f.y, (f.z0 + f.z1) / 2 + f.open[1] * 1.9]), yaw = head(e.p, two.p);
   for (let t = 0; t < 4; t += DT) assert.notEqual(S.move(e, { ...idle, f: 1, yaw }, DT), 'pad', `way ${i + 1}: walked onto the second fungus`);
-  assert(e.p[1] < 8, `way ${i + 1}: walked off at ${show(e.p)} and did not fall`);
+  assert(e.p[1] < (LEAVES ? f.y - 0.5 : 8), `way ${i + 1}: walked off at ${show(e.p)} and did not fall`);
 });
 assert.deepEqual(bad, []);
 { // and for people who look at the fungus, run, jump and hold W without turning again, from in front of it and from up to 34 degrees to the side
@@ -78,7 +80,7 @@ assert.deepEqual(bad, []);
   }
 }
 
-{ // ---------- nobody gets up without them ----------
+if (!LEAVES) { // ---------- nobody gets up without them: by way of the leaves they do ----------
   const shut = { ...l, pads: [] }; let most = -9, where; // the same level without its fungi throwing anyone: how high do running and jumping get, from everywhere near a tree, a platform or a walkway?
   S.setLevel(shut); let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let n = 0; n < 1500; n++) {
@@ -106,6 +108,8 @@ assert.deepEqual(bad, []);
   assert(S.rayWorld(at(0.5 / n, RAIL.high - 0.04), o) < 1, 'a shot goes through the bar'); assert(S.rayWorld(at(0.5 / n, 0.4), o) > 1.5, 'a shot does not go under the bar'); assert(S.rayWorld([at(0.5, 0)[0] + o[0], y - 3, at(0.5, 0)[2] + o[2]], [0, 1, 0]) < 3, 'a shot goes through the planks');
 }
 assert.deepEqual(bad, []);
+
+if (LEAVES) { console.log('tree walks with leaves to land on ok'); process.exit(0); }
 
 { // ---------- a fall, and the way the leaves are kept off ----------
   const d = decks.find((f) => f.along === 0 && f.x1 - f.x0 > 8), e = body([(d.x0 + d.x1) / 2, DECK, (d.z0 + d.z1) / 2]); S.move(e, idle, DT); let t = 0; for (; t < 5 && (t < 0.2 || !e.ground); t += DT) S.move(e, { ...idle, f: 1, yaw: 0, jump: t < 0.1 }, DT);

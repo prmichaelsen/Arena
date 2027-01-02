@@ -8,13 +8,16 @@ summary: >
   trails, how thick fog works (how far players and bots see), how bogs
   slow people, what is solid and what is only for show, and how the
   plants are drawn cheaply, and the wooden walkways 18 m up in the trees
-  with their four ways up of two trick jumps each. Also: treetops, top
+  with their four ways up of two trick jumps each, and the room setting
+  Leaf Landing, which lets people jump up through the leaves and stand on
+  them. Also: leaf landing, leaf bunches, one-way platforms, drop through
+  with crouch, leaf-landing.js, forest-plan.js, treetops, top
   canopy, treetops.js, tree walkways,
   tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level,
   King of the Hill circle 6.25 m, fog, bog, swamp, wading,
   level-forest.js, public/forest.js, public/fog.js, forest-art.js,
   test-forest.js, fog sight distance, wood, bogs, SIGHT, veil.
-tags: ["topic:arena", "arena", "topic:level-design", "level-design", "mirewood", "forest", "fog", "bogs"]
+tags: ["topic:arena", "arena", "topic:level-design", "level-design", "mirewood", "forest", "fog", "bogs", "topic:leaf-landing", "leaf-landing"]
 rationale: >
   Fog and bogs change rules that the browser, the server and the bots
   share, so the reasons have to be in one place.
@@ -22,7 +25,8 @@ applies: >
   changing the Mirewood level, giving another level thick fog or water
   that slows people, adding an effect with a shader of its own, moving a
   tree walkway or a way up to one, changing the height of the hills,
-  changing the trees or their treetops
+  changing the trees or their treetops, changing where people can stand in
+  the trees
 seeded_questions:
   - "How far can players and bots see in Mirewood?"
   - "How do bogs slow a player?"
@@ -31,6 +35,8 @@ seeded_questions:
   - "How do players get up to the walkways in Mirewood's trees?"
   - "Which trees on Mirewood have a canopy on top?"
   - "mirewood tree walkways height rails fall damage"
+  - "Can players stand on the leaves in Mirewood?"
+  - "leaf landing one-way platforms mirewood"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -191,6 +197,50 @@ giant, and the metal ruins. Logs are low enough to run over.
 Only for show: ferns, grass, bushes, reeds, lily pads, leaves, boughs,
 vines, moss, mushrooms, and the rocks and trees behind the edge. They
 can hide a crouching player from other people, but not from bots.
+With Leaf Landing on, leaves hold people up, from above only.
+
+## Leaf Landing
+
+The originator, on 2027-01-02, about the flat bunches of leaves that stick
+out of the branches: "you can jump from underneath those and [...] go
+through them. But if you, uh, fall on top of them, you land on them. So then
+people could actually like run around in the trees, and you could shoot
+through them."
+
+It is a room setting, **Leaf Landing**, and off unless the host ticks it
+(`leaflanding` in `public/dials.js`, the rules in `public/leaf-landing.js`).
+
+| what someone does                 | what happens                                       |
+|-----------------------------------|----------------------------------------------------|
+| comes up under a bunch            | passes through it                                  |
+| falls onto a bunch                | lands on it, and can walk, run and jump            |
+| walks to where two bunches overlap | steps onto the next, up to 1 m higher or lower    |
+| walks over the edge               | falls                                              |
+| taps crouch on a bunch            | drops through that one                             |
+| holds crouch                      | falls through every bunch until letting go         |
+| shoots, up or down                | every shot, rocket and grenade passes, as without  |
+| is a bot                          | falls through, so that none is stuck in a tree     |
+
+- **Which leaves.** All that are drawn: about 1,000 bunches at the ends of
+  boughs, 3.4 to 13 m over the ground, and about 1,370 in the treetops.
+- **The top** of each is a flat oval, tilted as the bunch is drawn (17
+  degrees at most), 0.43 of its width from the middle to the edge. Feet are
+  0.12 m from the drawn leaves on average.
+- **Where they are.** `public/forest-plan.js` works it out from the fixed
+  seed, without three.js. The page draws from it and lands people with it.
+  The server moves only bots and dashes, which pass through leaves, but the
+  same file gives it the same tops.
+- **Getting up.** A jump rises 3.1 m, so from flat ground nearly every bunch
+  is too high: a running jump reaches 14 of them, and from the stones, logs
+  and ruins another 65. From those, jumps lead to 97% of all bunches inside
+  the map. At a jump height of 150% a running jump reaches 120.
+- **The walkways** can then be reached without the fungi, in 5 jumps at
+  least. Nothing that a mode needs is up there, and the four ways up work as
+  before (`node test-tree-walks.js leaves`).
+- **King of the Hill.** Over three of its seven places one bunch hangs so
+  low (4.6 to 5.4 m) that someone standing on it is still in the circle.
+- **The Sandbox** has it at the three trees of its walkway, 12 m up and
+  higher: take the jetpack.
 
 ## How it is drawn
 

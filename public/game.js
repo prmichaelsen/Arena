@@ -1596,7 +1596,7 @@ export function start(keep) {
       }
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
-        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9, mine);
+        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9 && !S.onLeaves(p), mine);
         if (c > 0.01 && !seated) { // crouched against a thin wall: drawn a little back, so that the head does not come out of its far side
           const to = drawnBack(p, w.mesh.rotation.y), was = u.back ??= [0, 0], soft = 1 - Math.exp(-20 * dt);
           for (const j of [0, 1]) { was[j] += (to[j] - was[j]) * soft; w.mesh.position[j ? 'z' : 'x'] += was[j] * c; }
@@ -1659,7 +1659,7 @@ export function start(keep) {
     readPad(dt);
     if (ride && !wheel) { const c = cars.cars.get(ride.id); if (c) { me.p = cars.sit(c, ride.seat, new THREE.Vector3()).toArray(); me.v = [...c.v]; me.low = true; me.ground = false; } }
     if (alive && !over && locked()) {
-      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw };
+      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;

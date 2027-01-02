@@ -5,11 +5,11 @@
 // weight: 0.65
 // tags: ["topic:arena", "arena", "topic:room-settings", "room-settings", "topic:dials", "dials", "player-speed", "player-size", "jump-height", "rocket-blast"]
 // summary: >
-//   The numbers the host of an ArenaCraft room sets for everyone in it, bots included: player speed, player size, jump height and whether marks show where a hit and nearby gunfire came from (Room settings), and
+//   The numbers the host of an ArenaCraft room sets for everyone in it, bots included: player speed, player size, jump height, whether marks show where a hit and nearby gunfire came from and whether people land on leaves (Room settings), and
 //   the rocket launcher's blast radius and splash damage and whether the Railgun goes through players and how often it bounces (Advanced room
 //   settings, Guns), each with its range, step and normal value. tuned() puts them into the
 //   level that server and page play on. Also: dials.js, DIALS, half speed, bigger players, higher jump, more splash damage, room settings, advanced room
-//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump, hitmarks, damage direction, sideshots, gunfire marks, st.dials, sim.js setDials, dial-menu.js.
+//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump, hitmarks, damage direction, sideshots, gunfire marks, leaflanding, rules.leafLanding, st.dials, sim.js setDials, dial-menu.js.
 // rationale: >
 //   Both sides read speed, jump, size and guns from the level, so a changed level is enough for the movement, the bots, the hits, the drawing and the
 //   guide, and nobody in a room can have a value of their own.
@@ -32,6 +32,7 @@ export const DIALS = {
   jump: { name: 'Jump height', min: 50, max: 200, step: 10, normal: 100, unit: '%' },
   hitmarks: { name: 'Show where hits come from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A thin red mark near the edge of the screen points to where the shot came from.' },
   sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
+  leaflanding: { name: 'Leaf Landing', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'On Mirewood you can jump up through the leaves and land on them. Crouch to drop through. Shots pass through.' }, // leaf-landing.js
   blast: { name: 'Rocket blast radius', min: 2, max: 8, step: 0.5, normal: 4, unit: ' m', more: true, group: 'Guns' },
   splash: { name: 'Rocket splash damage', min: 50, max: 200, step: 10, normal: 100, unit: '%', more: true, group: 'Guns', about: 'Your own rockets never hurt you more than usual up close, so a rocket jump stays cheap.' },
   pierce: { name: 'Railgun goes through players', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], more: true, group: 'Guns', about: 'One shot hits everyone in line.' },
@@ -51,7 +52,7 @@ export function tuned(level, d) {
   if (rocket) guns.rocket = { ...rocket, radius: d.blast, damage: rocket.damage * hurt, self: (rocket.self ?? 0.4) / Math.max(1, hurt) };
   if (rail && (d.pierce || d.bounces)) guns.rail = { ...rail, pierce: !!d.pierce, bounces: d.bounces, reach: 500 }; // metres in all (rail-bounce.js)
   return { ...level,
-    rules: { ...level.rules, speed: level.rules.speed * run, jump: level.rules.jump * Math.sqrt(d.jump / 100), size: d.size / 100 }, // the height of a jump goes with the square of its speed
+    rules: { ...level.rules, speed: level.rules.speed * run, jump: level.rules.jump * Math.sqrt(d.jump / 100), size: d.size / 100, ...(d.leaflanding ? { leafLanding: true } : {}) }, // the height of a jump goes with the square of its speed
     weapons: guns,
     // a belt may go twice as fast as people run and no faster (checkLevel), or nobody could turn off it, so in a slow room belts are slower too
     ...(level.belts ? { belts: level.belts.map((b) => ({ ...b, v: b.v.map((x) => x * Math.min(1, run)) })) } : {}) };

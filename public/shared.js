@@ -4,6 +4,7 @@ import { terrain, checkGround, CLIMB } from './terrain.js';
 import { hold, off } from './lips.js';
 import { keepIn } from './slots.js';
 import { floating, weight, floatOk } from './dash-float.js';
+import { land, leafTops, letGo, standing as onTop, walkOn } from './leaf-landing.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
 
@@ -72,6 +73,9 @@ export let bogs = [];
 export let melt = []; // pools of meltwater to be drawn (ice-melt.js)
 export let slots = []; // narrow tunnels that run aslant (slots.js)
 export let lips = []; // low rails along the edges of floors (lips.js)
+export let leafLanding = false; // Leaf Landing, a room setting: people land on bunches of leaves (leaf-landing.js)
+const leaves = () => leafTops({ ground, boxes, pads, walks, wood });
+export const onLeaves = (p) => leafLanding && onTop(leaves(), p); // are these feet on one?
 export let circles = []; // places on the floor that play music (music.js)
 // Thin ice: boxes marked `pane`. They stop people, shots and bots' eyes as any box does, and blasts besides, which reach through every other wall.
 // People see through them, as they are drawn in public/thin-ice.js. Mark one `bare` as well.
@@ -91,6 +95,7 @@ export function setLevel(l) {
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
   switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; melt = l.melt ?? []; circles = l.circles ?? [];
+  leafLanding = !!l.rules.leafLanding && !!(wood || walks);
   panes = boxes.filter((b) => b.pane);
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; LOST = chasm?.y ?? bounds.min[1] - 12; return; }
@@ -395,13 +400,15 @@ function thrown(e) {
   return event;
 }
 
-// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw}. f is forward, s is right.
+// e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw, leaves}. f is forward, s is right. leaves: lands on leaves, in a room where people do.
 // e.slowed: the share of their speed a Range Beam leaves them, 1 or nothing for all of it. A jump already in the air when it
 // catches them lands where it would have; the next one starts slowed, so hopping is no way round it, and a jetpack is slowed too.
 // Returns 'jump', 'pad' or null, so the caller can play a sound.
 export function move(e, input, dt) {
   if (e.dash) return rush(e, dt);
   let event = null;
+  let leafy = leafLanding && input.leaves ? leaves() : null; // null for bots: they fall through
+  if (leafy && input.crouch) { if (e.ground) letGo(leafy, e, slide); leafy = null; }
   const sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
   let dx = -sin * input.f + cos * input.s, dz = -cos * input.f - sin * input.s;
   const len = Math.hypot(dx, dz);
@@ -440,7 +447,7 @@ export function move(e, input, dt) {
   const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));
   const t = dt / n;
   for (let i = 0; i < n; i++) {
-    const from = (ground || lips.length) && [...e.p];
+    const from = (ground || lips.length) && [...e.p], onLeaf = leafy && e.ground && onTop(leafy, e.p);
     for (const a of [0, 2]) {
       const before = [...e.p];
       if (!slide(e, a, e.v[a] * t)) continue;
@@ -456,16 +463,17 @@ export function move(e, input, dt) {
     if (ground) onto(e, from);
     if (lips.length && e.v[1] <= 0 && hold(lips, e, HALF, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
-      const under = footing(e.p), to = under === null && len > 0 ? across(e.p, dx, dz) : null;
+      const floor = footing(e.p), under = leafy ? walkOn(leafy, e.p, floor, STEP, onLeaf) : floor, to = under === null && len > 0 && !onLeaf ? across(e.p, dx, dz) : null;
       if (under !== null) { e.p[1] = under + 1e-4; e.v[1] = 0; continue; }
       if (to) {
         const part = Math.min(1, Math.hypot(e.v[0], e.v[2]) * t / Math.max(to.far, 1e-3));
         slide(e, 1, (to.top + 1e-4 - e.p[1]) * part); e.v[1] = 0; continue;
       }
     }
-    const down = e.v[1] <= 0;
+    const down = e.v[1] <= 0, high = e.p[1];
     if (slide(e, 1, e.v[1] * t)) { e.ground = down; e.v[1] = 0; }
     else if (e.v[1]) e.ground = false; // no fall speed: landed earlier in this same step
+    if (leafy && down) land(leafy, e, high, (p) => !blocked(p, tall(e)));
     if (ground) onto(e, from);
   }
   return thrown(e) ?? event;
