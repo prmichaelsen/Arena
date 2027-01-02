@@ -56,6 +56,7 @@ import { muzzleFlashes } from './muzzle.js';
 import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
+import { haze } from './cavern-haze.js';
 import * as gfx from './graphics.js';
 import { local } from './local.js';
 import { screen, watchShaders } from './screen.js';
@@ -231,7 +232,7 @@ export function start(keep) {
   function buildWorld() {
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
-    scene.background.set(S.SKY); scene.fog.color.set(S.fog?.colour ?? S.SKY);
+    scene.background.set(S.SKY); scene.fog.color.set(S.fog?.colour ?? S.SKY); gfx.piece('haze', () => haze(S.LAND?.haze));
     misty = null; space.visible = !S.murk; air.intensity = S.murk ? 2.6 : 2.2; sun.intensity = S.murk ? 0.5 : 1.6; // no sky is seen through thick fog, and nothing has a sunny side
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);

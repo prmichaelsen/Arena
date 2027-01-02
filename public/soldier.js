@@ -3,6 +3,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { holder, oneHanded } from './guns.js';
 import { beltAt } from './shared.js';
 import { onBack } from './on-back.js';
+import { clear } from './cavern-haze.js';
 
 // The animated fighter. Legs come from recorded clips (idle, run, crouch, jump), turned towards
 // wherever the fighter is going; the upper body is turned back to face the aim, and the
@@ -52,7 +53,7 @@ function reach(upper, lower, end, to, pole) {
 export function flasher(materials) {
   const flash = { value: 0 };
   for (const m of materials) m.onBeforeCompile = (shader) => {
-    shader.uniforms.flash = flash;
+    shader.uniforms.flash = flash; clear(shader);
     shader.fragmentShader = `uniform float flash;\n${shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.02, 0.0), flash);')}`;
   };
   return (k) => { flash.value = k; };

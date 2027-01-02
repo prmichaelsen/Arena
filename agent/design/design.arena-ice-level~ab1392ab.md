@@ -18,7 +18,7 @@ summary: >
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
-  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges.
+  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -437,6 +437,11 @@ Built on 2027-01-02:
   `ice-nest-places.js` says where the trunks stand. Nobody is stopped by any of it.
 - **Icicles** hang on the edges of roofs and bridges, and the two closed bridges have a round
   hull with hoops, of ice on bridge 2 and resin on bridge 3 (`public/ice-hang.js`).
+- **The cavern's pit** fades into an icy blue from just below the lower bridge, and a faint
+  blue fog lies in the cavern and nowhere else (`public/cavern-haze.js`, numbers in `HAZE` in
+  `ice-cavern.js`). Over the cavern's whole length a wall is a tenth fog. People have none of it,
+  so they stand out as they did. Bots see what they saw before. On our server, which has no graphics
+  card, a picture took as long with it as without: +0.2% looking down (-5.3 to +4.3%), -2.2% looking across (-3.6 to +1.4%).
 - **No eggs and no pupae.** Creatures are born as live larvae, and question 1751 asks about pupae.
 - The canyon's floor is one surface now, also where a tunnel runs under it, and the row of
   teeth at the east base's ramp is gone.

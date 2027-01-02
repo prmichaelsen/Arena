@@ -29,6 +29,8 @@ export const DOME = { pts: AXIS, half: rz, y0: 4, y1: roof };
 // how high the dome is so far from the oval's middle line, and how far out it is that high
 export const HOLLOW = { pts: AXIS, half: WALL }; // what the ice round it leaves free
 const wide = (y) => rz * Math.sqrt(1 - ((y - DOME.y0) / (DOME.y1 - DOME.y0)) ** 2);
+// the picture only (public/cavern-haze.js): a faint blue fog in an egg that fits under the dome, and what the pit fades into below the lower bridge
+export const HAZE = { at: [MID, -6, 0], size: [rx, roof + 6, rz], colour: 0x5b9cc4, much: 0.0018, deep: [-11.5, -38] };
 export const chasm = { y: LOST, min: [MID - rx - 1, -rz - 1], max: [MID + rx + 1, rz + 1] };
 // The corner between the lower bridge's east side and the way up to the north canyon: SLANT is the edge of what fills it, from the cavern's wall to the bridge.
 // Nothing like it is at the south end, where the labyrinth begins
@@ -90,7 +92,7 @@ export function cavern({ on, lid }) {
   ];
   const items = [{ p: lower(0), hp: 100, wait: 30000 }, ...nests.map(({ p: [x, z, y] }) => ({ p: [x, y + 0.02, z], hp: 100, wait: 30000, leap: true }))];
   const spawns = [[-41, 2.5], [-33, -2.5], [45, 2.5], [56, 1], [19, -35.5]].map(([x, z]) => on(x, z, 0.05));
-  return { roofs: [...roofs, WEDGE], boxes, lips, ways, items, spawns, land: { domes: [DOME], veins: veins(), doors: [{ x: [e + 0.5, e + 3], z: 6, y: 5 }] } };
+  return { roofs: [...roofs, WEDGE], boxes, lips, ways, items, spawns, land: { domes: [DOME], veins: veins(), haze: [HAZE], doors: [{ x: [e + 0.5, e + 3], z: 6, y: 5 }] } };
 }
 
 // veins of resin up the wall of the eastern half, for the picture: each a list of points. Every fourth glows. Above the way in from the east there are none
