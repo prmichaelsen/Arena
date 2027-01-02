@@ -49,7 +49,7 @@ async function client(room, name) {
 const json = async (p) => (await fetch(site + p)).json(), make = async () => (await json('/room')).code;
 const srv = spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: 0, ARENA_TTS: '/dev/null/none', SUPERVISED: '' }, stdio: ['ignore', 'ignore', 'inherit'] });
 try {
-  await until(() => fetch(`${site}/health`), 'server up');
+  await until(() => fetch(`${site}/health`), 'server up', 60000); // building the levels alone takes over 8 s on a busy box
   const pub = await client(null, 'Pub'), code = await make(); assert.match(code, /^[a-hj-np-z]{4}$/);
   assert.equal(pub.hi.room.length, 8, 'a public room never has a short code');
   const ann = await client(code, 'Ann'), bob = await client(code.toUpperCase(), 'Bob');
