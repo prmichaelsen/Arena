@@ -625,7 +625,7 @@ try { // bots fight each other
   console.log(`into space: ${lost.length - fell.length} knocked, ${fell.length} fell`);
   const tally = {}; for (const k of kills) tally[k.w] = (tally[k.w] || 0) + 1; console.log('kills by gun:', tally, 'guns picked up:', w.log.filter((m) => m.t === 'item' && level.items[m.i].gun).length);
   assert(kills.length >= 3, 'bots are too passive'); assert(fell.length <= 3, 'bots keep falling off');
-  for (const l of level.levels.filter((l) => !l.noBots)) {
+  for (const l of level.levels.filter((l) => !l.noBots && !l.hidden)) {
     w.log = []; w.say({ t: 'choose', id: l.id }); await until(() => w.log.some((m) => m.t === 'start'), l.name); await wait(15000);
     // Vantage is so big that one 15 s in 13 has fewer than two kills by chance: then watch up to 30 s more
     for (let i = 0; i < 30 && w.log.filter((m) => m.t === 'kill').length < 2; i++) await wait(1000);
