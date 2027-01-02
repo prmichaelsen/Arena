@@ -45,7 +45,7 @@ function hazy(m, out, clockU) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hazeClock;').replace('#include <fog_fragment>', `#include <fog_fragment>
       #ifdef USE_FOG
       { vec3 at = cameraPosition + vFogAt * mat3(viewMatrix); float in_ = max(abs(at.x), abs(at.z)) - ${out.toFixed(1)}, t = hazeClock;
-        in_ += 1.1 * sin(at.x * 0.37 + t * 0.21 + 1.3 * sin(at.y * 0.31 - t * 0.17)) * sin(at.z * 0.33 - t * 0.19) + 0.5 * sin(at.y * 0.9 + at.x * 0.7 + at.z * 0.6 - t * 0.5); // it drifts
+        in_ += 1.4 * sin(at.x * 0.37 + at.y * 0.29 + t * 0.23) * sin(at.z * 0.33 - at.y * 0.17 - t * 0.19); // it drifts
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(-2.4, ${HAZE.toFixed(1)}, in_)); }
       #endif`);
   };
@@ -66,7 +66,7 @@ function stretch([x0, z0, x1, z1, top], E, high, parts) {
 }
 
 // Calls kind(name, shape, material, high) for what it needs, put(...) for each plant, and adds the wall to `world`. Returns what to do once a frame.
-export function edge({ S, wood, world, clockU, kind, put, plant, tone }) {
+export function edge({ S, wood, world, clockU, kind, put, tone }) {
   A.dice(8111); const E = wood.edge, OUT = Math.max(...wood.wall.map((w) => w[2])), high = (x, z) => S.ground.height(x, z), foliage = () => tone(some(0.2, 0.33), some(0.15, 0.4), some(0.34, 0.62));
   const topAt = (x, z) => wood.wall.find(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)?.[4] ?? wood.wall[0][4];
 
@@ -89,15 +89,15 @@ export function edge({ S, wood, world, clockU, kind, put, plant, tone }) {
   }
 
   // ---------- the trees behind it, shoulder to shoulder ----------
-  const bark = A.bark(), wooden = hazy(new THREE.MeshLambertMaterial({ map: bark, vertexColors: true }), OUT, clockU), leafy = hazy(plant(A.leaves(), 0.012), OUT, clockU), hung = hazy(plant(A.vine(), 0.03), OUT, clockU);
+  const bark = A.bark(), lit = (r, g, b, o) => hazy(new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), vertexColors: true, ...o }), OUT, clockU); // the light of the level, worked out beforehand: these trees fill the whole picture for whoever stands on the wall, and light is half of what a point of them costs
+  const cards = { alphaTest: 0.4, side: THREE.DoubleSide }, wooden = lit(0.29, 0.34, 0.49, { map: bark }), leafy = lit(0.55, 0.67, 0.94, { map: A.leaves(), ...cards }), hung = lit(0.3, 0.38, 0.55, { map: A.vine(), ...cards });
   { const g = A.trunk(false, 9, 6), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 7); kind('giant', g, wooden, false, true); } // 46 m and more: bark that is not stretched
   kind('thicket', A.bush(), leafy, false, true); kind('thick leaves', A.spray(), leafy, false, true); kind('thick crown', A.spray(), leafy, true, true); kind('creeper', A.curtain(), hung);
-  // row by row: how far in, how thick, how far apart
-  const rows = [[0.95, 0.72, 0.95, 1.95], [3, 0.7, 1, 2.5], [5.4, 0.7, 1, 3.2]];
+  // row by row: how far in, how thick, how far apart. A third one would be all fog
+  const rows = [[0.95, 0.72, 0.95, 1.95], [3, 0.7, 1, 2.3]];
   for (const d of SIDES) for (const [n, [deep, r0, r1, apart]] of rows.entries()) for (let k = -OUT - deep; k < OUT + deep; k += apart * some(0.86, 1.1)) {
     const r = some(r0, r1), [x, z] = place(d, k, OUT + deep + some(-0.15, 0.25)), y = topAt(...place(d, Math.max(-OUT + 0.1, Math.min(OUT - 0.1, k)), OUT - 1)) - 1.2, tall = some(46, 52);
     put('giant', [x, y, z], [0, rnd() * 6.3, 0], [r, tall, r], tone(some(0.06, 0.12), 0.14, some(0.34, 0.6)));
-    if (n === 2) continue;
     const [bx, bz] = place(d, k + apart / 2, OUT + deep + 0.35); // and the gap beside it is grown shut
     for (let j = 0; j < (n ? 1 : 2); j++) put('thicket', [bx + some(-0.3, 0.3), y + 1.05 + j * some(0.9, 1.3), bz + some(-0.3, 0.3)], [0, rnd() * 6, 0], [some(1.5, 2.1), some(1.5, 2.2), some(1.5, 2.1)], foliage());
     for (let j = 0; j < (n ? 1 : 3); j++) put('thick leaves', [bx + some(-0.6, 0.6), y + 3.6 + j * some(1.9, 2.6), bz + d[1] * 0.5 + some(0, 0.5) * d[1]], [some(-0.5, 0.5), rnd() * 6, some(-0.4, 0.4)], [some(2.2, 3.2), 2, some(2.2, 3.2)], foliage());

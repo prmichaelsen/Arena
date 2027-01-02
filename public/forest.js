@@ -93,7 +93,7 @@ export function grow(S, wood, world, clockU) {
 
   // leaves on top of every trunk, last, so that the rest of the forest stays as it was. Those right under a walkway get flat ones
   trees.tops();
-  const brink = wood.wall ? edge({ S, wood, world, clockU, kind, put, plant, tone }) : null; // the wall round the forest and what stands behind it
+  const brink = wood.wall ? edge({ S, wood, world, clockU, kind, put, tone }) : null; // the wall round the forest and what stands behind it
 
   const meshes = [], c = new THREE.Color();
   for (const [name, k] of kinds) for (const list of k.tiles.values()) {

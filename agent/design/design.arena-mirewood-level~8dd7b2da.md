@@ -128,6 +128,11 @@ Seen from the side, from the forest on the left to the outside on the right:
 - **The fog in them** is drawn by how far past the wall a thing is
   (`hazy()` in `public/forest-edge.js`), so nothing is seen past about 5 m in.
   Sight inside the forest is not touched by it.
+- **What it costs.** One drawing in a phone-sized window, before and after, in
+  turns, on a box without a graphics card: 3% less in the middle of the map, 5%
+  less in front of the wall, 4% more on the wall looking out and 14% more
+  looking along it. These trees have their light worked out beforehand
+  (`lit()`). With the level's own lights the same two views cost 29% and 27% more.
 - **The death bog** (`deathBog` in a level, `public/death-bog.js`) is
   everywhere outside. It takes 50 health after every full second, as the
   blizzard on the ice level does, and is waded through as slowly as any bog.
