@@ -119,6 +119,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `sim.js`, `wanderers` | the Sandbox figures that walk about, one holding each gun and one wearing each power-up. A new gun or power-up gets one by itself; where they walk is a level's `wanderers` | "Game updated" |
 | `public/guns.js` | gun models: size, where the hand goes, bright strips, which empty and refill with your own reload | "Game updated" |
 | `public/own-arms.js`, `public/grips.js` | your own hands on the gun in first person, in your team's colour. A new gun needs a grip: `agent/design/mocks/own-arms/README.md` says how; `test-own-arms.js` fails without one | "Game updated" |
+| `facing.js` | which way people and bots look when they start: towards the middle, or to the nearest open side where a wall is in the way. Starts need no direction of their own; `test-spawn-views.js` names any from which no side is open | "Game updated" |
 | `rail-bounce.js` | the path of a Railgun shot that goes through people or bounces off surfaces, which is off unless a room turns it on; the test is `test-rail-bounce.js` | "Game updated" |
 | `public/rainbow.js` | the Energy Laser: the glow and rising sound while it charges, and its beam | "Game updated" |
 | `public/bend.js`, `lockon.js` | a shot that bends towards someone near the crosshair: whom it follows and the curve (the server uses it too), and the three rings that show it. Ring sizes and pulls are `lock` on `weapons.laser` in `level.js` | "Game updated" |

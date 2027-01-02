@@ -1,3 +1,20 @@
+// @scry.entry
+// id: code.arena-facing~9a487503
+// kind: code
+// status: active
+// weight: 0.55
+// tags: ["topic:arena", "arena", "topic:spawn", "spawn", "topic:level-design", "level-design"]
+// summary: >
+//   Which way people and bots look when they start in ArenaCraft: towards the middle of the level, or the circle in Advance, and where a wall is in
+//   the way there, to the nearest open side. Says what counts as a wall: something nearer than 4 m ahead, or more than half the view nearer than 8 m.
+//   Also: facing(), view(), walled(), spawn yaw, start direction, spawn facing a wall, respawn, spawn point, low cover, tunnel, test-spawn-views.js.
+// applies: >
+//   adding a level or a start, changing where people look when they start, seeing test-spawn-views.js fail
+// seeded_questions:
+//   - "Which way does a player look after a respawn in ArenaCraft?"
+//   - "What does test-spawn-views.js count as facing a wall?"
+//   - "spawn facing a wall arena yaw"
+// @scry.entry.end
 // Which way someone looks when they start. Towards the middle of the level, or what the match is about, unless a wall is in the way there:
 // then the least turn to a side that is open. A rule for every level and mode, used by spawn() in sim.js, so that a place to start needs no
 // direction of its own. test-spawn-views.js checks every place of every level: one from which no side is open has to be moved.
