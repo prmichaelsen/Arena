@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as S from './public/shared.js';
 import level from './level.js';
+import { announcer } from './public/announcer.js';
 import { KINDS } from './public/creature-kinds.js';
 import { SOUNDS, creatureSounds, heard } from './public/creature-sounds.js';
 import { WAVES, along, lengthOf } from './public/firefight.js';
@@ -76,5 +77,10 @@ const gm = (o) => ({ wave: 1, of: WAVES.length, foes: 9, coming: 4, lives: 6, fr
   assert.equal(go(60, (i) => c.see(1, 'crab', [3, 0, 0], i > 10 && i < 40, 1 / 60)), 1); assert.equal(go(60, (i) => c.see(1, 'crab', [3 + i * 0.001, Math.max(0, Math.sin(i / 20) * 3), 0], false, 1 / 60)), 1); const steps = go(120, (i) => c.see(2, 'crab', [3, 0, i * 0.2 - 12], false, 1 / 60)); assert(steps >= 8 && steps <= 12, `${steps} steps on 24 m`);
   const many = go(300, (i) => { for (let k = 0; k < 24; k++) c.see(100 + k, 'larva', [k, 0, (i * 0.15) % 3], false, 1 / 60); }); assert(many > 20 && many <= 5 * 14 + 5, `${many} steps in five seconds`);
   console.log(`sounds: a crab takes ${steps} steps on 24 m, 24 larvae are heard with ${many} in 5 s`);
+}
+{ // what is said: by the browser's own voice, once nobody is speaking, and only the newest; without such a voice a recording stands in where there is one
+  const said = [], timers = []; let clock = 0; class Words { constructor(t) { this.text = t; } } const speech = (voices) => ({ getVoices: () => voices, speak(u) { said.push(u.text); u.onend(); }, cancel() {} }), run = (ms) => { for (const end = clock + ms; clock < end; clock += 20) for (const t of timers.splice(0)) (t.at <= clock ? t.f() : timers.push(t)); };
+  const make = (voices, on = true) => announcer({ ac: () => null, sound: () => (on ? { ac: {}, out: {}, volume: 1 } : null), after: (f, ms) => timers.push({ f, at: clock + ms }), now: () => clock, speech: speech(voices), Words }), own = [{ localService: true, lang: 'en-US', default: true }];
+  const a = make(own); a.tell('Wave 1'); run(500); a.tell('Wave 1 is over'); run(500); assert.deepEqual(said, ['Wave 1', 'Wave 1 is over']); make([]).tell('Wave 2', 'You win'); make(own, false).tell('Wave 3'); run(6000); assert.equal(said.length, 2, 'silence where there is no voice, or no sound');
 }
 console.log('firefight page ok');
