@@ -62,7 +62,7 @@ export function* grow() {
 }
 function growth() {
   if (picture) return picture; const d = new Uint8Array(SIDE * SIDE * 4).fill(128); for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = 255;
-  const t = new THREE.DataTexture(d, SIDE, SIDE); Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true }); return picture = t;
+  const t = new THREE.DataTexture(d, SIDE, SIDE); Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 1, needsUpdate: true }); return picture = t;
 }
 
 // bends the light by how a height in metres changes from one point of the picture to the next; STEP(x) says how x does
@@ -83,7 +83,7 @@ export function skin(clockU) {
       .replace('#include <color_fragment>', `
         vec3 up = normalize(vUp), side = vec3((up.x + up.z) * 0.7071, up.y, (up.x - up.z) * 0.7071), w = pow(abs(side), vec3(8.0)); w /= w.x + w.y + w.z;
         vec2 pa = vec2((vAt.x - vAt.z) * 0.7071, vAt.y * 0.62), pb = vec2((vAt.x + vAt.z) * 0.7071 + 7.0, vAt.y * 0.62), pt = vAt.xz; // seen from two sides and from above; the canyons run aslant. On a wall all is drawn out upward
-        float big = texture2D(growth, vAt.xz / 131.0 + vAt.y * 0.003).b;
+        float big = textureLod(growth, vAt.xz / 131.0 + vAt.y * 0.003, 2.0).b;
         float grown = smoothstep(${WEST}.0, ${EAST}.0, vAt.x + 5.0 * sin(vAt.z * 0.07 + 1.0) + 3.0 * sin(vAt.z * 0.19)), flatness = smoothstep(0.62, 0.84, up.y), wall = 1.0 - flatness;
         vec2 bend = vec2(big - 0.5) * 2.0;
         vec2 ax = dFdx(pa), ay = dFdy(pa), bx = dFdx(pb), by = dFdy(pb), tx = dFdx(pt), ty = dFdy(pt); vec4 g = vec4(0.0); float fine = 0.0, flute = 0.0, share = w.x / (w.x + w.z + 1e-4); // most places are seen from one side only, and the picture is not looked up for the others
@@ -105,7 +105,7 @@ export function skin(clockU) {
         float less = max(smoothstep(0.62, 0.40, big * 0.5 + g.b * 0.5), smoothstep(13.0, 16.0, vAt.y)) * flatness; // fewer over the floor, and none on top of the ice, where nobody is
         float thick = grown * (1.0 - less) * mix(0.34, 0.19, flatness) * (0.45 + 1.1 * g.b) * smoothstep(0.02, 0.35, grown), away = g.r, px = fwidth(away) * 0.6, vein = smoothstep(thick + px, thick * 0.72 - px, away) * smoothstep(0.02, 0.07, thick), round_ = vein * sqrt(max(0.0, 1.0 - pow(away / max(thick, 0.01), 2.0))) * smoothstep(0.5, 0.15, px / max(thick, 0.01)); // px: a vein thinner than a point of the picture is fainter, or it would be a row of dots
         float web = (1.0 - less) * smoothstep(0.13, 0.05, g.g) * smoothstep(0.75, 0.25, away) * smoothstep(0.5, 1.0, grown) * (1.0 - vein) * smoothstep(0.3, 0.1, fwidth(g.g));
-        float warm = smoothstep(0.42, 0.56, texture2D(growth, (pt + vAt.y) / 41.0 + 0.3).b) * smoothstep(0.35, 0.9, grown), pulse = 0.82 + 0.18 * sin(clockU * 1.3 + vAt.x * 0.35 + vAt.y * 0.5 - vAt.z * 0.2);
+        float warm = grown < 0.35 ? 0.0 : smoothstep(0.42, 0.56, textureLod(growth, (pt + vAt.y) / 41.0 + 0.3, 3.0).b) * smoothstep(0.35, 0.9, grown), pulse = 0.82 + 0.18 * sin(clockU * 1.3 + vAt.x * 0.35 + vAt.y * 0.5 - vAt.z * 0.2);
         float amber = smoothstep(0.34, 0.06, away / max(thick, 0.01)) * vein * warm * (0.25 + 0.75 * smoothstep(0.35, 0.65, fine)) * pulse;
         tone *= 1.0 - 0.42 * grown * (1.0 - less) * smoothstep(0.9, 0.15, away);                                                   // the ice round a vein is stained
         tone = mix(tone, vec3(0.035, 0.030, 0.036) * (0.7 + 0.9 * fine), max(vein, web * 0.8));

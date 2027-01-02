@@ -120,6 +120,13 @@ function box({ min: [a, b, c], max: [d, e, f] }) { // cut into pieces of 2.5 m
   return { pos, nor };
 }
 
+// Nobody can look further than 115 m in there, nor down into the tunnels from far away, so what is further off than that is left out: `list` of [mesh, metres, metres].
+// Who looks on from above the ice sees all. It is decided as a frame is drawn and holds from the next one on
+function unseen(world, list) {
+  const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.frustumCulled = false; world.add(m);
+  m.onBeforeRender = (_r, _s, { matrixWorld: { elements: e } }) => { const all = e[13] > 22; for (const [mesh, a, b] of list) { const { center: c, radius } = mesh.geometry.boundingSphere, d = Math.hypot(c.x - e[12], c.z - e[14]) - radius; mesh.visible = all || d < Math.min(a, b); } };
+}
+
 // Everything of one stuff that stands on the same square of the map is one shape, so that what lies behind the eye is not drawn. Above and below the canyons' floor are
 // apart. Triangles that nobody can see are left out: those that look into the ground, or lie within the ice of a roof
 const TILE = 36;
@@ -129,7 +136,7 @@ function sorter(S) {
     for (let t = 0; t < pos.length; t += 9) {
       const m = [0, 1, 2].map((k) => (pos[t + k] + pos[t + 3 + k] + pos[t + 6 + k]) / 3), n = [0, 1, 2].map((k) => (nor[t + k] + nor[t + 3 + k] + nor[t + 6 + k]) / 3 * 0.3), at = (v, c) => dark(...[0, 1, 2].map((k) => (v ? pos[t + c + k] * 0.9 + m[k] * 0.1 : m[k]) + n[k]));
       if (sift && at(0) && at(1, 0) && at(1, 3) && at(1, 6)) continue;
-      const key = `${stuff} ${Math.floor(m[0] / TILE)} ${Math.floor(m[2] / TILE)} ${m[1] < -1.6}`; let g = tiles.get(key); if (!g) tiles.set(key, g = { stuff, pos: [], nor: [], grain: [], runs: [] });
+      const key = `${stuff} ${Math.floor(m[0] / TILE)} ${Math.floor(m[2] / TILE)} ${m[1] < -1.6}`; let g = tiles.get(key); if (!g) tiles.set(key, g = { stuff, deep: m[1] < -1.6, pos: [], nor: [], grain: [], runs: [] });
       for (let k = t; k < t + 9; k++) { g.pos.push(pos[k]); g.nor.push(nor[k]); if (grain) g.grain.push(grain[k]); }
       const run = g.runs.at(-1); if (run?.[1] === light) run[0] += 3; else g.runs.push([3, light]);
     }
@@ -157,9 +164,10 @@ export function ice(world, S, land, later = []) {
   for (const f of [trunks, ribs, doors, grip]) f(S, limb);
   hangers(S, edges, { ice: (s) => rock(s, shade, false), dark: limb });
   const stuffs = new Map(), made = (k) => { if (!stuffs.has(k)) stuffs.set(k, k === 'ice' ? land.rock : k === 'resin' ? resin(land.clockU) : new THREE.MeshLambertMaterial({ vertexColors: true, color: +k.split(' ')[1] })); return stuffs.get(k); };
-  for (const { stuff, pos, nor, grain, runs } of tiles.values()) {
+  const tilesDrawn = []; for (const { stuff, deep, pos, nor, grain, runs } of tiles.values()) {
     const g = new THREE.BufferGeometry(), put3 = (k, a) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)), col = new Float32Array(pos.length); for (let i = 0; i < col.length; i += 3) GUESS.toArray(col, i);
-    put3('position', pos); put3('normal', nor); put3('color', col); if (stuff === 'resin') put3('grain', grain); jobs.push(paint(g, runs)); world.add(new THREE.Mesh(g, made(stuff)));
+    put3('position', pos); put3('normal', nor); put3('color', col); if (stuff === 'resin') put3('grain', grain); jobs.push(paint(g, runs)); const m = new THREE.Mesh(g, made(stuff)); world.add(m); g.computeBoundingSphere(); tilesDrawn.push([m, stuff === 'resin' ? 130 : Infinity, deep ? 90 : Infinity]);
   }
+  unseen(world, tilesDrawn);
   if (later.length) jobs.splice(1, 0, floor(S, shade, later, land)); work(world, jobs); return jobs;
 }
