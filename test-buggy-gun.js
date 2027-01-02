@@ -24,6 +24,6 @@ const mount = new THREE.Group(); mount.position.set(1, 2, 3); mount.rotation.y =
 const at = gun.tip(0).sub(new THREE.Vector3(1, 2, 3)), [x, y] = V.barrel(w, 0); assert(Math.abs(at.x - (MUZZLE + AT)) < 1e-6 && Math.abs(at.y - y) < 1e-6 && Math.abs(at.z + x) < 1e-6, `the beam leaves from ${at.toArray()}`);
 const bright = () => strips.material.color.g; for (let i = 0; i < 10; i++) gun.frame(1 / 60); const full = bright(); assert.equal(block.position.z, AT);
 gun.fire(); gun.frame(1 / 60); assert(bright() < full * 0.2 && block.position.z > AT + 0.1, 'no kick, or its lights stay on');
-for (let i = 0; i < 60; i++) gun.frame(1 / 60); assert.equal(block.position.z, AT, 'it does not come forward again'); assert(bright() > full * 0.25 && bright() < full * 0.7);
-for (let i = 0; i < 95; i++) gun.frame(1 / 60); assert.equal(bright(), full, 'reloaded, but its lights are not back'); gun.dispose();
+for (let i = 0; i < 30; i++) gun.frame(1 / 60); assert.equal(block.position.z, AT, 'it does not come forward again'); assert(bright() > full * 0.25 && bright() < full * 0.7);
+for (let i = 0; i < 31; i++) gun.frame(1 / 60); assert.equal(bright(), full, 'reloaded, but its lights are not back'); gun.dispose();
 console.log('buggy gun ok');

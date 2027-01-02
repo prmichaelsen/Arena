@@ -80,9 +80,9 @@ function game(over = {}, set = { driving: true }) { // driving: the host's Vehic
   const hit = (x, hp = 1000) => { bob.hp = hp; g.at(bob, -0.48 + x, -30); g.tick(3); bob.hp = hp; g.at(bob, -0.48 + x, -30); bob.hist = []; pull([0, -0.012, -1]); return hp - bob.hp; };
   assert.deepEqual([w.damage, w.damage * w.pellets], [18, 108]); for (const side of [-1, 1]) for (const [x, harm] of [[0, 36], [0.2, 36], [0.4, 72], [0.75, 36], [1.2, 36], [1.4, 0]]) assert.equal(hit(side * x), harm, `${x} m to the side`);
   const kills = ann.frags; hit(0.4, 100); assert.equal(ann.frags, kills, 'one volley killed someone at full health'); assert.equal(bob.hp, 28); hit(0.4, 72); assert.equal(ann.frags, kills + 1, 'a volley kills once');
-  // 2.5 s between volleys, and no volley the page fires is refused although its messages take a little more or less time each
-  g.at(bob, 60, 60); g.tick(6); const count = () => beams().length / 6; let n = count(); pull(); g.tick(2.3); pull(); assert.equal(count(), n + 1, 'it fires before it has reloaded'); g.tick(0.2); pull(); assert.equal(count(), n + 2);
-  g.tick(5); n = count(); for (let i = 0; i < 60 * 30; i++) { pull(); g.tick(1 / 60); } assert(count() - n >= 12 && count() - n <= 13, `${count() - n} volleys in 30 s`);
+  // 1 s between volleys, and no volley the page fires is refused although its messages take a little more or less time each
+  g.at(bob, 60, 60); g.tick(6); const count = () => beams().length / 6; let n = count(); pull(); g.tick(0.9); pull(); assert.equal(count(), n + 1, 'it fires before it has reloaded'); g.tick(0.1); pull(); assert.equal(count(), n + 2);
+  g.tick(5); n = count(); for (let i = 0; i < 60 * 30; i++) { pull(); g.tick(1 / 60); } assert(count() - n >= 29 && count() - n <= 32, `${count() - n} volleys in 30 s`);
   g.sim.message(ann.id, { t: 'ride' }); g.tick(3); n = count(); pull(); assert.equal(count(), n, 'fired on foot');
   // against vehicles, with all six on them: a hover bike takes two, a buggy three
   assert.deepEqual(Object.values(V.KINDS).map((k) => Math.ceil(k.hp / (w.damage * w.pellets))), [3, 2]);

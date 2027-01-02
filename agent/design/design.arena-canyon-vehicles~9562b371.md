@@ -39,6 +39,7 @@ seeded_questions:
   - "Which levels have vehicles?"
   - "gulch canyon level layout"
   - "How much damage does the buggy's volley do, and how often does it fire?"
+  - "buggy railgun cooldown one second between volleys"
   - "What does the hover bike's gun look like, and where is its model made?"
   - "plasma bolts bike bolts rename"
   - "Can a bot on a hover bike shoot behind it?"
@@ -122,7 +123,7 @@ same triangles, in the browser and on the server.
 | Seats | driver and passenger | driver |
 | Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 42 with boost |
 | Health | 320 | 160 |
-| Gun, fired by the driver | six railguns at once: instant beams, 18 damage each, a volley every 2.5 s | Plasma Bolts: 11 damage each, about 7 a second, from a bar of 24 that refills in 4 s |
+| Gun, fired by the driver | six railguns at once: instant beams, 18 damage each, a volley every second | Plasma Bolts: 11 damage each, about 7 a second, from a bar of 24 that refills in 4 s |
 | Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
 | On Gulch, with Vehicles on | none | 5 |
 
@@ -146,9 +147,10 @@ same triangles, in the browser and on the server.
   volleys and a buggy three. There is no splash. Beside a wall that leans over
   the buggy, a beam whose barrel is in the wall starts just in front of it
   (`beside` in `public/vehicles.js`). A beam in the head counts double, as with
-  any gun. The next volley comes 2.5 s later, so in ten seconds it does 432
-  damage at most, where the railgun on foot does up to 900. There is no
-  magazine. The light lines on the barrels go out with a volley and come back
+  any gun. The next volley comes 1 s later (2.5 s until 2027-01-02; the
+  originator asked for one second), so someone on foot at full health dies
+  1 to 2 s after the first volley, a hover bike 1 s and a buggy 2 s after it.
+  Overdrive halves the wait, as with any gun. There is no magazine. The light lines on the barrels go out with a volley and come back
   as it reloads. The model is from Meshy
   ([how it was made](mocks/buggy-volley/README.md)); `public/buggy-gun.js`
   draws it, and `grid` in `public/vehicles.js` says where the barrels are.

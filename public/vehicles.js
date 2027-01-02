@@ -19,7 +19,7 @@ export const KINDS = {
 export const GUNS = {
   // Six railguns in one block, fired together: `grid` is how many barrels across and down, and how many metres apart that way. The beams run
   // side by side, further apart than someone on foot is wide: one column or two hit them, 36 or 72 of their 100. All six, 108, hit only a vehicle.
-  buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 2500, damage: 18, pellets: 6, grid: [3, 2, 0.75, 0.45], push: 1.5, colour: 0x00e5ff },
+  buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 1000, damage: 18, pellets: 6, grid: [3, 2, 0.75, 0.45], push: 1.5, colour: 0x00e5ff },
   // `dart`: its shots are drawn by bolts.js, and its gun by bike-gun.js
   bolts: { name: 'PLASMA BOLTS', kind: 'rocket', bolt: true, dart: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff1ae0 },
 };
