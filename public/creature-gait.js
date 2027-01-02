@@ -24,6 +24,7 @@ import * as THREE from 'three';
 
 export const STRIDE = 1.1, GROUNDED = 0.6, LIFT = 0.42, PHASES = 24; // for the crab's size: metres a foot goes back while it stands, the share of a cycle it stands, how high it is lifted, steps of a cycle worked out beforehand
 export const CYCLE = STRIDE / GROUNDED; // metres walked in a whole cycle
+const RAISED = { arm_upper: -1.1, arm_blade: -0.5, head: -0.25, neck: -0.2, tail: -0.08 }; // how far each part bends back for a strike, in radians; a larva without scythes still rears its head
 const DOWN = 0.62; // how far a dead one's body sinks between its legs
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
 
@@ -77,12 +78,12 @@ export function gait(parts, tips) {
 
   const at = parts.map((_, i) => rest[i].q.clone()), local = new THREE.Matrix4(), from = new THREE.Quaternion();
   // Writes the parts' places for one creature into `out` from `offset` on, twelve numbers each: the first three rows of the matrix. root: where it stands. hidden: parts that are not drawn.
-  // dead: 0 alive to 1 down on the ground.
-  function pose(out, offset, root, { phase = 0, go = 0, t = 0, turn = 0, dead = 0, hidden } = {}) {
+  // dead: 0 alive to 1 down on the ground. up: 0 to 1, how far its scythes are raised for a strike.
+  function pose(out, offset, root, { phase = 0, go = 0, t = 0, turn = 0, dead = 0, up = 0, hidden } = {}) {
     for (let i = 0; i < n; i++) at[i].copy(rest[i].q);
     const f = (phase - Math.floor(phase)) * PHASES, i0 = Math.floor(f) % PHASES, i1 = (i0 + 1) % PHASES;
     for (const leg of legs) leg.chain.forEach((c, j) => { if (go > 0) at[c].slerp(from.copy(leg.walk[i0][j]).slerp(leg.walk[i1][j], f - Math.floor(f)), go); if (dead > 0) at[c].slerp(leg.fallen[j], dead); });
-    for (const [i, kind, k, s] of moves) { const v = swing(kind, k, s, t, go, turn), live = 1 - dead; e.set(v[0] * live + (kind === 'tail' ? -0.1 * dead : kind === 'arm_upper' ? 0.5 * dead : 0), v[1] * live, v[2] * live); at[i].multiply(from.setFromEuler(e)); }
+    for (const [i, kind, k, s] of moves) { const v = swing(kind, k, s, t, go, turn), live = 1 - dead; e.set(v[0] * live + (kind === 'tail' ? -0.1 * dead : kind === 'arm_upper' ? 0.5 * dead : 0), v[1] * live, v[2] * live); if (up > 0) e.x += (RAISED[kind] ?? 0) * up * live; at[i].multiply(from.setFromEuler(e)); }
     for (let i = 0; i < n; i++) {
       const up = parts[i].up; local.compose(rest[i].p, at[i], ONE); if (up < 0) { if (dead) local.elements[13] -= DOWN * dead; world[i].multiplyMatrices(root, local); } else world[i].multiplyMatrices(world[up], local);
       const a = world[i].elements, o = offset + i * 12; if (hidden?.[i]) { out.fill(0, o, o + 12); continue; }

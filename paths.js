@@ -99,7 +99,7 @@ function join(g, p, back) {
 
 // How many times longer a link takes than on plain dry ground: the part of it that lies in a bog is waded, a belt going
 // the same way makes it quicker, and against a belt that is about as fast as they run nobody gets anywhere.
-function wade(g, i, j) {
+export function wade(g, i, j) {
   if (!S.bogs.length && !S.belts.length) return 1;
   const k = i * g.nodes.length + j;
   if (!g.slow.has(k)) {

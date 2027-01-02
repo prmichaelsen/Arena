@@ -6,7 +6,7 @@
 // tags: ["topic:arenacraft", "arenacraft", "topic:creature", "creature", "firefight", "sandbox"]
 // summary: >
 //   The creatures in an ArenaCraft match, on the server: entries in st.players with `beast`, the stage they are in. put() makes one, turn() makes it another
-//   stage, and a level's `pens` are marked places where one of each walks about, hurts nobody and comes back when it is killed. Also: creatures.js, larva, leaper,
+//   stage, and a level's `pens` are marked places where one of each walks about, hurts nobody and comes back when it is killed; in a pen with `hunts` they go for whoever comes in. What one does that hunts or feeds is in creature-mind.js. Also: creatures.js, larva, leaper,
 //   small, sprinter, scythe crab, firefight, person() in sim.js, leave out of the score, number of bots, `slain` message, pens, respawn.
 // rationale: >
 //   One file holds what a creature is to the match, so that sim.js needs only a line where it counts people or sizes a body.
@@ -20,30 +20,40 @@
 // The creatures in a match. Each is an entry in st.players with `beast`, the stage it is in (public/creature-kinds.js), so every gun works on it as on
 // anyone; sim.js leaves whoever has a `beast` out of all that counts people. They are plain data, like everything in `st`:
 //   beast: 'larva'; no `bot`, as it is none (but !p.bot is not a person either: see human() in sim.js and people() in server.js); half, tall: its own body, for move(); pen: where it belongs, for one that only walks about in a level's marked place.
+//   up: when its raised blade comes down, or 0; job: see creature-mind.js.
 // put() and turn() are for a match mode: a creature without a `pen` goes for good when it dies, and a new match starts without any.
 import * as S from './public/shared.js';
 import { KINDS, checkKinds, checkPens, headAt } from './public/creature-kinds.js';
+import { creatureMind } from './creature-mind.js';
+import { mapFor } from './creature-paths.js';
 
 export function checkCreatures(level) { checkKinds(); for (const l of S.allLevels(level)) checkPens(l); }
 
-const BACK = 3000; // ms until one in a pen is back
+const BACK = 3000; // ms until one in a pen is back; three times that in one where they hunt
 const TURN = 2.5; // radians a second
 const still = { f: 0, s: 0, jump: false, yaw: 0 }, between = (lo, hi) => lo + Math.random() * (hi - lo);
 
 // What a shot meets of somebody: half a width, a height and a head, which is its own for a creature.
 export const kindOf = (p) => KINDS[p.beast];
 
-export function creatures(st, { all, add, cast, level, slowed }) {
+export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.dead, person = (p) => !p.beast, hurt, graph = () => null, still: steady = (f) => f() }) {
   const beasts = () => all().filter((p) => p.beast), pens = () => level().pens ?? [];
   function shape(p) { const { half, tall } = kindOf(p).body; p.half = half; p.tall = tall; p.unaided = true; p.low = false; } // unaided: Land Assist is for people
   function gone(p) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); }
-  function whole(p, at, yaw) { Object.assign(p, { p: [at[0], at[1] + 0.05, at[2]], v: [0, 0, 0], yaw, pitch: 0, hp: kindOf(p).hp, dead: false, ground: false, flung: false, slow: null, hist: [], ai: {} }); shape(p); }
+  function whole(p, at, yaw) { Object.assign(p, { p: [at[0], at[1] + 0.05, at[2]], v: [0, 0, 0], yaw, pitch: 0, hp: kindOf(p).hp, dead: false, ground: false, flung: false, slow: null, hist: [], ai: {}, up: 0 }); shape(p); }
   // a new one of a stage, at a place
-  function put(kind, at, { yaw = Math.random() * 2 * Math.PI, pen } = {}) {
-    const p = add(KINDS[kind].name, null); p.beast = kind; p.bot = undefined; p.colour = 0x9b7bd0; if (pen) p.pen = pen; whole(p, at, yaw); return p;
+  // job: nothing for a hunter, { at: [x, y, z] } for one that goes there to feed (creature-mind.js)
+  function put(kind, at, { yaw = Math.random() * 2 * Math.PI, pen, job } = {}) {
+    const p = add(KINDS[kind].name, null); p.beast = kind; p.bot = undefined; p.colour = 0x9b7bd0; if (pen) p.pen = pen; if (job) p.job = job; whole(p, at, yaw); return p;
   }
   // another stage in the same place, with the share of its health that it had
   function turn(p, kind) { const share = p.hp / kindOf(p).hp; p.beast = kind; p.name = KINDS[kind].name; shape(p); p.p = S.unstick(p.p, p.tall, p.half); p.hp = Math.max(1, Math.round(KINDS[kind].hp * share)); }
+
+  // ---------- what those do that are out for somebody, creature-mind.js ----------
+  let map, mapOf; // the bots' map with what each size of creature can use of it, made when one first needs it
+  const mapHere = () => { const g = graph(); if (g !== mapOf) { mapOf = g; map = g && mapFor(g); } return map; };
+  const people = () => all().filter(person), within = ({ min, max }, at, m = 0) => [0, 2].every((i) => at[i] > min[i] - m && at[i] < max[i] + m) && at[1] > min[1] - 1 && at[1] < min[1] + 12;
+  const act = creatureMind({ here, people, who: (id) => st.players[id], hurt, beasts, slowed, step: () => st.tick, map: mapHere, still: steady });
 
   // ---------- the pens ----------
   const penOf = (p) => pens()[+p.pen?.split(':')[0]];
@@ -80,15 +90,21 @@ export function creatures(st, { all, add, cast, level, slowed }) {
     p.slowed = pace / S.SPEED; S.move(p, { ...still, f: +(Math.abs(turn) < 0.7), yaw: p.yaw }, dt); // it turns on the spot first
   }
 
+  // In a pen with `hunts`, a larger place round it, they go for whoever is in there, and walk home when nobody is
+  function wild(p, dt, now) {
+    const { hunts, min, max } = penOf(p) ?? {}; if (!hunts || st.overUntil || !within(hunts, p.p, 1)) return false;
+    const home = within({ min, max }, p.p) ? null : min.map((v, i) => i === 1 ? v : (v + max[i]) / 2), busy = act(p, dt, now, (at) => within(hunts, at), home); if (busy) p.ai.by = now + 8000; return busy;
+  }
+
   return {
     put, turn, setPens, all: beasts,
     // a level or a rule changed under them, or this file did
     settle() { for (const p of beasts()) if (kindOf(p)) shape(p); else gone(p); },
     spawn(p) { if (p.pen && penOf(p)) home(p); else gone(p); }, // a new match
     clear() { for (const p of beasts()) gone(p); },
-    step(p, dt, now) { if (p.pen) stroll(p, dt, now); else S.move(p, { ...still, yaw: p.yaw }, dt); },
+    step(p, dt, now) { if (st.overUntil && !p.pen) S.move(p, { ...still, yaw: p.yaw }, dt); else if (!p.pen) act(p, dt, now); else if (!wild(p, dt, now)) { p.up = 0; stroll(p, dt, now); } },
     dead(p, now) { if (!p.pen) gone(p); else if (now > p.respawn) home(p); },
-    die(p, by, weapon, head) { p.dead = true; p.deaths++; p.respawn = Date.now() + BACK; cast({ t: 'slain', who: p.id, by: by?.id, w: weapon, h: head, p: p.p.map((x) => Math.round(x * 100) / 100) }); },
+    die(p, by, weapon, head) { p.dead = true; p.deaths++; p.respawn = Date.now() + (penOf(p)?.hunts ? 3 * BACK : BACK); cast({ t: 'slain', who: p.id, by: by?.id, w: weapon, h: head, p: p.p.map((x) => Math.round(x * 100) / 100) }); },
     head: (p, at, yaw) => headAt(kindOf(p), at, yaw),
   };
 }

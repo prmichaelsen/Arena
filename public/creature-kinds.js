@@ -20,6 +20,8 @@
 // A stage of the creature is a file of numbers, creature-<stage>.js, and one line here. The server and the page read the same ones.
 //   hp; run: m/s at its fastest; stroll: m/s when it has nothing to do (under 2 the grip of the ground holds it where it is); push: the share of a push that moves it, 0 to 1.
 //   bite: { damage, every: ms, raise: ms its blade is up before it strikes, reach: metres }, or null. leap: { far: metres, every: ms }, or null.
+//   blind: true for one that does not see: it notices who is within 9 m, also behind a wall (creature-mind.js). roof: the lowest roof it goes under, where that is more than its height.
+//   stoop: its height under a low roof, with its tail bent down, where that is less.
 //   body: what walls, roofs and gaps stop: half its width, and its height. shot: what a shot meets: the same two, and its head, a ball of radius r
 //     `up` metres over the floor and `fore` metres ahead of its middle. Legs, scythes and the tail stick out of that box.
 //   grows: { into: another stage, after: seconds }, or null. model: a file in assets/, its scale, and the parts it is drawn without (by the start of their names).
@@ -44,6 +46,7 @@ export function checkKinds(kinds = KINDS) {
     need(b === null || (b && within(b.damage, 1, 1000) && within(b.every, 100, 60000) && within(b.raise, 0, b.every) && within(b.reach, 0.1, 20)), 'bite must be null, or have a damage, an every of at least 100 ms, a raise no longer than that, and a reach up to 20 m');
     need(l === null || (l && within(l.far, 1, 60) && within(l.every, 100, 60000)), 'leap must be null, or go 1 to 60 m at most every 100 ms');
     need(within(body?.half, 0.1, 5) && within(body.tall, 0.2, 12), 'body needs a half of 0.1 to 5 m and a tall of 0.2 to 12 m');
+    need(k.blind === undefined || typeof k.blind === 'boolean', 'blind must be true or left out'); need(k.roof === undefined || within(k.roof, body.tall, 12), 'roof must be at least its height'); need(k.stoop === undefined || within(k.stoop, s?.tall, body.tall), 'stoop must be between what a shot meets and its height');
     need(within(s?.half, 0.1, 10) && within(s.tall, 0.2, 20), 'shot needs a half of 0.1 to 10 m and a tall of 0.2 to 20 m');
     need(within(s.head?.r, 0.05, s.tall) && within(s.head.up, 0, s.tall) && within(s.head.fore, -10, 10), 'shot needs a head { up, fore, r } no higher than itself');
     need(g === null || (g && g.into !== id && Object.hasOwn(kinds, g.into) && within(g.after, 1, 3600)), 'grows must be null, or name another stage and the seconds until then');
@@ -54,12 +57,14 @@ export function checkKinds(kinds = KINDS) {
 export const headAt = (k, at, yaw) => [at[0] - Math.sin(yaw) * k.shot.head.fore, at[1] + k.shot.head.up, at[2] - Math.cos(yaw) * k.shot.head.fore];
 
 // A level's `pens`: [{ min, max, kinds: ['larva', ...] }], marked places where one of each walks about and hurts nobody (creatures.js). min[1] is the floor.
+// hunts: { min, max }, a larger place round it in which they go for whoever comes in.
 export function checkPens(l, kinds = KINDS) {
   if (l.pens === undefined) return;
   const need = (ok, why) => { if (!ok) throw new Error(`level: ${why}`); }, vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
   need(Array.isArray(l.pens) && l.pens.length <= 8, 'pens must be at most 8');
   l.pens.forEach((p, i) => {
     need(vec(p?.min) && vec(p.max) && [0, 2].every((a) => p.max[a] - p.min[a] >= 6), `pen ${i} needs a min and a max at least 6 m apart`);
+    need(p.hunts === undefined || (vec(p.hunts?.min) && vec(p.hunts.max) && p.hunts.min[1] === p.min[1] && [0, 2].every((a) => p.hunts.min[a] <= p.min[a] && p.hunts.max[a] >= p.max[a])), `pen ${i}: what they hunt in must lie round it, on the same floor`);
     need(Array.isArray(p.kinds) && p.kinds.length && p.kinds.length <= 24 && p.kinds.every((k) => Object.hasOwn(kinds, k)), `pen ${i} needs 1 to 24 stages that exist`);
     const wide = Math.max(...p.kinds.map((k) => kinds[k].body.half)), high = Math.max(...p.kinds.map((k) => kinds[k].body.tall)), y = p.min[1];
     need(!l.boxes.some((b) => b.min[1] < y + high && b.max[1] > y + 0.05 && [0, 2].every((a) => p.min[a] - wide < b.max[a] && p.max[a] + wide > b.min[a])), `pen ${i}: something stands in their way`);

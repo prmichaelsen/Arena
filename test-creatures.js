@@ -29,7 +29,7 @@ import { GROUNDED, PHASES, footAt, gait, without } from './public/creature-gait.
 import { readModel } from './public/creature-look.js';
 
 let seed = +(process.env.SEED ?? 7); Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const sandbox = S.allLevels(level).find((l) => l.id === 'sandbox'), stages = Object.keys(KINDS), DT = 1 / 60;
+const sandbox = S.allLevels(level).find((l) => l.id === 'sandbox'), stages = Object.keys(KINDS), DT = 1 / 60, ALL = sandbox.pens.flatMap((p) => p.kinds).length;
 let now = 1e12; Date.now = () => now;
 function arena(st, lev = level) {
   const said = [], sim = create(st, lev, { cast: (m) => said.push(structuredClone(m)), send: (to, m) => said.push({ to, ...m }) });
@@ -72,19 +72,19 @@ function arena(st, lev = level) {
 }
 
 { // the Sandbox's pen: one of each, each walks and rests inside the line, hurts nobody, and is no fighter
-  const g = arena({ level: 'sandbox' }), me = g.join('Ann'); g.run(1); const all = g.beasts(), pen = sandbox.pens[0];
+  const g = arena({ level: 'sandbox' }), me = g.join('Ann'); g.run(1); const all = g.beasts().filter((p) => p.pen[0] === '0'), pen = sandbox.pens[0];
   assert.deepEqual(all.map((p) => p.beast), pen.kinds); assert.deepEqual([...pen.kinds].sort(), [...stages].sort(), 'the Sandbox has every stage');
   const went = {}, stood = {}; me.p = [-62, 0.01, 47];
   g.run(120, () => { for (const p of all) { const v = Math.hypot(p.v[0], p.v[2]); went[p.beast] = (went[p.beast] ?? 0) + v * DT; if (v < 0.1) stood[p.beast] = (stood[p.beast] ?? 0) + DT; assert([0, 2].every((a) => p.p[a] > pen.min[a] - 1 && p.p[a] < pen.max[a] + 1) && p.p[1] < 0.1, `${p.beast} is at ${p.p}`); } });
   for (const k of stages) assert(went[k] > 60 && stood[k] > 8, `${k} went ${went[k]} m and stood ${stood[k]} s`);
-  assert.equal(me.hp, 100); assert(!me.dead); assert.equal(g.beasts().length, 4);
+  assert.equal(me.hp, 100); assert(!me.dead); assert.equal(g.beasts().length, ALL);
   const who = g.said.findLast((m) => m.t === 'who').ps, rows = g.said.findLast((m) => m.t === 's').ps;
   for (const p of all) { const w = who.find((x) => x.id === p.id), r = rows.find((x) => x[0] === p.id); assert(w.beast === p.beast && !w.bot && w.side === undefined && w.pen, 'who'); assert(r.length === 10 && r[6] === KINDS[p.beast].hp, 'its row'); }
   // killed, it is back at its walk; and a new version of the game finds it as it was
   for (const p of all) { const n = g.said.length; p.hp = 1; g.sim.message(me.id, { t: 'x' }); const [x, , z] = p.p; me.p = [x + KINDS[p.beast].shot.half + 1.5, 0.01, z]; me.ready = 0; const d = [x - me.p[0], KINDS[p.beast].shot.tall / 2 - S.EYE, 0], l = Math.hypot(...d); g.sim.message(me.id, { t: 'fire', w: 'rail', d: d.map((v) => v / l) });
-    assert(p.dead, `${p.beast} is dead`); const gone = g.said.slice(n).filter((m) => m.t === 'slain'); assert.equal(gone.length, 1); assert(gone[0].who === p.id && gone[0].by === me.id); g.run(0.2); assert.equal(g.said.findLast((m) => m.t === 's').ps.find((r) => r[0] === p.id)[9], 1); g.run(3.2); assert(!p.dead && p.hp === KINDS[p.beast].hp && g.beasts().length === 4, `${p.beast} is back`); }
+    assert(p.dead, `${p.beast} is dead`); const gone = g.said.slice(n).filter((m) => m.t === 'slain'); assert.equal(gone.length, 1); assert(gone[0].who === p.id && gone[0].by === me.id); g.run(0.2); assert.equal(g.said.findLast((m) => m.t === 's').ps.find((r) => r[0] === p.id)[9], 1); g.run(3.2); assert(!p.dead && p.hp === KINDS[p.beast].hp && g.beasts().length === ALL, `${p.beast} is back`); }
   assert.equal(me.frags, 0, 'no frags for creatures'); assert(!g.said.some((m) => m.t === 'kill')); assert.equal(me.hp, 100);
-  const st = JSON.parse(JSON.stringify(g.st)), h = arena(st); h.run(1); assert.deepEqual(h.beasts().map((p) => p.id), all.map((p) => p.id));
+  const st = JSON.parse(JSON.stringify(g.st)), h = arena(st); h.run(1); assert.deepEqual(h.beasts().filter((p) => p.pen[0] === '0').map((p) => p.id), all.map((p) => p.id));
   now += 2000; h.sim.message(me.id, { t: 'choose', id: 'foundry' }); h.run(6); assert.equal(h.st.level, 'foundry'); assert.equal(h.beasts().length, 0, 'none on another level');
 }
 
@@ -119,7 +119,7 @@ function arena(st, lev = level) {
     if (set.mode === 'hill') assert(!has.said.findLast((m) => m.t === 's').gm.pts.some(([i]) => has.st.players[i]?.beast), 'points for a creature');
   }
   { // nobody in the Sandbox but creatures: no host, and no person for server.js either, which closes a room without any
-    const g = arena({ level: 'sandbox' }), ann = g.join('Ann'); g.run(1); assert.equal(g.said.findLast((m) => m.t === 'who').host, ann.id); g.sim.away(ann.id); g.run(11); assert.equal(g.said.findLast((m) => m.t === 'who').host, 0); assert.equal(g.beasts().length, 4);
+    const g = arena({ level: 'sandbox' }), ann = g.join('Ann'); g.run(1); assert.equal(g.said.findLast((m) => m.t === 'who').host, ann.id); g.sim.away(ann.id); g.run(11); assert.equal(g.said.findLast((m) => m.t === 'who').host, 0); assert.equal(g.beasts().length, ALL);
     assert(/const people = .*!p\.bot && !p\.beast/.test(fs.readFileSync(new URL('./server.js', import.meta.url), 'utf8')), 'server.js counts creatures as people');
   }
   const g = count(level, { level: 'orbit', bots: 0 }, 4), n = g.beasts().length; assert(n > 0); for (const p of g.beasts()) { p.hp = 1; p.p = [0, S.LOST - 5, 0]; } g.run(0.2); assert.equal(g.beasts().length, 0, 'without a pen it is gone for good'); assert.equal(g.said.filter((m) => m.t === 'slain').length, n);

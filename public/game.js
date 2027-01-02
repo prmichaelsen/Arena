@@ -1598,7 +1598,7 @@ export function start(keep) {
       const p = a.p.map((x, j) => lerp(x, b.p[j], k)), u = w.mesh.userData;
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
       w.mesh.position.set(...p); w.mesh.scale.setScalar(goals.size(id) * S.SIZE); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
-      if (w.beast) { w.mesh.scale.setScalar(1); beasts.see(id, w.beast, p, w.mesh.rotation.y, 0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)), dt); continue; }
+      if (w.beast) { w.mesh.scale.setScalar(1); beasts.see(id, w.beast, p, w.mesh.rotation.y, 0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)), dt, a.pitch); continue; }
       const seated = cars.riding(id); if (seated) cars.sit(seated.c, seated.seat, w.mesh.position); // in a vehicle: they go where it does, and sit still in it
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again

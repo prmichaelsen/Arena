@@ -23,6 +23,7 @@ summary: >
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
+  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, scythe crab, larva, Firefight; the Sandbox's second yard),
   the assault rifle's crosshair that widens with its spread (rifle-sight.js, reticle, three gaps, accuracy),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),

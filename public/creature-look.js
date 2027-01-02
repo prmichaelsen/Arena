@@ -98,13 +98,13 @@ export function creatureLook(scene) {
     return crowds.get(file);
   }
   return {
-    see(id, kind, p, yaw, hit, dt) {
+    see(id, kind, p, yaw, hit, dt, up = 0) { // up: 1 while its blade is raised to bite
       if (!Object.hasOwn(KINDS, kind)) return; let c = about.get(id);
       const scale = KINDS[kind].model.scale, was = c?.p, far = was ? Math.hypot(p[0] - was[0], p[2] - was[2]) : 0, spun = c ? Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw)) : 0;
-      if (!c || c.kind !== kind || far > 4) about.set(id, c = { kind, phase: Math.random(), go: 0, turn: 0, t0: Math.random() * 60 }); // new, or put somewhere else
+      if (!c || c.kind !== kind || far > 4) about.set(id, c = { kind, phase: Math.random(), go: 0, turn: 0, up: 0, t0: Math.random() * 60 }); // new, or put somewhere else
       else if (dt > 0) {
         const soft = 1 - Math.exp(-9 * dt), pace = (far + Math.abs(spun) * 1.2 * scale) / dt; // turning on the spot takes steps too
-        c.phase = (c.phase + Math.min(QUICK * dt, pace * dt / (CYCLE * scale))) % 1; c.go += (Math.min(1, pace / (1.2 * scale)) - c.go) * soft; c.turn += (Math.max(-1, Math.min(1, spun / dt / 2.5)) - c.turn) * soft;
+        c.phase = (c.phase + Math.min(QUICK * dt, pace * dt / (CYCLE * scale))) % 1; c.go += (Math.min(1, pace / (1.2 * scale)) - c.go) * soft; c.turn += (Math.max(-1, Math.min(1, spun / dt / 2.5)) - c.turn) * soft; c.up += (up - c.up) * (1 - Math.exp(-(up ? 16 : 30) * dt)); // it comes down quicker than it went up
       }
       c.p = [...p]; c.yaw = yaw; c.hit = hit; c.seen = true;
     },

@@ -134,10 +134,10 @@ export function create(st, level, { send, cast }) {
     if (p.hp > 0) return;
     if (p.car) cars.drop(p);
     p.dead = true; p.has = {}; p.thrust = false; p.charging = null; p.deaths++; p.respawn = Date.now() + 1800;
-    if (by !== p) { by.frags++; sides.score(by); } // dying never costs points, even by your own hand
+    if (by !== p && !by.beast) { by.frags++; sides.score(by); } // dying never costs points, even by your own hand
     p.row = 0; if (by !== p && person(by)) by.row = (by.row || 0) + 1; // kills in a row, which the page tells of (public/streaks.js)
     cast({ t: 'kill', by: by.id, who: p.id, w: weapon, h: head, p: round(p.p), ...(by !== p && by.row && { n: by.row }) });
-    if (modes.on) { modes.ask('killed', p, by); roster(); } // its points decide it, in modes.js
+    if (modes.on) { modes.ask('killed', p, by.beast ? p : by); roster(); } // its points decide it, in modes.js
     else if (sides.on() ? st.score[by.team] >= limit() : by.frags >= limit()) finish(sides.on() ? { team: by.team, name: TEAMS[by.team].name } : { id: by.id, name: by.name });
   }
   const vote = nextVote(st, { people: () => all().filter((p) => human(p) && !p.away), levels }); // what is played next, next-vote.js
@@ -779,7 +779,7 @@ export function create(st, level, { send, cast }) {
     }
     if (S.move(b, leafward(b, heed(b, input), now), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
-  const beasts = creatures(st, { all, add, cast, level: () => now_, slowed }); beasts.settle(); // creatures.js
+  const beasts = creatures(st, { all, add, cast, level: () => now_, slowed, here, person, hurt, graph: () => { routes(true); return paths; }, still: (f) => { S.setCrates(0); const got = f(); crates.place(); return got; } }); beasts.settle(); // creatures.js
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
   // a number is exactly that many however many people there are, and 0 is none.
@@ -967,7 +967,7 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), 0, p.hp, 0, 0, +!here(p)] : // a creature's row ends there
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +!!p.up, p.hp, 0, 0, +!here(p)] : // a creature's row ends there; the sixth: its blade is up
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
