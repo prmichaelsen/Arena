@@ -45,7 +45,7 @@ export function sightTo(S, p, fog) {
 }
 
 // The id of the enemy that a shot from `o` along `d` would meet, or null.
-// foes: [{ id, p: feet, h, half, hull(o, d) }], enemies only; `hull`: how far to the vehicle they ride in, which counts as them. metal(o, d): how far to any vehicle but mine.
+// foes: [{ id, p: feet, h, half, hull(o, d) }], enemies only; `hull`: how far to the vehicle they ride in, which counts as them. metal(o, d): how far to any vehicle but mine, or a practice board.
 // most: as far as the gun is good for. leaves(to): is there a leaf between the camera and that place?
 export function onEnemy(S, { o, d, foes, metal = () => Infinity, most = Infinity, fog = null, leaves = () => false }) {
   let best = null, far = Infinity;

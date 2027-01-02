@@ -20,17 +20,17 @@
 // @scry.entry.end
 // What the gun does by itself is in auto-fire.js.
 export const WAYS = {
-  auto: { name: 'Auto fire', about: 'Keep an enemy on the crosshair and your gun fires by itself: the rail, the shotgun and the assault rifle. Other guns fire when you tap, and a tap works with every gun.' },
+  auto: { name: 'Auto fire', about: 'Your gun fires by itself while an enemy is on the crosshair. Works with the rail, shotgun and assault rifle. Tap to fire the others.' },
   hand: { name: 'Fire by hand', about: 'Tap to fire, hold still to keep firing.' },
 };
 const CSS = `#fire-ask { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: auto; touch-action: manipulation; background: #05060dd9; color: #fff;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) }
-#fire-ask > div { display: grid; gap: 14px; width: min(720px, 100%); padding: 20px; background: #0a0d1f; border: 1px solid #00e5ff } #fire-ask h2 { margin: 0; font-size: 26px; text-align: center } #fire-ask p { margin: 0; font-size: 16px; text-align: center; opacity: .85 }
+#fire-ask > div { display: grid; gap: 14px; width: min(720px, 100%); padding: 20px; font-weight: 400; background: #0a0d1f; border: 1px solid #00e5ff } #fire-ask h2 { margin: 0; font-size: 26px; text-align: center } #fire-ask p { margin: 0; font-size: 16px; text-align: center; opacity: .85 }
 #fire-ask [data-ways] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px } #fire-ask button { display: grid; align-content: start; gap: 8px; min-height: 130px; padding: 14px 16px; text-align: left; background: #05060d; color: #fff; border: 2px solid #fff6; font: inherit; cursor: pointer }
-#fire-ask button b { font-size: 22px } #fire-ask button small { font-size: 16px; line-height: 1.35; opacity: .9 } #fire-ask button i { justify-self: start; padding: 2px 8px; font-size: 16px; font-style: normal; font-weight: 700; background: #7cff4f; color: #04120a }
+#fire-ask button b { font-size: 22px } #fire-ask button small { font-size: 16px; font-weight: 400; line-height: 1.35 } #fire-ask button i { justify-self: start; padding: 2px 8px; font-size: 16px; font-style: normal; font-weight: 700; background: #7cff4f; color: #04120a }
 #fire-ask button[data-way=auto] { border-color: #7cff4f } #fire-ask button:focus-visible { outline: 3px solid #00e5ff; outline-offset: 2px }
 @media (max-width: 600px) { #fire-ask [data-ways] { grid-template-columns: 1fr } #fire-ask button { min-height: 0 } }
-@media (max-height: 420px) { #fire-ask > div { padding: 12px 16px; gap: 10px } #fire-ask h2 { font-size: 22px } }`;
+@media (max-height: 420px), (max-width: 340px) { #fire-ask { padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom)) } #fire-ask > div { padding: 8px 16px; gap: 6px } #fire-ask h2, #fire-ask button b { font-size: 20px } #fire-ask button { min-height: 0; padding: 8px 12px; gap: 4px } #fire-ask button small { line-height: 1.25 } }`;
 
 // store: local.js. signal: the page's own; the question goes with it.
 export function fireChoice(store, signal) {

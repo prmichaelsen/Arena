@@ -22,6 +22,7 @@ import * as A from './public/auto-fire.js';
 import { fireChoice, WAYS } from './public/fire-choice.js';
 import { leafScreen } from './public/leaf-screen.js';
 import { KITS, outfit } from './public/kits.js';
+import { create } from './sim.js';
 import level from './level.js';
 const brush = new Proxy({}, { get: () => () => {}, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => brush }) };
@@ -39,6 +40,12 @@ const who = { me: 1, mate: (w) => w.side === 0, aboard: (id) => id === 7 };
 assert(A.enemy(2, { side: 1 }, who) && A.enemy(2, {}, who)); assert(A.enemy(2, { dummy: true }, who) && A.enemy(2, { beast: 'crab' }, who));
 assert(!A.enemy(1, {}, who), 'at oneself'); assert(!A.enemy(2, { side: 0 }, who), 'at a teammate'); assert(!A.enemy(7, {}, who), 'at somebody in the same vehicle');
 for (const w of [{ dead: true }, { paused: true }, { board: { h: 2 } }]) assert(!A.enemy(2, w, who), `at somebody who is ${Object.keys(w)[0]}`);
+
+{ // the Sandbox's practice boards while they stand: nothing is fired at them, and nobody behind one is fired at
+  const st = { bots: 0 }, sim = create(st, levels.find((l) => l.id === 'sandbox'), { cast() {}, send() {} }), { id } = sim.join('a', 'a'); let now = Date.now(), stood = 0;
+  for (let i = 0; i < 300; i++) { sim.tick(1 / 60, now += 17); for (const p of Object.values(st.players)) if (p.board && !p.dead) { stood++; assert(!A.enemy(p.id, p, { ...who, me: id }), 'at a practice board'); } }
+  assert(stood > 300, `${stood} looks at a board that stood`);
+}
 
 // ---------- what the crosshair is on ----------
 const man = (p, more) => ({ id: 2, p, h: S.stature({}), ...more }), aim = (a, p, up = 1.1) => { const o = [a[0], a[1] + S.EYE, a[2]], v = [p[0] - o[0], p[1] + up - o[1], p[2] - o[2]], l = Math.hypot(...v); return { o, d: v.map((x) => x / l), far: l }; };

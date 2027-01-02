@@ -802,9 +802,9 @@ export function start(keep) {
   const fires = fireChoice(local, signal), finger = auto.trigger();
   function autoFires(now) {
     const w = S.WEAPONS[weapon]; if (!touching || byPad() || fires.way !== 'auto' || wheel || !alive || over || !auto.covers(weapon, w)) return finger.pull(now, weapon, null, false);
-    const foes = [], { o, d } = aimed(), who = { me: myId, mate, aboard: (id) => !!ride && cars.riding(id)?.c.id === ride.id };
-    for (const [id, x] of people) if (x.mesh?.visible && auto.enemy(id, x, who)) { const c = cars.riding(id)?.c; foes.push({ id, p: x.mesh.position.toArray(), h: sizeOf(x).h ?? S.stature({ low: (x.mesh.userData.low || 0) > 0.5 }), half: sizeOf(x).half, hull: c && ((a, b) => VH.rayCar(a, b, c)) }); }
-    const on = foes.length ? auto.onEnemy(S, { o, d, foes, metal: hull, most: w.range, fog: scene.fog, leaves: (at) => (hides ??= leafScreen(world))(camera.position, V(at)) }) : null;
+    const foes = [], plates = [], { o, d } = aimed(), who = { me: myId, mate, aboard: (id) => !!ride && cars.riding(id)?.c.id === ride.id };
+    for (const [id, x] of people) if (x.board) plates.push(targets.plateOf(id)); else if (x.mesh?.visible && auto.enemy(id, x, who)) { const c = cars.riding(id)?.c; foes.push({ id, p: x.mesh.position.toArray(), h: sizeOf(x).h ?? S.stature({ low: (x.mesh.userData.low || 0) > 0.5 }), half: sizeOf(x).half, hull: c && ((a, b) => VH.rayCar(a, b, c)) }); }
+    const on = foes.length ? auto.onEnemy(S, { o, d, foes, metal: (a, b) => Math.min(hull(a, b), ...plates.map((q) => q?.ray(a, b).t ?? Infinity)), most: w.range, fog: scene.fog, leaves: (at) => (hides ??= leafScreen(world))(camera.position, V(at)) }) : null;
     return finger.pull(now, weapon, on, now >= ready && now >= (cool[weapon] ?? 0));
   }
   function shootCar(now) {
