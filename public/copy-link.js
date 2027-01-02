@@ -17,8 +17,8 @@
 
 // button and link: the button, and the field that holds the address. page is the document. The full screen button waits in the same way (game.js).
 export function copyLink(button, link, page, signal) {
-  let due = false;
+  let due = false; const may = () => navigator.userActivation?.isActive !== false; // false too while only Shift or Escape went down
   const write = () => { due = false; return navigator.clipboard.writeText(link.value).then(() => { button.textContent = 'Copied'; }, () => { button.textContent = 'Copy link'; link.select(); }); };
-  button.onclick = () => { if (navigator.userActivation?.isActive !== false) return write(); due = true; button.textContent = 'Now click or press a key'; };
-  for (const k of ['click', 'keydown']) page.addEventListener(k, (e) => { if (due && e.isTrusted && e.code !== 'Escape' && e.target !== button) write(); }, { signal, capture: true });
+  button.onclick = () => { if (may()) return write(); due = true; button.textContent = 'Now click or press a key'; };
+  for (const k of ['click', 'keydown']) page.addEventListener(k, (e) => { if (due && e.isTrusted && e.code !== 'Escape' && e.target !== button && may()) write(); }, { signal, capture: true });
 }

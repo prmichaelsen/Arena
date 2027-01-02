@@ -81,7 +81,8 @@ for (const how of ['click', 'keydown']) for (const active of [true, undefined, f
   button.onclick(); await 0; await 0;
   if (active !== false) { assert.deepEqual([wrote.length, button.textContent], [1, 'Copied']); continue; }
   assert.deepEqual([wrote.length, button.textContent], [0, 'Now click or press a key'], 'a controller is neither, and the browser would refuse');
-  await say({ isTrusted: false }); await say({ code: 'Escape' }); assert.equal(wrote.length, 0, 'the select button\'s own click, and Escape, which browsers do not count');
+  await say({ code: 'ShiftLeft' }); assert.equal(wrote.length, 0, 'Shift by itself, which the browser does not count');
+  navigator.userActivation.isActive = true; await say({ isTrusted: false }); await say({ code: 'Escape' }); assert.equal(wrote.length, 0, 'the select button\'s own click, and Escape');
   await say(); assert.deepEqual([wrote, button.textContent], [['https://x/r/abcd'], 'Copied']); await say(); assert.equal(wrote.length, 1, 'once');
 }
 console.log('the menu with a controller ok: in and out of a private room\'s bar, every setting in turn, Copy link');
