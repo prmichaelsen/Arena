@@ -42,6 +42,8 @@ The Sandbox is `sandbox()` in `levels.js`:
 - **Power-ups** are a list of names there. Add yours.
 - **Anything else** you place by hand, clear of where people start
   (z = 56), the row of guns (z = 44) and the dummies.
+- **Its description** (`about`) stays the one word "Sandbox". Do not list
+  what you added there.
 
 A new **level** gets a place for each team's flag in `flag-places.js`
 (`test-flag.js` checks them), at least three places for the wide circle of King of the
