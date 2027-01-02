@@ -6,7 +6,8 @@
 // tags: ["topic:arena", "arena", "topic:hud", "hud", "topic:pickups", "pickups", "pickup-bar", "pickup-choice"]
 // summary: >
 //   What ArenaCraft shows at the bottom right while the next press takes the gun just picked up ("Switch on next press"): the gun's name, the
-//   button, and a bar in the gun's colour that is empty at the moment the press stops taking it. Also where it stands: in the corner, or above
+//   button, and a bar in the gun's colour that is empty at the moment the press stops taking it. On a touch screen it is at the bottom of the joystick's half, so at the left
+//   unless the player swapped the sides (touch-sides.js). Also where it stands: in the corner, or above
 //   whatever has the corner (TAKEN). Also: pickup-bar.js, pickup text, one-second bar, countdown, perch(), HUD info slot, overlap, #pick,
 //   bottom right, toast.
 // rationale: >

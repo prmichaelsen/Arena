@@ -13,7 +13,7 @@
 // rationale: >
 //   A mark that only sat at the edge did not say which way to turn, and least of all for something behind you (asked for on 2027-01-02).
 // applies: >
-//   changing where the marks of objectives go at the edge of the screen, changing their arrow, adding something to the screen that marks must not cover
+//   changing where the marks of objectives go at the edge of the screen, changing their arrow, adding something to the screen that marks must not cover, using what hudOf() gives (test-radar.js does)
 // seeded_questions:
 //   - "How does the arrow to an objective out of view work in ArenaCraft?"
 //   - "What does a mark show when the objective is behind me?"
