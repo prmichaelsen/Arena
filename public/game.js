@@ -55,6 +55,7 @@ import { ballot } from './vote.js';
 import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
 import { roomMenu } from './join-room.js';
 import { isTutorial, tutorialMenu } from './tutorial-room.js';
+import { firefightMenu } from './firefight-room.js';
 import { SOUNDS } from './sounds.js';
 import { files as hitFiles, hitSounds } from './hit-sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
@@ -1138,6 +1139,7 @@ export function start(keep) {
   }
   roomMenu($, enter, roomIn(location.pathname));
   const tutorial = tutorialMenu($, { enter, keep, release: () => stopPlaying() });
+  firefightMenu($, { enter, keep }); // dev only: a room on the firefight's test level (firefight-room.js)
   // Bot difficulty belongs to the arena, not to this browser. Chosen before joining, it is sent on joining.
   let { skill = keep.level.skill || 'normal', skillWish = null } = was;
   function showSkill(id) { if (id) skill = id; $('set-bots').value = skillWish || skill; }
