@@ -8,20 +8,21 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, say a place in the screen's letters (Z is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
   a level with bots and a fight going on is hard to try.
 applies: >
   adding a gun, a power-up, a vehicle, a pickup or a map feature to Arena,
-  reviewing such a change
+  reviewing such a change, telling somebody the coordinates of a place on a level
 seeded_questions:
   - "What do I have to do when I add something new to Arena?"
   - "Does a new gun or vehicle go in the Sandbox?"
   - "Does a new text on the screen need an announcer line?"
   - "What does a new effect have to do in Performance mode?"
   - "arena sandbox standing rule"
+  - "In which order do I tell somebody the coordinates of a place?"
 @scry.entry.end -->
 
 # Rules for changing Arena
@@ -76,3 +77,11 @@ into `SILENT` there with the reason. `test-announcer.js` checks it.
 
 Add a check to the tests that the Sandbox has it. `test.js` does this for
 guns and `test-vehicles.js` for vehicles.
+
+## Say a place in the screen's letters
+
+With **Show map coordinates** on, the screen says X to the east, Y to the south and Z
+for the height. A level file has `[x, y, z]` with y for the height and z to the south.
+When you tell a person where something is, use the screen's letters: the file's
+`[12, 2, -30]` is "X 12, Y -30, Z 2". `place()` and `readout()` in
+`public/map-position.js` turn one into the other.

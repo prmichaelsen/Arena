@@ -37,7 +37,7 @@ export const DIALS = {
   sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
   radar: { name: 'Radar', min: 0, max: 2, step: 1, normal: 0, words: ['Off', 'Motion', 'Firing'], pick: true, about: 'A small circle at the top left. Motion shows whoever near you moves faster than crouching. Firing shows whoever near you fires.' }, // radar.js
   leaflanding: { name: 'Leaf Landing', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'On Mirewood you can jump up through the leaves and land on them. Shots pass through.' }, // leaf-landing.js
-  coords: { name: 'Show map coordinates', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'Where you stand, in metres, at the top of the screen. X grows to the east, Y to the south, and H is how high your feet are.' }, // map-position.js
+  coords: { name: 'Show map coordinates', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'Where you stand, in metres, at the top of the screen. X grows to the east, Y to the south, and Z is how high your feet are.' }, // map-position.js
   blast: { name: 'Rocket blast radius', min: 2, max: 8, step: 0.5, normal: 4, unit: ' m', more: true, group: 'Guns' },
   splash: { name: 'Rocket splash damage', min: 50, max: 200, step: 10, normal: 100, unit: '%', more: true, group: 'Guns', about: 'Your own rockets never hurt you more than usual up close, so a rocket jump stays cheap.' },
   pierce: { name: 'Railgun goes through players', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], more: true, group: 'Guns', about: 'One shot hits everyone in line.' },
