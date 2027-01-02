@@ -24,6 +24,9 @@ let rec = null;
 if (process.env.ARENA_RECORD) try {
   rec = (await import('./record/recorder.js')).recorder(path.resolve(here, process.env.ARENA_RECORD), (room) => ({ level: playing(room), code: cur.code, v: cur.v }));
 } catch (e) { console.error(`no match recording: ${e.stack}`); }
+// Watching them: /replay, for whoever has the key. Off unless ARENA_REPLAY is set too. See replay/.
+let replays = null;
+if (rec && process.env.ARENA_REPLAY) try { replays = (await import('./replay/door.js')).door(path.resolve(here, process.env.ARENA_RECORD), here); } catch (e) { console.error(`no replays: ${e.stack}`); }
 
 // ---------- rooms ----------
 // Each room is a match of its own: its players, bots, scores, level and settings. Nothing
@@ -101,6 +104,7 @@ const made = new Set(); // the copies this process wrote: it clears away only th
 // level.js can hold several levels; the game says which one is on. A room that does not exist yet shows the first.
 const playing = (room) => (room?.sim ?? (cur.blank ??= cur.mod.create({}, cur.level, { send() {}, cast() {} }))).level;
 const isLevel = (f) => /^levels?\.js$/.test(f);
+// which files are the game, and in which order: replay/builds.js has to agree, or recordings made from then on cannot be replayed (replay/test.js says so)
 const sourceFiles = () => [
   ...fs.readdirSync(here).filter((f) => f.endsWith('.js') && !['server.js', 'test.js', 'hot-test.js', 'rooms-test.js'].includes(f)),
   ...fs.readdirSync(path.join(here, 'public')).filter((f) => /\.(js|html|css)$/.test(f)).map((f) => `public/${f}`)];
@@ -234,6 +238,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ code: privateCode() }));
     }
+    if (replays && /^\/replay(\/|$)/.test(url)) return replays(req, res);
     if (url === '/' || /^\/r\/[a-z0-9]{4,16}\/?$/i.test(url)) url = '/index.html';
     const frozen = url.match(/^\/v\/(\d+)(\/.*)$/);
     const [root, rest] = url.startsWith('/three/') ? [path.join(here, 'node_modules/three/'), url.slice(7)]

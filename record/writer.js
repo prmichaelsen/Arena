@@ -5,19 +5,17 @@
 //   <folder>/log/<day>.log                 the match log: a line of plain text for each kill, start, win, level change, join and leave
 //
 // A recording is a row of gzip pieces of about 5 s, each complete by itself: it starts with a `key` line that holds
-// everything, and the lines after it hold what changed. So a crash loses at most the last piece. read.js reads them.
+// everything, and the lines after it hold what changed. So a crash loses at most the last piece. decode.js reads a piece.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { POWERS, SCALE } from './decode.js';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 export const LIMITS = { keep: 3 * DAY, keepLog: 30 * DAY, cap: 1e9, chunk: 5000, file: HOUR, fileBytes: 20e6 }; // cap: recordings and levels together, bytes
-export const POWERS = 14; // the column of a row that counts down; kept as the time it ends, which does not change
-// a row of the `s` message as five whole numbers (centimetres, thousandths of a radian)
-export const SCALE = [100, 100, 100, 1000, 1000];
 const whole = (row) => SCALE.map((k, i) => Math.round(row[i + 1] * k));
 const stamp = (at) => new Date(at).toISOString().replace(/:/g, '-').replace(/\.\d+Z/, 'Z');
 export const startOf = (file) => Date.parse(path.basename(file).slice(0, 20).replace(/T(\d\d)-(\d\d)-(\d\d)Z/, 'T$1:$2:$3Z'));

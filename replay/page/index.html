@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="darkreader-lock">
+<meta name="robots" content="noindex">
+<title>ArenaCraft replays</title>
+<style id="rp-game"></style>
+<link rel="stylesheet" href="/replay/page/style.css">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/", "/record/decode.js": "/replay/decode.js" } }</script>
+</head>
+<body>
+<div id="ui"></div>
+<div id="rp"> <!-- plain divs: the page of the game that is put in above has rules for nav, section and main -->
+  <div id="rp-list" role="main">
+    <h1>Replays</h1>
+    <p id="rp-about">Matches recorded on this copy of the game, newest first. They are deleted after 3 days.</p>
+    <form id="rp-door" hidden><label>Recordings show who played and where they went, so this page needs its key.<input name="key" type="password" autocomplete="off" spellcheck="false" aria-label="Key"></label><button>Open</button><p role="status"></p></form>
+    <button id="rp-all" type="button" hidden>Play all, one after another</button>
+    <ol id="rp-rows"></ol>
+  </div>
+  <div id="rp-card" role="status" hidden><p></p><div><button type="button" data-skip>Skip to the next part that plays</button><button type="button" data-list>Back to the list</button></div></div>
+  <p id="rp-wait" role="status" hidden>Loading</p>
+  <div id="rp-bar" role="group" aria-label="Replay controls" hidden>
+    <div id="rp-seek"><div id="rp-ticks" aria-hidden="true"></div><input type="range" min="0" max="1" step="100" value="0" aria-label="Moment in the match"></div>
+    <div id="rp-row">
+      <button type="button" data-do="list" aria-label="Back to the list"></button>
+      <button type="button" data-do="play" aria-label="Pause"></button>
+      <output id="rp-time"></output>
+      <select data-pick="speed" aria-label="Speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+      <div role="group" aria-label="Camera"><button type="button" data-cam="auto">Auto</button><button type="button" data-cam="follow">Follow</button><button type="button" data-cam="free">Free</button></div>
+      <select data-pick="who" aria-label="Who to follow"></select>
+      <span id="rp-name"></span>
+      <button type="button" data-do="scores" aria-pressed="false">Scores</button>
+      <button type="button" data-do="sound" aria-label="Sound" aria-pressed="true"></button>
+      <button type="button" data-do="wide" aria-label="Full screen"></button>
+    </div>
+    <p id="rp-help" hidden></p>
+  </div>
+</div>
+<script type="module" src="/replay/page/replay.js"></script>
+</body>
+</html>

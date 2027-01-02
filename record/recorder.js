@@ -24,7 +24,8 @@ export function recorder(dir, about, limits) {
       if (dropped) { console.error(`match recording left out ${dropped} messages`); dropped = 0; }
       try {
         const at = Date.now(), first = !known.has(room);
-        if (first || m.t === 'level' || m.t === 'code') { known.add(room); pass({ room: room.code, at, about: JSON.stringify(about(room)), first, restored: first ? room.restored : undefined }); }
+        // the level goes along whenever it can have changed: a new match may have another mode, and `dials` changes its speeds and sizes
+        if (first || ['level', 'code', 'start', 'dials'].includes(m.t)) { known.add(room); pass({ room: room.code, at, about: JSON.stringify(about(room)), first, restored: first ? room.restored : undefined }); }
         if (m.t !== 'level' && m.t !== 'code') pass({ room: room.code, at, s });
       } catch (e) { stop(e.stack); }
     },

@@ -1687,7 +1687,7 @@ export function start(keep) {
       if (now - sent > 30) { sent = now; report(); }
     } else unload();
     if (charging && S.WEAPONS[charging.w]?.charge) charging = S.chargeUp(S.WEAPONS[charging.w], charging, now, me.haste ? 0.5 : 1);
-    if (watching || !joined) {
+    if (keep.view?.(camera)) { /* a replay has put it where it belongs (replay/page/) */ } else if (watching || !joined) {
       const a = now / 9000, [mx, my, mz] = S.LAND?.middle ?? [0, 0, 0]; const far = mx ? 62 : S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
       if (roof) camera.position.set(Math.cos(a) * (roof.max[0] - 5), roof.min[1] - 3, Math.sin(a) * (roof.max[2] - 5)); // closed in: circle inside
       else if (S.murk) camera.position.set(Math.cos(a) * 58, 44, Math.sin(a) * 58); // above the trunks

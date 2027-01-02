@@ -65,8 +65,28 @@ Where was someone standing, and what were they aiming at?
 
 It prints the level, the spot, the nearest named area (a level's `areas`) and pickup, and what the aim meets, with a line for each of the 5 seconds either side. x is east and z is south.
 
-Players' names are in all of these. Chat, players' join keys, screens, key presses and sounds are not. The folder is not in git and the web server does not serve it. Nothing is recorded while everyone is paused. Old files are deleted while the server is running with recording on, so if you turn it off for good, delete the folder.
+Players' names are in all of these. Chat, players' join keys, screens, key presses and sounds are not. The folder is not in git, and the web server gives nothing of it without the key (below). Nothing is recorded while everyone is paused. Old files are deleted while the server is running with recording on, so if you turn it off for good, delete the folder.
 A disk that is full or fails costs the recording and not the game.
+
+### Watching a recorded match
+
+With `ARENA_REPLAY=on` as well, `/replay` lists the recordings and plays them: play, pause, move to any moment, a quarter to four times the speed, and a camera that finds the action by itself, follows a fighter, or is flown. `/replay#play=all&bare` plays them all, over and over, with nobody at the controls, and `await replay.step(1000 / 30)` in that page draws one picture after another, for a video.
+
+Recordings have the names and movements of whoever played, so everything about a match needs a key: the server makes it the first time, in `replay.key` beside the recordings. Open `/replay#key=<key>` once in a browser and it remembers.
+
+A replay is drawn by the version of the game that the match was played on. A recording names its commit and the fingerprint of the files the server ran, and has the level as it was. The page gets that commit's own files from the repository, but only if they still give the same fingerprint. Otherwise, for example because somebody played on a change that was never committed, the page says so and shows nothing. So the folder has to be a git checkout.
+
+| File | What it does |
+|---|---|
+| `replay/door.js`, `worker.js` | takes requests for `/replay` to a thread of its own, so that unpacking costs the game nothing |
+| `replay/library.js` | the list, the pieces, the levels, and the key |
+| `replay/builds.js` | the game as it was at a commit, and whether that is the one that was played |
+| `replay/page/player.js` | gives a game what the players were sent, at the right moments |
+| `replay/page/stage.js`, `clock.js` | runs that version of the game, on the time of the match |
+| `replay/page/camera.js` | the three cameras, and whom to go with |
+| `record/decode.js` | a piece of a recording, back as it was sent |
+
+Whatever the game sends to everyone (`cast`) is in a replay without further work. If you change how the page is started or given messages (`start(keep)`, `message`, `frame`, `leave`, `dispose` in `public/game.js`, and `keep.view`), change `replay/page/stage.js` with it. The test is `replay/test.js`.
 
 ## Changing it live
 

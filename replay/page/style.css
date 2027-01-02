@@ -1,0 +1,46 @@
+/* The replay page's own controls. The game's page comes with its own rules for buttons and fields, so everything here is under #rp. */
+html, body { margin: 0; height: 100%; background: #05060f; color: #dfe8ff; font-family: ui-monospace, Menlo, Consolas, monospace }
+#rp { font-size: 16px; line-height: 1.4; font-weight: 400 }
+#rp [hidden] { display: none !important }
+#rp button, #rp select, #rp input { box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 14px; font: inherit; font-size: 16px; font-weight: 400; color: #dfe8ff; background: #10152d; border: 1px solid #2c3a66; border-radius: 6px }
+#rp button { cursor: pointer } #rp button:hover, #rp select:hover { border-color: #00e5ff }
+#rp :focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px }
+#rp button[aria-pressed=true] { background: #0d4256; border-color: #00e5ff; color: #fff }
+#rp svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+
+#rp-list { position: fixed; inset: 0; z-index: 60; overflow: auto; padding: 32px max(20px, calc(50vw - 460px)); background: #05060f; user-select: text }
+#rp-list h1 { margin: 0 0 8px; font-size: 32px } #rp-list p { margin: 0 0 20px; color: #9fb0d8 }
+#rp-door label { display: block } #rp-door input { display: block; width: min(420px, 100%); margin: 12px 0 }
+#rp-rows { list-style: none; margin: 20px 0 0; padding: 0 }
+#rp #rp-rows button { display: grid; grid-template-columns: 11em 1fr 5em; gap: 4px 16px; width: 100%; padding: 12px 14px; margin-bottom: 8px; text-align: left; align-items: baseline; overflow-wrap: anywhere }
+#rp-rows b { color: #fff; font-weight: 600 } #rp-rows i { font-style: normal; color: #9fb0d8 } #rp-rows span:last-child { text-align: right }
+
+#rp-bar { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: #05060fd9; transition: opacity .25s }
+#rp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 1500px; margin: 0 auto }
+#rp-row > [role=group] { display: flex } #rp #rp-row > [role=group] button { border-radius: 0; margin-left: -1px }
+#rp #rp-row > [role=group] button:first-child { border-radius: 6px 0 0 6px; margin: 0 } #rp #rp-row > [role=group] button:last-child { border-radius: 0 6px 6px 0 }
+#rp-time { min-width: 8.5em; text-align: center; font-variant-numeric: tabular-nums } #rp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#rp #rp-row select[data-pick=who] { max-width: 11em }
+#rp-seek { position: relative; max-width: 1500px; margin: 0 auto 4px }
+#rp #rp-seek input { display: block; width: 100%; min-height: 32px; padding: 0; margin: 0; background: none; border: 0; accent-color: #00e5ff }
+#rp-ticks { position: absolute; left: 8px; right: 8px; top: 0; height: 8px; pointer-events: none } #rp-ticks i { position: absolute; width: 2px; height: 8px; margin-left: -1px; background: #ff5050 }
+#rp-help { max-width: 1500px; margin: 6px auto 0; color: #9fb0d8 }
+#rp-card { position: fixed; z-index: 55; left: 50%; top: 42%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(560px, calc(100vw - 32px)); padding: 24px; background: #0a0d1f; border: 1px solid #ffb020; border-radius: 8px }
+#rp-card p { margin: 0 0 16px } #rp-card div { display: flex; flex-wrap: wrap; gap: 8px }
+#rp-wait { position: fixed; z-index: 54; left: 50%; top: 42%; transform: translate(-50%, -50%); margin: 0; padding: 10px 18px; background: #05060fd9; border-radius: 6px }
+
+/* nobody has touched anything for a while, or this runs by itself: only the match */
+.rp-idle #rp-bar { opacity: 0; pointer-events: none } .rp-idle { cursor: none }
+.rp-bare #rp-bar, .rp-bare #rp-wait { display: none !important }
+/* what the game puts up for somebody who plays, or for its big screen */
+body.rp-on #touch, body.rp-on #menu, body.rp-on #chat, body.rp-on #chooser { display: none !important }
+body.rp-on:not(.rp-scores) #board { display: none !important }
+body.rp-on.rp-free #rp-view { cursor: grab }
+#rp-view { position: fixed; inset: 0; z-index: 40; touch-action: none }
+
+@media (max-width: 1100px) { #rp-name { display: none } #rp #rp-row > [data-do=scores] { margin-left: auto } }
+@media (max-width: 700px) {
+  #rp-list { padding: 20px 16px } #rp #rp-rows button { grid-template-columns: 1fr auto } #rp-rows span:nth-child(2) { grid-column: 1 / -1; order: 3 }
+  #rp-bar { padding: 4px 8px calc(8px + env(safe-area-inset-bottom)) } #rp-row { gap: 6px } #rp button, #rp select { padding: 0 10px }
+  #rp-time { min-width: 7.5em } #rp #rp-row > [data-do=scores] { margin-left: 0 }
+}

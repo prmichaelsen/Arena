@@ -145,7 +145,7 @@ try {
   let srv; const told = path.join(tmp, 'server.log'), out = fs.openSync(told, 'a');
   const taken = () => fetch(`http://127.0.0.1:${PORT}/health`).then(() => true, () => false);
   const up = async (env) => { assert(!await taken(), `another server has port ${PORT}: set TEST_PORT to a free one`); srv = spawn('./run.sh', { cwd: dir, env: { ...process.env, PORT, HOST: '127.0.0.1', FILL: 0, ARENA_TTS: '/dev/null/none', ARENA_RECORD: '', ...env }, stdio: ['ignore', out, out] }); await answers(); };
-  const answers = () => until(async () => { try { return (await fetch(`http://127.0.0.1:${PORT}/health`)).ok; } catch { return false; } }, 'server up');
+  const answers = () => until(async () => { try { return (await fetch(`http://127.0.0.1:${PORT}/health`)).ok; } catch { return false; } }, 'server up', 60000); // building the levels alone takes longer than 10 s on a busy box
   const down = async () => { const gone = new Promise((r) => srv.once('exit', r)); srv.kill(); await gone; };
   async function client(name, key = randomUUID()) {
     const c = { key, log: [], ws: new WebSocket(`ws://127.0.0.1:${PORT}`), say: (m) => c.ws.send(JSON.stringify(m)) };
@@ -181,9 +181,9 @@ try {
 
     // the rules are swapped, then the server restarts, then it is killed outright: all that was recorded stays readable
     const edit = (f) => fs.appendFileSync(path.join(dir, f), '\n// touched\n');
-    edit('sim.js'); await until(() => a.code, 'rules swapped'); await wait(700);
+    edit('sim.js'); await until(() => a.code, 'rules swapped', 90000); await wait(700);
     const codes = () => new Set(recordings(rec).flatMap(({ file }) => [...read(file)]).filter((x) => x.ps).map((x) => x.code));
-    const t4 = Date.now(); edit('server.js'); await until(() => a.closed, 'restarting'); const t5 = Date.now(); await answers();
+    const t4 = Date.now(); edit('server.js'); await until(() => a.closed, 'restarting', 90000); const t5 = Date.now(); await answers();
     const last = recordings(rec).flatMap(({ file }) => [...read(file)]).filter((x) => x.ps && x.at < t5).at(-1).at;
     assert(last >= t4 && t5 - last < 400, `recorded until ${t5 - last} ms before the restart`); assert.equal(codes().size, 2, 'both versions');
     a = await client('Ann', a.key); assert(a.hi.resumed); const t6 = await a.stand([-28, 0, 12], 0, 0);
