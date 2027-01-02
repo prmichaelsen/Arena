@@ -67,6 +67,7 @@ seeded_questions:
   - "How long does the Range Beam fire on a full bar?"
   - "How does the third-person camera aim, and what does it let a player see?"
   - "Which key switches between first and third person?"
+  - "How do the creatures hunt, and where can they be tried?"
   - "Does picking up a gun switch to it, and what does Switch on next press do?"
 extras:
   lifecycle: open
@@ -761,6 +762,34 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   back in the same place with the same health and score. You vanish from the
   arena and from everyone else's scoreboard at once, for as long as you are away.
 - `/?watch` is a circling camera with live scores, for a projector.
+
+## Creatures
+
+The creature comes in four stages: larva, leaper, sprinter and scythe crab. Each
+is a file of numbers (`public/creature-<stage>.js`). No match mode has them yet;
+Firefight, on the ice level, will. They can be tried in the Sandbox, through the
+gate to the left of the start. In the first yard they hurt nobody. Behind it, past
+a red bar that has to be jumped, is a second yard where they attack.
+
+- **Hunters and feeders.** A hunter goes for the nearest person. A feeder goes to
+  a place the mode gives it and stays, and turns on whoever comes within 9 m.
+- **They go only where they fit.** Ways are worked out for each stage's size. The
+  crab takes no tunnel 4 m wide. It bends its tail down under a roof of 5 m, and
+  then it is 4 m high. Only larvae use the crouch tunnels; the leaper would fit,
+  but those are kept for the larvae.
+- **A raised blade comes before every bite,** for 0.15 s (larva) to 0.5 s (crab).
+  Whoever walks away in that time is not bitten.
+- **Leaps.** All but the larva leap at somebody they see, every 4 s at most, and
+  only where there is floor to come down on.
+- **The larva has no eyes.** It notices people within 9 m, also behind a wall, and
+  otherwise keeps to its route. The others run straight at whoever they see within
+  45 m.
+- **They do not step off an edge.** A push throws them off: all of it moves a
+  larva, 15% of it a crab.
+- **Their kills count for nobody.** The death counts for the person who died.
+
+`creature-mind.js` has what they do, `creature-paths.js` their ways, and
+`test-creature-hunt.js` tests both.
 
 ## Live updates
 
