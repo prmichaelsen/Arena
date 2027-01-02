@@ -144,6 +144,12 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   const home = [0, 0]; for (let k = 0; k < 2; k++) { const a = arena(level, { level: 'vantage3', mode: 'flag', bots: 8 }); a.run(200); for (const m of a.said('flag', 'score')) home[1 - m.team]++; }
   assert(home[0] && home[1], `magenta ${home[0]}, cyan ${home[1]}`); console.log(`bots on Vantage, twice 200 s: ${home[0]} brought home by magenta, ${home[1]} by cyan`);
 }
+{ // on Ice Caverns one stands in each base, and bots take both and bring them home
+  const l = S.allLevels(level).find((x) => x.id === 'ice'); S.setLevel(l); const g = graph(l), two = flags('ice').map((f) => f.p); assert.deepEqual(two.map((p) => p.map(Math.round).map((n) => n + 0)), [[-98, 6, 10], [101, 0, -10]], 'each on the floor of its base');
+  for (const [a, b] of [two, [...two].reverse()]) assert(route(g, a, b), `no way from ${a} to ${b}`);
+  const s = arena(level, { level: 'ice', mode: 'flag', bots: 8 }); s.run(300); const took = [0, 1].map((t) => s.said('flag', 'take').filter((m) => m.team === t).length); assert(took[0] && took[1], `taken: magenta's ${took[0]}, cyan's ${took[1]}`);
+  const home = s.said('flag', 'score').length; assert(home, 'none brought home'); console.log(`bots on Ice Caverns, 300 s: magenta's flag taken ${took[0]} times, cyan's ${took[1]}, ${home} brought home`);
+}
 { // on Gulch each stands at the open end of an unfinished bridge, and a carrier who came down into the canyon gets back up to it
   const l = S.allLevels(level).find((x) => x.id === 'gulch'); S.setLevel(l); const g = graph(l);
   for (const { p } of flags('gulch')) {

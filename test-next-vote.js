@@ -26,6 +26,7 @@ const played = ({ st }) => [st.mode, st.level, ...(st.kit === 'normal' ? [] : [s
   }
   const every = Object.keys(MODES).flatMap((mode) => levels.filter((l) => l.id !== 'sandbox' && !l.unfinished && !l.hidden && plays(mode, l)).map((l) => ({ mode, level: l.id })));
   assert.equal(seen.size, every.length, 'every mode comes up on every level that has what it needs, but the Sandbox and one that is still being built');
+  { const ice = levels.find((l) => l.id === 'ice'); for (const mode of Object.keys(MODES)) assert.equal(seen.has(`${mode} ice`), plays(mode, ice), `Ice Caverns with ${mode}`); assert(seen.has('flag ice')); assert(!/being built/i.test(ice.about)); }
   assert(!suits('flag', { id: 'new' }) && !suits('hill', { id: 'new' }) && !suits('bomb', { id: 'new' }) && suits('teams', { id: 'new' }), 'a level without places for a mode is not offered with it');
   assert.equal(options({ mode: 'teams', level: 'orbit' }, levels.filter((l) => l.id === 'orbit')).length, 5, 'with one level, as many as there are');
 }

@@ -15,7 +15,7 @@ summary: >
   what the game lacks today, match modes, how bots crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
   glacier, half nest (question 1677), and is built; how is under "The look". All seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
-  level-ice.js, unfinished, bots crouch,
+  level-ice.js, in the vote between matches, bots crouch,
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Caverns, rename, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
@@ -58,6 +58,7 @@ seeded_questions:
   - "Where did the window onto the ice bridges go?"
   - "Which wall of the passage to the firing ledge is thin ice?"
   - "What is the ice level called in the game?"
+  - "Does Ice Caverns come up in the vote between matches?"
   - "What is outside the ice level, and where does the blizzard begin?"
 extras:
   lifecycle: decided
@@ -673,9 +674,9 @@ bridge 2 the crust is open towards the canyon: one can drop down there and not g
 Everything on the plan is in the game, and so is its look. The guns and the bot matches
 for fairness (wake 7 of the build plan) are not.
 
-It is marked
-`unfinished`, so the vote between matches leaves it out. It can be picked in the
-Levels menu, and every mode can be played there. Each base has its flag
+Since 2027-01-02 it is no longer marked `unfinished`, at the originator's word, so the
+vote between matches offers it. Every mode but Firefight can be played there; Firefight
+needs nests, which are not built. Each base has its flag
 (the pink and cyan plates under them are drawn in Capture the Flag only, by
 `public/flag.js`, and are no part of the level),
 and the circles lie over the whole level: King of the Hill moves between the bends of

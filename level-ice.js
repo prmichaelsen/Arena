@@ -6,15 +6,15 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:level-design", "level-design", "level-ice"]
 // summary: >
 //   Ice Caverns, ArenaCraft's ice level, with everything that is on its plan, cut into one block of ice in the plan's coordinates: both bases, both canyons, four bridges
-//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns and balance are not done. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
-//   It is `unfinished`, so the vote between matches leaves it out. Also: level id ice, Ice level, Ice Caverns, Ice Caves, Hive Nest, iceHeight, next piece, unfinished level.
+//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns and balance are not final. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
+//   The vote between matches offers it since 2027-01-02, in every mode but Firefight, which needs nests. Also: level id ice, Ice level, Ice Caverns, Ice Caves, Hive Nest, iceHeight, next piece, no longer unfinished.
 // rationale: >
 //   The level grows a piece at a time after a yes to each (question 1681), so what is there has to work by itself.
 // applies: >
-//   adding an accepted piece to the ice level, changing its ground or colours, naming it, finishing it
+//   adding an accepted piece to the ice level, changing its ground or colours, naming it
 // seeded_questions:
 //   - "How do I add the next piece to the ice level?"
-//   - "Why is the ice level not in the vote?"
+//   - "Is the ice level in the vote?"
 //   - "Which pieces of the ice level are built?"
 // @scry.entry.end
 // The ice level, as far as it is built: see agent/design/design.arena-ice-level~ab1392ab.md. x runs east, z runs south, metres, as on the plan.
@@ -87,7 +87,7 @@ export function ice() {
   const join = (k) => all.flatMap((p) => p[k] ?? []), boxes = join('boxes'), land = {};
   for (const p of all) for (const [k, v] of Object.entries(p.land ?? {})) land[k] = [...land[k] ?? [], ...v];
   const ground = { x: X, z: Z, step, w, d, h, endless: true }; boxes.push(...nestSolids({ ground, land: { ...land, roofs: join('roofs') }, boxes }));
-  return { id: 'ice', name: 'Ice Caverns', card: 'card-ice-3.jpg', about: 'Being built. Two unlike bases, winding ice canyons with bridges high over them, a cavern with a drop that kills, and a labyrinth under it all.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm, helpTo: TOP + 2.5, // nobody is meant to stand on the ice over the high ways, so Land Assist helps nobody onto it (land-assist.js)
+  return { id: 'ice', name: 'Ice Caverns', card: 'card-ice-3.jpg', about: 'Two unlike bases, winding ice canyons with bridges high over them, a cavern with a drop that kills, and a labyrinth under it all.', sky: 0x5f86a0, look: 'ice', chasm, helpTo: TOP + 2.5, // nobody is meant to stand on the ice over the high ways, so Land Assist helps nobody onto it (land-assist.js)
    
     fog: { colour: 0x7f9fb2, near: 110, far: 620 }, storm,
     land: { middle: [0, 0, 0], plates: 2.4, roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
