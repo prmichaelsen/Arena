@@ -8,6 +8,7 @@ import { places } from '../mode-places.js';
 import { graph, route, walkable } from '../paths.js';
 import { MANY, beside, farOff, reach } from '../advance-starts.js';
 import { SPOTS } from '../advance-spots.js';
+import { facing, view, walled } from '../facing.js';
 import { runner } from './advance-run.js';
 import level from '../level.js';
 
@@ -31,7 +32,7 @@ export function room([x, y, z]) {
 }
 function pick(l) {
   S.setLevel(l); S.setCrates(0); const g = graph(l.ways ? l : { ...l, ways: [], free: true }), line = places(l.id, 'line'), run = runner(l.id), round = (s) => s.map((v) => Math.round(v * 100) / 100);
-  const known = [...l.spawns.map((s) => ({ s: [...s], own: true })), ...g.nodes.map((s) => ({ s: round(s) }))];
+  const known = [...l.spawns.map((s) => ({ s: s.slice(0, 3), own: true })), ...g.nodes.map((s) => ({ s: round(s) }))];
   return line.map(({ p, r }, i) => {
     const of = reach(l.id, i), { far, near } = of, [much, little] = OTHERS[`${l.id} ${'ABC'[i]}`] ?? [ATTACK, DEFEND], a = line[i - 1]?.p ?? p, b = line[i + 1]?.p ?? p, on = [b[0] - a[0], b[2] - a[2]], long = Math.hypot(...on), z = line[i], more = [];
     // and a grid round the circle, on a small level as far out as the attackers
@@ -40,7 +41,7 @@ function pick(l) {
       if (Math.hypot(x, q) > near && (x % 4 || q % 4)) continue;
       const X = p[0] + x, Z = p[2] + q, y = p[1] + h; if (S.blocked([X, y, Z])) continue; const d = down(X, y, Z); if (d < 12) more.push({ s: round([X, y - d + 0.02, Z]) });
     }
-    const all = [...known, ...more].filter(({ s }, n, l) => room(s) && l.findIndex((o) => flat(o.s, s) < 1 && Math.abs(o.s[1] - s[1]) < 1) === n)
+    const all = [...known, ...more].filter(({ s }, n, l) => room(s) && !walled(view(s, facing(s.slice(0, 3), p))) && l.findIndex((o) => flat(o.s, s) < 1 && Math.abs(o.s[1] - s[1]) < 1) === n)
       .map((c) => ({ ...c, d: flat(c.s, p), side: ((c.s[0] - p[0]) * on[0] + (c.s[2] - p[2]) * on[1]) / long }));
     // the cheapest first, each at least `apart` from the others; what no bot gets away from does not count
     const take = (list, cost, apart, ok = () => true) => { const got = []; for (const c of list.map((c) => ({ ...c, cost: cost(c) })).sort((a, b) => a.cost - b.cost)) if (got.length < MANY && c.t < Infinity && ok(c) && got.every((o) => flat(o.s, c.s) >= apart || Math.abs(o.s[1] - c.s[1]) > 3)) got.push(c); return got; };
@@ -62,5 +63,5 @@ function pick(l) {
 if (process.argv[1]?.endsWith('tools/advance-starts.js')) {
   const only = process.argv.slice(2), out = { ...SPOTS }; for (const l of S.allLevels(level)) if (!only.length || only.includes(l.id)) out[l.id] = pick(l);
   const spots = (l) => `[${l.map((s) => `[${s.join(', ')}]`).join(', ')}]`;
-  writeFileSync(new URL('../advance-spots.js', import.meta.url), `// Written by \`node tools/advance-starts.js\`, not by hand: where the attackers and the defenders of each circle start in Advance. For A, B and C in turn.\nexport const SPOTS = {\n${Object.entries(out).map(([id, l]) => `  ${id}: [\n${l.map((c) => `    { attack: ${spots(c.attack)},\n      defend: ${spots(c.defend)} },\n`).join('')}  ],\n`).join('')}};\n`);
+  writeFileSync(new URL('../advance-spots.js', import.meta.url), `// Written by \`node tools/advance-starts.js\`: where the attackers and the defenders of each circle start in Advance. For A, B and C in turn. 78 of them were moved\n// by hand on 2027-01-02, as they looked at a wall; a fourth number is where one looks (facing.js). A new run for a level replaces those, with others that see the circle.\nexport const SPOTS = {\n${Object.entries(out).map(([id, l]) => `  ${id}: [\n${l.map((c) => `    { attack: ${spots(c.attack)},\n      defend: ${spots(c.defend)} },\n`).join('')}  ],\n`).join('')}};\n`);
 }

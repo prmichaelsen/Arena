@@ -48,9 +48,11 @@ get there. Then run `node tools/advance-starts.js <level>`, which picks where
 people start in Advance there (`test-advance-starts.js` checks it). Run it again
 when the ground or the circles of a level change.
 
-Nobody may start a life looking at a wall. `facing.js` turns every start to the nearest
-open side by itself; `test-spawn-views.js` fails for a start with a wall on all sides.
-Move that start, or open up what stands round it.
+Nobody may start a life looking at a wall, or out of the level. Everybody looks at the
+middle of the level, or at the circle in Advance. Put a start where that view is open, or
+move it to the left or the right until it is. Only where no such place is near, as on a
+ledge between two cliffs, give it a direction: a fourth number, `[x, y, z, degrees]`, that
+leads into the level. Nothing turns anybody by a rule. `test-spawn-views.js` checks it.
 
 Add a check to the tests that the Sandbox has it. `test.js` does this for
 guns and `test-vehicles.js` for vehicles.

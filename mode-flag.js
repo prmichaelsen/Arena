@@ -42,7 +42,7 @@ export function flag(st, { S, here, fighters, spots, gain, cast }) {
   }
   function pick(b, to, now) {
     const from = b.p, long = flat(from, to), k = Math.floor(Math.random() * 3); if (!k || long < 150) return { p: null };
-    const by = [...S.spawns, ...spots().map((z) => z.p)].filter((v) => { const on = ((v[0] - from[0]) * (to[0] - from[0]) + (v[2] - from[2]) * (to[2] - from[2])) / long ** 2, off = Math.sqrt(Math.max(0, flat(from, v) ** 2 - (on * long) ** 2)); return on > 0.25 && on < 0.8 && off > long * 0.15 && flat(from, v) + flat(v, to) < long * 1.5; });
+    const by = [...S.spawns.map((v) => v.slice(0, 3)), ...spots().map((z) => z.p)].filter((v) => { const on = ((v[0] - from[0]) * (to[0] - from[0]) + (v[2] - from[2]) * (to[2] - from[2])) / long ** 2, off = Math.sqrt(Math.max(0, flat(from, v) ** 2 - (on * long) ** 2)); return on > 0.25 && on < 0.8 && off > long * 0.15 && flat(from, v) + flat(v, to) < long * 1.5; });
     return { p: by[Math.floor(Math.random() * by.length)] ?? null, until: now + 5000 + long * 150 };
   }
   return {

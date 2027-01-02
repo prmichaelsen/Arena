@@ -54,7 +54,7 @@ export function more({ rules, weapons = {} }) {
       pads: [launch([-16, 0, 0], [-9, 5.5, 0], 2), launch([16, 0, 0], [9, 5.5, 0], 2)],
       items: [hp(100, 0, 4, 0), hp(50, -28, 0, 0), hp(50, 28, 0, 0), hp(50, 0, 0, -16), hp(50, 0, 0, 16),
         gun('shotgun', 0, 0, 0), gun('shotgun', -26, 0, 12), gun('shotgun', 26, 0, -12), gun('grenade', -9, 5.5, 3), gun('grenade', 9, 5.5, -3), gun('gravity', 0, 4, -21.5), gun('gravity', 0, 4, 21.5)],
-      spawns: [[-28, 0, -14], [28, 0, 14], [-28, 0, 15], [28, 0, -15], [-16, 4, -21.5], [16, 4, 21.5], [16, 4, -21.5], [-16, 4, 21.5], [-5, 0, -12], [5, 0, 12]] };
+      spawns: [[-28, 0, -14, -152], [28, 0, 14, 28], [-28, 0, 15], [28, 0, -15], [-16, 4, -21.5], [16, 4, 21.5], [16, 4, -21.5], [-16, 4, 21.5], [-5, 0, -12], [5, 0, 12]] };
   }
 
   // ---------- Moonshot: a third of the gravity, islands far apart ----------
@@ -62,18 +62,18 @@ export function more({ rules, weapons = {} }) {
     const own = { gravity: 6, jump: 9 }, launch = throwFrom(own.gravity);
     const boxes = [B(0, -2, 0, 28, 2, 28, PALE), B(0, 15, 0, 13, 1, 13, VIOLET), B(-7, 0, 7, 4, 2.4, 4, VIOLET), B(7, 0, -7, 4, 2.4, 4, VIOLET), B(-7, 0, -7, 1.5, 4, 5, PALE), B(7, 0, 7, 1.5, 4, 5, PALE)];
     const pads = [launch([12, 0, 0], [3.5, 16, 0], 4), launch([-12, 0, 0], [-3.5, 16, 0], 4)];
-    const items = [hp(100, 0, 16, 0), hp(50, 0, 0, 0), gun('gravity', 0, 0, 11), gun('gravity', 0, 0, -11)], spawns = [[-10, 0, 11], [10, 0, -11], [11, 0, 11], [-11, 0, -11]];
+    const items = [hp(100, 0, 16, 0), hp(50, 0, 0, 0), gun('gravity', 0, 0, 11), gun('gravity', 0, 0, -11)], spawns = [[-11, 0, 5], [11, 0, -5], [6, 0, 11], [-6, 0, -11]];
     for (let i = 0; i < 6; i++) {
       const a = i * Math.PI / 3, x = Math.round(Math.sin(a) * 42), z = Math.round(-Math.cos(a) * 42), top = i % 2 ? 6 : 0, c = [CYAN, PINK, GREEN][i % 3];
       boxes.push(B(x, top - 1.5, z, 18, 1.5, 18, c), B(x, top, z, 2.5, 2.4, 6, c));
       items.push(i % 2 ? hp(100, x + 5, top, z) : hp(50, x + 5, top, z), gun(i % 2 ? 'grenade' : 'shotgun', x - 5, top, z));
-      spawns.push([x + 5, top, z + 5]);
+      spawns.push(i === 2 ? [x - 2, top, z + 4] : [x + 5, top, z + 5]); // there the wall in the middle of the island would be right ahead
       // each island throws you on to the next one round
       const b = a + Math.PI / 3, end = [Math.sin(b) * 42, -Math.cos(b) * 42], away = Math.hypot(end[0] - x, end[1] - z);
       const to = [end[0] - (end[0] - x) / away * 5, 6 - top, end[1] - (end[1] - z) / away * 5]; // short of the middle, to have room to stop
       pads.push(launch([x - 5, top, z - 6], to, 5));
     }
-    return { id: 'moonshot', name: 'Moonshot', card: 'card-moonshot-2.jpg', about: 'Low gravity. Huge jumps between floating islands.', sky: 0x040a1c, rules: own, boxes, pads, items, spawns };
+    return { id: 'moonshot', name: 'Moonshot', card: 'card-moonshot-2.jpg', about: 'Low gravity. Huge jumps between floating islands.', sky: 0x040a1c, rules: own, boxes, pads, items, spawns, also: [[-10, 0, 11], [10, 0, -11], [11, 0, 11], [-11, 0, -11]] };
   }
 
   // ---------- Pocket: one small deck and two ledges, for quick matches ----------
@@ -86,7 +86,7 @@ export function more({ rules, weapons = {} }) {
     return { id: 'pocket', name: 'Pocket', card: 'card-pocket-2.jpg', about: 'Tiny and brutal. Nowhere to hide, and an edge on every side.', sky: 0x0d0316, boxes,
       pads: [launch([-15, 0, 0], [-26, 3, 0], 3), launch([15, 0, 0], [26, 3, 0], 3)],
       items: [gun('gravity', 0, 2.4, 0), gun('shotgun', 0, 0, -13), gun('shotgun', 0, 0, 13), gun('grenade', -28, 3, 5), gun('grenade', 28, 3, -5), hp(50, -14, 0, 14), hp(50, 14, 0, -14), hp(100, -28, 3, -5), hp(100, 28, 3, 5)],
-      spawns: [[-15, 0, -15], [15, 0, 15], [15, 0, -11], [-15, 0, 11], [-27, 3, 2], [27, 3, -2], [0, 0, -7], [0, 0, 7]] };
+      spawns: [[-15, 0, -15], [15, 0, 15], [17, 0, 4], [-17, 0, -4], [-27, 3, 2], [27, 3, -2], [0, 0, -17], [0, 0, 17]], also: [[15, 0, -11], [-15, 0, 11], [0, 0, -7], [0, 0, 7]] };
   }
 
   // ---------- Sandbox: everything there is, and no bots until someone adds them. A walled range to try it all on ----------

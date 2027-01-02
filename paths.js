@@ -58,7 +58,7 @@ export function graph(level) {
   const inside = addCrawls(level.crawls, node, link); // low tunnels: the links below need room to stand, so theirs are the only ones in there
   for (const [from, to, jump] of level.hops ?? []) if (!jump || flat(from, to) < leaps(to[1] - from[1])) link(node(from, 1), node(to, 1));
   for (const pad of level.pads) { const to = pad.to ?? landing(pad); if (to) link(node(pad.p, 1), node(to)); }
-  for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p);
+  for (const p of [...level.spawns, ...level.items.map((i) => i.p)]) node(p.slice(0, 3));
   const { min, max } = S.bounds;
   const wide = level.rim ?? Infinity; // further east or west than a level's `rim` is only rock, but for what its ways list
   if (S.ground) for (let x = min[0] + 6; x < max[0]; x += 12) for (let z = Math.abs(x) < wide ? min[2] + 6 : Infinity; z < max[2]; z += 12) { // on sloped ground, wherever someone can stand

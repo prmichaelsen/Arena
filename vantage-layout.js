@@ -122,7 +122,7 @@ export function layout({ B, launch, hp, gun }) {
   items.push(hp(100, 3.5, 17, 0), gun('grenade', -9, 8, 0), gun('grenade', 9, 8, 0));
   item(hp(50, 0, 8, 95)); item(gun('shotgun', 0, 0, 91)); item(hp(50, 0, 6, 54)); item(hp(50, 95, 10, 0)); item(gun('gravity', 54, 12, 0));
   item(hp(50, 49, 2.7, 50)); item(gun('shotgun', -46, 4.5, 48)); item(hp(50, 54, 10, 97)); item(hp(50, -54, 10, 97)); item(gun('shotgun', 8, 0, 8)); item(hp(50, 122, 0, 60));
-  spawn(0, 0, 118); spawn(14, 8, 95); spawn(-60, 0, 108); spawn(124, 0, 10); spawn(66, 0, 48); spawn(-28, 0, 60); spawn(95, 10, 12); spawn(40, 0, 32);
+  spawn(31, 0, 113); spawn(14, 8, 95); spawn(-60, 0, 108); spawn(124, 0, 10); spawn(66, 0, 36); spawn(-28, 0, 60); spawn(95, 10, 12); spawn(40, 0, 32);
   // the newer guns, so that every gun is somewhere here (asked for on 2026-12-31); last, so the other pickups keep their numbers
   item(gun('pulse', 0, -3, 44)); // in the trench, under the bridge
   item(gun('rifle', -13, 8, 95)); item(gun('plasma', 95, 10, 7)); // on the bases and the side platforms

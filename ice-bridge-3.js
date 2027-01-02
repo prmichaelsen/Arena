@@ -17,6 +17,7 @@
 //   - "ice level closed bridge thin ice windows"
 // @scry.entry.end
 // Its shape is tunnelBridge() in ice-tunnel-bridge.js; here is where it stands, and the ledges. test-ice-bridge-3.js checks both.
+import { looking } from './facing.js';
 import { line } from './ice-plan.js';
 import { Y, tunnelBridge } from './ice-tunnel-bridge.js';
 
@@ -36,5 +37,5 @@ export function bridge3({ on }) {
   return { boxes, land: { veins, tubes },
     ways: [[on(28, -85), on(38, -85), on(46, -84.5), on(X, -80.5), up(-74), up(-59), up(-44), up(-38.5), up(-37.5, X + 3)], [up(-38.5), on(X, -33), on(end[0], end[1] - 1)]],
     hops: [[up(-37.5, X + 3), on(X + 9, -42)]],
-    items: [{ p: on(end[0], end[1]), hp: 100, wait: 30000 }], spawns: [on(44, -85, 0.05), on(X, -31, 0.05)] };
+    items: [{ p: on(end[0], end[1]), hp: 100, wait: 30000 }], spawns: [on(44, -85, 0.05), looking(on(50, -27, 0.05), 168)] };
 }

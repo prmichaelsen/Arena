@@ -64,8 +64,8 @@ export function sirocco(rules) {
   hp(100, on(-116, 53)); hp(100, on(-130, -72)); // no power-ups: they lie only where the originator has asked for them (jet-test.js)
   for (const [x, z] of [[-104, -50], [-64, -70], [-20, -70], [-100, 26], [-38, 58], [-20, 24], [-70, 84]]) hp(50, on(x, z));
 
-  // ---------- where people start: ten places a side, four of them on the pad and two inside the bunker ----------
-  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-168, UPPER + 0.02, 9.7], [-161.3, FLOOR + 0.02, -9.7], ...[[-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
+  // ---------- where people start: ten places a side, four of them on the pad and one on the upper floor of the bunker, at its opening ----------
+  const mine = [...[[-7, -11], [-7, 11], [-3, -5], [-3, 5]].map(([x, z]) => [bx + x, by + 0.27, z]), [-154.5, UPPER + 0.02, 5.2], ...[[-162.8, -38.2], [-106, -40], [-140, 62], [-96, 30], [-112, -58]].map(([x, z]) => on(x, z, 0.02))];
   const spawns = [...mine, ...mine.map(turned)];
 
   // ---------- for bots: up every ramp, through the Cut, along the dry river, and round the loop, which is also where they drive ----------

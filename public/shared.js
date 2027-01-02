@@ -228,7 +228,7 @@ export function checkLevel(l) {
   need(l.crawls === undefined || (Array.isArray(l.crawls) && l.crawls.every((c) => Array.isArray(c) && c.length >= 4 && c.every(vec))), 'a crawl is a line of at least four places (crawl.js)');
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
-    need(vec(s), `spawn ${i} is malformed`);
+    need(Array.isArray(s) && vec(s.slice(0, 3)) && (s.length === 3 || (s.length === 4 && num(s[3]))), `spawn ${i} is malformed`); // a fourth number: which way one looks there (facing.js)
     const p = [s[0], s[1] + 0.05, s[2]];
     need(!l.boxes.some((b) => hits(p, b)), `spawn ${i} (${s}) is inside a box`);
     need(over(p) >= 0, `spawn ${i} (${s}) is under the ground`);

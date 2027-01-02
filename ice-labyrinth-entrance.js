@@ -20,6 +20,7 @@
 // The sizes are those of agent/design/mocks/ice-level-chunks/labyrinth-entrance/, and the lines are the plan's (ice-plan.js); test-ice-labyrinth.js compares them.
 // The accepted piece ends at x = -12. From there two tunnels go on along the plan's lines, so that they meet: one to the cavern's lower bridge and one round
 // to the chamber. The chamber, the other tunnels, the east mouth and the hole in the canyon's floor are in ice-labyrinth-east.js.
+import { looking } from './facing.js';
 import { line } from './ice-plan.js';
 import { slabs } from './public/ice-roof.js';
 
@@ -56,7 +57,7 @@ export function labyrinthEntrance({ on, lid }) {
     [MOUTH[0], [-63, 45], MOUTH[1]].map(low), ...MAZE.map((pts) => pts.map(low)), [canyon[2], MOUTH[0]].map(up),
     [[-33, 50], [-29.9, 50]].map(low), [[-36.3, 50], [-38.9, 50]].map(low), // out of the corners on both sides of the window
   ];
-  const spawns = [[-46, 40], [-34, 57], [-8, 36]].map(([x, z]) => on(x, z, 0.05));
+  const spawns = [[-44, 40, -78], [-34, 57], [2.5, 22]].map(([x, z, look]) => looking(on(x, z, 0.05), look));
   const items = [{ p: on(-21, 67.5), hp: 100, wait: 30000 }, { p: on(-33, 36.5), hp: 50, wait: 15000 }];
   return { roofs, boxes, ways, spawns, items };
 }

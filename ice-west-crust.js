@@ -17,6 +17,7 @@
 //   - "ice level west crust bridge 2 code"
 // @scry.entry.end
 // No rough model showed these: the places are the plan's, and bridge 2 is bridge 3 turned half round, as the canyon under it runs at the same slant.
+import { looking } from './facing.js';
 import { CAVERN, line } from './ice-plan.js';
 import { Y, tunnelBridge } from './ice-tunnel-bridge.js';
 import { slabs } from './public/ice-roof.js';
@@ -43,5 +44,5 @@ export function westCrust({ on }) {
   return { boxes: [...boxes, ...[DECK, RIDGE].flatMap((r) => slabs(r, 0x8ad3ea))], roofs: [DECK, RIDGE], land: { veins, tubes },
     ways: [[top(-20.5, -26.5), top(-28, -19.5), top(-35.5, -12), top(-36, 0), top(-35.5, 14), top(-27, 23.5), top(X, 33), up(37.5), up(44), up(59), up(74), top(X, 81), top(X, 85)], [up(37.5), up(37.2, X - 3)]],
     hops: [[up(37.2, X - 3), on(X - 9, 41.5)]],
-    items: [{ p: top(-36, 1), hp: 100, wait: 30000 }, { p: up(59), hp: 50, wait: 15000 }], spawns: [on(-29, -18.5, 0.05), top(-34, 15, 0.05), on(X, 82, 0.05)] };
+    items: [{ p: top(-36, 1), hp: 100, wait: 30000 }, { p: up(59), hp: 50, wait: 15000 }], spawns: [looking(on(-29, -23, 0.05), 162), looking(top(-34, 18, 0.05), -127), on(X, 82, 0.05)] };
 }

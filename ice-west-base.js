@@ -19,6 +19,7 @@
 // @scry.entry.end
 // Sizes and places are those of agent/design/mocks/ice-level-chunks/west-base/ (piece6 in its build.py). Neighbours go on where this ends: the canyons at the
 // foot of its ramps, ice-canyon.js with the northern ledge at z = -34, and the cavern's approach at (-52, 2).
+import { looking } from './facing.js';
 import { blockBoxes } from './public/ice-arch.js';
 import { off, slabs } from './public/ice-roof.js';
 
@@ -87,7 +88,7 @@ export function westBase({ on }) {
     [gate, on(-98, 13.6), on(-101.6, 10), on(-98, 6.4), gate],                                                      // round the flag
     [on(-98, 6.4), on(-100.3, 1.6), on(-103.4, -6), on(-106, -14), on(-105.3, -26), on(-104.9, -35)],                // up to the northern ledge, past the block
   ];
-  const spawns = [[-101, 14], [-94, 14], [-104, 8], [-95, 4], [-93, -10], [-86, -16], [-90, -28], [-97, 27], [-88, 31], [-78, 4], [-105.5, -20], [-104, 13]].map(([a, b]) => on(a, b, 0.05));
+  const spawns = [[-101, 14], [-94, 14], [-104, 8], [-95, 4], [-93, -10], [-92, -17.5, -56], [-90, -28], [-97, 27], [-94, 37, -119], [-78, 4], [-102.5, -15.5], [-104, 13]].map(([a, b, look]) => looking(on(a, b, 0.05), look));
   const items = [{ p: on(-105.2, -28), hp: 100, wait: 30000 }, { p: on(-84, -32), hp: 50, wait: 15000 }, { p: on(-96, 32), hp: 50, wait: 15000 }, { p: on(-66, 4), hp: 50, wait: 15000 }];
   return { roofs: ROOFS, boxes, ways, spawns, items, land: { blocks: COVER } };
 }

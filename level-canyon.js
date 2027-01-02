@@ -4,6 +4,7 @@
 // Shelves run along the outside of the loop at the height of the mesas, joined to them by two bridges.
 // The ground is worked out here from those lines and handed out as a grid of heights; boxes are only for the
 // bridges, the ruins and the boulders. x runs east, z runs south.
+import { looking } from './facing.js';
 import { TOP, RAMPS, RUIN, CRAGS, hash, ring, inside, river, height } from './canyon-ground.js';
 
 export function canyon(rules) {
@@ -67,7 +68,7 @@ export function canyon(rules) {
   gun('grenade', [-58, south, 53]); gun('grenade', [18, north, -60]);                     // half way over the bridges: drop them on whoever drives below
   gun('shotgun', on(-2, 20)); gun('shotgun', on(24, -40)); gun('cone', on(-40, -8)); gun('pulse', on(62, -66)); gun('gravity', on(-70, 68));
   for (const [x, z] of [[-60, 52], [70, 50], [106, 2], [-30, -66], [-74, -14], [72, -36], [6, -84], [126, 6], [-124, 0], [10, 74]]) hp(50, on(x, z));
-  for (const [x, z] of [[-99, -14], [-78, 40], [-46, 50], [10, 54], [54, 54], [96, 26], [104, -26], [60, -64], [-6, -62], [-64, -60], [-46, -2], [-66, 14], [-30, -20], [74, -8], [40, 28], [28, 14], [30, -80], [-36, 72], [124, -14], [-122, -14]]) spawns.push(on(x, z, 0.02));
+  for (const [x, z, look] of [[-109.5, 10], [-78, 40], [-46, 50], [10, 54], [54, 61.5], [106.5, 26], [110, -36.5], [58.5, -71.5], [-3, -68, -127], [-76, -64.5], [-46, -2], [-66, 14], [-30, -20], [74, -8], [40, 28], [28, 14], [27, -78.5], [-36, 72], [124, -14], [-122, -14]]) spawns.push(looking(on(x, z, 0.02), look));
 
   // for bots: up every ramp, and round the loop, which is also where they drive (sim.js)
   for (const [a, b] of RAMPS) { const pts = []; for (let i = -1; i <= 5; i++) pts.push(on(a[0] + (b[0] - a[0]) * i / 4, a[1] + (b[1] - a[1]) * i / 4)); ways.push(pts); }

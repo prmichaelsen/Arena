@@ -112,7 +112,7 @@ const items = [
   { p: [0, 0, 26], hp: 50, wait: 15000 }, { p: [0, 0, -26], hp: 50, wait: 15000 },
 ];
 const spawns = [
-  [-26, 0, -27], [26, 0, 27], [27, 0, -27], [-27, 0, 27],
+  [-26, 0, -19], [26, 0, 19], [18, 0, -28], [-18, 0, 28],
   [-9, 0, 0], [9, 0, 0], [-25, 4, 4], [25, 4, -4], [0, 0, 23], [0, 0, -23], // no spawn within reach of a health pack
 ];
 
@@ -161,4 +161,4 @@ G('shotgun', 43, 0, 0); G('shotgun', -43, 0, 0);       // two of the side decks
 G('gravity', 0, 0, -43); G('gravity', 0, 0, 43);       // the other two
 G('grenade', -27, 4, 9); G('grenade', 27, 4, -9);      // the balconies
 
-export default { id: 'orbit', name: 'Orbit', card: 'card-orbit-2.jpg', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, levels: more({ rules, weapons }) };
+export default { id: 'orbit', name: 'Orbit', card: 'card-orbit-2.jpg', about: 'The big one. Decks and outposts in open space, joined by jump pads.', weapons, rules, sky, boxes, pads, items, spawns, also: [[-26, 0, -27], [26, 0, 27], [27, 0, -27], [-27, 0, 27]], levels: more({ rules, weapons }) };

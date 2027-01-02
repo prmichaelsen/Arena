@@ -336,7 +336,7 @@ export function sunder(rules) {
   at('zig'); items.push({ p: move([122, 17, 58]), power: 'jetpack', wait: 30000 }); at('open'); // the top of the orange pyramid
   at('yard'); items.push({ p: move([-69, 18, 84]), power: 'haste', wait: 30000 }); at('open'); // Overdrive, on the crane cab
   for (const p of [[-92, 0, 22], [-92, 0, -36], [-86, 0, -14], [-4, 0, -80], [44, 0, -94], [-40, 0, -20], [14, 0, -8], [-74, 0, 12], [-20, 0, 80],
-    [-60, 0, 80], [36, 0, 80], [34, 0, 16], [118, 0, 50], [118, 0, 70], [62, 0, -20], [118, 0, -40], [40, 0, -44]]) spawn(...p);
+    [-60, 0, 80], [36, 0, 80], [34, 0, 16], [118, 0, 15.5], [128, 0, 83.5], [62, 0, -20], [118, 0, -40], [40, 0, -44]]) spawn(...p);
 
   // ---------- cover: crates and walls of many heights, never on a route, a spawn or a pickup ----------
   let seed = 20261231;

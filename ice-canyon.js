@@ -18,6 +18,7 @@
 //   - "ice level north canyon piece file"
 // @scry.entry.end
 // Sizes and places are those of agent/design/mocks/ice-level-chunks/canyon/ (piece1 in its build.py). The canyon itself is dug by level-ice.js, from the plan.
+import { looking } from './facing.js';
 import { archBoxes, blockBoxes } from './public/ice-arch.js';
 
 const TOP = 12, ICE = 0x8ad3ea;
@@ -46,7 +47,7 @@ export function canyon({ on }) {
     [on(-104.9, -35), on(-104, -50), on(-76, -85), on(-45, -85), on(-14, -84), on(5, -85), on(24, -85)],   // the northern ledge
     [on(-14, -84), deck(-14, -75), deck(-14, -53), deck(-14, -33), on(-20.5, -26.5)],            // over bridge 1
   ];
-  const spawns = [[-62, -40], [-48, -58], [-38, -75], [-12, -46], [12, -49], [21, -65], [40, -64], [58, -43], [-95, -61], [-60, -85], [14, -85]].map(([x, z]) => on(x, z, 0.05));
+  const spawns = [[-62, -40], [-70.5, -50.5], [-38, -75], [-19.5, -70], [12, -49], [21, -65], [40, -64], [76, -47.5], [-99, -61, -72], [-42, -85], [30.5, -85]].map(([x, z, look]) => looking(on(x, z, 0.05), look));
   const items = [{ p: on(-31, -75), hp: 50, wait: 15000 }, { p: on(40, -71), hp: 50, wait: 15000 }, { p: deck(-14, -53), hp: 100, wait: 30000 }, { p: on(20, -85), hp: 50, wait: 15000 }];
   return { roofs: [], boxes, ways, spawns, items, land: { arches: [BRIDGE], blocks: BLOCKS } };
 }
