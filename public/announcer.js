@@ -57,7 +57,7 @@ export const SILENT = {
 };
 
 // Says every line in its turn, without cutting anything off. What has waited longer than LATE ms is old news and left out.
-const LATE = 4500;
+const LATE = 4500, STALE = 2500; // STALE: the same for a kill of my own that had to wait
 export function inTurn({ busy, say, after, now = () => performance.now() }) {
   let wait = [], waits = false;
   const go = () => {
@@ -88,15 +88,15 @@ export function announcer({ ac, sound, after, quiet = () => false, now = () => p
     if (!s || !buffer) return;
     hush(); saying = s.ac.createBufferSource(); saying.buffer = buffer; saying.connect(s.out); saying.start(); saidAt = now() + buffer.duration * 1000; firm = false;
   }
-  const sayHere = (text) => say(text), timed = { busy, after };
-  const mine = lastWord({ ...timed, say: sayHere }), turn = inTurn({ ...timed, say: sayHere, now });
+  const sayHere = (text) => say(text), timed = { busy, after: (f, ms) => after(f, Math.min(ms, 200)) }; // asked again often: a name may take less time than was kept for it
+  let killed = 0; const mine = lastWord({ ...timed, say: (text) => { if (now() - killed < STALE) say(text); } }), turn = inTurn({ ...timed, say: sayHere, now });
   const streaks = streakCaller({ has, say: (text) => { say(text); firm = true; }, hold: (ms) => { hush(); saidAt = now() + ms; firm = true; }, sound, after, speech, Words });
   const global = lastWord({ ...timed, say: (s) => { if (sound() && !quiet()) streaks.call(s); } });
   return {
     say, sayHere, hush, busy, win, has,
     next: lastWord({ ...timed, say: sayHere }), // once the line being said is over; a newer one takes its place
     turn: (line) => { if (!quiet()) turn.say(line); }, // once those before it are over
-    kill: (line) => { if (quiet()) return; if (firm && busy() > 0) mine.say(line); else say(line); }, // at once, but never into a streak
+    kill: (line) => { if (quiet()) return; if (firm && busy() > 0) { killed = now(); mine.say(line); } else { mine.clear(); say(line); } }, // at once, but never into a streak
     aside: (line) => { if (!quiet() && busy() <= 0) say(line); }, // only if nobody is speaking: these are worth little a second later
     streak(name, n) { const after_ = Object.keys(STREAKS).find((k) => +k > n); if (after_ && BOTS.includes(name)) loadLine(streakLine(name, after_)); global.say({ name, n }); }, // to everybody, once the line being said is over
     clear() { mine.clear(); turn.clear(); global.clear(); }, // a match is over, and what waits belongs to it
