@@ -7,6 +7,7 @@ import { MODES } from './public/modes.js';
 import { facing, looking, outward, view, walled } from './facing.js';
 import { places } from './mode-places.js';
 import { starts } from './advance-starts.js';
+import { LETTERS } from './public/modes.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -39,7 +40,7 @@ let all = 0, own = 0; const bad = [];
 for (const l of levels) {
   S.setLevel(l); S.setCrates(0); const line = places(l.id, 'line'), to = goals(l);
   const from = [...l.spawns, ...(l.sides ?? []).flatMap((t) => t.spawns)].map((s) => ({ s, at: [0, 0, 0], of: 'every mode but Advance' }));
-  for (const i of line.keys()) for (const attack of [true, false]) for (const s of starts(l.id, line, i, attack)) from.push({ s, at: line[i].p, of: `Advance, ${attack ? 'attacking' : 'defending'} ${'ABC'[i]}` });
+  for (const i of line.keys()) for (const attack of [true, false]) for (const s of starts(l.id, line, i, attack)) from.push({ s, at: line[i].p, of: `Advance, ${attack ? 'attacking' : 'defending'} ${LETTERS[i]}` });
   for (const { s, at, of } of from) { all++; if (s[3] !== undefined) own++; const no = fault(s, at, to); if (no) bad.push(`${l.id}, ${of}, start ${s} ${no}`); }
 }
 assert.equal(bad.length, 0, `\n${bad.join('\n')}`);

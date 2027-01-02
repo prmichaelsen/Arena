@@ -12,7 +12,7 @@ summary: >
   conveyor belts, light lanes, sunder-belts.js, belts-test.js, exploding crates, sunder-crates.js,
   industrial look reverted, works: true, works.js, works-steel.jpg, Dam pillars, Meshy crane,
   columns that bend under the map's edge, floating pillars, sunder-columns.js,
-  capture points A B C, lettered points on landmarks, Territories, Bomb, Advance.
+  capture points A B C, lettered points on landmarks, Territories, Bomb, Advance, six territories A to F, ACROSS.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
   Five separate wakes build one level; this carries the layout and the build
@@ -28,6 +28,7 @@ seeded_questions:
   - "Where do Sunder's exploding crates stand?"
   - "Which parts of Sunder look industrial, and how do I give a box that look?"
   - "Where are capture points A, B and C on Sunder?"
+  - "Where are the six territories of Advance on Sunder?"
   - "Why do some of Sunder's columns bend under the map?"
   - "Which pillars on Sunder's orange wall stop shots?"
 extras:
@@ -493,7 +494,7 @@ right.
 
 The originator asked for "a little bit more of a cohesion": A is the crane, B
 the floating platform with the beam straight up, C the top of the stump. A
-letter means the same place in every mode that has letters. The places are
+letter means the same place in Territories and in Bomb. The places are
 `SUNDER` in `mode-places.js`, and `test-sunder-points.js` checks them.
 
 | Point | Where | x, y, z | Quickest ways there |
@@ -503,10 +504,33 @@ letter means the same place in every mode that has letters. The places are
 | C | top deck of the pink tower (the stump) | 112, 26, -10.5 | grav lift from mid map lands in it; the spiral; the upper walkway |
 
 - Territories has these three; it had five circles on the ground before.
-- Advance goes A, B, C, from the south-west to the east.
+- Advance has six of its own, in the next section. Until 2027-01-02 it had these three.
 - Bomb has its sites at A and B.
 - King of the Hill (`hill-places.js`), Relic (`at` in `mode-places.js`) and
   Capture the Flag (`flag-places.js`) have no letters and keep their places.
+
+## Advance has six territories, from the Yard to the Stump (2027-01-02)
+
+The originator asked for more of them on a map this big: "It should feel like
+you're advancing from the yard to the stump, with territories kind of getting
+placed throughout the map and fun places to defend. They shouldn't just all be on
+the ground." He read the places off his screen and gave the order. They are
+`ACROSS` in `mode-places.js`. Each circle is 5 m to each side.
+
+| Letter | Where | x, y, z | What is there |
+|---|---|---|---|
+| A | foot of the crane, in the Yard | -55, 0, 33.5 | the mast stands in the circle |
+| B | top of the Shelf | -50, 9, -66 | its gravity gun lies in the circle |
+| C | the Raft | -10, 12, -29 | its gravity gun beside the middle |
+| D | the Spire's deck at 16, under the crown | 25, 16, -77 | the sniper rifle 10 m overhead; the pillar that carries the crown stands in the circle |
+| E | flat top of the Ziggurat, under the Shrine | 84, 12, 50 | the jetpack 5 m overhead |
+| F | top deck of the pink tower (the stump) | 112, 26, -10.5 | the sniper rifle; the grav lift lands in it |
+
+- He read 25, 16, -75 for D. That is the edge of the pillar, so the middle is 2 m
+  north of it, where people can stand. The other two are his numbers exactly.
+- Someone on the deck over D or E is not in the circle.
+- The letters are not those of Territories and Bomb: B there is C here, and C is F.
+- Where both sides start for each is in `advance-spots.js`.
 
 ## The two lifts throw everyone to their landing (2027-01-02)
 

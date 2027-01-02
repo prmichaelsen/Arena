@@ -20,7 +20,7 @@ export const MODES = {
   flag: { name: 'Capture the Flag', teams: true, to: 3, time: 600, about: 'Magenta against cyan. Touch the other team’s flag to take it and bring it to your own flag, which has to be on its stand unless the host turns that off. Die and you drop it. Touch your own flag where it lies and it is home again. First to 3, or the most after 10 minutes.' },
   territories: { name: 'Territories', teams: true, to: 500, time: 480, about: 'Magenta against cyan. Stand in a circle for 3 seconds without an enemy to take it. Your team scores a point a second for every circle it holds. First to 500, or the most after 8 minutes.' },
   bomb: { name: 'Bomb', teams: true, to: 4, time: 900, about: 'Magenta against cyan. There is one bomb. An attacker who touches it carries it, and plants it by standing on site A or B for 4 seconds. Whoever dies drops it, and after 30 seconds on the ground it is back where they started. Then the attackers keep the defenders off it for 30 seconds. Defenders stop them, or stand by the bomb for 3 seconds to defuse it. The teams swap after every round, and 4 rounds win.' },
-  advance: { name: 'Advance', teams: true, to: 9, time: 900, about: 'Magenta against cyan. Attackers take circle A, which opens B, and then C. Defenders fall back each time. Then the teams swap: whoever takes more of them wins, or the faster team if both take all three. Gulch suits it best.' },
+  advance: { name: 'Advance', teams: true, to: 9, time: 900, about: 'Magenta against cyan. Attackers take circle A, which opens B, and so on to the last. Defenders fall back each time. Then the teams swap: whoever takes more of them wins, or the faster team if both take them all. There are three circles, and six on Sunder. Gulch suits it best.' },
   firefight: { name: 'Firefight', needs: ['nests', 'vein'], own: true, about: 'Everyone together against the creatures. They come in waves and feed the vein, which grows towards your base. Hold it back until the last wave is cleared. The team shares its lives: with none left, whoever dies waits for the next wave.' },
 };
 export const plays = (id, level) => (MODES[id].needs ?? []).every((k) => level[k]?.length); // whether a level has what the mode needs
@@ -35,5 +35,6 @@ export const SICK_GUN = 'dash';
 export const RUN = 1.3, HIDE = 0.4, SICK = 0x7dff2e, WELL = 0xe6ecff;
 // how wide the circles are, to each side: those of Territories, Bomb and Advance, and the one of King of the Hill
 export const HILL_R = 5, HILL_WIDE = 6.25;
+export const LETTERS = 'ABCDEF'; // the circles of Advance, in the order they are taken
 // Capture the Flag: how near to your own stand you bring the enemy's flag home. It is the ring on the ground there
 export const FLAG_HOME = 2.5;

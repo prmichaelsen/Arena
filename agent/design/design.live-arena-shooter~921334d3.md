@@ -786,16 +786,16 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   defused. All of this is in `public/bomb.js`.
 - **Bots with the bomb.** The two nearest go for a bomb that lies there. Most of
   the others stay beside whoever has it, and one in four goes to the other site.
-- **Advance.** Attackers take circle A, which opens B, and then C: 8 s in a circle
-  with no defender in it, and what is done stays done. They have 2 minutes, and
-  45 s more for each circle. Then the teams swap. More circles wins; with as many,
-  the faster team; with neither, it is a draw.
+- **Advance.** Attackers take circle A, which opens B, and so on to the last. There
+  are three, and six on Sunder (A to F). Each takes 8 s in the circle with no
+  defender in it, and what is done stays done. They have 2 minutes, and 45 s more
+  for each circle. Then the teams swap. More circles wins; with as many, the faster team; with neither, it is a draw.
 - **A circle fills while it is taken** (the originator, 2026-12-31). In
   Territories and Advance its ring and its beam fill round together, clockwise from
   the same side (+Z), in the colour of the team that takes it. Until 2027-01-02 the
   beam filled from the ground up; the originator asked for it to go round. It stands
   still while the circle is fought over, and goes back when it is left, as the rules
-  have it. Sunder's own beam over B is that circle's beam and has its colour. The code is in `public/point-fill.js`, `public/ring.js`
+  have it. Sunder's own beam over the Raft is that circle's beam and has its colour. The code is in `public/point-fill.js`, `public/ring.js`
   and `public/level-beam.js`, the test is `test-point-fill.js`.
 - **No beam goes away when you stand in it** (the originator, 2027-01-02). People walk
   through the beam of a circle, a bomb site, the hill or a flag and see it from

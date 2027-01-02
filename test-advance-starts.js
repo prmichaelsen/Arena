@@ -10,6 +10,7 @@ import { beside, farOff, reach, starts } from './advance-starts.js';
 import { SPOTS } from './advance-spots.js';
 import { onFoot, room } from './tools/advance-starts.js';
 import { runner } from './tools/advance-run.js';
+import { LETTERS } from './public/modes.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -21,7 +22,7 @@ const ENDS = ['foundry A', 'moonshot A', 'pocket A', 'pocket B'], ISLANDS = ['mo
 for (const l of levels) {
   S.setLevel(l); S.setCrates(0); const g = graph(l.ways ? l : { ...l, ways: [], free: true }), line = places(l.id, 'line'), time = runner(l.id);
   for (const [i, z] of line.entries()) {
-    const of = reach(l.id, i), name = `${l.id} ${'ABC'[i]}`, attack = starts(l.id, line, i, true), defend = starts(l.id, line, i, false), list = SPOTS[l.id]?.[i];
+    const of = reach(l.id, i), name = `${l.id} ${LETTERS[i]}`, attack = starts(l.id, line, i, true), defend = starts(l.id, line, i, false), list = SPOTS[l.id]?.[i];
     assert(list, `${name}: no places for it, ${AGAIN}`); assert.equal(attack.length, list.attack.length, `${name}: an attacker's place is too near, ${AGAIN}`); assert.equal(defend.length, list.defend.length, `${name}: a defender's place is in the circle or too far off, ${AGAIN}`);
     assert(attack.length >= 4 && defend.length >= (ISLANDS.includes(name) ? 4 : 7), `${name}: only ${attack.length} and ${defend.length} places`);
     for (const s of [...attack, ...defend]) assert(room(s), `${name}: no room to stand at ${s}, ${AGAIN}`);
@@ -44,14 +45,14 @@ console.log('every circle has places for both sides: attackers far off on their 
     const st = { level: l.id === 'orbit' ? 'pocket' : 'orbit', mode: 'advance', bots: 0 }, game = create(st, level, { send() {}, cast() {} }), all = [];
     for (let i = 0; i < 8; i++) { const { id } = game.join(`P${i}`, `key-${i}`); game.enter(id, false); all.push(st.players[id]); }
     const tick = (ms = 17) => game.tick(1 / 60, now += ms), line = places(l.id, 'line');
-    const right = (p, i, when) => { n++; const z = line[i], of = reach(l.id, i), d = flat(p.p, z.p).toFixed(1); if (p.team === st.m.attack) assert(farOff(p.p, z, of), `${l.id}, ${when}: an attacker ${d} m from ${'ABC'[i]}`); else assert(!inside(p, z) && beside(p.p, z, of), `${l.id}, ${when}: a defender ${d} m from ${'ABC'[i]}`); };
+    const right = (p, i, when) => { n++; const z = line[i], of = reach(l.id, i), d = flat(p.p, z.p).toFixed(1); if (p.team === st.m.attack) assert(farOff(p.p, z, of), `${l.id}, ${when}: an attacker ${d} m from ${LETTERS[i]}`); else assert(!inside(p, z) && beside(p.p, z, of), `${l.id}, ${when}: a defender ${d} m from ${LETTERS[i]}`); };
     tick(); for (const p of all.slice(1)) p.paused = now; game.message(all[0].id, { t: 'choose', id: l.id }); for (const p of all) p.paused = 0; assert.equal(st.level, l.id); // alone it changes at once
     S.setLevel(levels.find((o) => o.id === l.id)); for (const p of all) right(p, 0, 'a new level');
     for (const p of all) Object.assign(p, { dead: true, respawn: 0 }); tick(); // all at once, now that nobody is paused
     const at = all.map((p) => String(p.p)); assert(new Set(at).size >= (ISLANDS.includes(`${l.id} A`) ? 6 : 8), `${l.id}: people start on top of each other: ${at.join(' | ')}`);
     for (const half of [1, 2]) {
       assert.equal(st.m.half, half); for (const p of all) right(p, 0, `half ${half}`);
-      for (let i = 0; i < 3; i++) for (let k = 0; k < 40; k++) { const p = all[k % 8]; Object.assign(st.m, { on: i, k: 0, until: now + 1e6, ends: now + 1e7 }); Object.assign(p, { dead: true, respawn: 0 }); tick(); assert(!p.dead); right(p, i, `half ${half}`); }
+      for (const i of line.keys()) for (let k = 0; k < 40; k++) { const p = all[k % 8]; Object.assign(st.m, { on: i, k: 0, until: now + 1e6, ends: now + 1e7 }); Object.assign(p, { dead: true, respawn: 0 }); tick(); assert(!p.dead); right(p, i, `half ${half}`); }
       if (half === 1) { const was = st.m.attack; Object.assign(st.m, { on: 0, k: 0, until: now }); for (const p of all) p.p = [0, -500, 0]; tick(); for (const p of all) p.dead = false; tick(REST + 100); assert.equal(st.m.attack, 1 - was, 'the teams swap'); }
     }
   }

@@ -16,6 +16,7 @@
 import { SUNK } from './death-bog.js';
 import { COLD } from './storm.js';
 import { CAPTURED, LOST } from './territory-voice.js';
+import { LETTERS } from './modes.js';
 
 // How I died. What only the level or I did is said; who got me is only written, as a recording cannot say the name.
 const SPACE = 'Lost in space', FROZE = 'You froze in the blizzard', SANK = 'You sank in the death bog', OWN = 'You blew yourself up', BOMBED = 'Caught by the bomb';
@@ -26,16 +27,18 @@ export function deathNews({ w, by }, { me, name }) {
 }
 
 // Advance. `side`: my team, or undefined for someone who watches and hears nothing of the sides.
-const SWAP = 'The teams swap', start = (ours) => (ours ? 'You attack: take A' : 'You defend A'), had = (ours) => (ours ? CAPTURED : LOST), taken = (on, ours) => (on > 1 ? had(ours) : `${had(ours)}: ${ours ? 'on to' : 'fall back to'} ${'ABC'[on + 1]}`);
-const HOW = ['none of three', 'one of three', 'two of three', 'all three'], took = (on, who) => `${who} took ${HOW[on]}`, OURS = 'Your team', THEIRS = 'The other team';
+const SWAP = 'The teams swap', start = (ours) => (ours ? 'You attack: take A' : 'You defend A'), had = (ours) => (ours ? CAPTURED : LOST), taken = (on, ours, of = 3) => (on >= of - 1 ? had(ours) : `${had(ours)}: ${ours ? 'on to' : 'fall back to'} ${LETTERS[on + 1]}`);
+const N = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], HOW = ['none of three', 'one of three', 'two of three', 'all three'], took = (on, who, of = 3) => `${who} took ${on >= of ? `all ${N[of]}` : `${N[on]} of ${N[of]}`}`, OURS = 'Your team', THEIRS = 'The other team';
 export const half = start; // what a team is to do as its half begins
 export const ADVANCE_LINES = [start(true), start(false), taken(0, true), taken(0, false), taken(1, true), taken(1, false), taken(2, true), taken(2, false), ...HOW.flatMap((_, on) => [took(on, OURS), took(on, THEIRS)])];
+// `of`: how many circles the level has. Recorded are the texts for three; of the others D, E and F are said without the letter, and "took four of six" is only written.
+const recorded = (text) => (ADVANCE_LINES.includes(text) ? text : undefined);
 export function advanceNews(m, { side, teams }) {
   const ours = side === m.attack, both = (text, ms) => ({ big: text, ms, line: text });
   if (m.what === 'half') return side === undefined ? {} : both(start(ours), 2600);
-  if (m.what === 'taken') return side === undefined ? { big: `${'ABC'[m.on]} is taken`, ms: 2600 } : both(taken(m.on, ours), 2600);
-  const end = took(m.on, side === undefined ? teams[m.attack].name : ours ? OURS : THEIRS); // the half is over
-  return { big: end, sub: `${m.on > 2 && side !== undefined ? `${had(ours)}  ·  ` : ''}${SWAP}`, ms: 4000, ...(side === undefined ? {} : { line: end }) }; // with all three it comes in the same moment as the last circle, and covers that text
+  if (m.what === 'taken') { if (side === undefined) return { big: `${LETTERS[m.on]} is taken`, ms: 2600 }; const big = taken(m.on, ours, m.of); return { big, ms: 2600, line: recorded(big) ?? had(ours) }; }
+  const end = took(m.on, side === undefined ? teams[m.attack].name : ours ? OURS : THEIRS, m.of); // the half is over
+  return { big: end, sub: `${m.on >= (m.of ?? 3) && side !== undefined ? `${had(ours)}  ·  ` : ''}${SWAP}`, ms: 4000, ...(side === undefined ? {} : { line: recorded(end) }) }; // with all of them it comes in the same moment as the last circle, and covers that text
 }
 
 // Who has the relic, or is the Titan, changes with every other kill and is marked in the world: to the others that is a line in the feed, and only the one it happens to hears it.

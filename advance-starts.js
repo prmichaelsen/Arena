@@ -6,7 +6,7 @@ import * as S from './public/shared.js';
 import { SPOTS } from './advance-spots.js';
 
 export const MANY = 8; // how many places each side has for a circle, where there is room
-// By level: how far off attackers start at least (for A, B and C in turn, where that differs), and how long a defender's way is at most;
+// By level: how far off attackers start at least (for A, B, C and so on in turn, where that differs), and how long a defender's way is at most;
 // `clear`: metres from the circle's edge to where a defender starts at least. People run 18 m a second. The small levels have less room: in Pocket
 // nobody can be 45 m from B. In Moonshot a way to A or C is a jump from another island.
 const USUAL = { far: 45, near: 45, clear: 5 };
