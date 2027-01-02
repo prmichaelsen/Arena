@@ -681,6 +681,7 @@ export function create(st, level, { send, cast }) {
       const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
       if (given && !home && !a.there) shake(b, now);
       const stuck = !a.crawl && !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
+      if (a.crawl && !a.goal) a.crawl = null; // its goal was taken away in a low tunnel: it picks another one now, and crawl() goes the way that leads
       a.last = [...b.p]; a.stood = false;
       const round = stuck && a.going && detour(b, now, () => routes(!!a.duty || given)); // something in its way: it goes round that, to the same goal as before
       a.jump = (stuck && !round) || (a.foe && !b.swift && Math.random() < (skill.jump ?? 0.15)); // with speed a jump goes 34 m, too far to dodge with
