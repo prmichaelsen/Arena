@@ -24,7 +24,7 @@ summary: >
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
-  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, creature-solid.js, scythe crab, larva, Firefight; the Sandbox's second yard),
+  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, creature-solid.js, scythe crab, larva, Firefight, Firefight test yard on dev only, trial-levels.js, ARENA_TRIALS; the Sandbox's second yard),
   the assault rifle's crosshair that widens with its spread (rifle-sight.js, reticle, three gaps, accuracy),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
@@ -907,8 +907,10 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
 ## Creatures
 
 The creature comes in four stages: larva, leaper, sprinter and scythe crab. Each
-is a file of numbers (`public/creature-<stage>.js`). No match mode has them yet;
-Firefight, on the ice level, will. They can be tried in the Sandbox, through the
+is a file of numbers (`public/creature-<stage>.js`). The match mode Firefight has
+them. Until the ice level has it, it is played on a flat copy of that level's ways,
+the Firefight test yard, which is in the Levels menu of the dev copy only, marked
+TEST (`trial-levels.js`). They can also be tried in the Sandbox, through the
 gate to the left of the start. In the first yard they hurt nobody. Behind it, past
 a red bar that has to be jumped, is a second yard where they attack.
 
