@@ -25,7 +25,8 @@ summary: >
   of a picked up gun at the bottom right (pickup-bar.js),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
-  Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges).
+  Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
+  practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -45,6 +46,7 @@ seeded_questions:
   - "How long is the vote between matches, and when does it close?"
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
+  - "What do the Sandbox's crash-test dummies do when they are hit?"
   - "How do exploding crates work, and which levels have them?"
   - "How close to an exploding crate do you die?"
   - "How wide is the circle in King of the Hill, and where can it be?"
@@ -806,6 +808,20 @@ so it has no hard edge from any side, and everybody's jets share one shape and o
 - **Every bot** works out where a jump or a step off an edge will land, and does not take it when
   that is open space (`lands` in `sim.js`).
 - `npm run powers` plays bot matches and counts pickups, flights, dry tanks and falls.
+
+## Practice dummies
+
+The Sandbox's crash-test dummies have two pieces to each arm, each leg and the body, and a neck. The
+originator asked for that on 2027-01-02, so that "all of its limbs move in ridiculous directions" when a
+weapon throws one.
+
+- A knock that changes a dummy's speed by more than 2 m/s makes it limp. Every piece then flops at its
+  joint while it flies, bounces and slides. About half a second after it lies still it gets up, and 8 s
+  after the last hit it is back in its place, as before.
+- Each browser works the flopping out for itself, so two players see the limbs lie differently. Where the
+  dummy is, is the same for both. What can be hit is still the upright box of a player, also while the
+  dummy lies on the floor.
+- A standing dummy costs no working out, and a figure is drawn in 3 draws instead of 18.
 
 ## Exploding crates
 

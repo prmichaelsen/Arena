@@ -140,7 +140,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
 | `public/third.js` | the third-person camera (Camera in Settings, or V): where it stands, how it keeps out of walls, and which way to shoot so that the shot lands under the crosshair | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
-| `public/dummy.js` | how a practice dummy looks and tumbles. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |
+| `public/dummy.js`, `public/ragdoll.js` | how a practice dummy looks, and how its limbs, body and head flop when it is knocked about. Each browser works that out for itself; `test-ragdoll.js` checks it. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |
 | `public/creature-larva.js`, `-small.js`, `-sprinter.js`, `-crab.js` | one stage of the creature each: health, speed, bite, leap, sizes, model. `public/creature-kinds.js` lists them, says what each number means and refuses senseless ones | "Game updated" |
 | `creatures.js`, `creature-yard.js` | the creatures in a match, and the Sandbox's yard where one of each stage walks about. How they are drawn is in `public/creature-look.js`, how their legs move in `public/creature-gait.js`, and the model is made by `agent/design/creatures/coarse.mjs` | "Game updated" |
 | `sim.js`, `wanderers` | the Sandbox figures that walk about, one holding each gun and one wearing each power-up. A new gun or power-up gets one by itself; where they walk is a level's `wanderers` | "Game updated" |

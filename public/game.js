@@ -1605,7 +1605,7 @@ export function start(keep) {
       if (w.dummy && u.said !== 1e6 - w.hp && w.hp > 0) {
         u.said = 1e6 - w.hp;
         for (const x of [...u.tag.children]) { u.tag.remove(x); x.material.map.dispose(); x.material.dispose(); }
-        if (u.said) { const s = label(String(u.said), '#ffd21f'); s.position.y = 0; u.tag.add(s); }
+        if (u.said) { const s = label(String(u.said), '#ffd21f'); s.position.y = 0; u.tag.add(s); } else u.body.whole();
       }
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
