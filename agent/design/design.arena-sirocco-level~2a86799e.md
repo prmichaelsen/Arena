@@ -33,6 +33,7 @@ seeded_questions:
   - "What is in the bunkers at Sirocco's bases, and how do you get in and out?"
   - "How is a room built inside rock when the ground is a sheet of heights?"
   - "sirocco bunker base trench crow's nest"
+  - "Why does nobody start inside Sirocco's bunkers?"
   - "How is a wall at an angle made in ArenaCraft, where boxes cannot turn?"
 extras:
   lifecycle: decided
@@ -162,8 +163,12 @@ the front on the right:
 - **The crags** on both sides, and the rock behind, are too steep to stand on.
   `test-sirocco-bunker.js` jumps at them from the top and the nest, in 32
   directions each, and nobody may end up on the rim of the map.
-- **What moved.** Two of the ten starts a side, which lay where the trench is
-  now, are inside the bunker, one on each floor. The old bunker, its two steps
+- **Nobody starts inside the bunker.** Until 2027-01-02 one start a side was
+  behind the firing slits, where one looked at a wall 2 m away. It is on the
+  landing between the bunker and the pad now, right behind the buggy. The gun
+  deck is no place for it either: bots only get down from there by the path
+  behind the rock, 200 m round.
+- **What moved.** The old bunker, its two steps
   and the two side walls are gone, and the mast stands on the crow's nest. The
   vehicles, the jump pads, the guns and the health of the base are where they
   were. One rock tower north of the pad stands 5 m further on and is a little

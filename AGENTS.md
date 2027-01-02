@@ -54,7 +54,8 @@ Nobody may start a life looking at a wall, or out of the level. Everybody looks 
 middle of the level, or at the circle in Advance. Put a start where that view is open, or
 move it to the left or the right until it is. Only where no such place is near, as on a
 ledge between two cliffs, give it a direction: a fourth number, `[x, y, z, degrees]`, that
-leads into the level. Nothing turns anybody by a rule. `test-spawn-views.js` checks it.
+leads into the level. Nothing turns anybody by a rule. A wall with a window or a firing slit
+in it is a wall too, however far one sees through it. `test-spawn-views.js` checks it.
 
 Not everybody in `st.players` plays. Dummies, flyers, wanderers and practice boards (`board`) are part of the level, and a
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a
