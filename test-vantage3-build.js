@@ -22,7 +22,7 @@ const walk = (path, what) => { // from place to place without jumping
 };
 
 // ---------- spawns, pickups, pads and routes ----------
-assert(S.look === 'swoop' && /S\.look === 'swoop'\) swoop\(/.test(fs.readFileSync('public/game.js', 'utf8')), 'the page does not draw it');
+assert(S.look === 'swoop' && /S\.look === 'swoop'\) (gfx\.piece\('swoop', \(\) => )?swoop\(/.test(fs.readFileSync('public/game.js', 'utf8')), 'the page does not draw it');
 for (const [what, list] of [['spawn', l.spawns], ['item', l.items.map((i) => i.p)]]) for (const s of list) {
   if (S.blocked([s[0], s[1] + 0.05, s[2]])) { bad.push(`${what} ${s} is inside something`); continue; }
   const e = run(body(s), idle, 1); if (!e.ground || Math.abs(e.p[1] - s[1]) > 0.25) bad.push(`${what} ${s} settles at ${show(e.p)}`);

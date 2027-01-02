@@ -23,6 +23,7 @@ import { dashTime, inDash, safeDash } from './bot-dash.js';
 import { twoTeams } from './teams.js';
 import { matchModes } from './modes.js';
 import { nextVote } from './next-vote.js';
+import { facing } from './facing.js';
 import { ringPoints } from './hill-places.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
 export const checkLevel = S.checkLevel;
@@ -96,7 +97,7 @@ export function create(st, level, { send, cast }) {
       if (near > score) { score = near; best = s; }
     }
     Object.assign(p, { p: [best[0], best[1] + 0.05, best[2]], v: [0, 0, 0], hp: 100, dead: false, low: false, hist: [], shoved: null, has: {}, thrust: false, dash: null,
-      yaw: Math.atan2(best[0] - face[0], best[2] - face[2]), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
+      yaw: facing(best, face), pitch: 0, ready: 0, cool: {}, ai: {}, ammo: {}, bars: {}, hold: null, charging: null, slow: null, epoch: p.epoch + 1 });
     send(p.id, { t: 'spawn', p: p.p, yaw: p.yaw, e: p.epoch });
   }
   function hurt(p, amount, by, weapon, head = 0, from = by?.p) { // `from`: where it was fired from, or null when that is nowhere
