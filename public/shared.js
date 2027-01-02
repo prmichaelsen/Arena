@@ -11,7 +11,6 @@ import { leafLift, leafDraw } from './leaf-assist.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
 import { above, sunk } from './death-bog.js';
-import { checkSteps } from './steps.js';
 
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
@@ -240,7 +239,6 @@ export function checkLevel(l) {
   need(l.storm === undefined || ([...l.storm.min, ...l.storm.max, l.storm.from, l.storm.deep, l.storm.colour].every(num) && l.storm.deep > l.storm.from && l.spawns.every((s) => into(l.storm, s[0], s[2]) <= l.storm.from)), 'storm needs two corners, a colour and a from below its deep, and nobody starts in it');
   need(l.deathBog === undefined || ([...l.deathBog.min, ...l.deathBog.max, l.deathBog.y].every(num) && l.spawns.every((s) => !above(l.deathBog, s[0], s[2]))), 'deathBog needs two corners and a height, and nobody starts in it');
   need(l.crawls === undefined || (Array.isArray(l.crawls) && l.crawls.every((c) => Array.isArray(c) && c.length >= 4 && c.every(vec))), 'a crawl is a line of at least four places (crawl.js)');
-  checkSteps(l.steps, l.boxes, need, { inBox: hits, down: (p, b) => rayBox(p, [0, -1, 0], b.min, b.max) });
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
     need(Array.isArray(s) && vec(s.slice(0, 3)) && (s.length === 3 || (s.length === 4 && num(s[3]))), `spawn ${i} is malformed`); // a fourth number: which way one looks there (facing.js)

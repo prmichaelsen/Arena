@@ -88,7 +88,7 @@
   #menu { position: fixed; inset: 0; display: grid; align-content: start; justify-items: center; gap: 16px; padding: max(16px, calc(50vh - 414px)) 16px 16px; overflow: auto; scrollbar-gutter: stable both-edges; background: #05060dcc; text-align: center }
   #frame { display: grid; grid-template-columns: 210px minmax(0, 620px); gap: 24px; text-align: left; max-width: 100% }
   nav { display: grid; gap: 10px; align-content: start } nav button { text-align: left } nav a { padding: 8px 20px }
-  nav button[data-tab], nav #wide, #make-room, #tutorial, #others { background: #0a0d1f; color: #fff } #tutorial-note { font-size: 14px; color: #ffc21f; opacity: 1 } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
+  nav button[data-tab], nav #wide, #make-room { background: #0a0d1f; color: #fff } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
   :is(#frame, #chooser) .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
   #pad-learn { flex: none; font-size: 16px; padding: 8px 14px } #pad-learn:disabled { opacity: .4 } @media (max-width: 360px) { #padview { display: none } }
@@ -143,7 +143,7 @@
   .touch #hp { min-width: 0; min-height: 34px; font-size: 32px; line-height: 34px } .touch #gun { min-width: 0; font-size: 17px } .touch #speed { display: none } .touch #dash { bottom: 10px; column-gap: 14px } .touch #how { max-width: 28vw; font-size: 11px } .touch #how small { font-size: 10px }
   .touch #score { font-size: 10px } .touch #pain { box-shadow: inset 0 0 22px 0 #f009 } /* on a small screen the full red edge hides the map */ .touch #feed { font-size: 8px; right: calc(12px + env(safe-area-inset-right)) } .touch #board { min-width: 0 !important; max-height: 96vh; padding: 8px 12px; font-size: 14px }
   @media (max-width: 700px), (max-height: 500px) { h1 { font-size: 34px } #menu { gap: 8px; align-content: start; padding: 10px max(16px, env(safe-area-inset-left)) } #frame { gap: 12px; grid-template-columns: 170px minmax(0, 620px) } #frame button, #frame input { font-size: 16px } nav #go { font-size: 22px } section { min-height: 0; padding: 12px } }
-  @media (max-width: 600px) { #frame, section { grid-template-columns: minmax(0, 1fr) } #frame { width: 100% } nav { grid-template-columns: repeat(2, 1fr) } section canvas[data-guide] { height: 150px } nav #go, nav #make-room, nav #tutorial, nav #others, nav #tutorial-note, nav .join, nav #wide, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } }
+  @media (max-width: 600px) { #frame, section { grid-template-columns: minmax(0, 1fr) } #frame { width: 100% } nav { grid-template-columns: repeat(2, 1fr) } section canvas[data-guide] { height: 150px } nav #go, nav #make-room, nav .join, nav #wide, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } }
   /* clear of the notch, the status bar and rounded corners */
   .touch #score { top: calc(12px + env(safe-area-inset-top)) } .touch #feed { top: calc(16px + env(safe-area-inset-top)) }
   .touch #dash { bottom: calc(10px + env(safe-area-inset-bottom)) } /* the hint goes right into the corner, only clear of its rounding */ .touch #how { right: clamp(8px, env(safe-area-inset-right), 18px); bottom: clamp(8px, env(safe-area-inset-bottom), 18px) }
@@ -200,9 +200,6 @@
   <div id="frame">
     <nav>
       <button id="go">Fight</button>
-      <button type="button" id="others" hidden>Play with others</button>
-      <button type="button" id="tutorial">Tutorial</button>
-      <p id="tutorial-note" role="status" hidden></p>
       <button type="button" data-tab="levels">Levels</button>
       <button type="button" data-tab="settings">Settings</button>
       <button type="button" data-tab="controls">Controls</button>

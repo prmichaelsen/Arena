@@ -50,9 +50,9 @@ export function create(st, level, { send, cast }) {
     const k = Math.max(1, Math.ceil(Math.max(g.w, g.d) / 48)), w = Math.ceil(g.w / k), d = Math.ceil(g.d / k);
     return { x: g.x, z: g.z, step: g.step * k, w, d, h: Array.from({ length: w * d }, (_, i) => Math.round(g.h[Math.floor(i / w) * k * g.w + (i % w) * k])) };
   };
-  const menu = levels.filter((l) => !l.hidden).map(({ id, name, about, card, boxes, ground, land, wood }) => (card ? { id, name, about, card } : { id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
+  const menu = levels.map(({ id, name, about, card, boxes, ground, land, wood }) => (card ? { id, name, about, card } : { id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
     plan: boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
-  const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(tuned(bare(), st.dials), st.kit), menu, ...(st.tutorial ? { tutorial: true } : {}) }); // with the room's dials (dials.js), and the guns and pickups of the kit (kits.js)
+  const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(tuned(bare(), st.dials), st.kit), menu }); // with the room's dials (dials.js), and the guns and pickups of the kit (kits.js)
   let now_ = playing(); st.level = now_.id; S.setLevel(now_);
   const crates = blastCrates(st, (r, at) => explode(r, at)); crates.place();
   const cars = motorPool(st, { all: () => Object.values(st.players), here: (p) => here(p), mates: (a, b) => mates(a, b), rivals: (a, b) => sides.on() && a.team !== b.team, hurt: (...a) => hurt(...a), push: (...a) => push(...a), send, cast, explode: (r, at) => explode(r, at) });
@@ -917,7 +917,7 @@ export function create(st, level, { send, cast }) {
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
   function choose(me, asked) {
     const now = Date.now(), to = levelOf(levels, asked), id = to?.id;
-    if (!to || to.hidden || st.tutorial || now < (me.chose || 0) + 1000) return; // a tutorial room stays on its level, and no other gets there
+    if (!to || now < (me.chose || 0) + 1000) return;
     me.chose = now; if (voting(me)) return;
     if (id === st.level) { if (st.next) { st.next = null; cast({ t: 'next', id: null, by: me.name, name: to.name }); } return; }
     if (st.next?.id === id) return;
@@ -1033,7 +1033,7 @@ export function create(st, level, { send, cast }) {
       }
       if (m.t === 'choose') return choose(me, m.id);
       if (m.t === 'skill' || m.t === 'bots' || m.t === 'assist' || m.t === 'driving' || m.t === 'mode' || m.t === 'kit' || m.t === 'dials') { // the host's to set
-        if (me !== host() || st.tutorial) return; // fixed in the tutorial: another speed or blast would make a step impossible
+        if (me !== host()) return;
         return m.t === 'dials' ? setDials(me, m.set) : m.t === 'mode' ? setMode(me, m.id) : m.t === 'kit' ? setKit(me, m.id) : m.t === 'skill' ? setSkill(me, m.id) : m.t === 'bots' ? setBots(me, m.n) : m.t === 'driving' ? setVehicles(me, m.on) : setAssist(me, m.n);
       }
       if (m.t === 'chat') return talk(me, m.text);
