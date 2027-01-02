@@ -29,7 +29,7 @@ const put = (p, at, more) => Object.assign(p, { p: [...at], v: [0, 0, 0], hist: 
 const frag = (a, by, who) => { for (const o of Object.values(a.st.players)) if (!o.dead && !o.dummy) o.p = [-60, 0.01, o.id * 3]; put(by, [0, 0.01, 0], { hp: 100 }); put(who, [0, 0.01, -10], { hp: 1 }); a.game.message(by.id, { t: 'fire', w: 'rail', d: S.dir(0, -0.05) }); assert(who.dead, 'the frag did not happen'); };
 
 { // every level has places with room, that can be walked to from everywhere people start
-  for (const l of S.allLevels(level)) {
+  for (const l of S.allLevels(level).filter((l) => !l.hidden)) { // no mode is played on a hidden one
     S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true }), all = places(l.id); assert(all.length >= 3, `${l.id} has ${all.length} places`);
     for (const use of ['zones', 'sites', 'line']) for (const z of places(l.id, use)) if (!all.some((q) => String(q.p) === String(z.p))) all.push(z); // a mode's own
     for (const { p, r } of all) {

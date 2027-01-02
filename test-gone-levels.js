@@ -43,8 +43,8 @@ const plays = (r, why) => { // V3 is really what is played: told to the page wit
 
 { // in no list: the menu, the vote after every mode on every level, and the places of the modes
   const { menu } = room({ bots: 0 }).game.level, names = menu.map((m) => m.name);
-  assert.deepEqual(names, levels.map((l) => l.name)); assert.deepEqual(names.filter((n) => /vantage/i.test(n)), ['Vantage']);
-  for (const mode of Object.keys(MODES)) for (const l of levels) for (let i = 0; i < 10; i++) assert(options({ mode, level: l.id }, levels).every((o) => menu.some((m) => m.id === o.level)), `${mode} on ${l.id}`);
+  const shown = levels.filter((l) => !l.hidden); assert.deepEqual(names, shown.map((l) => l.name)); assert.deepEqual(names.filter((n) => /vantage/i.test(n)), ['Vantage']);
+  for (const mode of Object.keys(MODES)) for (const l of shown) for (let i = 0; i < 10; i++) assert(options({ mode, level: l.id }, levels).every((o) => menu.some((m) => m.id === o.level)), `${mode} on ${l.id}`);
   for (const id of GONE) assert(!levels.some((l) => l.id === id) && !SPOTS[id] && !hasFlags(id) && !hasHills(id) && !hasPlaces(id), `${id} is still listed`);
   console.log(`not listed any more; the menu has ${names.join(', ')}`);
 }

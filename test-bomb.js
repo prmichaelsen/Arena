@@ -74,7 +74,7 @@ const shoot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp
 }
 { // bots, on every level: never two bombs, nor two who have it
   const lines = []; let all = 0;
-  for (const { id } of S.allLevels(level)) {
+  for (const { id } of S.allLevels(level).filter((l) => !l.hidden)) {
     const bad = [], a = arena(level, { level: id, mode: 'bomb', botsHere: 6 }, (m, st) => { const n = m.gm.marks.filter((k) => k.k === 'bomb').length; if (n > 1 || (!n && !st.m.gone)) bad.push(n); if (m.gm.marks[0]?.by && st.players[m.gm.marks[0].by].team !== m.gm.attack) bad.push('team'); });
     a.run(120); const n = (w) => a.said('bomb', w).length; assert.deepEqual(bad, [], id); assert(n('take'), `nobody took the bomb on ${id}`); assert(n('round') > 1, `${id} has no second round`); all += n('planted'); lines.push(`${id} ${n('take')}/${n('planted')}/${n('defused')}/${n('back')}`);
   }

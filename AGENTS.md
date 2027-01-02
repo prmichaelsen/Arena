@@ -50,6 +50,9 @@ get there. Then run `node tools/advance-starts.js <level>`, which picks where
 people start in Advance there (`test-advance-starts.js` checks it). Run it again
 when the ground or the circles of a level change.
 
+A `hidden` level, which nobody can choose, needs none of these: no mode is played on it. There is one, the
+tutorial's (`level-training.js`).
+
 Nobody may start a life looking at a wall, or out of the level. Everybody looks at the
 middle of the level, or at the circle in Advance. Put a start where that view is open, or
 move it to the left or the right until it is. Only where no such place is near, as on a

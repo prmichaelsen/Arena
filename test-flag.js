@@ -52,7 +52,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
 
 { // a flag at two ends of every level, with room round it, and a way from each to the other
   const lines = [];
-  for (const l of S.allLevels(level)) {
+  for (const l of S.allLevels(level).filter((l) => !l.hidden)) {
     S.setLevel(l); const g = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }), [a, b] = flags(l.id).map((f) => f.p), far = Math.hypot(a[0] - b[0], a[2] - b[2]);
     for (const p of [a, b]) {
       let ok = 0; for (const r of [1.2, ['gulch', 'sirocco'].includes(l.id) ? 1.8 : 3]) for (let i = 0; i < 12; i++) { const x = p[0] + Math.sin(i * Math.PI / 6) * r, z = p[2] + Math.cos(i * Math.PI / 6) * r, f = floorAt(x, p[1], z, 1.5); if (f !== null && Math.abs(f - p[1]) < 1.2 && (!S.blocked([x, f + 0.05, z]) || !S.blocked([x, f + S.STEP, z])) && !S.beltAt([x, f, z])) ok++; }
@@ -100,7 +100,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   const s = arena(level, { level: 'vantage3', mode: 'flag', bots: 8 }); s.run(8); const side = [0, 0], base = s.marks().map((m) => m.base[2]);
   for (let i = 0; i < 40; i++) { const p = Object.values(s.st.players).filter((q) => q.team === i % 2)[0]; p.dead = true; p.respawn = 0; s.game.tick(DT, now += 17); side[p.team] += Math.sign(p.p[2]) === Math.sign(base[p.team]) ? 1 : 0; } assert(side[0] > 13 && side[1] > 13, `on their own side: ${side} of 20`);
   let took = 0, home = 0;
-  for (const { id } of S.allLevels(level)) { const a = arena(level, { level: id, mode: 'flag', botsHere: 6 }); a.run(100); if (!a.said('flag', 'take').length) a.run(100); /* Gulch's flags are a long way up: one seed in six took none in 100 s */ took += a.said('flag', 'take').length; home += a.said('flag', 'score').length; assert(a.said('flag', 'take').length, `no flag was taken on ${id}`); }
+  for (const { id } of S.allLevels(level).filter((l) => !l.hidden)) { const a = arena(level, { level: id, mode: 'flag', botsHere: 6 }); a.run(100); if (!a.said('flag', 'take').length) a.run(100); /* Gulch's flags are a long way up: one seed in six took none in 100 s */ took += a.said('flag', 'take').length; home += a.said('flag', 'score').length; assert(a.said('flag', 'take').length, `no flag was taken on ${id}`); }
   assert(home >= 8, `bots brought home ${home}`); console.log(`bots on every level, 100 s each: ${took} flags taken, ${home} brought home`);
 }
 { // on Gulch each stands at the open end of an unfinished bridge, and a carrier who came down into the canyon gets back up to it

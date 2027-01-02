@@ -33,7 +33,7 @@ const kept = {}, HILL = (id) => (kept[id] ??= hills(id)); // worked out once
 const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5, mirewood: 6.25 };
 
 { // every circle on every level
-  for (const l of S.allLevels(level)) {
+  for (const l of S.allLevels(level).filter((l) => !l.hidden)) { // no mode is played on a hidden one
     S.setLevel(l); const all = hills(l.id), g = graph(l.ways ? l : { ...l, ways: [], free: true, also: ringPoints(l.id) }); assert(all.length >= 3, `${l.id} has ${all.length} circles`);
     all.forEach(({ p, r, lo, hi, stand }, k) => {
       const name = `${l.id}, the circle at ${p}`; assert(r === HILL_WIDE || r === SMALL[l.id], `${name} is ${r} wide`);

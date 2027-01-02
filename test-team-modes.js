@@ -31,7 +31,7 @@ function two(mode) { // one on each team, both far from everything
   const away = () => { put(me, FAR); put(foe, [-70, 0.01, 0]); }; away(); a.run(0.1); return { ...a, me, foe, away };
 }
 
-for (const l of S.allLevels(level)) { // every level has its circles, all different and apart
+for (const l of S.allLevels(level).filter((l) => !l.hidden)) { // every level has its circles, all different and apart
   S.setLevel(l); for (const [use, least] of [['zones', 3], ['sites', 2], ['line', 3]]) { const all = places(l.id, use).map((z) => z.p); assert(all.length >= least && new Set(all.map(String)).size === all.length, `${l.id}: ${use}`); for (const [i, p] of all.entries()) for (const q of all.slice(i + 1)) assert(Math.hypot(p[0] - q[0], (p[1] - q[1]) * 3, p[2] - q[2]) > 9, `${l.id}: two of its ${use} touch`); }
 }
 { // a level nobody has picked places for still has some
