@@ -114,7 +114,8 @@ words that name a side.
 | The joystick's half | a joystick appears under the thumb; push it to move, always at full speed |
 | Tap on the other half | fire |
 | Hold on the other half | keep firing |
-| Drag on the other half | aim |
+| Drag on the other half | aim. Only one finger at a time aims |
+| FIRE, where the aiming thumb lies | fires at once and for as long as it is held; drag from it to aim |
 | Buttons, on the half that aims | jump, crouch (stays down until pressed again), change gun, scope, ride |
 | Buttons, at the top left | pause, chat, first or third person (beside crouch on an upright phone) |
 
@@ -126,6 +127,33 @@ words that name a side.
 - The picture fills the space the browser gives the page, and controls and text stay
   clear of the notch and rounded corners.
 - Checked only in an emulated phone browser. Not yet tried on a real phone.
+
+### FIRE, and a layout for index fingers
+
+Chosen by the originator in question 1854 (2027-01-02): "A FIRE button first, then
+an index-finger layout as a setting that starts off."
+
+- **FIRE is there for every touch player.** Before, a thumb could aim and fire at
+  once only when it first rested for a quarter of a second. Tapping and holding the
+  aiming half still fire.
+- **The layout for index fingers** is for a grip in which both index fingers come
+  over the upper edge: Settings, "Buttons for: Thumbs and index fingers"
+  (`public/index-fingers.js`). FIRE goes to the upper corner of the hand on the
+  joystick, and JUMP, CROUCH and SCOPE to the other. GUN and RIDE stay with the
+  aiming thumb. It follows "Joystick side", and has places of its own for a phone
+  and for a tablet.
+- **In it FIRE only fires,** as an index finger that slides would spoil the thumb's
+  aim. A finger that lands in the top 40% of the screen does not become the
+  joystick. The row with pause does nothing for 0.7 s after one of the four
+  buttons, or a finger that lands a little high pauses a fight.
+- **Two sliders in place of an editor:** "Button size" and "Height of the hands".
+- **An upright phone keeps the buttons for thumbs,** whatever is chosen.
+- **Out of their way:** the team's name and the chat go inward or under the
+  buttons, the radar goes right into its corner, the kill feed beside it, and marks
+  of objectives go round them (`way-arrows.js`).
+- The places are first guesses out of researcher's report on the claw grip. Nobody
+  has played it on a real phone or tablet yet. An iPad changes apps on a swipe with
+  four fingers, and Settings says there how to stop that.
 
 ### Auto fire
 

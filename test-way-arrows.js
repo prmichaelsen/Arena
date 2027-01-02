@@ -21,12 +21,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { BEHIND, edges, hudOf, seek, spread } from './public/way-arrows.js';
-import { PLACES, UPRIGHT } from './public/touch-sides.js';
+import { PLACES, SMALL, UPRIGHT } from './public/touch-sides.js';
 
 const RAD = Math.PI / 180, deg = (a) => Math.round(a / RAD);
-const SCREENS = [['desktop', 1440, 900], ['ultrawide', 3440, 1440], ['on its side', 1080, 1920], ['laptop', 1280, 720], ['phone', 844, 390], ['phone upright', 390, 844], ['small phone', 320, 568], ['tablet', 1180, 820], ['tablet upright', 820, 1180]];
+const SCREENS = [['desktop', 1440, 900], ['ultrawide', 3440, 1440], ['on its side', 1080, 1920], ['laptop', 1280, 720], ['phone', 844, 390], ['phone upright', 390, 844], ['small phone', 320, 568], ['small phone on its side', 667, 375], ['tablet', 1180, 820], ['tablet upright', 820, 1180]];
 // what stands on those screens: the health (index.html), and the buttons of a phone or tablet, all of them, on the side that is not the joystick's (touch-sides.js)
-const touch = (name) => /phone|tablet/.test(name), boxes = (w, h, side) => Object.values(w <= 600 && h > 400 ? { ...PLACES, ...UPRIGHT } : PLACES).map(([x, y, size = 68]) => ({ left: side < 0 ? x : w - x - size, right: side < 0 ? x + size : w - x, top: h - y - size, bottom: h - y, width: size, height: size }));
+const touch = (name) => /phone|tablet/.test(name), boxes = (w, h, side) => Object.values(w <= 600 && h > 400 ? { ...PLACES, ...UPRIGHT } : w > 500 && h < 380 ? SMALL : PLACES).map(([x, y, size = 68]) => ({ left: side < 0 ? x : w - x - size, right: side < 0 ? x + size : w - x, top: h - y - size, bottom: h - y, width: size, height: size }));
 function hudFor(name, w, h, side) { // what hudOf() finds in such a page, with the row of pause and chat
   const row = { left: 16, right: 64, top: 12, bottom: 60, width: 48, height: 48 }, dash = { left: w / 2 - 90, right: w / 2 + 90, top: h - (touch(name) ? 62 : 104), bottom: h - 10, width: 180, height: 50 }, el = (r) => ({ getBoundingClientRect: () => r });
   return hudOf({ getElementById: (id) => (id === 'dash' ? el(dash) : null), querySelectorAll: () => (touch(name) ? [row, ...boxes(w, h, side)] : []).map(el) }, w, h);

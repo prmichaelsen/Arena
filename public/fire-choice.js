@@ -21,7 +21,7 @@
 // What the gun does by itself is in auto-fire.js.
 export const WAYS = {
   auto: { name: 'Auto fire', about: 'Your gun fires by itself while an enemy is on the crosshair. Works with the rail, shotgun and assault rifle. Tap to fire the others.' },
-  hand: { name: 'Fire by hand', about: 'Tap to fire, hold still to keep firing.' },
+  hand: { name: 'Fire by hand', about: 'Press FIRE or tap. Hold to keep firing.' },
 };
 const CSS = `#fire-ask { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: auto; touch-action: manipulation; background: #05060dd9; color: #fff;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) }

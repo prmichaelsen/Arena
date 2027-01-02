@@ -7,7 +7,7 @@
 // summary: >
 //   On which half of a phone's or tablet's screen ArenaCraft's joystick is (Settings, "Joystick side"; the left unless the player chose the right), and everything that
 //   follows from it: which half aims and fires, where each button stands, where the texts at the bottom go, and the words that name a side. Ask sides.stick or
-//   sides.aim, "left" or "right". Also: touch-sides.js, arena-joystick, left-handed, swap sides, Fortnite layout, JUMP CROUCH GUN SCOPE RIDE button places, PLACES, UPRIGHT,
+//   sides.aim, "left" or "right". Also: touch-sides.js, arena-joystick, left-handed, swap sides, Fortnite layout, FIRE JUMP CROUCH GUN SCOPE RIDE button places, PLACES, SMALL, UPRIGHT,
 //   stick-left, stick-right, tap the right side, touch layout.
 // rationale: >
 //   The sides were written out in nine places, and a button or a text that stays behind lies under the wrong thumb or tells players the wrong thing.
@@ -19,11 +19,14 @@
 //   - "Where do I add a touch button in ArenaCraft?"
 //   - "arena joystick side setting"
 // @scry.entry.end
+// For thumbs and index fingers four of them stand elsewhere: index-fingers.js. FIRE is where the thumb lies that aims.
 // The buttons stand on the half that aims, for the thumb that is not on the joystick. Pause and chat are in the row at the top left for both, and so is the camera's
 // button, except on an upright phone, where the score is up there: then it stands beside CROUCH. The health and the gun (upright), how to use the gun in hand and
 // the gun just picked up go to the joystick's half, where no button is.
-export const PLACES = { jump: [20, 20, 84], crouch: [116, 16], gun: [20, 118], scope: [108, 104], ride: [196, 104] }; // px from that side, from the bottom, and the size when it is not 68
-export const UPRIGHT = { crouch: [20, 200], gun: [20, 114], ride: [20, 286], view: [100, 210, 48] }; // what stands elsewhere on a narrow screen
+export const PLACES = { jump: [20, 20, 84], crouch: [116, 16], gun: [20, 118], fire: [106, 98, 84], scope: [204, 102], ride: [204, 184] }; // px from that side, from the bottom, and the size when it is not 68
+export const UPRIGHT = { fire: [98, 96, 80], scope: [108, 16], crouch: [20, 200], gun: [20, 114], ride: [20, 286], view: [100, 210, 48] }; // what stands elsewhere on a narrow screen
+export const SMALL = { jump: [16, 16, 76], crouch: [100, 14, 60], gun: [16, 100, 60], fire: [92, 84, 76], scope: [178, 88, 60], ride: [178, 156, 60] }; // and on a small phone on its side, where the texts at the top reach further down
+const FLAT = '(min-width: 501px) and (max-height: 379px)';
 const NARROW = '(max-width: 600px) and (min-height: 401px)'; // a small phone on its side is as narrow, but too low for a column of four buttons
 
 const BESIDE = PLACES.crouch[0] + 68 + 8; // how far the lowest row of buttons reaches in, and a gap
@@ -36,6 +39,8 @@ export const CSS = `#touch [data-do=pause] { left: calc(16px + env(safe-area-ins
 #touch [data-do=ride] { border-color: #ffc21f; color: #ffc21f } #touch [hidden] { display: none }
 ${at(PLACES)}
 ${stand(PLACES)}
+@media ${FLAT} { ${at(SMALL)}
+.stick-right.touch #log > :nth-last-child(n+3) { display: none } }
 @media ${NARROW} { ${at(UPRIGHT)}
 ${stand(UPRIGHT)} }
 .stick-left.touch :is(#how, #pick) { right: auto; left: clamp(8px, env(safe-area-inset-left), 18px); text-align: left }

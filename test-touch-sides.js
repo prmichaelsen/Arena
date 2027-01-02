@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { touchPad } from './public/touch.js';
-import { CSS, PLACES, UPRIGHT, touchSides } from './public/touch-sides.js';
+import { CSS, PLACES, SMALL, UPRIGHT, touchSides } from './public/touch-sides.js';
 
 const html = fs.readFileSync(new URL('./public/index.html', import.meta.url), 'utf8'), game = fs.readFileSync(new URL('./public/game.js', import.meta.url), 'utf8');
 function page(kept = {}) { // as much of a page as touchSides() needs, with the words of index.html that name a side
@@ -63,8 +63,8 @@ for (const [kept, stick, aim] of [[{}, 'left', 'right'], [{ 'arena-joystick': 'l
 // the page has a side on a computer too, where nothing may move: a rule for a side is about #touch or a page that is being touched
 for (const rule of CSS.split('}')) if (/\.stick-(left|right)/.test(rule)) assert(/\.stick-(left|right)(\.touch| #touch)/.test(rule), rule);
 // every button is there, clear of the others, on the screen and on its own half
-for (const [name, w, h] of [['phone on its side', 844, 390], ['small phone on its side', 568, 320], ['phone', 390, 844], ['small phone', 320, 568], ['tablet', 1180, 820]]) {
-  const all = Object.entries(w <= 600 && h > 400 ? { ...PLACES, ...UPRIGHT } : PLACES).map(([what, [x, y, size = 68]]) => ({ what, x, y, size }));
+for (const [name, w, h] of [['phone on its side', 844, 390], ['small phone on its side', 568, 320], ['iPhone SE on its side', 667, 375], ['phone 360', 740, 360], ['phone', 390, 844], ['small phone', 320, 568], ['tablet', 1180, 820]]) {
+  const all = Object.entries(w <= 600 && h > 400 ? { ...PLACES, ...UPRIGHT } : w > 500 && h < 380 ? { ...PLACES, ...SMALL } : PLACES).map(([what, [x, y, size = 68]]) => ({ what, x, y, size }));
   for (const a of all) { assert(html.includes(`data-do="${a.what}"`)); assert(a.x + a.size < w / 2 + (w < 400 ? 20 : 0), `${name}: ${a.what} is on the joystick's half`); assert(a.y + a.size < h - 62, `${name}: ${a.what} is on the top row`);
     for (const b of all) if (a !== b) assert(a.x + a.size <= b.x || b.x + b.size <= a.x || a.y + a.size <= b.y || b.y + b.size <= a.y || Math.hypot(a.x + a.size / 2 - b.x - b.size / 2, a.y + a.size / 2 - b.y - b.size / 2) >= (a.size + b.size) / 2, `${name}: ${a.what} on ${b.what}`); }
 }

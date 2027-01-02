@@ -46,6 +46,7 @@ import { planet } from './planet.js';
 import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
 import { touchSides } from './touch-sides.js';
+import { IPAD, indexFingers, isIpad } from './index-fingers.js';
 import * as auto from './auto-fire.js';
 import { fireChoice } from './fire-choice.js';
 import { leafScreen } from './leaf-screen.js';
@@ -1218,6 +1219,7 @@ export function start(keep) {
   // The buttons and joystick on a touch screen. Turned off for playing with a controller, only the pause button stays.
   let overlay = local.getItem('arena-overlay') !== '0';
   const sides = touchSides(local); // which half is the joystick
+  const tips = indexFingers(local, sides, { off: () => !overlay, signal }); // the layout for thumbs and index fingers
   const byPad = () => onPad || (touching && !overlay); // the hints name controller buttons
   const pickBar = pickupBar($('pick'));
   const gunButton = () => (byPad() ? `press ${hand.label('gun') || 'your change-gun button'}` : touching ? 'tap GUN' : 'press Q');
@@ -1236,6 +1238,8 @@ export function start(keep) {
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
     $('set-switch').value = picks.choice; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
     $('set-fire').value = fires.way; $('set-overlay').checked = overlay; $('set-joystick').value = sides.stick; $('touch').classList.toggle('bare', !overlay);
+    tips.show(); $('set-fingers').value = tips.chosen ? 'index' : 'thumbs'; for (const e of document.querySelectorAll('.index-row')) e.hidden = !tips.chosen || (e.id === 'ipad-note' && !isIpad()); $('ipad-note').textContent = IPAD;
+    for (const [id, v] of [['set-index-size', tips.size], ['set-index-height', tips.height]]) { $(id).value = v; $(id).nextElementSibling.textContent = `${v}%`; }
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
@@ -1250,7 +1254,9 @@ export function start(keep) {
   }
   $('set-camera').onchange = (e) => setCamera(e.target.value);
   $('set-switch').onchange = (e) => { picks.choice = e.target.value; store('switch', keptAs(picks.choice)); showSettings(); };
-  $('set-joystick').onchange = (e) => sides.set(e.target.value);
+  $('set-joystick').onchange = (e) => { sides.set(e.target.value); showSettings(); };
+  $('set-fingers').onchange = (e) => { tips.choose(e.target.value === 'index'); showSettings(); };
+  $('set-index-size').oninput = (e) => { tips.size = e.target.value; showSettings(); }; $('set-index-height').oninput = (e) => { tips.height = e.target.value; showSettings(); };
   $('set-fire').onchange = (e) => { fires.set(e.target.value); showSettings(); };
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
@@ -1324,7 +1330,7 @@ export function start(keep) {
   }, { signal });
   document.addEventListener('mousedown', () => { if (loose) grab(); }, { signal });
   const pad = touchPad($('touch'), signal, {
-    isStick: sides.isStick,
+    isStick: sides.isStick, byIndex: () => tips.on,
     aim(dx, dy) { const k = sens * 2.5 / zoom; yaw -= dx * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * k)); },
     press(what, down) {
       if (what === 'jump') keys.Space = down && performance.now();
