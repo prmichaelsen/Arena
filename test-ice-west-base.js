@@ -36,7 +36,7 @@ const round = (r) => [...Array(72)].map((_, i) => [W[0] + Math.sin(i * Math.PI /
 }
 { // the shelf: 6 m up, 19 m across and level, nothing over it
   for (const r of [0, 3, 6, 9]) for (const [x, z] of round(r)) { assert(Math.abs(floor(x, z) - HIGH) < 0.15, `the shelf is ${floor(x, z)} high at ${x}, ${z}`); assert(S.rayWorld([x, HIGH + 2.6, z], [0, 1, 0]) > 100, `something is over the shelf at ${x}, ${z}`); }
-  const [flag] = flags('ice'); assert(Math.hypot(flag.p[0] - W[0], flag.p[2] - W[1]) < 0.1 && Math.abs(flag.p[1] - HIGH - 0.5) < 0.05, `magenta's flag is at ${flag.p}`);
+  const [flag] = flags('ice'); assert(Math.hypot(flag.p[0] - W[0], flag.p[2] - W[1]) < 0.1 && Math.abs(flag.p[1] - HIGH) < 0.05, `magenta's flag is at ${flag.p}`);
   let open = 0; for (const [x, z] of round(SHELF + 2.5)) if (floor(x, z) < HIGH + 2.5) open++; assert(open > 36 && open < 66, `${open} of 72 directions are open`);
   console.log(`the shelf is ${LEVEL * 2} m across, ${HIGH} m up, under the open sky, and open on ${open * 5} of 360 degrees`);
 }

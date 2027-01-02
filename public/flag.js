@@ -32,12 +32,15 @@ function cloth(team) {
 export function flagModel(team, ring) {
   const g = new THREE.Group(), hue = TEAMS[team].colour;
   const stand = new THREE.Group(), plate = new THREE.Group(), rim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 8, 48).rotateX(Math.PI / 2).translate(0, 0.14, 0), new THREE.MeshBasicMaterial({ color: hue }));
-  plate.add(new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.6, 32).translate(0, -0.16, 0), new THREE.MeshPhongMaterial({ color: 0x2b303c, emissive: 0x15181f, shininess: 40 })), rim); stand.add(plate); // most of it is in the ground, and on a slope it lies as the ground does
+  plate.add(new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.6, 32).translate(0, -0.16, 0), new THREE.MeshPhongMaterial({ color: 0x2b303c, emissive: 0x15181f, shininess: 40 })), rim);
+  const square = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 1).translate(0, -0.18, 0), new THREE.MeshPhongMaterial({ color: hue, emissive: hue, emissiveIntensity: 0.25, shininess: 30 })); // a square in the team's colour under it, on a level with `land.plates`: how wide. Nobody is stopped by it
+  plate.add(square); stand.add(plate); // most of it is in the ground, and on a slope it lies as the ground does
   const pole = new THREE.Group(), sheet = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, HIGH, FOLDS, 1).translate(WIDE / 2, TALL - HIGH / 2 - 0.08, 0), new THREE.MeshBasicMaterial({ map: cloth(team), side: THREE.DoubleSide }));
   pole.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, TALL, 8).translate(0, TALL / 2, 0), new THREE.MeshPhongMaterial({ color: 0xc9d2e6, emissive: 0x3a4050, shininess: 80 })), new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8).translate(0, TALL, 0), new THREE.MeshBasicMaterial({ color: hue })), sheet);
   let laid = ''; pole.rotation.order = 'YXZ'; g.add(stand, pole, ring);
   g.userData = { stand, pole, show(m, p, { yaw = 0, own, third, now, eye }) {
     stand.position.set(...m.base); if (laid !== `${m.base}`) { laid = `${m.base}`; const [x, , z] = m.base, on = S.ground?.over(x, z), h = (i, j) => S.ground.height(x + i, z + j); plate.quaternion.setFromUnitVectors(UP, on ? new THREE.Vector3(h(-1, 0) - h(1, 0), 2, h(0, -1) - h(0, 1)).normalize() : UP); }
+    const wide = S.LAND?.plates; square.visible = !!wide; if (wide) square.scale.set(wide, 1, wide);
     rim.material.color.set(hue).multiplyScalar(m.home ? 1 : 0.35);
     // the ring: low and steady, dimmer while the flag is gone; beating and with a high wall while I carry the other flag (m.goal)
     const { mats, wall, beam } = ring.userData, beat = m.goal ? 0.75 + 0.25 * Math.sin(now / 160) : m.home ? 0.6 : 0.3, near = Math.hypot(eye.x - m.base[0], eye.z - m.base[2]) < FLAG_HOME + 1 && Math.abs(eye.y - m.base[1]) < 5;

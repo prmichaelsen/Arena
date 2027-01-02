@@ -23,7 +23,7 @@ import { blockBoxes } from './public/ice-arch.js';
 import { off, slabs } from './public/ice-roof.js';
 
 export const W = [-98, 10], HIGH = 6, SHELF = 11, LEVEL = 9.5, ROOM = 5, TOP = 12; // the flag's place; how high the shelf lies; its half width up to the walls; where the ramps begin; the approach's height; the top of the ice
-const WALL = 1.1, ICE = 0x8ad3ea, MAGENTA = 0xe23fa6; // the ice begins this far behind a way's edge (SHY in level-ice.js)
+const WALL = 1.1, ICE = 0x8ad3ea; // the ice begins this far behind a way's edge (SHY in level-ice.js)
 // a way from the flag, level until LEVEL metres from it: [x, z, y]
 const from = (...pts) => { const [x, z] = pts[0], k = LEVEL / Math.hypot(x - W[0], z - W[1]); return [[...W, HIGH], [W[0] + (x - W[0]) * k, W[1] + (z - W[1]) * k, HIGH], ...pts]; };
 export const NORTH = from([-90, -12, 3], [-88, -38, 0]), SOUTH = from([-92, 34, 3], [-80, 50, 0]), APPROACH = from([-78, 6, 3], [-52, 2, 0]), CLIMB = from([-106, -14, 8], [-104, -50, 12]);
@@ -78,8 +78,7 @@ export const ROOFS = ceiling();
 export const COVER = [[-90.5, 3.5, 0.8, 5, 1.25, 30], [-91, 15.5, 0.8, 5, 1.25, -35], [-103, 1.5, 3, 2.5, 2.4, 20], [-102, 18, 2.5, 2.5, 2, 50]].map(([x, z, w, d, h, yaw]) => ({ x, z, w, d, h, yaw, tilt: 0, y: HIGH }));
 
 export function westBase({ on }) {
-  const boxes = [...ROOFS.flatMap((r) => slabs(r, ICE)), ...COVER.flatMap((b) => blockBoxes(b, ICE))], [x, z] = W;
-  for (const [w, h] of [[2.4, 0.25], [1.6, 0.5]]) boxes.push({ min: [x - w / 2, HIGH, z - w / 2], max: [x + w / 2, HIGH + h, z + w / 2], c: MAGENTA, bare: true, ice: 'stand' }); // the flag's stand, two low steps
+  const boxes = [...ROOFS.flatMap((r) => slabs(r, ICE)), ...COVER.flatMap((b) => blockBoxes(b, ICE))];
   const gate = on(-94.4, 9.3);
   const ways = [
     [gate, on(-95, 1), on(-91.5, -8), on(-90, -14), on(-88.6, -28), on(-87, -36), on(-78, -39.5), on(-68, -41)],   // down into the north canyon

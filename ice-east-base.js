@@ -48,7 +48,7 @@ export function rampUp(x, z, y) {
   return Math.min(edge, y + (r.y - y) * Math.max(smooth(3.6, 2.5, r.side), fill));
 }
 
-export function eastBase({ on, SNOW, CYAN }) {
+export function eastBase({ on }) {
   const hall = { pts: [E], half: HALL }, boxes = [], ICE = 0x8ad3ea;
   const roofs = [ // where two meet they overlap by half a metre, a strip of their boxes, or there would be slits
     { add: [{ pts: [E], half: HALL + 0.5 }], y0: HIGH, y1: TOP },
@@ -62,8 +62,6 @@ export function eastBase({ on, SNOW, CYAN }) {
   const B = (x, y, z, w, h, d, c, more) => boxes.push({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], c, bare: true, ...more });
   // cover: two blocks of fallen ice. The second stands beside the ramp's foot, not in it
   B(95, 0, -14, 3, 1.8, 1.2, ICE, { ice: 'fallen' }); B(106.4, 0, -6.5, 1.2, 1.4, 3, ICE, { ice: 'fallen' });
-  // the flag's stand, two low steps
-  B(...[E[0], 0, E[1]], 2.4, 0.25, 2.4, CYAN, { ice: 'stand' }); B(E[0], 0, E[1], 1.6, 0.5, 1.6, CYAN, { ice: 'stand' });
   // the nest's ribs of resin, wherever the hall has a wall. `turn`: which way one faces, for the picture; the box that stops people is not turned
   for (let i = 0; i < 18; i++) { const a = (i + 0.5) * Math.PI / 9, x = E[0] + Math.sin(a) * (HALL + 0.35), z = E[1] + Math.cos(a) * (HALL + 0.35); if (solid(x, z)) B(x, -0.5, z, 1, DOOR + 1, 1, 0x4a3540, { ice: 'rib', turn: a }); }
 
