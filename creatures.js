@@ -27,6 +27,7 @@ import * as S from './public/shared.js';
 import { KINDS, checkKinds, checkPens, headAt } from './public/creature-kinds.js';
 import { bodyFor, creatureMind } from './creature-mind.js';
 import { mapFor } from './creature-paths.js';
+import { free } from './creature-solid.js';
 
 export function checkCreatures(level) { checkKinds(); for (const l of S.allLevels(level)) checkPens(l); }
 
@@ -47,8 +48,8 @@ export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.
   function put(kind, at, { yaw = Math.random() * 2 * Math.PI, pen, job } = {}) {
     const p = add(KINDS[kind].name, null); p.beast = kind; p.bot = undefined; p.colour = 0x9b7bd0; if (pen) p.pen = pen; if (job) p.job = job; whole(p, at, yaw); return p;
   }
-  // another stage in the same place, with the share of its health that it had
-  function turn(p, kind) { const share = p.hp / kindOf(p).hp; p.beast = kind; p.name = KINDS[kind].name; shape(p); p.p = S.unstick(p.p, p.tall, p.half); p.hp = Math.max(1, Math.round(KINDS[kind].hp * share)); }
+  // another stage in the same place, with the share of its health that it had; under a low roof a crab's tail is down from the start
+  function turn(p, kind) { const share = p.hp / kindOf(p).hp; p.beast = kind; p.name = KINDS[kind].name; shape(p); p.p = S.unstick(p.p, kindOf(p).stoop ?? p.tall, p.half); p.hp = Math.max(1, Math.round(KINDS[kind].hp * share)); }
 
   // to another place, as it is
   function back(p, at) { const { hp } = p; whole(p, at, p.yaw); p.hp = hp; }
@@ -108,7 +109,7 @@ export function creatures(st, { all, add, cast, level, slowed, here = (p) => !p.
     settle() { for (const p of beasts()) if (kindOf(p)) shape(p); else gone(p); },
     spawn(p) { if (p.pen && penOf(p)) home(p); else gone(p); }, // a new match
     clear() { for (const p of beasts()) gone(p); },
-    step(p, dt, now) { if (st.overUntil && !p.pen) S.move(p, { ...still, yaw: p.yaw }, dt); else if (!p.pen) act(p, dt, now); else if (!wild(p, dt, now)) { p.up = 0; stroll(p, dt, now); } },
+    step(p, dt, now) { free(p, () => { if (st.overUntil && !p.pen) S.move(p, { ...still, yaw: p.yaw }, dt); else if (!p.pen) act(p, dt, now); else if (!wild(p, dt, now)) { p.up = 0; stroll(p, dt, now); } }); },
     dead(p, now) { if (!p.pen) gone(p); else if (now > p.respawn) home(p); },
     die(p, by, weapon, head) { p.dead = true; p.deaths++; p.respawn = Date.now() + (penOf(p)?.hunts ? 3 * BACK : BACK); cast({ t: 'slain', who: p.id, by: by?.id, w: weapon, h: head, p: p.p.map((x) => Math.round(x * 100) / 100) }); slain(p, by, weapon, head); },
     head: (p, at, yaw) => headAt(kindOf(p), at, yaw),

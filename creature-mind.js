@@ -24,6 +24,7 @@
 import * as S from './public/shared.js';
 import { kindOf } from './creatures.js';
 import { below, floorFor, walk } from './creature-paths.js';
+import { inside } from './creature-solid.js';
 
 export const SIGHT = 45, FEEL = 9; // metres: from where they see somebody, and from where a blind one notices them, also behind a wall
 export const WARY = 9, CALM = 13;  // a feeder turns on who is this near, and lets go of who is this far both from itself and from its place: the way to them may lead it round a wall
@@ -70,15 +71,17 @@ export function creatureMind(ctx) {
     S.move(p, { f, s: r, jump: false, yaw: p.yaw }, dt); if (p.ground) a.air = false;
   }
   function face(p, to, dt) { const want = Math.atan2(p.p[0] - to[0], p.p[2] - to[2]) - p.yaw, turn = Math.atan2(Math.sin(want), Math.cos(want)); p.yaw += Math.max(-SPIN * dt, Math.min(SPIN * dt, turn)); }
-  // Nobody stands inside another: two that do are moved apart, the lighter one further, but neither through a wall nor off an edge
+  // Nobody stands inside another: two that do are moved apart, the lighter one further, but neither into something solid nor off an edge
   function apart(p, k, dt) {
     for (const o of ctx.beasts()) {
       if (o === p || !ctx.here(o) || o.p[1] > p.p[1] + k.body.tall || p.p[1] > o.p[1] + o.tall) continue;
       let dx = p.p[0] - o.p[0], dz = p.p[2] - o.p[2], d = Math.hypot(dx, dz); const room = k.body.half + o.half - d; if (room <= 0) continue;
       if (d < 0.01) { const turn = p.id * 2.4; dx = Math.sin(turn); dz = Math.cos(turn); d = 1; }
       const share = o.half ** 2 / (k.body.half ** 2 + o.half ** 2), much = Math.min(room * 0.5, (3 + 20 * share) * dt); // at 3 to 23 m/s
+      const stood = [...p.p];
       for (const [i, v] of [[0, dx / d], [2, dz / d]]) { const was = [...p.p]; if (p.ground && off(p.p, i ? 0 : v * much, i ? v * much : 0)) continue; S.slide(p, i, v * much); if (p.ground && S.rayWorld([p.p[0], p.p[1] + 0.5, p.p[2]], [0, -1, 0]) > 4.5) p.p = was; }
       if (S.ground) { const y = S.ground.height(p.p[0], p.p[2]); if (S.ground.over(p.p[0], p.p[2]) && p.p[1] < y && y - p.p[1] < 1) p.p[1] = y + 1e-3; }
+      if (inside(p)) p.p = stood; // up a slope into the roof above it, or into a slope too steep to be lifted on: it stays, for move() would put it out on the far side
     }
   }
   // round whoever is in front of it, a little, and round a jump pad, which would throw it somewhere
