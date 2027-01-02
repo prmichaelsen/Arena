@@ -33,7 +33,7 @@ export const DIALS = {
   landassist: { name: 'Land Assist', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A jump that is a little short of a crate or a ledge still lands on it.' }, // land-assist.js
   hitmarks: { name: 'Show where hits come from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A thin red mark near the edge of the screen points to where the shot came from.' },
   sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
-  leaflanding: { name: 'Leaf Landing', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'On Mirewood you can jump up through the leaves and land on them. Crouch to drop through. Shots pass through.' }, // leaf-landing.js
+  leaflanding: { name: 'Leaf Landing', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'On Mirewood you can jump up through the leaves and land on them. Shots pass through.' }, // leaf-landing.js
   blast: { name: 'Rocket blast radius', min: 2, max: 8, step: 0.5, normal: 4, unit: ' m', more: true, group: 'Guns' },
   splash: { name: 'Rocket splash damage', min: 50, max: 200, step: 10, normal: 100, unit: '%', more: true, group: 'Guns', about: 'Your own rockets never hurt you more than usual up close, so a rocket jump stays cheap.' },
   pierce: { name: 'Railgun goes through players', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], more: true, group: 'Guns', about: 'One shot hits everyone in line.' },

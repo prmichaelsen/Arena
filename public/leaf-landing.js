@@ -6,9 +6,9 @@
 // tags: ["topic:arena", "arena", "topic:movement", "movement", "topic:room-settings", "room-settings", "topic:mirewood", "mirewood", "leaf-landing", "leaves", "one-way-platform"]
 // summary: >
 //   ArenaCraft's room setting Leaf Landing: on Mirewood every bunch of leaves, at the ends of the boughs and in the treetops, is a platform from one side.
-//   People pass up through it, land on it when they fall, run from bunch to bunch and drop through it with crouch. Shots, rockets and grenades pass both ways,
+//   People pass up through it, land on it when they fall, run from bunch to bunch, and get down over its edge. Crouching on it is a crouch like any other. Shots, rockets and grenades pass both ways,
 //   and bots fall through. The top is a flat oval, tilted as the bunch is drawn. Also: leaf-landing.js, leaflanding dial, rules.leafLanding, one-way platform,
-//   jump-through platform, run in the trees, leaf tops, drop through, crouch, canopy, patties, input.leaves, onLeaves.
+//   jump-through platform, run in the trees, leaf tops, crouch on leaves, get down, canopy, patties, input.leaves, onLeaves.
 // rationale: >
 //   Nothing else in the game is solid from one side only, and leaves in the level's boxes would stop shots and bots' eyes.
 // applies: >
@@ -16,7 +16,7 @@
 //   asking why bots do not stand on leaves
 // seeded_questions:
 //   - "How does Leaf Landing work in ArenaCraft?"
-//   - "How do players drop through the leaves on Mirewood?"
+//   - "How do players get down from the leaves on Mirewood?"
 //   - "Why do bots fall through the leaves?"
 //   - "one-way platform arena move()"
 // @scry.entry.end
@@ -62,9 +62,4 @@ export function land(tops, e, from, free) {
   const top = leafUnder(tops, e.p, e.p[1], from + CATCH); if (top === null) return;
   const to = [e.p[0], top + 1e-4, e.p[2]]; if (top > from && !free(to)) return;
   e.p = to; e.v[1] = 0; e.ground = true;
-}
-// Crouch on a bunch: at once far enough under its top that a short tap is enough. Whoever keeps it held falls through the next ones too.
-export function letGo(tops, e, slide) {
-  if (!standing(tops, e.p)) return;
-  e.ground = false; slide(e, 1, -CATCH * 1.5); e.v[1] = Math.min(e.v[1], -1);
 }

@@ -4,7 +4,7 @@ import { terrain, checkGround, CLIMB } from './terrain.js';
 import { hold, off } from './lips.js';
 import { keepIn } from './slots.js';
 import { floating, weight, floatOk } from './dash-float.js';
-import { land, leafTops, letGo, standing as onTop, walkOn } from './leaf-landing.js';
+import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
 import { lift, draw, crest } from './land-assist.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
@@ -412,8 +412,7 @@ const feet = { tall, around, blocked, slide, rayWorld, HALF, get ground() { retu
 export function move(e, input, dt) {
   if (e.dash) return rush(e, dt);
   let event = null;
-  let leafy = leafLanding && input.leaves ? leaves() : null; // null for bots: they fall through
-  if (leafy && input.crouch) { if (e.ground) letGo(leafy, e, slide); leafy = null; }
+  const leafy = leafLanding && input.leaves ? leaves() : null; // null for bots: they fall through
   const sin = Math.sin(input.yaw), cos = Math.cos(input.yaw);
   let dx = -sin * input.f + cos * input.s, dz = -cos * input.f - sin * input.s;
   const len = Math.hypot(dx, dz);

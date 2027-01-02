@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:testing", "testing", "topic:mirewood", "mirewood", "leaf-landing", "leaves", "one-way-platform"]
 // summary: >
 //   Test of ArenaCraft's room setting Leaf Landing: off it changes nothing, on it people pass up through Mirewood's bunches of leaves, land on them, run over
-//   them, jump from one to the next and drop through with a tap of crouch; shots and rockets pass both ways; bots fall through; and the tops lie where the
+//   them, jump from one to the next, stay on them when they crouch and get down over the edge; shots and rockets pass both ways; bots fall through; and the tops lie where the
 //   page draws the leaves. Also: one-way platform test, leaf tops against drawn leaves, modes' circles without leaves in them, test-leaf-landing.js.
 // applies: >
 //   changing Leaf Landing, Mirewood's trees or leaves, or how people move
@@ -65,10 +65,15 @@ S.setLevel(on);
     if (e.ground && S.onLeaves(e.p)) made++; }
   console.log(`a jump at the next bunch ends on leaves ${made} times of ${tried}`); assert(tried > 100 && made > tried * 0.6);
 }
-{ // ---------- crouch: one tap drops through this one, held through all ----------
-  for (const b of clear) for (const taps of [1, 999]) { const e = run(body([b.x, b.y + 0.1, b.z]), still, 0.3); assert(e.ground); let i = 0; run(e, still, 0); for (; i < 500; i++) { S.move(e, { ...still, crouch: i < taps }, DT); if (e.ground) break; } assert(e.p[1] < b.y - 1, `still on it at ${show(e.p)} after crouch for ${taps} steps`); }
-  let under = 0; for (const b of inside) { if (!inside.some((o) => o.y < b.y - 1 && topAt(o, b.x, b.z) !== null)) continue; under++; const e = run(body([b.x, b.y + 0.1, b.z]), still, 0.1); run(e, { ...still, crouch: true }, 4, (x) => x.ground && !S.onLeaves(x.p)); assert(!S.onLeaves(e.p) || S.blocked([e.p[0], e.p[1] - 0.05, e.p[2]]), `held crouch and stopped on leaves at ${show(e.p)}`); }
-  assert(under > 100);
+{ // ---------- crouch on leaves is a crouch like any other: nobody falls through (the originator, 2027-01-02) ----------
+  let off = 0;
+  for (const b of clear) {
+    const e = run(body([b.x, b.y + 0.1, b.z]), still, 0.3), at = [...e.p]; assert(e.ground); let low = 0;
+    for (const crouch of [true, false, true, true]) run(e, { ...still, crouch }, 0.4, (x) => { assert(x.ground && Math.abs(x.p[1] - at[1]) < 0.01, `crouched and fell to ${show(x.p)}`); if (x.low) low++; }); assert(low > 50, 'does not crouch');
+    const f = run(body([b.x, b.y + 2, b.z]), { ...still, crouch: true }, 2, (x) => x.ground); assert(f.ground && Math.abs(f.p[1] - topAt(b, f.p[0], f.p[2])) < 0.01, `fell through with crouch held, to ${show(f.p)}`);
+    for (const crouch of [true, false]) for (const yaw of [0, 2.1, 4.2]) { const w = run(body([b.x, b.y + 0.1, b.z]), still, 0.3); run(w, { ...still, crouch, f: 1, yaw }, 3, (x) => x.p[1] < b.y - 1.5); if (w.p[1] < b.y - 1.5) off++; }
+  }
+  console.log(`over the edge, walking and crouched, ${off} times of ${clear.length * 6}`); assert(off > clear.length * 4, 'people do not get down over the edge');
 }
 { // ---------- bots go through, and so do their trial runs ----------
   const { leaves, ...bot } = still; assert(leaves); for (const b of clear) { const e = run(body([b.x, b.y + 2, b.z]), bot, 3, (x) => x.ground); assert(e.p[1] < b.y - 1, 'a bot landed on leaves'); }

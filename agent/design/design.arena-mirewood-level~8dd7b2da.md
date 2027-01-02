@@ -10,8 +10,8 @@ summary: >
   plants are drawn cheaply, and the wooden walkways 18 m up in the trees
   with their four ways up of two trick jumps each, and the room setting
   Leaf Landing, which lets people jump up through the leaves and stand on
-  them. Also: leaf landing, leaf bunches, one-way platforms, drop through
-  with crouch, leaf-landing.js, forest-plan.js, treetops, top
+  them. Also: leaf landing, leaf bunches, one-way platforms, crouch on
+  leaves, leaf-landing.js, forest-plan.js, treetops, top
   canopy, treetops.js, tree walkways,
   tree platforms, trick jump, shelf fungus, tree-walks.js, rails, forest level,
   King of the Hill circle 6.25 m, fog, bog, swamp, wading,
@@ -215,12 +215,14 @@ It is a room setting, **Leaf Landing**, and off unless the host ticks it
 | comes up under a bunch            | passes through it                                  |
 | falls onto a bunch                | lands on it, and can walk, run and jump            |
 | walks to where two bunches overlap | steps onto the next, up to 1 m higher or lower    |
-| walks over the edge               | falls                                              |
-| taps crouch on a bunch            | drops through that one                             |
-| holds crouch                      | falls through every bunch until letting go         |
+| walks or jumps over the edge      | falls: this is the way down                        |
+| crouches on a bunch               | stays on it, as on any floor                       |
 | shoots, up or down                | every shot, rocket and grenade passes, as without  |
 | is a bot                          | falls through, so that none is stuck in a tree     |
 
+- **Crouch** dropped people through for the first minutes. The originator
+  had not asked for that, and called it a bug on 2027-01-02: "When you
+  crouch when you're standing on a leaf, you fall through."
 - **Which leaves.** All that are drawn: about 1,000 bunches at the ends of
   boughs, 3.4 to 13 m over the ground, and about 1,370 in the treetops.
 - **The top** of each is a flat oval, tilted as the bunch is drawn (17
