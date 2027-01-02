@@ -51,6 +51,7 @@ export function perch({ on, lid }) {
   const pools = [{ x: mid, z: z1 - 2.3, r: 3.9 }]; // wide enough for the ledge's corners
   for (let i = 2; i < WALK.length; i++) { const [a, b] = [WALK[i - 1], WALK[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5); for (let s = 0; s < n; s++) pools.push({ x: a[0] + (b[0] - a[0]) * s / n, z: a[1] + (b[1] - a[1]) * s / n, r: HALF + 0.7 }); }
   const ways = [[on(0, -41), on(1, -34), on(1, -31.3), ...WALK.slice(1, -1).map(([x, z]) => on(x, z)), [mid, FLOOR + 0.02, z1 - 2]]];
-  const lips = [{ y: FLOOR, pts: [[x1 - t, z0 - 0.8], [x1 - t, z1 - t], [x0 + t, z1 - t], [x0 + t, z0 - 0.8]] }];
+  // its ends lie beside the walls and not in the way through the passage
+  const lips = [{ y: FLOOR, pts: [[x1 - t, z0 + 0.6], [x1 - t, z1 - t], [x0 + t, z1 - t], [x0 + t, z0 + 0.6]] }];
   return { roofs, boxes, lips, ways, bogs: pools.map((p) => ({ ...p, y: WATER })), melt: [{ y: FLOOR + LIP - 0.02, pts: WALK, half: HALF + 0.6, end: [x0 + t, z0, x1 - t, z1 - t] }] };
 }
