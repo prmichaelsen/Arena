@@ -43,7 +43,7 @@ const around = (...all) => all.map(([side, far]) => { const a = side * Math.PI /
 const LOOK = [
   { text: '{Look}. Put the crosshair on each green board.', boards: [lit(-8, 0, -11, 2.5, 2.5, facing(-8, -11)), lit(8, 0, -11, 2.5, 2.5, facing(8, -11)), lit(0, 4.5, -23.8, 3, 2.5, Math.PI)], pass: { look: 400 } },
   { text: '{Move} to mark 1, then to mark 2.', pass: { go: [[-5, 0, -12], [7, 0, -14]], near: 2 } },
-  { text: 'Look at the green board. Do not turn: {left}, to mark 3.', hint: 'You turned. Step away from the mark, look at the green board, and {left}.', boards: [lit(0, 1, -23.8, 5, 3, Math.PI)], pass: { go: [[-7, 0, -14]], near: 2, face: [0, 45] } },
+  { text: 'Look at the green board. Do not turn: {left}, to mark 3.', hint: 'You turned. Step back, look at the green board and {left}.', boards: [lit(0, 1, -23.8, 5, 3, Math.PI)], pass: { go: [[-7, 0, -14]], near: 2, face: [0, 45] } },
 ];
 // a block 2 m high across the hall; at its far end a wall that only the jump pad gets one over; and beyond that a wall with a tunnel 1.3 m high through it
 const JUMP = [

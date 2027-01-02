@@ -43,8 +43,8 @@ export function hudOf(doc, w, h) {
   const corner = (of, into) => (of.length ? [Math.max(...of.map(into)), Math.max(...of.map((r) => r.bottom))] : null), upper = [corner(up.filter((r) => r.left + r.right <= w), (r) => r.right), corner(up.filter((r) => r.left + r.right > w), (r) => w - r.left)];
   const radar = box(doc.getElementById('radar'));
   const hold = box(doc.getElementById('hold')); // the card in the lower third (lower-third.js), from the middle of the screen
-  const bar = box(doc.getElementById('compass')), where = bar && box(doc.getElementById('where'));
-  return { top: Math.max(bar?.bottom ?? 0, where?.bottom ?? 0), floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? keys.map((r) => r[1]) : [])), keys, side, upper, radar: radar && [radar.left, radar.bottom], card: hold && [hold.left - w / 2, hold.right - w / 2, hold.top - h / 2] };
+  const bar = box(doc.getElementById('compass')), where = bar && box(doc.getElementById('where')), step = box(doc.getElementById('step-line')); // the tutorial's text
+  return { top: Math.max(bar?.bottom ?? 0, where?.bottom ?? 0, step?.bottom ?? 0), floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? keys.map((r) => r[1]) : [])), keys, side, upper, radar: radar && [radar.left, radar.bottom], card: hold && [hold.left - w / 2, hold.right - w / 2, hold.top - h / 2] };
 }
 
 // Where the place `c` is, for somebody who looks along -z: [right, up, towards them]. `tan`: the tangent of half the height of their view.

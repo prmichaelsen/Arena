@@ -70,7 +70,7 @@ export function course({ steps = [], store, tell, touch = () => false, sound = (
       const mark = to[s.count], there = near(me.p, mark, far);
       if (face) { // sideways: looking that way from somewhere away from the mark until they are there
         const off = Math.abs(Math.atan2(Math.sin(me.yaw - face[0] * Math.PI / 180), Math.cos(me.yaw - face[0] * Math.PI / 180))) * 180 / Math.PI;
-        if (off > face[1]) { if (s.sure || there) s.hint = true; s.sure = false; } else if (!near(me.p, mark, far + 3)) { s.sure = true; s.hint = false; }
+        if (off > face[1]) { if (s.sure || there) s.hint = true; s.sure = false; } else if (!near(me.p, mark, far + 1.5)) { s.sure = true; s.hint = false; }
         if (!s.sure) return;
       }
       if (there) part(now);

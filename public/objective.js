@@ -134,7 +134,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         }
         const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; o.to = null; return; }
         // over it on the screen, or at its edge with an arrow
-        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'foe' ? 1.4 : m.k === 'vein' ? 2.6 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
+        v.set(p[0], p[1] + (m.pin ? 3 : m.k === 'zone' ? 4.2 : m.k === 'foe' ? 1.4 : m.k === 'vein' ? 2.6 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse);
         if (m.k !== 'human') { o.to = Object.assign(seek([v.x, v.y, v.z], 1 / camera.projectionMatrix.elements[5], edge, o.to), { key, o, m, p, far, css, light }); list.push(o.to); return; }
         const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge

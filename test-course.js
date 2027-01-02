@@ -26,7 +26,7 @@ import { checkBoard } from './public/board.js';
 import { SHOWN, course } from './public/course.js';
 import { NAMES, controlWords, placed } from './public/control-words.js';
 import { controller } from './public/pad.js';
-import { GAP, room } from './public/step-line.js';
+import { GAP, LOW, room } from './public/step-line.js';
 
 let now = 1e12; Date.now = () => now;
 const l = S.allLevels(level).find((x) => x.id === 'training'), DT = 1 / 60, KEY = 'A-0123456789abcdef';
@@ -114,9 +114,9 @@ const shoot = (o) => { let wait = 0; return () => { const b = standing(o)[0]; if
 }
 { // where the line stands. Buttons as [left, top, right, bottom]
   const r = (a) => ({ left: a[0], top: a[1], right: a[2], bottom: a[3] }), clear = (at, high, all) => all.forEach((b) => assert(at.right <= b.left || at.left >= b.right || at.top + high <= b.top || at.top >= b.bottom, `over ${JSON.stringify(b)}: ${JSON.stringify(at)}`));
-  const row = [[16, 12, 64, 60], [76, 12, 124, 60], [136, 12, 184, 60]].map(r), high = 50; let at = room(844, high, row); assert(at.top === GAP && at.right - at.left === 844 - 2 * 192); clear(at, high, row);
-  at = room(390, high, row.slice(0, 2)); assert(at.top === 68 && at.left === GAP, 'upright it goes under the row'); clear(at, high, row.slice(0, 2)); at = room(1440, 60, []); assert.deepEqual(at, { top: GAP, left: GAP, right: 1432 });
-  const index = [...row, ...[[98, 66, 202, 170], [700, 66, 792, 158], [604, 86, 676, 158]].map(r)]; at = room(844, high, index); clear(at, high, index); assert(at.right - at.left >= 300); at = room(568, high, row); assert(at.top === 68); clear(at, high, row); console.log('the line keeps clear of the buttons');
+  const row = [[16, 12, 64, 60], [76, 12, 124, 60], [136, 12, 184, 60]].map(r), high = 50; let at = room(844, 390, high, row); assert(at.top === GAP && at.right - at.left === 844 - 2 * 192); clear(at, high, row);
+  at = room(390, 844, high, row.slice(0, 2)); assert(at.top === 68 && at.left === GAP, 'upright it goes under the row'); clear(at, high, row.slice(0, 2)); at = room(1440, 900, 60, []); assert.deepEqual(at, { top: GAP, left: GAP, right: 1432 });
+  const index = [...row, ...[[98, 66, 202, 170], [700, 66, 792, 158], [604, 86, 676, 158]].map(r)]; at = room(844, 390, high, index); clear(at, high, index); assert(at.top === GAP && at.right - at.left === 460); at = room(844, 390, 90, index); assert(at.top <= 390 * LOW, 'never down at the crosshair'); at = room(568, 320, high, row); assert(at.top === 68); clear(at, high, row); console.log('the line keeps clear of the buttons');
 }
 for (const s of l.steps) for (const q of s.rounds ?? []) { for (const b of q.boards ?? []) checkBoard(b); if (q.targets) { const { places, touch, ...size } = q.targets; for (const more of [{}, touch ?? {}]) checkBoard({ ...size, ...more, at: places[0].slice(0, 3), yaw: places[0][3] }); for (const [x, , z] of places) { const a = Math.abs(Math.atan2(x - s.start[0], s.start[2] - z)) * 180 / Math.PI; assert(a <= 60); } } }
 for (const bad of [{ text: '' }, { text: 'x', pass: {} }, { text: 'x', pass: { look: 300 } }, { text: 'x', pass: { go: [[0, 0]], near: 1 } }, { text: 'x', pass: { hit: 2 }, targets: { places: [[0, 0, 0, 0]] } }, { text: 'x', hold: 'hands', pass: { go: [[0, 0, 0]], near: 1 } }]) assert.throws(() => S.checkLevel({ ...l, steps: [{ ...l.steps[0], rounds: [bad] }] }), /round 0 of step look/);

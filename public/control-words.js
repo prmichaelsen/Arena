@@ -27,7 +27,7 @@
 const WORDS = {
   look: { keys: () => 'move the mouse', pad: (c) => `push the ${c.stick('look')} stick`, touch: (c) => `drag on the ${c.sides.aim} side` },
   move: { keys: () => 'run with W, A, S and D', pad: (c) => `run with the ${c.stick('move')} stick`, touch: (c) => `run with your ${c.sides.stick} thumb` },
-  left: { keys: () => 'hold A', pad: (c) => `push the ${c.stick('move')} stick to the left`, touch: () => 'push the joystick to the left' },
+  left: { keys: () => 'hold A', pad: (c) => `push the ${c.stick('move')} stick left`, touch: () => 'push the joystick left' },
   jump: { keys: () => 'press Space', pad: (c) => `press ${c.label('jump') || 'your jump button'}`, touch: () => 'tap JUMP' },
   crouch: { keys: (c) => `${c.toggles ? 'press' : 'hold'} Shift or C`, pad: (c) => `${c.toggles ? 'press' : 'hold'} ${c.label('crouch') || 'your crouch button'}`, touch: (c) => `${c.toggles ? 'tap' : 'hold'} CROUCH` },
   fire: { keys: () => 'left-click', pad: (c) => `press ${c.label('fire') || 'your fire button'}`, touch: () => 'press FIRE' },

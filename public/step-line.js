@@ -19,28 +19,28 @@
 // implements: ["design.arenacraft-tutorial~80d1bbd1"]
 // @scry.entry.end
 // What it says: line() in course.js.
-export const GAP = 8, LEAST = 300; // px: how far it stays off everything, and how narrow it may get between two buttons before it goes under them
+export const GAP = 8, LEAST = 260, LOW = 0.3; // px: how far it stays off everything, and how narrow it may get between two buttons before it goes under them; and the share of the screen's height below which it never begins, clear of the crosshair
 
-// Where a line `high` px high goes on a screen w wide: { top, left, right }. taken: what stands there, as getBoundingClientRect() has it. In the middle, as wide as that leaves.
-export function room(w, high, taken, top = GAP) {
+// Where a line `high` px high goes on a screen of w by h: { top, left, right }. taken: what stands there, as getBoundingClientRect() has it. In the middle, as wide as that leaves.
+export function room(w, h, high, taken, top = GAP) {
   const at = (y) => {
-    const by = taken.filter((r) => r.right > r.left && r.bottom > r.top && r.top < y + high + GAP && r.bottom + GAP > y); let side = GAP;
+    const by = taken.filter((r) => r.right > r.left && r.bottom > r.top && r.top < y + high && r.bottom + GAP > y); let side = GAP;
     for (const r of by) side = Math.max(side, (r.left + r.right) / 2 < w / 2 ? r.right + GAP : w - r.left + GAP);
     return { top: y, left: side, right: w - side, by };
   };
   let here = at(top), best = here;
-  for (let i = 0; i < 4 && here.right - here.left < Math.min(LEAST, w - 2 * GAP); i++) { here = at(Math.min(...here.by.map((r) => r.bottom)) + GAP); if (here.right - here.left > best.right - best.left) best = here; }
+  for (let i = 0; i < 4 && here.right - here.left < Math.min(LEAST, w - 2 * GAP); i++) { here = at(Math.min(...here.by.map((r) => r.bottom)) + GAP); if (here.top > h * LOW) break; if (here.right - here.left > best.right - best.left) best = here; }
   return { top: best.top, left: best.left, right: best.right };
 }
 
 const CSS = `#step-line { left: 0; top: 0; z-index: 3; width: max-content; display: flex; align-items: center; gap: 18px; padding: 9px 18px; border: 2px solid #00e5ff; background: #05070fd9; text-shadow: 0 1px 3px #000 } #step-line[hidden], body:not(.in) #step-line { display: none }
-#step-line small { display: block; font-size: 14px; line-height: 1.3; color: #9fe9ff } #step-line b { display: block; font-size: 20px; line-height: 1.3; font-weight: 700 } #step-line output { width: auto; white-space: nowrap; font-size: 28px; line-height: 1; font-weight: 800 } #step-line output:empty { display: none }
+#step-line > div { display: grid; grid-template-columns: auto auto; column-gap: 18px; align-items: center } #step-line output { grid-area: 1 / 2 / 3 } #step-line small { display: block; font-size: 14px; line-height: 1.3; color: #9fe9ff } #step-line b { display: block; font-size: 20px; line-height: 1.3; font-weight: 700 } #step-line output { width: auto; white-space: nowrap; font-size: 28px; line-height: 1; font-weight: 800 } #step-line output:empty { display: none }
 #step-line svg { flex: none; width: 32px; height: 32px; fill: none; stroke: #7cff4f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round } #step-line:not(.passed) svg { display: none } #step-line.passed { border-color: #7cff4f }
 #step-line button { display: none; flex: none; min-width: 60px; min-height: 44px; padding: 0 10px; border: 2px solid #fff9; background: #0a0d1f; color: #fff; font: inherit; font-size: 16px; pointer-events: auto; touch-action: manipulation } .touch #step-line:not(.end) button { display: block }
-.touch #step-line { gap: 10px; padding: 3px 4px 3px 10px; border-width: 1.5px } .touch #step-line small { font-size: 11px; line-height: 1.2 } .touch #step-line b { font-size: 14px; line-height: 1.2 } .touch #step-line output { font-size: 20px } .touch #step-line svg { width: 24px; height: 24px }
-@media (min-width: 1000px) and (min-height: 600px) { .touch #step-line { padding: 6px 6px 6px 14px } .touch #step-line small { font-size: 14px } .touch #step-line b { font-size: 17px } .touch #step-line output { font-size: 24px } }
+.touch #step-line > div { grid-template-columns: 1fr auto; column-gap: 8px } .touch #step-line output { grid-area: 1 / 2 } .touch #step-line b { grid-column: 1 / 3 } .touch #step-line { gap: 10px; padding: 2px 4px 2px 10px; border-width: 1.5px } .touch #step-line small { font-size: 11px; line-height: 1.2 } .touch #step-line b { font-size: 14px; line-height: 1.2 } .touch #step-line output { font-size: 14px } .touch #step-line svg { width: 24px; height: 24px }
+@media (min-width: 1000px) and (min-height: 600px) { .touch #step-line { padding: 6px 6px 6px 14px } .touch #step-line small { font-size: 14px } .touch #step-line b { font-size: 17px } .touch #step-line output { font-size: 18px } }
 @media (max-width: 600px) { .touch.stepping #chat { top: calc(var(--under-line, 140px)) } }
-.steps #levels button { min-height: 64px } .steps #levels button:disabled { opacity: .55 }`;
+.steps #levels button { min-height: 64px } .steps #levels i { float: none; display: block; line-height: 1.3 } .steps #levels button:disabled { opacity: .55 }`;
 
 // Gives show(line, say, { skip, how }): `line` from course.js or null, say() from control-words.js, `skip`: called by the button, `how`: how else one skips, for the small line.
 export function stepLine(doc = document) {
@@ -49,16 +49,17 @@ export function stepLine(doc = document) {
   const make = (tag, ...kids) => { const e = doc.createElement(tag); e.append(...kids); return e; }, NS = 'http://www.w3.org/2000/svg', tick = doc.createElementNS(NS, 'svg'), path = doc.createElementNS(NS, 'path'); // Lucide's check (ISC licence)
   tick.setAttribute('viewBox', '0 0 24 24'); tick.setAttribute('aria-hidden', 'true'); path.setAttribute('d', 'M20 6 9 17l-5-5'); tick.append(path);
   const small = make('small'), text = make('b'), count = make('output'), button = make('button', 'SKIP'), win = doc.defaultView; button.type = 'button'; button.setAttribute('aria-label', 'Skip this step'); text.setAttribute('role', 'status');
-  el.replaceChildren(tick, make('div', small, text), count, button); el.hidden = true; doc.body.classList.remove('stepping');
-  const put = (e, t) => { if (e.textContent !== t) e.textContent = t; }, boxes = (q) => [...doc.querySelectorAll(q)].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); let stood = -1e9, was = '';
+  el.replaceChildren(tick, make('div', small, count, text), button); el.hidden = true; doc.body.classList.remove('stepping');
+  const put = (e, t) => { if (e.textContent !== t) e.textContent = t; }, boxes = (q) => [...doc.querySelectorAll(q)].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); let stood = -1e9, was = '', at = { left: 0, right: 1e4 };
   return (line, say, { skip, how = '' } = {}, now = performance.now()) => {
     if (!line) { if (!el.hidden) { el.hidden = true; doc.body.classList.remove('stepping'); was = ''; } return; }
+    const w = win.innerWidth, touch = doc.body.classList.contains('touch'); let tight = touch && at.right - at.left < 340;
     const parts = line.parts > 1 && line.phase === 'run' ? `  ·  part ${line.part} of ${line.parts}` : '';
-    put(small, line.phase === 'end' ? 'Tutorial' : `Step ${line.n} of ${line.of}  ·  ${line.name}${parts}${how && line.phase === 'run' ? `  ·  ${how}` : ''}`); put(text, say(line.text)); put(count, line.need > 1 ? `${line.count} / ${line.need}` : '');
+    const head = () => put(small, line.phase === 'end' ? 'Tutorial' : tight ? `Step ${line.n}/${line.of}${line.phase === 'run' ? `  ·  part ${line.part}/${line.parts}` : ''}` : `Step ${line.n} of ${line.of}  ·  ${line.name}${parts}${how && line.phase === 'run' ? `  ·  ${how}` : ''}`); head(); put(text, say(line.text)); put(count, line.need > 1 ? `${line.count} / ${line.need}` : '');
     el.classList.toggle('passed', line.phase === 'passed'); el.classList.toggle('end', line.phase === 'end'); button.onclick = skip; el.hidden = false; doc.body.classList.add('stepping');
-    const key = `${small.textContent}|${text.textContent}|${count.textContent}`; if (key === was && now - stood < 250) return; was = key; stood = now;
-    const w = win.innerWidth, taken = boxes('#touch button, #radar, #feed, #team'); let at = { left: GAP, right: w - GAP }, high = 0;
-    for (let i = 0; i < 3; i++) { el.style.maxWidth = `${Math.min(900, at.right - at.left)}px`; const h = el.offsetHeight; if (h === high) break; high = h; at = room(w, high, taken); } // as it gets narrower it gets higher
+    const key = `${line.n}|${line.part}|${line.phase}|${how}|${text.textContent}|${count.textContent}`; if (key === was && now - stood < 250) return; was = key; stood = now;
+    const taken = boxes('#touch button, #radar, #feed, #team'); let high = 0; at = { left: GAP, right: w - GAP };
+    for (let i = 0; i < 4; i++) { tight = touch && at.right - at.left < 340; head(); el.style.maxWidth = `${Math.min(900, at.right - at.left)}px`; const now = el.offsetHeight; if (now === high) break; high = now; at = room(w, win.innerHeight, high, taken); } // as it gets narrower it gets higher
     el.style.transform = `translate(${Math.round((w - el.offsetWidth) / 2)}px, ${Math.round(at.top)}px)`; doc.body.style.setProperty('--under-line', `${Math.round(at.top + el.offsetHeight + GAP)}px`);
   };
 }
