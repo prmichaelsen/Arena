@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:level-design", "level-design", "level-ice"]
 // summary: >
 //   ArenaCraft's ice level, with everything that is on its plan, cut into one block of ice in the plan's coordinates: both bases, both canyons, four bridges
-//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Its look, guns and balance are not done. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
+//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns and balance are not done. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
 //   It is `unfinished`, so the vote between matches leaves it out. Also: level id ice, Ice level, Ice Caves, iceHeight, next piece, unfinished level.
 // rationale: >
 //   The level grows a piece at a time after a yes to each (question 1681), so what is there has to work by itself.

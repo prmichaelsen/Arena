@@ -13,7 +13,7 @@ summary: >
   180 m, two unlike halves. Has the layout, running times from both bases,
   what the game lacks today, match modes, how bots crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
-  glacier, half nest (question 1677), and all seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
+  glacier, half nest (question 1677), and is built; how is under "The look". All seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
   level-ice.js, unfinished, bots crouch,
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
@@ -45,13 +45,14 @@ seeded_questions:
   - "ice level build plan wakes chunks"
   - "Why did people run over the hole in the canyon's floor?"
   - "Are there eggs in the nest on the ice level?"
+  - "How is the ice level's look made, and what does a frame of it cost?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
 
 # The ice level: a plan
 
-Parts of this are in the game, on dev only (see "What is in the game"). The
+All of the layout is in the game, on dev only (see "What is in the game"). The
 originator, on a voice call on
 2026-12-31, asked for "an ice level that has a lot of almost like ice
 canyons, like, that are maybe 20, 25 meters wide and kind of winding, and then
@@ -354,9 +355,26 @@ large health on the lower bridge and something worth the leap on each nest.
 
 ## Frame cost
 
-**Measured on 2027-01-01,** with the seven pieces in: 88,000 triangles on average from
-the eyes of people at 13 starts. The most was 167,000, a little over the aim below. The
-ground is cut into squares, so that what lies behind the eye is not drawn. The
+**Measured on 2027-01-02,** with everything and its look in: at most 141,000 triangles
+in 37 views from all over the level, which is under the aim below. A view from Sirocco's
+base had 142,000 and one over its dunes 204,000. Without a graphics card, on our server, a frame took
+
+| view, 1200 x 720      | time        |
+|-----------------------|-------------|
+| ice, the west base    | 212 ms      |
+| ice, the east base    | 244 ms      |
+| ice, the cavern       | 237, 293 ms |
+| Sirocco, at a base    | 155, 158 ms |
+| Sirocco, over dunes   | 180, 200 ms |
+
+and about the same at a phone's size. So a frame here takes 1.3 to 1.9 times as long as at
+Sirocco's base, because each point of the ice is more work than one of rock. Nobody has
+measured it on a real graphics card or a phone. If it is slow there, the look-ups in
+`skin()` (`public/ice-skin.js`) are the place to save.
+
+The
+ground is cut into squares, so that what lies behind the eye is not drawn. Resin more than
+130 m away and tunnels more than 90 m away are left out too (`unseen()` in `public/ice.js`). The
 light under the ice would hold up the game for 2 s on our server when the level loads, so it
 is worked out in pieces between the frames: everything is there after 0.7 s, in one flat
 shade where a roof is over it, and has its light a few seconds later.
@@ -383,6 +401,23 @@ one. The halves are meant to differ, and with it a glance at a wall says which
 half you are in. He picked that one (question 1677). It also matches his words about the name Hive Nest: "It's gonna
 be, like, half of the nest thingies." Each picture that differs from this plan
 says so.
+
+Built on 2027-01-02:
+
+- **One material for all ice,** `skin()` in `public/ice-skin.js`. It is drawn from the place
+  in the level, so ground, roofs and blocks go on into each other. In the west the ice
+  is blue with folds and cracks, with snow on what is flat. In the east it is grey, and dark
+  veins with amber in them run over it. They cost no triangles.
+- **The line between the halves** is `nest(x, z)` in the same file: the first veins show at
+  about x = 8, and from x = 36 on the nest has all of it.
+- **Resin that is round** is in `public/ice-nest.js`: trunks up the canyon walls with roots
+  on the floor, ribs in the east hall, arches round the cavern's east door, limbs on bridge 4.
+  `ice-nest-places.js` says where the trunks stand. Nobody is stopped by any of it.
+- **Icicles** hang on the edges of roofs and bridges, and the two closed bridges have a round
+  hull with hoops, of ice on bridge 2 and resin on bridge 3 (`public/ice-hang.js`).
+- **No eggs and no pupae.** Creatures are born as live larvae, and question 1751 asks about pupae.
+- The canyon's floor is one surface now, also where a tunnel runs under it, and the row of
+  teeth at the east base's ramp is gone.
 
 ## Names
 
@@ -472,8 +507,8 @@ Bridge 2 is bridge 3 turned half round, and both are made by `ice-tunnel-bridge.
 west crust leads to it from bridge 1, so the ways on top of the ice are one ring now. Near
 bridge 2 the crust is open towards the canyon: one can drop down there and not get up.
 
-Everything on the plan is in the game. The looks, the guns and the bot matches for
-fairness (wakes 6 and 7 of the build plan) are not.
+Everything on the plan is in the game, and so is its look. The guns and the bot matches
+for fairness (wake 7 of the build plan) are not.
 
 The level is called "Ice level" until question 1678 is answered. It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
