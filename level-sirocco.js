@@ -4,7 +4,7 @@
 // Everything is laid out once, for side A in the west, and put down twice: at (x, z) and, turned half round, at (-x, -z).
 import { hash, near } from './canyon-ground.js';
 import { HALF_X, HALF_Z, EDGE_X, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
-import { bunker, ROOMS, UPPER, FLOOR, NEST } from './sirocco-bunker.js';
+import { bunker, ROOMS, UPPER, FLOOR, PAD, NEST } from './sirocco-bunker.js';
 
 export function sirocco(rules) {
   const X = -HALF_X, Z = -HALF_Z, step = STEP, w = HALF_X * 2 / step + 1, d = HALF_Z * 2 / step + 1, h = [];
@@ -75,6 +75,8 @@ export function sirocco(rules) {
   lane([-33, 28], [-14, 36], [6, 34], [0, 24]); lane([-66, 72], [-73, 74], [-73, 84]); lane([-118, 93], [-119, 89], [-120, 84]); lane([-117, 50], [-117, 54]);
   ways.push(WADI.filter((_, i) => i % 3 === 0 && Math.abs(WADI[i][1]) < HALF_Z - 20).map((p) => on(...p)));
   way([bx - 7, by + 0.25, 0], [bx + 9, by + 0.25, 0], on(bx + 13, 0)); for (const s of [1, -1]) way([bx + 8.5, by + 0.25, 13.5 * s], on(-117, 14 * s), on(-116.5, 24 * s), on(-124, 31 * s));
+  // off the top of the trench's outer wall, where nobody saw a point of the routes and bots jumped at the bunker's side
+  const hops = [-160.5, -154, -147.5, -140, -134.5, -128, -122].flatMap((x) => [22.8, -22.8].map((z) => [[x, PAD + 1.1, z], on(x, z * 1.2, 0.02)])).flatMap(([a, b]) => [[a, b], [turned(a), turned(b)]]);
   const half = [[-141, 37], [-120, 32], [-109, 23], [-99, 12], [-97, -8], [-99, -32], [-94, -62], [-60, -86], [-32, -96], [0, -98], [30, -102], [52, -107], [80, -97], [93, -86], [106, -75], [132, -67], [144, -46]], track = [...half, ...half.map(([x, z]) => [-x, -z])].map(([x, z]) => on(x, z));
   ways.push([...track, track[0]]);
 
@@ -95,5 +97,5 @@ export function sirocco(rules) {
   return { id: 'sirocco', name: 'Sirocco', card: 'card-sirocco-1.jpg', about: 'Open desert with a base at each end, a buggy and two hover bikes at both.', sky: 0x274a63, fill: 10,
     fog: { colour: 0xb4966c, near: 110, far: 620 },
     land: { rooms: ROOMS, prisms, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
+    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, hops, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
 }
