@@ -5,6 +5,7 @@
 import * as S from './shared.js';
 import { glance, past } from './glance.js';
 import { kick, reel } from './tumble.js';
+import { climb, hop } from './bike-climb.js';
 
 // Metres and seconds. half, tall: the box that walls and rocks stop. long, wide, high: the body that shots hit (half
 // lengths, and the height). seats: how far right, up and back of the vehicle's middle each rider's feet are; the first one drives.
@@ -110,9 +111,11 @@ export function drive(c, input, dt, others = [], help = null) {
       // over a low edge, else stopped by it, springing back a little
       const flat = [...c.p]; c.p = [before[0], before[1] + 0.7, before[2]];
       if (!S.blocked(c.p, c.tall, c.half) && !S.slide(c, a, c.v[a] * t)) { S.slide(c, 1, -0.7); continue; }
+      if (c.boosting && hop(c, before, a, t)) continue; // a boosting bike gets over more
       c.p = flat; if (help && past(c, before, a, help, t)) continue;
       hard = Math.max(hard, Math.abs(c.v[a])); if (help) help.met = Math.max(help.met ?? 0, Math.abs(c.v[a])); c.v[a] *= -0.2 * (1 - (help?.slip ?? 0));
     }
+    if (K.hover && S.ground && climb(c, t)) continue; // up a steep bank
     const speed = [c.v[0], c.v[2]], fall = c.v[1];
     if (S.ground) S.onto(c, from);
     if (S.slide(c, 1, c.v[1] * t)) { c.v[1] = 0; }

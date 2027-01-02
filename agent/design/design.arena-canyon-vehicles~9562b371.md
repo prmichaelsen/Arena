@@ -19,7 +19,8 @@ summary: >
   buggy railgun, BUGGY RAIL, six barrels, volley, buggy-gun.js, buggy-body.js, PLASMA BOLTS (named Bike Bolts until
   2026-12-31), the hover bike's gun, alien pods, magenta darts, bike-gun.js, bike-body.js, hover bike body model,
   bolts.js, plasma-pod-1.glb, vehicle guns, where bots shoot from a vehicle,
-  bots fire backwards, bot-drive.js, a blast spins and tips a vehicle (tumble.js, rotation, two wheels, question 1887).
+  bots fire backwards, bot-drive.js, a blast spins and tips a vehicle (tumble.js, rotation, two wheels, question 1887),
+  a boosting hover bike rides up the mesas' sides and over low boulders (bike-climb.js, ramp up, stopped dead at a slope).
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "canyon", "gulch", "topic:vehicles", "vehicles", "topic:terrain", "terrain"]
 rationale: >
   The ground, the level and the vehicles touch the physics, the rules and
@@ -28,7 +29,7 @@ rationale: >
 applies: >
   changing Gulch, making a level with sloped ground, adding or tuning a
   vehicle, changing what an explosion does to a vehicle, changing the buggy's or the hover bike's gun or its shots,
-  changing how bots drive or shoot from a vehicle, changing move() or
+  changing how bots drive or shoot from a vehicle, changing what a hover bike gets over, changing move() or
   rayWorld() in shared.js
 seeded_questions:
   - "How are Gulch's ramps and sniper paths shaped, and what may stand near them?"
@@ -44,6 +45,7 @@ seeded_questions:
   - "What does the hover bike's gun look like, and where is its model made?"
   - "plasma bolts bike bolts rename"
   - "Can a bot on a hover bike shoot behind it?"
+  - "What can a boosted hover bike ride up or over on Gulch?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -99,7 +101,8 @@ square. Walking, shots, blasts, bots' routes and the picture all use those
 same triangles, in the browser and on the server.
 
 - Ground up to 1.15 m of rise per metre can be walked and driven on.
-  Steeper ground pushes people off and they slide down it.
+  Steeper ground pushes people off and they slide down it. Only a boosting
+  hover bike gets up some of it (see below).
 - Walking keeps to the ground over crests, as it does over stairs.
 - A level without `ground` runs none of this code.
 - `public/land.js` draws it: banded rock where it is steep, sand where it is
@@ -140,6 +143,22 @@ same triangles, in the browser and on the server.
   and works again at once on a part of a tank. Run empty with the button
   still held, it comes back by itself after a second. Until 2027-01-02 it was
   42 m/s for 2.6 s, and stayed off until the button was let go.
+- **A boosting bike gets over more** (2027-01-02, `public/bike-climb.js`).
+  Steep ground stops everybody on foot and in a buggy, and until then it
+  stopped a bike at 48 m/s dead too: at the sides of the mesas, at the rim
+  of one met a little too low, at the steps of the ruin and at low boulders.
+  While it boosts it now rides up a bank of up to 12 m from foot to rim, if
+  that is nowhere steeper than 3.2 m up per metre along. That takes in the
+  mesas and shelves, which are 10 m high. Its speed turns up the slope and
+  forward again at the rim, where it rises at 6 m/s at most, so it is not
+  thrown into the sky. Let go of the boost on the way up and it slides back.
+  It also lifts itself over an edge of up to 1.05 m and a boulder that
+  stands up to 1.6 m out of the ground. Still in the way: the outer walls,
+  the cliff under the east crag, boulders of 2 m and more, which are cover,
+  the railings of the bridges (1.1 m, or a bike would leave a bridge at every
+  touch) and the walls of the stations. It opens no place that a bike could
+  not get to before, on Gulch, Sirocco or in the Sandbox.
+  `test-bike-climb.js` rides at the places where it used to stop.
 - **Plasma Bolts fire every 87 ms** (130 until 2027-01-02). A frame is 17 ms,
   so `again()` in `vehicles.js` takes the part of a frame by which one shot
   was late off the wait for the next. A full bar lasts about 4 s of firing;
