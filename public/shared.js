@@ -7,6 +7,8 @@ import { floating, weight, floatOk } from './dash-float.js';
 import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
 import { lift, draw, crest } from './land-assist.js';
 import { keepOn } from './crouch-edge.js';
+import { climb } from './ladder.js';
+import { ray as braceRay } from './braces.js';
 import { leafLift, leafDraw } from './leaf-assist.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
@@ -79,6 +81,7 @@ export let bogs = [];
 export let melt = []; // pools of meltwater to be drawn (ice-melt.js)
 export let slots = []; // narrow tunnels that run aslant (slots.js)
 export let lips = []; // low rails along the edges of floors (lips.js)
+export let ladders = [], braces = []; // what people climb (ladder.js), and crossed bars that stop shots (braces.js)
 export let leafLanding = false; // Leaf Landing, a room setting: people land on bunches of leaves (leaf-landing.js)
 const leaves = () => leafTops({ ground, boxes, pads, walks, wood });
 export const onLeaves = (p, off) => leafLanding && onTop(leaves(), p, off); // are these feet on one, or that close over or under it?
@@ -103,7 +106,7 @@ export function setLevel(l) {
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
-  switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; melt = l.melt ?? []; circles = l.circles ?? [];
+  switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; ladders = l.ladders ?? []; braces = l.braces ?? []; melt = l.melt ?? []; circles = l.circles ?? [];
   leafLanding = !!l.rules.leafLanding && !!(wood || walks);
   crouchEdge = !!l.rules.crouchEdge; assisted = l.rules.landAssist !== false; helpTo = l.helpTo ?? Infinity;
   panes = boxes.filter((b) => b.pane);
@@ -236,6 +239,8 @@ export function checkLevel(l) {
   });
   need(l.fog === undefined || (['colour', 'near', 'far'].every((k) => num(l.fog?.[k])) && l.fog.near >= 0 && l.fog.far > l.fog.near && (l.fog.far >= THICK || l.fog.sight > 0)), 'fog needs a colour and a near below its far, and thick fog a sight above 0');
   need(l.lips === undefined || (Array.isArray(l.lips) && l.lips.length <= 40 && l.lips.every((q) => num(q?.y) && Array.isArray(q.pts) && q.pts.length > 1 && q.pts.every((v) => Array.isArray(v) && v.length === 2 && v.every(num)))), 'lips must be at most 40, each with the height y of its floor and a line of at least two places [x, z] (lips.js)');
+  need(l.ladders === undefined || (Array.isArray(l.ladders) && l.ladders.length <= 10 && l.ladders.every((q) => vec(q?.min) && vec(q.max) && q.min.every((v, i) => v < q.max[i]) && Array.isArray(q.face) && q.face.length === 2 && q.face.every(Number.isInteger) && Math.abs(q.face[0]) + Math.abs(q.face[1]) === 1)), 'ladders must be at most 10, each with two corners and a face of [1, 0], [-1, 0], [0, 1] or [0, -1] (ladder.js)');
+  need(l.braces === undefined || (Array.isArray(l.braces) && l.braces.length <= 10 && l.braces.every((q) => vec(q?.min) && vec(q.max) && Array.isArray(q.panels) && q.panels.length <= 60 && q.panels.every((v) => (v.a === 0 || v.a === 2) && ['at', 'u', 'y', 'w', 'h'].every((k) => num(v[k])) && v.w > 0 && v.h > 0))), 'braces must be at most 10 groups of up to 60 panels (braces.js)');
   need(l.bogs === undefined || (Array.isArray(l.bogs) && l.bogs.length <= 40 && l.bogs.every((b) => ['x', 'z', 'r', 'y'].every((k) => num(b?.[k])) && b.r > 0)), 'bogs must be at most 40 pools, each with x, z, r and y');
   need(l.storm === undefined || ([...l.storm.min, ...l.storm.max, l.storm.from, l.storm.deep, l.storm.colour].every(num) && l.storm.deep > l.storm.from && l.spawns.every((s) => into(l.storm, s[0], s[2]) <= l.storm.from)), 'storm needs two corners, a colour and a from below its deep, and nobody starts in it');
   need(l.deathBog === undefined || ([...l.deathBog.min, ...l.deathBog.max, l.deathBog.y].every(num) && l.spawns.every((s) => !above(l.deathBog, s[0], s[2]))), 'deathBog needs two corners and a height, and nobody starts in it');
@@ -420,8 +425,10 @@ function thrown(e) {
   return event;
 }
 
+const STILL = { jump: false };
 const feet = { tall, around, blocked, slide, rayWorld, HALF, get ground() { return ground; }, get gravity() { return GRAVITY; }, get most() { return helpTo; } }; // what land-assist.js needs of this file
 // e: {p, v, ground, low}; input: {f, s, jump, crouch, yaw, leaves, edges}. f is forward, s is right. leaves: lands on leaves, in a room where people do. Everybody has it but creatures, and bots who try a move out.
+// climb: takes hold of ladders; bots do not.
 // edges: crouched, stops at edges, in a room where people do. e.pushed: for how long that does not hold after a push.
 // e.slowed: the share of their speed a Range Beam leaves them, 1 or nothing for all of it. A jump already in the air when it
 // catches them lands where it would have; the next one starts slowed, so hopping is no way round it, and a jetpack is slowed too.
@@ -438,6 +445,7 @@ export function move(e, input, dt) {
   const bog = mired(e);
   const wish = len > 0 ? SPEED * (e.swift && !e.flung ? SPEED_BOOST : 1) * (bog ? BOG_SPEED : e.low && e.ground ? LOW_SPEED : 1) * (e.flung ? 1 : e.slowed ?? 1) : 0; // not while flung: a jump pad still lands where it is aimed
 
+  if (ladders.length && input.climb && climb(ladders, e, input, [dx, dz], wish, dt, feet)) { fly(e, STILL, dt); return null; }
   fly(e, input, dt);
   if (e.slowed < 1 && !e.flung && (e.jet ? !e.ground : e.ground && input.jump)) {
     const most = SPEED * (e.swift ? SPEED_BOOST : 1) * e.slowed + (e.ground ? Math.hypot(...(beltAt(e.p)?.v ?? [0, 0])) : 0), sp = Math.hypot(e.v[0], e.v[2]);
@@ -559,7 +567,7 @@ export function entered(o, d, min, max) {
 // How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit. A box marked `rail`
 // is a thin rail: it stops people, but shots, looks and whatever flies go through.
 export function rayWorld(o, d) {
-  let far = ground ? Math.min(500, ground.ray(o, d)) : 500; if (lips.length) far = lipRay(lips, o, d, far, rayBox);
+  let far = ground ? Math.min(500, ground.ray(o, d)) : 500; if (lips.length) far = lipRay(lips, o, d, far, rayBox); if (braces.length) far = braceRay(braces, o, d, far, rayBox);
   let x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
   if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) if (!b.rail) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
   const sx = d[0] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1, flat = (v) => Math.abs(v) < 1e-9;

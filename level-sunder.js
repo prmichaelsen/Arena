@@ -2,7 +2,7 @@
 // agent/design/design.arena-sunder-level~530a54d9.md. x is east, z is south, metres.
 // `ways` are walkable routes (lists of [x, y, z]); the tests walk each one both ways.
 import { scenery, AT, NEST } from './sunder-scenery.js';
-import { craneBoxes } from './public/crane-plan.js';
+import { craneBoxes, craneBraces, craneLadder } from './public/crane-plan.js';
 import { sunderCrates } from './sunder-crates.js';
 import { sunderBelts, onBelt, RUNOUTS, STOP } from './sunder-belts.js';
 
@@ -428,5 +428,5 @@ export function sunder(rules) {
   areas.push({ name: "Crow's nest", p: NEST.at(20, 0, NEST.floor(20)) });
 
   const crates = sunderCrates(clear); // the ones that blow up, once everything else is in place
-  return { id: 'sunder', name: 'Sunder', card: 'card-sunder-2.jpg', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, cranes: [crane], scenery: drawn };
+  return { id: 'sunder', name: 'Sunder', card: 'card-sunder-2.jpg', about: 'A broken site, lopsided. Long sight lines and no two places alike.', sky: 0x070a18, fill: 10, boxes, pads, items, spawns, ways, belts, crates, areas, cranes: [crane], ladders: [craneLadder(crane)], braces: [craneBraces(crane)], scenery: drawn };
 }

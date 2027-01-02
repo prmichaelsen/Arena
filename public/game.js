@@ -10,6 +10,8 @@ import { swoop } from './swoop.js';
 import { landscape } from './land.js';
 import { ice, shelter } from './ice.js';
 import { PUSHED } from './crouch-edge.js';
+import { knocked, onLadder } from './ladder.js';
+import { ladderHint, passed } from './climb-pose.js';
 import * as VH from './vehicles.js';
 import { drive as driveHelped, rivals } from './vehicle-assist.js';
 import { garage } from './garage.js';
@@ -417,6 +419,7 @@ export function start(keep) {
   }
   let threw = -1e9; // a pad throws you for several steps running, which is one launch and one sound
   const sfx = {
+    rung: (at) => { sound({ type: 'triangle', from: 1250, to: 820, time: 0.07, vol: at ? 0.16 : 0.07 }, at); sound({ noise: true, from: 2600, to: 900, time: 0.04, vol: at ? 0.1 : 0.05 }, at); },
     dash: (at) => { if (clip('dash', 0.7, at)) return; sound({ noise: true, from: 500, to: 7000, time: 0.42, vol: 0.5 }, at); sound({ type: 'sawtooth', from: 70, to: 420, time: 0.34, vol: 0.13 }, at); sound({ type: 'triangle', from: 900, to: 2600, time: 0.36, vol: 0.1 }, at); },
     shot: (w, at, k) => w.charge ? sfx.laser(k ?? 0, at) : w.kind === 'pulse' ? sfx.pulse(at) : w.kind === 'dash' ? sfx.dash(at) : (w.sound && clip(w.sound, 0.7, at)) || (w === S.WEAPONS.rocket ? sfx.launch : w.kind === 'rocket' ? sfx.rocket : w.grid ? sfx.volley : w.pellets > 1 ? sfx.blast : sfx.rail)(at),
     // the buggy's six railguns at once: the railgun's recording with more bass, and a heavy thump under it
@@ -771,6 +774,7 @@ export function start(keep) {
   const drives = () => (wheel ? VH.KINDS[wheel.kind] : null);
   const rideKey = () => (byPad() ? 'RIDE button' : touching ? 'RIDE' : 'E');
   function getOut() { ride = wheel = null; me.low = false; }
+  const rungHint = ladderHint(), rungs = new Map(); // rungs: how high each climber was, for the sound of every rung (climb-pose.js)
   function rideHud(now) {
     const el = $('ride'), button = $('touch').querySelector('[data-do=ride]'), mine = ride && cars.cars.get(ride.id), near = !ride && alive && !over && locked() ? cars.near(me.p) : null; let text = '', more = '';
     if (mine) {
@@ -778,9 +782,12 @@ export function start(keep) {
       el.classList.toggle('ending', left <= 3);
       if (now - rideAt < 9000) more = wheel ? `${touching ? 'Stick' : byPad() ? 'Left stick' : 'W A S D'} drives the way you look · ${byPad() ? 'jump button' : touching ? 'JUMP' : 'Space'} ${K.hover ? 'boosts' : 'is the handbrake'} · ${rideKey()} gets out` : `Shoot as usual · ${rideKey()} gets out`;
       else if (wheel && K.hover) more = `BOOST ${Math.round(100 * (wheel.fuel ?? 1))}%`;
-    } else { el.classList.remove('ending'); if (near) text = `${rideKey()}: ${near.seat ? 'ride in' : 'drive'} the ${VH.KINDS[near.c.kind].name}`; }
+    } else {
+      el.classList.remove('ending'); const climbs = rungHint(!ride && alive && !over && !!me.rung, now, byPad() ? 'the jump button' : touching ? $('touch').querySelector('[data-do=jump]').textContent : 'Space');
+      if (near) text = `${rideKey()}: ${near.seat ? 'ride in' : 'drive'} the ${VH.KINDS[near.c.kind].name}`; else if (climbs) [text, more] = climbs;
+    }
     el.classList.toggle('seated', !!mine); el.style.display = text ? 'block' : 'none'; if (el.firstElementChild.textContent !== text) el.firstElementChild.textContent = text; if (el.lastElementChild.textContent !== more) el.lastElementChild.textContent = more;
-    button.hidden = !text; const word = ride ? 'OUT' : 'RIDE'; if (button.textContent !== word) button.textContent = word;
+    button.hidden = !mine && !near; const word = ride ? 'OUT' : 'RIDE'; if (button.textContent !== word) button.textContent = word;
   }
   const askRide = () => { if (alive && !over && locked() && joined && (ride || cars.near(me.p))) tell({ t: 'ride' }); };
   // Where the crosshair points: the first thing in line with it beyond the vehicle, so that a gun which is not at the camera still hits it.
@@ -796,7 +803,7 @@ export function start(keep) {
   const third = () => views(camBy, { zooming, watching, driving: !!wheel });
   // the camera keeps out of vehicles as well as walls, but for the one I sit in
   const hull = (o, d) => { let far = Infinity; for (const c of cars.cars.values()) if (c.id !== ride?.id) far = Math.min(far, VH.rayCar(o, d, c)); return far; };
-  const behindBy = () => (S.SIZE === 1 ? FOOT : { side: FOOT.side * S.SIZE, up: FOOT.up * S.SIZE, back: FOOT.back * S.SIZE }); // as far off as the figure is big
+  const behindBy = () => (me.rung ? { ...FOOT, back: 1.25 } : S.SIZE === 1 ? FOOT : { side: FOOT.side * S.SIZE, up: FOOT.up * S.SIZE, back: FOOT.back * S.SIZE }); // as far off as the figure is big; on a ladder inside the mast, or every beam on the way up would push it in and let it out again
   const stood = (eye) => stand(eye, yaw, pitch, ride ? SEAT : behindBy(), (o, d) => Math.min(S.rayWorld(o, d), hull(o, d)));
   // Where a shot of mine starts and which way it goes. In third person that is at the point under the crosshair, so `d` is not quite the way I look.
   function aimed() {
@@ -896,13 +903,13 @@ export function start(keep) {
       }
     },
     on(m) { // in a seat, and out of it again
-      unload(); delete me.dash; delete me.float; epoch = m.e; ride = { id: m.id, seat: m.seat }; rideAt = performance.now(); zooming = 0; standUp(); me.low = true; me.v = [...m.v];
+      unload(); delete me.dash; delete me.float; delete me.rung; epoch = m.e; ride = { id: m.id, seat: m.seat }; rideAt = performance.now(); zooming = 0; standUp(); me.low = true; me.v = [...m.v];
       wheel = m.seat === 0 ? { kind: S.VEHICLES[m.id - 1].kind, p: m.p, v: m.v, yaw: m.yaw, fuel: 1 } : null; ready = 0; sfx.gun();
     },
     off(m) { getOut(); epoch = m.e; me.p = m.p; me.v = m.v; me.ground = me.flung = false; },
     jolt(m) { if (wheel) wheel.v = wheel.v.map((x, i) => x + m.v[i]); },
-    spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; delete me.float; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
-    push(m) { if (ride) return; me.pushed = PUSHED; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
+    spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; delete me.float; delete me.rung; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
+    push(m) { if (ride) return; me.pushed = PUSHED; knocked(me, m.v); if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
     rocket(m) { launch(m); if (m.by !== myId) { shotHeard(m.w, m.p); if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
     boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (gunFor(r?.w)?.bolt) splash(m.p, m.c, gunFor(r.w).dart); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
@@ -1664,7 +1671,8 @@ export function start(keep) {
       }
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
-        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9 && !S.onLeaves(p), mine);
+        const ladder = S.ladders.length && !seated ? onLadder(S.ladders, p) : null; if (!mine && passed(rungs, id, ladder && p[1])) sfx.rung(p);
+        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && !ladder && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9 && !S.onLeaves(p), mine, ladder);
         if (c > 0.01 && !seated) { // crouched against a thin wall: drawn a little back, so that the head does not come out of its far side
           const to = drawnBack(p, w.mesh.rotation.y), was = u.back ??= [0, 0], soft = 1 - Math.exp(-20 * dt);
           for (const j of [0, 1]) { was[j] += (to[j] - was[j]) * soft; w.mesh.position[j ? 'z' : 'x'] += was[j] * c; }
@@ -1731,7 +1739,7 @@ export function start(keep) {
     if (light && perf.mode.news && alive && locked()) { perf.mode.news = false; big('Performance mode is on', 2500); note('This device draws slowly, so Performance mode is on. Settings turns it off.'); }
     if (!light && pace.tick(now, keepId, !watching && joined && alive && !over && locked() && !document.hidden, S.look === 'ice' && !world.userData.lit)) { perf.byItself(); keep.restart?.(); }
     if (alive && !over && locked()) {
-      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true, edges: true };
+      const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true, edges: true, climb: true };
       if (touching && (pad.f || pad.s)) { input.f = pad.f; input.s = pad.s; }
       if (hand.f || hand.s) { input.f = hand.f; input.s = hand.s; }
       input.jump ||= hand.jump; if (!crouchToggles()) input.crouch ||= hand.crouch;
@@ -1742,7 +1750,7 @@ export function start(keep) {
       while (acc >= STEP) {
         acc -= STEP;
         if (wheel) { const hard = driveHelped(wheel, input, STEP, bump, keep.level.dials?.vehicleassist, () => rivals(people, myId, mate)); if (hard > 5 && now - bumped > 250) { bumped = now; sound({ noise: true, from: 900, to: 70, time: 0.3, vol: Math.min(0.6, hard * 0.03) }); sound({ from: 120, to: 40, time: 0.2, vol: Math.min(0.5, hard * 0.025) }); } }
-        else if (!ride) { const ev = S.move(me, input, STEP); if (ev) sfx[ev](); if (onFoot.length) VH.shove(me, onFoot); }
+        else if (!ride) { const ev = S.move(me, input, STEP); if (ev) sfx[ev](); if (passed(rungs, myId, me.rung ? me.p[1] : null)) sfx.rung(); if (onFoot.length) VH.shove(me, onFoot); }
       }
       if (wheel) { me.p = VH.seat(wheel, 0); me.v = [...wheel.v]; me.low = true; me.ground = false; }
       if (dashing && !me.dash) { sent = now; report(); } // it is over: say at once where it ended

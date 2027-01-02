@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import * as S from './public/shared.js';
 import level from './level.js';
-import { CABLES, craneBoxes, PARTS } from './public/crane-plan.js';
+import { CABLES, craneBoxes, craneBraces, FROM, HOLES, PARTS } from './public/crane-plan.js';
 import { sorted } from './public/crane.js';
 import { build } from './public/shapes.js';
 
@@ -13,16 +13,16 @@ const b = fs.readFileSync(new URL('./assets/crane.glb', import.meta.url)), g = J
 assert(b.length < 3.5e6, `crane.glb is ${b.length} bytes`);
 let all = { near: 0, far: 0 };
 for (const [name, places] of Object.entries(PARTS)) for (const kind of ['near', 'far']) {
-  const node = g.nodes.find((n) => n.name === `${name}-${kind}`); assert(node, `${name}-${kind} is in the file`);
+  const node = g.nodes.find((n) => n.name === `${FROM[name] ?? name}-${kind}`); assert(node, `${name}-${kind} is in the file`);
   const p = g.meshes[node.mesh].primitives[0], at = g.accessors[p.attributes.POSITION], n = (p.indices === undefined ? at.count : g.accessors[p.indices].count) / 3; all[kind] += n * places.length;
   for (const i of [0, 1, 2]) assert(at.min[i] / 32767 > -0.505 && at.max[i] / 32767 < 0.505 && (at.max[i] - at.min[i]) / 32767 > 0.93, `${name}-${kind} fills its place: ${at.min} to ${at.max}`);
 }
 assert(all.near < 150000 && all.far < 25000, `triangles: ${all.near} near, ${all.far} far`);
 
-// every part lies in the boxes that stop people and shots, give or take; only the peak and the cables are for show
+// every part lies in the boxes that stop people and shots, give or take; only the peak and the cables are for show. The mast and the cab are hollow: what stops there is checked in test-crane-climb.js
 const solid = craneBoxes([0, 0, 0]);
 for (const [name, places] of Object.entries(PARTS)) for (const { p, s } of places) {
-  if (name === 'top') continue;
+  if (['top', 'foot', 'mast', 'head', 'cab'].includes(name)) continue;
   for (const i of [-0.4, 0, 0.4]) for (const j of [-0.4, 0, 0.4]) for (const k of [-0.4, 0, 0.4]) {
     const at = [p[0] + i * s[0], p[1] + j * s[1], p[2] + k * s[2]];
     assert(solid.some((q) => at.every((v, a) => v > q.min[a] - 0.45 && v < q.max[a] + 0.45)), `${name} at ${at} is drawn where nothing stops a shot`);

@@ -4,6 +4,7 @@ import { holder, oneHanded } from './guns.js';
 import { beltAt } from './shared.js';
 import { onBack } from './on-back.js';
 import { clear } from './cavern-haze.js';
+import { grips } from './climb-pose.js';
 
 // The animated fighter. Legs come from recorded clips (idle, run, crouch, jump), turned towards
 // wherever the fighter is going; the upper body is turned back to face the aim, and the
@@ -86,7 +87,7 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
   for (const k in weight) { act[k] = mixer.clipAction(all[k]); act[k].play(); act[k].setEffectiveWeight(weight[k]); }
   act.jump.paused = true; act.jump.time = all.airAt;
   act.run.time = Math.random() * all.run.duration;
-  let gun = null, last = null, vx = 0, vz = 0, facing = 0, air = 0;
+  let gun = null, last = null, vx = 0, vz = 0, facing = 0, air = 0, grip = null;
   const right = V(), pole = V(), hand = V();
 
   return {
@@ -95,7 +96,8 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
     flash,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot; square: chest kept to the
     // front, for your own in third person: the idle clip turns side on, and from right behind that hides the gun
-    update(dt, at, yaw, pitch, low, off, square) {
+    // ladder: the one they are climbing (ladder.js)
+    update(dt, at, yaw, pitch, low, off, square, ladder) {
       const step = Math.max(dt, 0.001), soft = 1 - Math.exp(-14 * dt);
       if (last && Math.hypot(at[0] - last[0], at[2] - last[2]) < 4) { vx += ((at[0] - last[0]) / step - vx) * soft; vz += ((at[2] - last[2]) / step - vz) * soft; } else vx = vz = 0;
       last = [...at];
@@ -147,6 +149,11 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
       reach(bone.RightArm, bone.RightForeArm, bone.RightHand, aim.localToWorld(hand.set(0.02, -0.12, -0.08)), pole);
       pole.copy(right).multiplyScalar(-0.5).add(V(0, -1, 0));
       reach(bone.LeftArm, bone.LeftForeArm, bone.LeftHand, aim.localToWorld(oneHanded(gun) ? hand.set(-0.32, -0.12, -0.12) : hand.set(-0.02, -0.07, -0.42)), pole); // the free hand holds the strap
+      grip = ladder ? grips(grip, at, ladder, yaw, parent.scale.x || 1, dt) : null;
+      if (grip) { // feet on the rungs, and the free hand too
+        pole.set(grip.face[0], 0.4, grip.face[1]); ['Left', 'Right'].forEach((n, i) => reach(bone[n + 'UpLeg'], bone[n + 'Leg'], bone[n + 'Foot'], hand.set(...grip.feet[i]), pole));
+        if (grip.hand) { pole.copy(right).multiplyScalar(-0.8).add(V(0, -1, 0)); reach(bone.LeftArm, bone.LeftForeArm, bone.LeftHand, hand.set(...grip.hand), pole); }
+      }
     },
   };
 }

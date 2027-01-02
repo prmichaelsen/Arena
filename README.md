@@ -102,7 +102,8 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `level-sunder.js` | Sunder, the large asymmetrical level: areas, walkways, sniper nests, cover | code change, so pages reload the code |
 | `sunder-scenery.js` | Sunder's landmarks; show only, nothing blocks | with `level-sunder.js` |
 | `public/works.js` | the industrial look of Sunder's orange wall, for a box with `works: true` | "Game updated" |
-| `public/crane-plan.js`, `public/crane.js` | the tower crane: where it stops people and shots and where its parts go; how it is drawn. Where one stands is a level's `cranes` | code change |
+| `public/crane-plan.js`, `public/crane.js` | the tower crane: where it stops people and shots, where they climb it and where its parts go; how it is drawn. Where one stands is a level's `cranes` | code change |
+| `public/ladder.js`, `public/climb-pose.js`, `public/braces.js`, `public/cut-model.js` | ladders (a level's `ladders`): how people climb, and how that looks and sounds; crossed bars that stop shots (a level's `braces`); openings cut into a loaded model | code change |
 | `public/belts.js` | how conveyor belts look. Where they run and how fast is a level's `belts` (Sunder's are in `sunder-belts.js`); how they carry people is in `shared.js` | "Game updated" |
 | `level-canyon.js` | Gulch, the canyon: its ground is worked out from the lines of the canyon, and handed out as a grid of heights | code change |
 | `public/terrain.js` | sloped ground: heights, slopes and ray tests, for a level with a `ground` grid. Slopes up to 1.15 m a metre can be walked | "Game updated" |
