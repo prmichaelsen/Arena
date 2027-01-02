@@ -330,13 +330,20 @@ The originator asked for a low wall on the front, the side that faces the rest
 of the level, so that someone sniping does not fall off, and "if you crouch,
 you would be hidden".
 
-- It is 1.3 m high and runs along the whole front, then 6 m round the south
-  corner. A crouched player's head reaches 1.19 m and a standing player shoots
-  from 1.6 m. Anything of 1 m or less would simply be walked over (`STEP`).
+- It is 1.12 m high and runs along the whole front, then 6 m round the south
+  corner. It was 1.3 m until 2027-01-02, when the originator asked for a lower
+  one. A standing player shoots from 1.6 m. What shots meet of a crouched body
+  reaches 1.1 m, and anything of 1 m or less would simply be walked over (`STEP`).
+- A crouched player's head reaches 1.19 m and would show over it. So within 3 m
+  of a wall marked `cover` it stays just below the top, for shots and in the
+  drawing (`tuck` in `public/head.js`). Only this wall is marked.
+- It hides someone crouched right at it or a step back. From 2 m back a strip of
+  a few centimetres shows to people as high up as the deck; with 1.3 m that
+  began at 6 m.
 - It is 0.15 m thick. At first it was 0.5 m, and the originator found it "too
   thick, it needs to be thinner so it's easier to perch and shoot over". The
-  outer face stayed where it was. Someone right up against it can now shoot
-  down at 28 degrees instead of 18.
+  outer face stayed where it was. Someone right up against it can shoot down at
+  40 degrees (18 when it was thick, 28 when it was 1.3 m high).
 - A crouched player's head leans 0.8 m out in front of their middle, which half
   a metre of wall had hidden. On every level it now stops at whatever is solid
   in front of it, for shots and in the drawing (`public/head.js`). The tip of a

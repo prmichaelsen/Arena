@@ -54,12 +54,12 @@ for (const pad of l.pads) {
     if (e.p[0] < wall.max[0] || (e.p[1] < 25.9 && e.p[0] < 106)) bad.push(`walks off the front of the pink tower at z ${z}, to ${e.p.map((v) => v.toFixed(1))}`);
   }
   // crouched behind it nobody can be hit from the ground, a walkway or a nest; standing they can, and can shoot back
-  const x = wall.max[0] + S.HALF + 0.01, sees = (a, b) => { const d = b.map((v, i) => v - a[i]), n = Math.hypot(...d); return S.rayWorld(a, d.map((v) => v / n)) >= n - 0.01; };
+  const near = wall.max[0] + S.HALF + 0.01, sees = (a, b) => { const d = b.map((v, i) => v - a[i]), n = Math.hypot(...d); return S.rayWorld(a, d.map((v) => v / n)) >= n - 0.01; };
   const spots = [...l.ways.flatMap((w) => w.slice(1).flatMap((b, i) => [0, 0.25, 0.5, 0.75, 1].map((t) => w[i].map((v, c) => v + (b[c] - v) * t)))), ...l.spawns, ...l.items.map((i) => i.p), ...Object.values({ a: [-108, 22, -84], b: [24, 26, -75], c: [36, 26, -76] })].filter((p) => p[0] < 100);
   let over = 0;
-  for (const p of spots) for (let z = -23; z <= -4; z++) {
+  for (const p of spots) for (let z = -23; z <= -4; z++) for (const x of [near, near + 1]) { // right at it, and a step back
     const eye = [p[0], p[1] + S.EYE, p[2]], head = headOf([x, 26, z], Math.atan2(x - p[0], z - p[2]), true), r = HEAD - 0.01;
-    if (sees(eye, [x, 26 + S.EYE, z])) over++;
+    if (x === near && sees(eye, [x, 26 + S.EYE, z])) over++;
     for (const t of [[x - 0.5, 27.1, z - 0.5], [x - 0.5, 27.1, z + 0.5], [x + 0.5, 27.1, z - 0.5], [x + 0.5, 27.1, z + 0.5], [x, 26.6, z], ...[[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, 0, r], [0, 0, -r]].map((q) => q.map((v, i) => v + head[i]))]) if (sees(eye, t)) { bad.push(`${p} can hit someone crouched behind the pink tower's wall at z ${z}`); break; }
   }
   if (over < spots.length * 2) bad.push(`someone standing at the pink tower's wall sees almost nothing: ${over}`);

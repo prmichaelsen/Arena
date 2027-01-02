@@ -265,10 +265,10 @@ export function sunder(rules) {
   at('arch');
   box(171.2, 172, 14, 15.2, -28, -14, ARCH); box(152, 160, 14, 15.05, -34, -33.2, ARCH);
   box(165.2, 166, 26, 27.2, -28, -26, ARCH); box(165.2, 166, 26, 27.2, -16, -13, ARCH); box(157, 165.2, 26, 27.05, -28, -27.2, ARCH); // the east one stops whoever the lift threw
-  // a low wall along the front, for the sniper: 1.3 m hides someone crouched (their head reaches 1.19) and is shot over
-  // standing (from 1.6). It stands 6 m further out than the deck used to end: any closer and a lift rider who pulls back meets it
-  const low = (x0, x1, z0, z1) => box(x0, x1, 26, 27.3, z0, z1, ARCH);
-  // 0.15 m thick, on the outer side: right up against it you can shoot down as steeply as 28 degrees (it was half a metre, and 18)
+  // a low wall along the front, for the sniper: shot over standing (from 1.6), and at 1.12 m just higher than what shots meet of someone
+  // crouched (1 m, and 0.1 to spare). Their head would show over it (it reaches 1.19): `cover` has them keep it down within 3 m of the wall (tuck() in public/head.js). 1 m or less is walked over. It stands 6 m further out than the deck used to end: any closer and a lift rider who pulls back meets it
+  const low = (x0, x1, z0, z1) => { box(x0, x1, 26, 27.12, z0, z1, ARCH); boxes.at(-1).cover = true; };
+  // 0.15 m thick, on the outer side: right up against it you can shoot down as steeply as 40 degrees (it was half a metre thick and 1.3 m high, and 18)
   low(142, 142.15, -33.5, -13); low(142.15, 148, -13.15, -13); // and round the south corner
 
   // ---------- high walkways: one loop (Dam, Shelf, Spire, Aqueduct, Ziggurat, Crane, Dam) and a chord ----------

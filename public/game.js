@@ -33,7 +33,7 @@ import * as perf from './performance-mode.js';
 import { bunkers } from './bunker.js';
 import { explosions } from './explosion.js';
 import { lockOn } from './bend.js';
-import { drawnBack } from './head.js';
+import { drawnBack, tuck } from './head.js';
 import { lockSight } from './lockon.js';
 import { sightLayer } from './behind.js';
 import { circleOf, spraySight } from './rifle-sight.js';
@@ -1676,7 +1676,7 @@ export function start(keep) {
   // The name over someone's head would give them away behind a low wall: while they crouch it shows only if their head does.
   function shown(p, low) {
     if (low < 0.5) return true;
-    const o = camera.position.toArray(), d = [p[0] - o[0], p[1] + 0.94 * S.SIZE - o[1], p[2] - o[2]], far = Math.hypot(...d);
+    const o = camera.position.toArray(), d = [p[0] - o[0], p[1] + 0.94 * S.SIZE - tuck(p) - o[1], p[2] - o[2]], far = Math.hypot(...d);
     return far < 0.5 || S.rayWorld(o, d.map((v) => v / far)) > far - 0.05;
   }
   function drawPeople(dt) {
@@ -1711,7 +1711,8 @@ export function start(keep) {
       if (u.body) {
         const c = u.low = lerp(u.low, lerp(a.low || 0, b.low || 0, k), 1 - Math.exp(-20 * dt));
         const ladder = S.ladders.length && !seated ? onLadder(S.ladders, p) : null; if (!mine && passed(rungs, id, ladder && p[1])) sfx.rung(p);
-        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && !ladder && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9 && !S.onLeaves(p), mine, ladder);
+        u.tuck = lerp(u.tuck || 0, c > 0.01 && !seated ? tuck(p) : 0, 1 - Math.exp(-20 * dt));
+        u.body.update(dt, seated ? [0, 0, 0] : p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), c, !seated && !ladder && S.rayWorld([p[0], p[1] + 0.3, p[2]], [0, -1, 0]) > 0.9 && !S.onLeaves(p), mine, ladder, u.tuck);
         if (c > 0.01 && !seated) { // crouched against a thin wall: drawn a little back, so that the head does not come out of its far side
           const to = drawnBack(p, w.mesh.rotation.y), was = u.back ??= [0, 0], soft = 1 - Math.exp(-20 * dt);
           for (const j of [0, 1]) { was[j] += (to[j] - was[j]) * soft; w.mesh.position[j ? 'z' : 'x'] += was[j] * c; }

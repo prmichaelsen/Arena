@@ -1,6 +1,6 @@
 // What a fighter wears on the back, the jetpack (powers.js) and the Seismic Pulse's machine (guns.js), moves with the back:
 // it bobs as they run, turns with the chest towards the aim, and leans as they look up or down. Crouched they bend over so far that it
-// would stand on top of them and show above the cover they hide behind (walls made for that are 1.3 m), so there it stays upright and low.
+// would stand on top of them and show above the cover they hide behind (the lowest wall made for that is 1.12 m), so there it stays upright and low.
 import * as THREE from 'three';
 
 const HIGH = 1.22, CHEST = 'Spine'; // m, how high the middle of it is worn; in this skeleton `Spine` is the topmost of the three, which the arms and the neck hang from

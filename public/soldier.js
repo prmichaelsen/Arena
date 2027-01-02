@@ -96,8 +96,8 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
     flash,
     // at: position; yaw, pitch: aim; low: 0 standing to 1 crouched; off: nothing underfoot; square: chest kept to the
     // front, for your own in third person: the idle clip turns side on, and from right behind that hides the gun
-    // ladder: the one they are climbing (ladder.js)
-    update(dt, at, yaw, pitch, low, off, square, ladder) {
+    // ladder: the one they are climbing (ladder.js); down: how many metres lower than usual they crouch, behind a low wall (tuck() in head.js)
+    update(dt, at, yaw, pitch, low, off, square, ladder, down = 0) {
       const step = Math.max(dt, 0.001), soft = 1 - Math.exp(-14 * dt);
       if (last && Math.hypot(at[0] - last[0], at[2] - last[2]) < 4) { vx += ((at[0] - last[0]) / step - vx) * soft; vz += ((at[2] - last[2]) / step - vz) * soft; } else vx = vz = 0;
       last = [...at];
@@ -123,7 +123,7 @@ export function soldier(gltf, parent, colour, guns, glow = 0.45) {
       right.set(k, 0, -s);
       if (low > 0.01) { // sink to fit the crouched hit box, keeping both feet where the clip put them
         const feet = ['Left', 'Right'].map((n) => bone[n + 'Foot'].getWorldPosition(V()));
-        bone.Hips.position.y -= 24 * low; bone.Hips.updateWorldMatrix(false, true);
+        bone.Hips.position.y -= 24 * low + down * low / bone.Hips.parent.getWorldScale(a).y; bone.Hips.updateWorldMatrix(false, true);
         pole.set(-Math.sin(yaw + facing), 0.15, -Math.cos(yaw + facing));
         ['Left', 'Right'].forEach((n, i) => reach(bone[n + 'UpLeg'], bone[n + 'Leg'], bone[n + 'Foot'], feet[i], pole));
         turnBone(bone.Spine02, q1.setFromAxisAngle(right, -0.45 * low));
