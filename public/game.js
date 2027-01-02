@@ -50,6 +50,7 @@ import { controller } from './pad.js';
 import { ballot } from './vote.js';
 import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
 import { roomMenu } from './join-room.js';
+import { isTutorial, tutorialMenu } from './tutorial-room.js';
 import { SOUNDS } from './sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
@@ -844,7 +845,7 @@ export function start(keep) {
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
     elsewhere() { joined = alive = false; big('You opened the game in another tab', 1e9); },
-    full() { big('The arena is full', 1e9); },
+    full(m) { if (m.why) tutorial.turnedAway(m.why); else big('The arena is full', 1e9); },
     level(m, quiet) {
       showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit); dials.show(m.level.dials);
       if (plain(m.level) === levelText) return;
@@ -1074,6 +1075,7 @@ export function start(keep) {
   }
   // One card for each level: a picture of it, or without one a plan of it from above. Higher floors are brighter.
   function drawLevels(l) {
+    if (l.tutorial) { $('levels').replaceChildren(); $('choice').textContent = 'The tutorial has a level of its own. In the public game and in private rooms you choose one here.'; return; }
     const chosen = wish || l.id;
     $('levels').replaceChildren(...(l.menu || []).map((m) => {
       const b = document.createElement('button'), c = document.createElement('canvas'), about = document.createElement('small'), tag = document.createElement('i');
@@ -1094,13 +1096,14 @@ export function start(keep) {
   // A private room is just a link with a code in it; the server makes the room when someone opens it. keep.enter goes there without
   // loading the page again, which would end full screen. A page opened before main.js had it still loads the address.
   const enter = (to) => { if (keep.enter) keep.enter(to); else location.href = pathOf(to); };
-  if (roomIn(location.pathname) && keep.room) {
+  if (roomIn(location.pathname) && keep.room && !isTutorial(keep.room)) { // nobody is invited to a tutorial
     $('room-code').textContent = inCapitals(keep.room); $('room-code').classList.toggle('short', isShort(keep.room)); $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
     $('private').hidden = false; $('make-room').hidden = true;
     $('copy-link').onclick = () => navigator.clipboard.writeText($('room-link').value).then(() => { $('copy-link').textContent = 'Copied'; }, () => $('room-link').select());
     $('private').querySelector('a').onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); enter(null); };
   }
   roomMenu($, enter, roomIn(location.pathname));
+  const tutorial = tutorialMenu($, { enter, keep, release: () => stopPlaying() });
   // Bot difficulty belongs to the arena, not to this browser. Chosen before joining, it is sent on joining.
   let { skill = keep.level.skill || 'normal', skillWish = null } = was;
   function showSkill(id) { if (id) skill = id; $('set-bots').value = skillWish || skill; }
@@ -1163,10 +1166,10 @@ export function start(keep) {
   // joining they are open only if nobody is in the arena, as whoever is first in becomes the host.
   let { hostId = 0, hostName = keep.level.host || '' } = was;
   function showHost() {
-    const mine = joined && hostId ? hostId === myId : !hostName;
+    const fixed = keep.level.tutorial, mine = !fixed && (joined && hostId ? hostId === myId : !hostName);
     for (const id of ['set-count', 'set-bots', 'set-assist', 'set-driving', 'set-mode', 'set-kit']) if ($(id).disabled === mine) $(id).disabled = !mine;
     dials.enable(mine);
-    const text = joined && hostId === myId ? 'You are the host: you set these for everyone in the room, bots too.' : hostName ? `Host: ${hostName}. Only the host can change these.` : 'The first player in is the host, and sets these for everyone in the room.';
+    const text = fixed ? 'The tutorial has fixed room settings.' : joined && hostId === myId ? 'You are the host: you set these for everyone in the room, bots too.' : hostName ? `Host: ${hostName}. Only the host can change these.` : 'The first player in is the host, and sets these for everyone in the room.';
     if ($('hostline').textContent !== text) $('hostline').textContent = text;
   }
   function roster(m) {
@@ -1252,9 +1255,10 @@ export function start(keep) {
   const showGraphics = gfx.rows(document.querySelector('[data-graphics]'), setGraphics);
   showSettings();
   $('name').value ||= local.getItem('arena-name') || '';
-  $('menu').onsubmit = (e) => {
-    e.preventDefault(); if (byTouch && overlay && fires.unasked && !keep.level.tutorial) fires.ask(() => { showSettings(); begin(); }); else begin(); // asked once, before the first match on a touch screen. The tutorial is none
-  };
+  $('menu').onsubmit = (e) => { e.preventDefault(); if (tutorial.away) tutorial.others(); else fight(); };
+  function fight() {
+    if (byTouch && overlay && fires.unasked && !keep.level.tutorial) fires.ask(() => { showSettings(); begin(); }); else begin(); // asked once, before the first match on a touch screen. The tutorial is none
+  }
   function begin() {
     startAudio(); local.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
@@ -1294,7 +1298,7 @@ export function start(keep) {
     $('touch').style.display = touching && !picking ? 'block' : 'none'; document.body.classList.toggle('touch', byTouch);
     $('homehint').hidden = !(byTouch && !document.documentElement.requestFullscreen && !navigator.standalone); // iPhones
     $('menu').style.display = locked() || watching || picking ? 'none' : '';
-    if (keep.connected()) { $('go').textContent = 'Resume'; $('paused').style.display = ''; }
+    if (keep.connected() && !tutorial.away) { $('go').textContent = 'Resume'; $('paused').style.display = ''; }
     document.body.style.cursor = !picking && (loose || (onPad && !document.pointerLockElement)) ? 'none' : '';
   }
   // Esc in the menu resumes at once. Browsers do not let Esc itself capture the mouse, so until the next click
@@ -1364,6 +1368,7 @@ export function start(keep) {
   }
   // A controller needs no captured mouse. Start plays from the menu, as does A or Cross on Fight, and Start pauses.
   function padOn() {
+    if (tutorial.away) return tutorial.others(true);
     startAudio(); local.setItem('arena-name', $('name').value);
     if (!keep.connected()) keep.connect($('name').value);
     onPad = true; document.activeElement?.blur(); changed();
@@ -1855,6 +1860,8 @@ export function start(keep) {
     mist(); if (lame.length) { const keys = lame; lame = []; techniques(keys); showGraphics(); }
     try { behind.render([gun, people.get(myId)?.mesh]); } catch (e) { const keys = gfx.allFail(e); if (!keys.length) throw e; techniques(keys); showGraphics(); } // without them the next picture may work
   }
+
+  const came = tutorial.started(); if (came) { if (came.pad) padOn(); else fight(); } // they came here by a button that says play
 
   return {
     frame, note,

@@ -29,7 +29,7 @@ const known = new Set([...LINES, ...LATER, ...Object.values(MODE_LINES).flat()])
 { // the recordings
   for (const t of known) { const f = new URL(`.${lineFile(t)}`, import.meta.url); assert(fs.existsSync(f) && fs.statSync(f).size > 5000, `no recording of "${t}": sh tools/tts.sh "${t}" .${lineFile(t)} <voice>`); }
   const names = read('sim.js').match(/BOT_NAMES = \[(.*?)\]/)[1].match(/'[^']+'/g).map((n) => n.slice(1, -1)); assert.deepEqual(BOTS, names, 'the names of the bots, here and in sim.js');
-  for (const l of [level, ...level.levels]) assert(known.has(l.name), `the announcer does not know the level "${l.name}"`);
+  for (const l of [level, ...level.levels]) assert(l.hidden || known.has(l.name), `the announcer does not know the level "${l.name}"`); // a hidden one starts no match that is announced
 }
 { // every event: what is written large is said, in the same words or as listed
   const me = 7, name = (id) => `P${id}`, of = { me, name }, teams = TEAMS, says = (n, ...lines) => { for (const l of lines) assert(known.has(l), `"${l}" is not recorded`); assert.deepEqual([n.line ?? n.lines ?? []].flat(), lines); };

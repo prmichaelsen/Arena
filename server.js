@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { roomCodes } from './room-codes.js';
+import { MAX_TUTORIALS, isTutorial, opening, tutorialCode } from './public/tutorial-room.js';
 
 const PORT = +(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1'; // set HOST=0.0.0.0 to open it to the network
@@ -63,9 +64,12 @@ function busiest(space) {
   }
   return best;
 }
+// Tutorial rooms, for one person each, are counted apart and take no places from the others (public/tutorial-room.js).
+const counted = (tutorial) => [...rooms.values()].filter((r) => !!r.state.tutorial === tutorial);
 function start(code, priv) {
-  if (rooms.size >= MAX_ROOMS || (priv && [...rooms.values()].filter((r) => r.private).length >= MAX_ROOMS - RESERVED)) return null;
-  const room = open(code, priv);
+  const own = isTutorial(code), others = counted(false);
+  if (own ? counted(true).length >= MAX_TUTORIALS : others.length >= MAX_ROOMS || (priv && others.filter((r) => r.private).length >= MAX_ROOMS - RESERVED)) return null;
+  const room = open(code, priv, own ? opening() : {});
   room.sim = cur.mod.create(room.state, cur.level, room.net);
   return room;
 }
@@ -102,7 +106,8 @@ function record(name) {
 let cur = null, prev = null, lastV = 0;
 const made = new Set(); // the copies this process wrote: it clears away only those, as another server started in this folder has its own
 // level.js can hold several levels; the game says which one is on. A room that does not exist yet shows the first.
-const playing = (room) => (room?.sim ?? (cur.blank ??= cur.mod.create({}, cur.level, { send() {}, cast() {} }))).level;
+const unopened = (tutorial) => (cur.blank ??= {})[tutorial] ??= cur.mod.create(tutorial ? opening() : {}, cur.level, { send() {}, cast() {} });
+const playing = (room, code) => (room?.sim ?? unopened(isTutorial(code))).level;
 const isLevel = (f) => /^levels?\.js$/.test(f);
 // which files are the game, and in which order: replay/builds.js has to agree, or recordings made from then on cannot be replayed (replay/test.js says so)
 const sourceFiles = () => [
@@ -232,7 +237,12 @@ const server = http.createServer(async (req, res) => {
     if (url === '/boot') {
       const code = plain(new URL(req.url, 'http://x').searchParams.get('room'));
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ v: cur.codeV, level: playing(code ? rooms.get(code) : busiest(true)) }));
+      return res.end(JSON.stringify({ v: cur.codeV, level: playing(code ? rooms.get(code) : busiest(true), code) }));
+    }
+    if (url === '/tutorial') { // a code for a new tutorial room, or none when all are in use
+      const full = counted(true).length >= MAX_TUTORIALS;
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify(full ? { full } : { code: tutorialCode(() => randomBytes(4).toString('hex'), (c) => rooms.has(c)) }));
     }
     if (url === '/room') { // a code for a new private room
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -264,8 +274,11 @@ wss.on('connection', (ws) => {
     m.room = plain(m.room);
     if (m.room != null && !(typeof m.room === 'string' && CODE.test(m.room))) return ws.close();
     if (!m.watch && (typeof m.key !== 'string' || !/^[\w-]{16,64}$/.test(m.key))) return ws.close();
+    const away = (why) => { post(ws, JSON.stringify({ t: 'full', why })); ws.close(); }; // from a tutorial room
+    if (m.watch && isTutorial(m.room)) return away('taken');
     const there = guard(() => find(m.room, m.watch ? null : m.key, m.watch));
-    if (!there) return post(ws, '{"t":"full"}');
+    if (!there) return isTutorial(m.room) ? away('full') : post(ws, '{"t":"full"}');
+    if (there.state.tutorial && (there.state.owner ??= m.key) !== m.key) return away('taken'); // it stays theirs for as long as the room is kept
     const hi = { t: 'hi', v: cur.codeV, level: playing(there), room: there.code };
     if (m.watch) { room = there; room.watchers.add(ws); post(ws, JSON.stringify({ ...hi, id: 0 })); guard(() => room.sim.roster()); return; }
     const got = guard(() => there.sim.join(m.name, m.key));
@@ -275,7 +288,7 @@ wss.on('connection', (ws) => {
     older?.close(4000, 'opened elsewhere');
     post(ws, JSON.stringify({ ...hi, id, resumed: got.resumed }));
     guard(() => room.sim.enter(id, got.resumed));
-    const me = room.state.players[id]; if (me) record(me.name);
+    const me = room.state.players[id]; if (me && !room.state.tutorial) record(me.name);
   });
   ws.on('close', () => {
     room?.watchers.delete(ws);
