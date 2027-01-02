@@ -86,16 +86,19 @@ export function skin(clockU) {
         float big = texture2D(growth, vAt.xz / 131.0 + vAt.y * 0.003).b;
         float grown = smoothstep(${WEST}.0, ${EAST}.0, vAt.x + 5.0 * sin(vAt.z * 0.07 + 1.0) + 3.0 * sin(vAt.z * 0.19)), flatness = smoothstep(0.62, 0.84, up.y), wall = 1.0 - flatness;
         vec2 bend = vec2(big - 0.5) * 2.0;
-        vec4 g = texture2D(growth, pa / ${TILE}.0 + bend) * w.x + texture2D(growth, pb / ${TILE}.0 + bend) * w.z + texture2D(growth, pt / ${TILE}.0 + bend) * w.y;
-        float flute = mix(texture2D(growth, vec2(pb.x / 23.0, vAt.y / 130.0)).b, texture2D(growth, vec2(pa.x / 23.0, vAt.y / 130.0)).b, w.x / (w.x + w.z + 1e-4)); // long folds down a wall
-        float fine = texture2D(growth, pa / 5.3).a * w.x + texture2D(growth, pb / 5.3).a * w.z + texture2D(growth, pt / 5.3).a * w.y; flute = smoothstep(0.28, 0.72, flute + (g.b - 0.5) * 0.25);
+        vec2 ax = dFdx(pa), ay = dFdy(pa), bx = dFdx(pb), by = dFdy(pb), tx = dFdx(pt), ty = dFdy(pt); vec4 g = vec4(0.0); float fine = 0.0, flute = 0.0, share = w.x / (w.x + w.z + 1e-4); // most places are seen from one side only, and the picture is not looked up for the others
+        #define SIDE(k, p, dx, dy) if (k > 0.01) { g += k * textureGrad(growth, p / ${TILE}.0 + bend, dx / ${TILE}.0, dy / ${TILE}.0); fine += k * textureGrad(growth, p / 5.3, dx / 5.3, dy / 5.3).a; }
+        SIDE(w.x, pa, ax, ay) SIDE(w.z, pb, bx, by) SIDE(w.y, pt, tx, ty)
+        #define FOLDS(k, x, dx, dy) if (k > 0.01) flute += k * textureGrad(growth, vec2(x / 23.0, vAt.y / 130.0), vec2(dx / 23.0, 0.0), vec2(dy / 23.0, 0.0)).b; // long folds down a wall
+        if (w.y < 0.99) { FOLDS(share, pa.x, ax.x, ay.x) FOLDS(1.0 - share, pb.x, bx.x, by.x) } else flute = 0.5; flute = smoothstep(0.28, 0.72, flute + (g.b - 0.5) * 0.25);
         // ice: deep blue in the folds, green-blue where it is thin, pale on the ridges. In the nest it has gone grey
         vec3 ice = mix(mix(vec3(0.030, 0.110, 0.215), vec3(0.055, 0.330, 0.420), smoothstep(0.05, 0.5, flute)), vec3(0.330, 0.620, 0.720), smoothstep(0.5, 1.0, flute));
         vec3 grey = mix(vec3(0.055, 0.095, 0.150), vec3(0.310, 0.420, 0.510), flute); ice = mix(ice, grey, grown * 0.85) * (0.82 + 0.36 * fine);
         float crack = smoothstep(0.10, 0.02, g.g) * smoothstep(0.35, 0.6, g.b); ice = mix(ice, vec3(0.62, 0.80, 0.86), crack * 0.55 * (1.0 - grown * 0.7));
         // snow where it is flat, blown into ridges, and on every step of a wall; here and there the ice under it is bare
-        float drift = g.b * 0.6 + fine * 0.4, lies = max(smoothstep(0.70, 0.84, up.y + (g.b - 0.5) * 0.3 + (fine - 0.5) * 0.1), smoothstep(15.0, 15.8, vAt.y - 1.6 * flute - (g.b - 0.5) * 3.0) * smoothstep(-0.1, 0.1, up.y)), swept = smoothstep(0.53, 0.62, big * 0.55 + g.b * 0.45 + 0.04 * (fine - 0.5)) * flatness;
-        vec3 snow = mix(vec3(0.30, 0.39, 0.50), vec3(0.52, 0.57, 0.61), smoothstep(0.3, 0.65, drift)) * mix(1.0, 0.66, grown) * mix(vec3(0.66, 0.90, 1.0), vec3(1.0), flatness);
+        float drift = g.b * 0.6 + fine * 0.4, lies = max(smoothstep(0.70, 0.84, up.y + (g.b - 0.5) * 0.3 + (fine - 0.5) * 0.1), smoothstep(15.0, 15.8, vAt.y - 1.6 * flute - (g.b - 0.5) * 3.0) * smoothstep(-0.1, 0.1, up.y)); float lip = smoothstep(0.06, 0.03, abs(vAt.y)) * step(-0.1, up.y) * step(30.0, abs(vAt.z)); lies = max(lies, lip); // the side of a tunnel's roof stands out of the canyon's floor by a finger, and is drawn as floor; not so near the cavern, whose walls go on below
+        float swept = smoothstep(0.53, 0.62, big * 0.55 + g.b * 0.45 + 0.04 * (fine - 0.5)) * flatness;
+        vec3 snow = mix(vec3(0.30, 0.39, 0.50), vec3(0.52, 0.57, 0.61), smoothstep(0.3, 0.65, drift)) * mix(1.0, 0.66, grown) * mix(vec3(0.66, 0.90, 1.0), vec3(1.0), smoothstep(0.80, 0.97, max(up.y, lip))); // blue where it is steep, or it looks pink beside the ice
         vec3 bare = mix(vec3(0.030, 0.150, 0.215), vec3(0.100, 0.270, 0.330), g.b * 0.8 + 0.4 * fine - 0.1); bare = mix(bare, vec3(0.40, 0.52, 0.57), smoothstep(0.12, 0.02, g.g) * 0.6); bare = mix(bare, vec3(0.10, 0.15, 0.20), grown * 0.75);
         vec3 tone = mix(ice, mix(snow, bare, swept * 0.85), lies);
         // the nest: veins as thick as the nest has grown, round on top, with amber glowing in the middle of some
@@ -109,7 +112,7 @@ export function skin(clockU) {
         diffuseColor.rgb *= tone; diffuseColor.rgb *= vColor.rgb;
         vec2 relief = (1.0 - lies) * (STEP(flute) * 0.5 + STEP(fine) * 0.05) + lies * STEP(drift) * 0.07 + STEP(round_) * 0.16 + STEP(web) * 0.02;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = bumped(normal, -vViewPosition, relief * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition))));`)
+        normal = bumped(normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lip)), -vViewPosition, relief * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition))));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.36, 0.045) * (amber * 0.95 + 0.05 * warm * (1.0 - vein) * smoothstep(0.7, 0.1, away) * grown) + vec3(0.002, 0.020, 0.028) * flute * flute * (1.0 - grown) * (1.0 - lies);  // and a little light within the glacier's ice`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLINT('40.0', 'mix(0.10, 0.04, lies * (1.0 - swept)) + 0.22 * vein')}`);

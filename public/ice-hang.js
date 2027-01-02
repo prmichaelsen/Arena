@@ -28,7 +28,7 @@ const spike = (x, y, z, r, long, turn) => { const pos = [], nor = [], m = (c) =>
 export function hangers(S, edges, { ice, dark }) {
   let n = 0;
   for (const [x0, z0, x1, z1, y, nx, nz] of edges) {
-    const l = Math.hypot(x1 - x0, z1 - z0), GAP = 0.55;
+    const l = Math.hypot(x1 - x0, z1 - z0), GAP = 0.65;
     for (let d = some(++n) * GAP; d < l; d += GAP * (0.6 + some(n))) {
       n++; const t = d / l, x = x0 + (x1 - x0) * t - nx * 0.06, z = z0 + (z1 - z0) * t - nz * 0.06, ground = S.ground.height(x + nx * 0.4, z + nz * 0.4);
       if (ground > y - 2.2 && ground > -12) continue; const east = nest(x, z); if (some(n + 0.5) < 0.25 + 0.55 * east) continue;
