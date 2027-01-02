@@ -901,7 +901,7 @@ export function create(st, level, { send, cast }) {
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
     if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); roster(); }
     if (now >= (st.nextMode ?? st.nextKit)?.at) startMode();
-    if (st.overUntil && now > st.overUntil) { if (st.vote) startVoted(); else again(); }
+    vote.tick(now); if (st.overUntil && now > st.overUntil) { if (st.vote) startVoted(); else again(); }
     modes.tick(dt, now); cars.tick(dt, now);
     for (const p of all()) {
       if (p.dash && !here(p)) p.dash = null;

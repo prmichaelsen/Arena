@@ -16,6 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
+  vote between matches (30 s, last countdown of 10 s),
   Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch).
@@ -31,6 +32,7 @@ seeded_questions:
   - "Where is the public copy of Arena hosted?"
   - "How does the arena game work?"
   - "What is the concept of the game project?"
+  - "How long is the vote between matches, and when does it close?"
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
   - "How do exploding crates work, and which levels have them?"
@@ -267,12 +269,13 @@ back, so a delayed connection can still aim fairly.
 - A kill is worth one frag. Dying never lowers your score, including blowing
   yourself up or drifting into space unaided. It still counts as a death.
 - First to 20 frags wins.
-- After a match the result stands for 3 s, and then everyone votes for 12 s on
+- After a match the result stands for 3 s, and then everyone votes for 30 s on
   the next one (`next-vote.js`, `public/vote.js`). There are eight matches to
   pick from: the one just played, and seven random pairs of a mode and a level.
   They are all team modes after a team match, and none of them is after any
-  other. Bots have no vote. The vote ends 1.5 s after the last person has
-  picked. A tie is drawn by lot, and without a vote the same match is played
+  other. Bots have no vote. Once everyone has picked, a flashing countdown of
+  10 s runs, in which they can still change their vote, and then the vote
+  closes. It never goes past the 30 s. A tie is drawn by lot, and without a vote the same match is played
   again. The Sandbox only comes up when it was just played. While others vote,
   the menu cannot change the level or the mode. With only bots there is no
   vote, and the same match starts again after 9 s.

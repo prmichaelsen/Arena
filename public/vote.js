@@ -6,7 +6,8 @@
 // tags: ["topic:arena", "arena", "topic:match-vote", "match-vote", "topic:controller", "controller", "topic:touch", "touch"]
 // summary: >
 //   The screen on which people pick the next ArenaCraft match: eight cards with a mode, a level and its votes, picked with the number
-//   keys, the mouse, a controller or a finger. Also: ballot, map vote screen, vote cards, drawn mouse pointer, tally, big screen view.
+//   keys, the mouse, a controller or a finger. Also: ballot, map vote screen, vote cards, drawn mouse pointer, tally, big screen view,
+//   last countdown, flashing header, last chance to change your vote.
 // applies: >
 //   changing how the vote after a match looks, adding a way to vote
 // seeded_questions:
@@ -24,6 +25,9 @@ const CSS = `
 #vote[hidden] { display: none }
 #vote > div { display: grid; gap: 12px; width: min(1180px, 100%); max-height: 100%; padding: 18px; background: #0a0d1ff2; border: 1px solid #00e5ff }
 #vote header { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap } #vote h2 { margin: 0; font-size: 26px; color: #00e5ff } #vote header span { font-size: 18px } #vote header b { margin-left: auto; font-size: 26px; font-variant-numeric: tabular-nums }
+/* the last countdown: dark on yellow and yellow on dark by turns, once a second, so that it can be read all the time */
+#vote.last header { margin: -6px -8px; padding: 6px 8px; color: #05060d; background: #ffc21f; animation: votelast 1s step-end infinite } #vote.last h2 { color: inherit } #vote.last header span { display: none } #vote.last [data-time] i { background: #ffc21f }
+@keyframes votelast { 50% { color: #ffc21f; background: #05060d } } @media (prefers-reduced-motion: reduce) { #vote.last header { animation: none } }
 #vote [data-time] { height: 4px; background: #fff2 } #vote [data-time] i { display: block; height: 100%; background: #00e5ff }
 #vote [data-cards] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px }
 #vote button { position: relative; display: flex; flex-direction: column; justify-content: end; min-width: 0; min-height: 150px; padding: 10px 12px; overflow: hidden; text-align: left; font: inherit; font-size: 16px; line-height: 1.25; color: #fff; background: #05060d; border: 1px solid #fff5; touch-action: manipulation }
@@ -67,7 +71,7 @@ export function step(i, way, n, wide) {
 export function ballot(ui, signal, { send, level, paint }) {
   document.getElementById('vote')?.remove();
   const root = document.createElement('div'); root.id = 'vote'; root.hidden = true; ui.append(root);
-  root.innerHTML = `<style>${CSS}</style><div role="group" aria-label="Vote for the next match"><header><h2>Next match</h2><span></span><b></b></header><div data-time><i></i></div><div data-cards></div><footer><span></span><p></p></footer></div>${ARROW}`;
+  root.innerHTML = `<style>${CSS}</style><div role="group" aria-label="Vote for the next match"><header><h2 aria-live="polite"></h2><span></span><b></b></header><div data-time><i></i></div><div data-cards></div><footer><span></span><p></p></footer></div>${ARROW}`;
   const $ = (q) => root.querySelector(q), arrow = root.lastElementChild, cards = () => [...$('[data-cards]').children], wide = () => cards().filter((c) => c.offsetTop === cards()[0].offsetTop).length;
   let on = -1, at = null, built = '', drawn = '', since = 0, whole = 1; // on: the card pointed at; at: the drawn pointer, null while keys or a controller choose; whole: how long the vote is
   const put = (e, text) => { if (e.textContent !== text) e.textContent = text; };
@@ -95,8 +99,8 @@ export function ballot(ui, signal, { send, level, paint }) {
       if (!vt) return;
       const key = JSON.stringify(vt.o); if (key !== built) { built = key; build(vt); }
       const said = JSON.stringify([vt.by, me]); if (said !== drawn) { drawn = said; draw(vt, me); }
-      root.classList.toggle('direct', direct); whole = Math.max(whole, vt.left);
-      put($('header span'), won); put($('header b'), String(Math.max(0, Math.ceil(vt.left / 1000)))); $('[data-time] i').style.width = `${100 * vt.left / whole}%`;
+      root.classList.toggle('direct', direct); root.classList.toggle('last', !!vt.last); whole = Math.max(whole, vt.left);
+      put($('header h2'), !vt.last ? 'Next match' : vt.by.some(([id]) => id === me) ? 'Last chance to change your vote' : 'Last chance to vote'); put($('header span'), won); put($('header b'), String(Math.max(0, Math.ceil(vt.left / 1000)))); $('[data-time] i').style.width = `${100 * vt.left / whole}%`;
       put($('footer span'), hint); put($('footer p'), [MODES[vt.o[on]?.[0]]?.about, KITS[vt.o[on]?.[2]]?.about].filter(Boolean).join(' '));
       arrow.style.display = at && !direct ? '' : 'none'; if (at) arrow.style.transform = `translate(${at[0] - 5}px, ${at[1] - 2}px)`;
     },

@@ -6,18 +6,21 @@
 // tags: ["topic:arena", "arena", "topic:match-vote", "match-vote", "topic:match-modes", "match-modes"]
 // summary: >
 //   The vote between two matches of ArenaCraft, on the server: which eight pairs of a mode and a level are offered, who may vote, how long it
-//   lasts and what wins. Also: next match, map vote, post-match vote, options(), suits(), tie, nobody votes, bots do not vote, play again.
+//   lasts and what wins. It is open for 30 s, or until 10 s after everyone has voted, in which votes can still change. Also: next match, map
+//   vote, post-match vote, options(), suits(), tie, nobody votes, bots do not vote, play again, last countdown, LAST, VOTE.
 // applies: >
 //   changing what is offered after a match, how long the vote lasts or what happens at a tie, adding a level or a mode
 // seeded_questions:
 //   - "How is the next match chosen in ArenaCraft?"
 //   - "Which maps and modes can come up in the vote after a match?"
+//   - "How long is the vote after a match open?"
 //   - "arena vote tie nobody votes"
 // @scry.entry.end
-// The vote between two matches. First the result stands for SHOW ms, then everyone picks one of eight matches for VOTE ms, or until
-// SOON ms after the last person has picked. The most votes win; a tie is drawn by lot; without a vote the same match is played again.
+// The vote between two matches. First the result stands for SHOW ms, then everyone picks one of eight matches for VOTE ms. Once
+// all have picked, the last countdown runs: LAST ms, or what is left of VOTE, in which they may still change their minds. It runs once, whatever
+// they change in it, and whoever joins during it has the rest of it. The most votes win; a tie is drawn by lot; without a vote the same match is played again.
 // What is offered: the match just played, and random pairs of a mode and a level, all of them team modes after a team match and none of
-// them after any other. Everything is in st.vote, plain data that outlasts a swap: { from, o: [{ mode, level, kit }], by: { id: which } }.
+// them after any other. Everything is in st.vote, plain data that outlasts a swap: { from, o: [{ mode, level, kit }], by: { id: which }, last: whether the last countdown runs }.
 // `kit`: the weapons (kits.js), left out for Normal. The match just played keeps its own, and of the others one card has each other set of weapons.
 import { MODES } from './public/modes.js';
 import { KITS, isKit } from './public/kits.js';
@@ -25,7 +28,7 @@ import { hasFlags } from './flag-places.js';
 import { hasHills } from './hill-places.js';
 import { hasPlaces } from './mode-places.js';
 
-export const SHOW = 3000, VOTE = 12000, SOON = 1500, OPTIONS = 8;
+export const SHOW = 3000, VOTE = 30000, LAST = 10000, OPTIONS = 8;
 const NEEDS = { flag: hasFlags, hill: hasHills, deathmatch: () => true, teams: () => true }; // the other modes use the places in mode-places.js
 
 // Whether a mode is offered on a level: the level has places for it, and bots, and is not still being built. The Sandbox has none, so it only comes up when it was just played.
@@ -57,7 +60,11 @@ export function nextVote(st, { people, levels }) { // people(): who can vote: no
     pick(p, i, now) {
       if (p.bot || !open(now) || !Number.isInteger(i) || !st.vote.o[i]) return;
       st.vote.by[p.id] = i;
-      if (people().every((o) => o.paused || st.vote.by[o.id] !== undefined)) st.overUntil = Math.min(st.overUntil, now + SOON);
+    },
+    // every step: once all have picked, also because the one they waited for has left or paused, the last countdown starts
+    tick(now) {
+      if (!open(now) || st.vote.last || !votes().length || !people().every((o) => o.paused || st.vote.by[o.id] !== undefined)) return;
+      st.vote.last = true; st.overUntil = Math.min(st.overUntil, now + LAST);
     },
     // { mode, level, kit, n: votes, tied }
     result(luck = Math.random) {
@@ -66,6 +73,6 @@ export function nextVote(st, { people, levels }) { // people(): who can vote: no
       return { ...(MODES[it.mode] && levels.some((l) => l.id === it.level) && (!it.kit || isKit(it.kit)) ? it : { mode: st.mode, level: st.level, kit: st.kit }), n, tied: best.length > 1 }; // a level may have gone in a swap
     },
     // for the page, while it is open
-    view: (now) => (open(now) ? { left: st.overUntil - now, o: st.vote.o.map((x) => [x.mode, x.level, ...(x.kit ? [x.kit] : [])]), by: votes() } : undefined),
+    view: (now) => (open(now) ? { left: st.overUntil - now, last: st.vote.last, o: st.vote.o.map((x) => [x.mode, x.level, ...(x.kit ? [x.kit] : [])]), by: votes() } : undefined),
   };
 }
