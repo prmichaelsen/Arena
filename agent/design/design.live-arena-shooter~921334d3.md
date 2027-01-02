@@ -538,8 +538,10 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   view only the nearest has one, at the edge of the screen (`public/survivors.js`,
   test `test-survivors.js`). Survivors have no such mark over anyone. Bots are
   not changed by it: they always knew where the nearest survivor is.
-  Whoever turns hears the announcer say "You are infected", and nobody else does;
-  the others have a line in the feed. At the start of a round each hears their
+  Whoever turns hears the announcer say "Infected"; the large text is "You are
+  infected". The others hear how many survivors are left, "Two survivors
+  remaining", from ten down, and have a line in the feed. A count waits for the
+  line being said, and a newer count takes its place. At the start of a round each hears their
   own side, "You start infected" or "Survive" (`public/outbreak-voice.js`, test
   `test-outbreak-voice.js`).
 - **Infected bots** (`bot-dash.js`) run at the nearest survivor and dash at them

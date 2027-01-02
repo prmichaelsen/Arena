@@ -22,11 +22,11 @@ export function outbreak(st, { here, fighters, add, cast, respawn, stop }) {
     tick(dt, now) {
       if (m.rest) { if (now > m.rest) round(now); return; }
       for (const p of well()) if (here(p)) add(p, dt);
-      if (!sick().length && fighters().length > 1) { const all = well(), p = all[Math.floor(Math.random() * all.length)]; if (p) { turn(p); cast({ t: 'outbreak', what: 'turned', who: p.id }); respawn(p); } } // the last infected has left
+      if (!sick().length && fighters().length > 1) { const all = well(), p = all[Math.floor(Math.random() * all.length)]; if (p) { turn(p); cast({ t: 'outbreak', what: 'turned', who: p.id, left: well().length }); respawn(p); } } // the last infected has left
       const left = well().length;
       if (now >= m.until || (!left && sick().length)) { m.rest = now + REST; cast({ t: 'outbreak', what: 'end', left }); stop(); }
     },
-    killed(who, by) { if (by !== who && by.sick && !who.sick) { turn(who); cast({ t: 'outbreak', what: 'turned', who: who.id, by: by.id }); } },
+    killed(who, by) { if (by !== who && by.sick && !who.sick) { turn(who); cast({ t: 'outbreak', what: 'turned', who: who.id, by: by.id, left: well().length }); } },
     mates: (a, b) => a !== b && !!a.sick === !!b.sick,
     harm: (p, amount, weapon) => (m.rest ? 0 : p.sick && weapon !== 'VOID' && weapon !== COLD ? amount * HIDE : amount), // nobody dies between rounds
     colour: (p) => (p.sick ? SICK : WELL), side: (p) => (p.sick ? 'sick' : 'well'),

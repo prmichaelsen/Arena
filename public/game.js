@@ -78,7 +78,7 @@ import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
 import { levelOf } from './gone-levels.js';
 import { FLAG_LINES, caller, flagNews } from './flag.js';
-import { OUTBREAK_LINES, tellOutbreak } from './outbreak-voice.js';
+import { COUNT_LINES, OUTBREAK_LINES, lastWord, tellOutbreak } from './outbreak-voice.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
@@ -323,7 +323,7 @@ export function start(keep) {
     if (ac) return; ac = new AudioContext(); openMaster();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    loadClips(); loadLaunches(); loadVoice(); loadDash();
+    loadClips(); loadLaunches(); loadVoice(); if (mode === 'outbreak') loadCounts(); loadDash();
   }
   const clips = {};
   function loadClips() {
@@ -368,7 +368,8 @@ export function start(keep) {
     hush(); saying = ac.createBufferSource(); saying.buffer = buffer; saying.connect(master); saying.start(); saidAt = performance.now() + buffer.duration * 1000;
   }
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
-  const sayAfter = (text) => inGame(() => { if (voice[text]) say(text); }, Math.max(0, saidAt - performance.now() + 100)); // once the line being said is over
+  const sayHere = (text) => { if (voice[text]) say(text); }, next = lastWord({ busy: () => saidAt - performance.now(), say: sayHere, after: inGame }); // next: once the line being said is over
+  const loadCounts = () => { for (const t of COUNT_LINES) loadLine(t); };
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
   function clip(name, vol, at, bass = 0) {
@@ -901,7 +902,7 @@ export function start(keep) {
       else big(`${TEAMS[m.attack].name} took ${m.on} of 3. The teams swap`, 4500);
     },
     titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
-    outbreak(m) { tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: (text) => { if (voice[text]) say(text); }, sayAfter, after: inGame }); }, // outbreak-voice.js
+    outbreak(m) { if (m.what === 'round') loadCounts(); tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame }); }, // outbreak-voice.js
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); shotHeard(m.w, m.p); },
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) { beams.fire(m.by, w, m.d, m.k, hum); if (m.by !== myId) shotHeard(m.w, beamFrom(m.by)?.at.toArray()); } },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
@@ -1101,7 +1102,7 @@ export function start(keep) {
   // And the match mode: a new one starts a new match for everyone (sim.js).
   let { mode = keep.level.mode || 'deathmatch', modeWish = null, score = null, gm = null } = was; // score: of the two teams; gm: how the match mode stands (objective.js)
   let { vt = null, won = '' } = was; // vt: the vote on the next match, while it is open (vote.js); won: who won the last one
-  function showMode(id) { if (id) mode = id; if (mode === 'bomb') loadBomb(); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
+  function showMode(id) { if (id) mode = id; if (mode === 'bomb') loadBomb(); if (mode === 'outbreak') loadCounts(); $('set-mode').value = modeWish || mode; $('modeline').textContent = MODES[$('set-mode').value]?.about ?? ''; }
   $('set-mode').onchange = (e) => {
     const id = e.target.value; $('modeline').textContent = MODES[id].about;
     if (keep.connected() && joined) { tell({ t: 'mode', id }); return; }
