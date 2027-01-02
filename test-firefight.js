@@ -120,6 +120,11 @@ const quiet = (g) => { g.run(PAUSE + 0.1); for (const p of g.foes()) delete g.st
   const six = room({ bots: 6 }); six.join('Ann'); six.run(5); assert.equal(six.bots().length, 6); const none = room({ bots: 0 }); none.join('Ann'); none.run(5); assert.equal(none.bots().length, 0);
   console.log('bots help a small team');
 }
+{ // a wave that is cleared has the number it began with, from the first to the last
+  const g = room({}), id = g.join('Ann'); g.hold.set(id, FAR); g.run(1200, () => { if (g.over()) g.stop = true; if (!g.m.wave || g.m.rest) return; g.m.left = []; for (const p of g.foes()) delete g.st.players[p.id]; });
+  assert.deepEqual(g.said.filter((m) => m.t === 'firefight' && ['wave', 'clear'].includes(m.what)).map((m) => `${m.what} ${m.n}`), WAVES.flatMap((_, i) => [`wave ${i + 1}`, `clear ${i + 1}`])); assert.equal(g.over().fire.why, 'waves');
+  console.log('a cleared wave has its own number');
+}
 { // a creature on a place without a way out, here a pit, is put back at its nest with the health it has, and the wave ends
   for (const k of all) { const g = room({}), id = g.join('Ann'); g.hold.set(id, FAR); quiet(g); g.m.left = []; const p = proto(g, k); Object.assign(p, { p: [20, -4.95, 50], job: { at: [0, 0, 0] }, hp: KINDS[k].hp - 7 }); g.st.players[p.id] = p; g.run(8); assert(p.p[1] < -3 && !g.m.freed, `${k}: at ${p.p}`); g.run(8, () => { if (g.m.freed) g.stop = true; }); assert.equal(g.m.freed, 1, `the ${k} stays in the pit`); assert(flat(p.p, plain.nests[0].p) < 6 && p.p[1] > -0.5); assert.equal(p.hp, KINDS[k].hp - 7);
     g.run(5); assert.equal(g.m.wave, 1); g.kill(p, id); g.run(0.2); assert.equal(g.told('clear').length, 1, 'the wave does not end'); }

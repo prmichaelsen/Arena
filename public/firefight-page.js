@@ -33,14 +33,14 @@ export const ICONS = { // Lucide: heart, bug. The vein is drawn by hand
 export function fireNews(m) {
   const both = (text, ms, wait = 0) => ({ big: text, ms, tell: text, wait });
   if (m.what === 'wave') return both(m.n === WAVES.length ? 'The last wave' : `Wave ${m.n}`, 2400);
-  if (m.what === 'clear') return m.n === WAVES.length ? null : both(`Wave ${m.n} is over`, 2400); // after the last one the match is won
+  if (m.what === 'clear') return m.n === WAVES.length ? null : both(`Wave ${m.n} cleared`, 2400); // after the last one the match is won
   if (m.what === 'nest') return both(`The ${m.name.toLowerCase()} has opened`, 2600, 2500);
   if (m.what === 'near') return both('The vein is close to your base', 2800);
   if (m.what === 'lives') return both('No lives are left', 2800, 1800); // after how you died
   return null;
 }
 export const OUT = { big: 'You are out until the wave ends', ms: 2600, tell: 'You are out until the wave ends' }; // once I look through somebody else's eyes
-export const reason = ({ why, wave }) => (why === 'waves' ? `Won: all ${WAVES.length} waves are over` : why === 'empty' ? 'Over: everybody has left' : `Lost in wave ${wave} of ${WAVES.length}: ${why === 'vein' ? 'the vein reached your base' : 'the team ran out of lives'}`);
+export const reason = ({ why, wave }) => (why === 'waves' ? `Won: all ${WAVES.length} waves cleared` : why === 'empty' ? 'Over: everybody has left' : `Lost in wave ${wave} of ${WAVES.length}: ${why === 'vein' ? 'the vein reached your base' : 'the team ran out of lives'}`);
 
 // ---------- marks ----------
 // at: where the vein's front is; people: id -> { beast, pen, dead, snaps }; eye: where I am; small: a small screen, where only the two nearest get one
