@@ -941,7 +941,7 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.board ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, 0, 0, +!here(p)] : p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +!!p.up, p.hp, 0, 0, +!here(p)] : // a creature's row ends there; the sixth: its blade is up
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.board ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, 0, 0, +!here(p)] : p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), p.up ? 1 : p.ai?.air ? +(1 + p.ai.air).toFixed(2) : 0, p.hp, 0, 0, +!here(p)] : // a creature's row ends there; the sixth: 1 while its blade is up, and in a leap 1 and the seconds that takes
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }

@@ -147,7 +147,7 @@ export function creatureMind(ctx) {
     if (ctx.beasts().some((o) => o !== p && ctx.here(o) && flat(o.p, to) < k.body.half + o.half)) return false; // nobody of its own there
     const v = [(to[0] - p.p[0]) / t, (y - p.p[1]) / t + S.GRAVITY * t / 2, (to[2] - p.p[2]) / t], body = k.body;
     for (let i = 1; i <= 5; i++) { const s = t * i / 5, at = [p.p[0] + v[0] * s, p.p[1] + v[1] * s - S.GRAVITY * s * s / 2 + 0.1, p.p[2] + v[2] * s]; if (S.blocked(at, body.tall, body.half)) return false; } // and nothing on the way
-    a.leapt = now; a.air = true; a.path = null; p.v = v; p.ground = false; p.flung = true; return true;
+    a.leapt = now; a.air = t; /* s in the air */ a.path = null; p.v = v; p.ground = false; p.flung = true; return true;
   }
 
   // One step of a creature that hunts or feeds. yard(at), for one of a level's wild pens: whether a place is where it hunts, and only who is there counts; home: where it goes

@@ -26,6 +26,7 @@
 //     `up` metres over the floor and `fore` metres ahead of its middle. Legs, scythes and the tail stick out of that box.
 //   feeds: how many metres a minute one that feeds moves the vein of a firefight on (mode-firefight.js); 0 for a stage that does not feed.
 //   grows: { into: another stage, after: seconds }, or null. model: a file in assets/, its scale, and the parts it is drawn without (by the start of their names).
+//     A model with a skin over bones has its moves in the file; `moves` then says which of creature-look.js's ACTS shows them (crab: crab-act.js).
 // run 0, bite null, leap null and grows null are all allowed, for a stage that lies still.
 import larva from './creature-larva.js';
 import small from './creature-small.js';
@@ -52,7 +53,7 @@ export function checkKinds(kinds = KINDS) {
     need(within(s.head?.r, 0.05, s.tall) && within(s.head.up, 0, s.tall) && within(s.head.fore, -10, 10), 'shot needs a head { up, fore, r } no higher than itself');
     need(within(k.feeds, 0, 200), 'feeds must be 0 to 200 metres a minute');
     need(g === null || (g && g.into !== id && Object.hasOwn(kinds, g.into) && within(g.after, 1, 3600)), 'grows must be null, or name another stage and the seconds until then');
-    need(typeof m?.file === 'string' && /^[\w-]+$/.test(m.file) && within(m.scale, 0.01, 20) && (m.without === undefined || (Array.isArray(m.without) && m.without.every((x) => typeof x === 'string' && x))), 'model needs a file in assets and a scale, and `without` is a list of names');
+    need(typeof m?.file === 'string' && /^[\w-]+$/.test(m.file) && within(m.scale, 0.01, 20) && (m.without === undefined || (Array.isArray(m.without) && m.without.every((x) => typeof x === 'string' && x))) && (m.moves === undefined || m.moves === 'crab'), 'model needs a file in assets and a scale, `without` is a list of names, and `moves` is crab or left out');
   }
 }
 // Where the middle of its head is, standing at `at` and facing `yaw`.
