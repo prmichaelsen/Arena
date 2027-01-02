@@ -26,10 +26,14 @@ function rope([a, b, r]) {
   m.position.copy(from).lerp(to, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize()); return m;
 }
 function skin(kind, own, open) { // open: with holes in it, through which its inside is seen
-  const side = open ? THREE.DoubleSide : THREE.FrontSide;
-  if (kind === 'near') return new THREE.MeshLambertMaterial({ map: own.map, emissiveMap: own.map, emissive: 0xffffff, emissiveIntensity: SHINE, side });
+  const side = open ? THREE.DoubleSide : THREE.FrontSide, within = open ? ' if (!gl_FrontFacing) { diffuseColor.rgb *= 0.6; totalEmissiveRadiance *= 0.45; }' : ''; // the walls seen from inside are in the shade
+  if (kind === 'near') {
+    const m = new THREE.MeshLambertMaterial({ map: own.map, emissiveMap: own.map, emissive: 0xffffff, emissiveIntensity: SHINE, side });
+    if (open) m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${within}`); };
+    return m;
+  }
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side });
-  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * ${SHINE.toFixed(2)};`); };
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * ${SHINE.toFixed(2)};${within}`); };
   return m;
 }
 
