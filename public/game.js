@@ -1715,7 +1715,7 @@ export function start(keep) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt); darts.frame(dt);
     readPad(dt);
     if (ride && !wheel) { const c = cars.cars.get(ride.id); if (c) { me.p = cars.sit(c, ride.seat, new THREE.Vector3()).toArray(); me.v = [...c.v]; me.low = true; me.ground = false; } }
-    if (light && perf.mode.news && alive && locked()) { perf.mode.news = false; big('This device draws slowly, so Performance mode is on. Settings turns it off.', 6000); }
+    if (light && perf.mode.news && alive && locked()) { perf.mode.news = false; big('Performance mode is on', 2500); note('This device draws slowly, so Performance mode is on. Settings turns it off.'); }
     if (!light && pace.tick(now, keepId, !watching && joined && alive && !over && locked() && !document.hidden, S.look === 'ice' && !world.userData.lit)) { perf.byItself(); keep.restart?.(); }
     if (alive && !over && locked()) {
       const input = { f: axis(held('KeyW', 'ArrowUp'), held('KeyS', 'ArrowDown')), s: axis(held('KeyD', 'ArrowRight'), held('KeyA', 'ArrowLeft')), jump: !!keys.Space, crouch: crouching(), yaw, leaves: true, edges: true };

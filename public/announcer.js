@@ -51,7 +51,7 @@ export const SILENT = {
   "'Third' : 'First'} person": 'a setting you just changed yourself',
   "'Effects on' : 'Effects off'": 'a setting you just changed yourself',
   "'Performance mode is on: no effects'": 'a key that does nothing for now',
-  "'This device draws slowly": 'about the device, not the match',
+  "'Performance mode is on', 2500": 'about the device, not the match',
   "'You opened the game in another tab'": 'about the connection, not the match',
   "'The arena is full'": 'about the connection, not the match',
   "'Reconnecting…'": 'about the connection, not the match',
