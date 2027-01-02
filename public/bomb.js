@@ -80,8 +80,8 @@ export function bombStatus(gm, who, mine, side, clock) {
   return `${ours ? '' : `${TEAMS[gm.attack]?.name} attacks  ·  `}${it}${time}`;
 }
 export const START = ['You attack: get the bomb', 'You defend A and B'];
-const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ENDED = ['Round won', 'Round lost'], MINE = 'You have the bomb', LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
-export const BOMB_LINES = [...Object.values(REASONS), ...ENDED, ...START, MINE, LOOSE, HOME, planted(0), planted(1)]; // recorded in assets/voice/
+const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ENDED = ['Round won', 'Round lost'], SAID = ['You won the round', 'You lost the round'] /* "Round won" sounds like "Round one" */, MINE = 'You have the bomb', LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
+export const BOMB_LINES = [...Object.values(REASONS), ...SAID, ...START, MINE, LOOSE, HOME, planted(0), planted(1)]; // recorded in assets/voice/
 // What to tell of an event: { big, sub, ms, note, sound, lines }, `sub` under the large text, `lines` for the announcer. The defenders are not told who has the bomb.
 export function bombNews(m, { mine, side, name, attack }) {
   const theirs = side !== undefined && side !== (m.attack ?? attack);
@@ -91,6 +91,6 @@ export function bombNews(m, { mine, side, name, attack }) {
   if (m.what === 'back') return theirs ? {} : { note: HOME, lines: [HOME] };
   if (m.what === 'planted') return { big: planted(m.site), lines: [planted(m.site)], ms: 2200, note: `${name(m.by)} planted the bomb`, sound: true };
   if (m.what === 'defused') return { note: `${name(m.by)} defused the bomb` };
-  const mine_ = side === undefined ? null : ENDED[+(m.won !== side)]; // the round is over
-  return { big: mine_ ?? `${TEAMS[m.won].name} wins the round`, sub: REASONS[m.what], ms: 4000, lines: [REASONS[m.what], ...(mine_ ? [mine_] : [])] };
+  const i = +(m.won !== side), plays = side !== undefined; // the round is over
+  return { big: plays ? ENDED[i] : `${TEAMS[m.won].name} wins the round`, sub: REASONS[m.what], ms: 4000, lines: [REASONS[m.what], ...(plays ? [SAID[i]] : [])] };
 }

@@ -42,7 +42,7 @@ const known = new Set([...LINES, ...LATER, ...Object.values(MODE_LINES).flat()])
   const bomb = (m, side = 0) => bombNews({ attack: 0, ...m }, { mine: me, side, name });
   says(bomb({ what: 'round' }), 'You attack: get the bomb'); says(bomb({ what: 'round' }, 1), 'You defend A and B'); says(bomb({ what: 'take', by: 7 }), 'You have the bomb'); says(bomb({ what: 'take', by: 8 })); says(bomb({ what: 'drop', by: 8 }), 'Bomb dropped'); says(bomb({ what: 'drop', by: 8 }, 1)); says(bomb({ what: 'back' }), 'The bomb is back at the start');
   for (const site of [0, 1]) for (const side of [0, 1, undefined]) says(bomb({ what: 'planted', by: 8, site }, side), `Bomb planted on ${'AB'[site]}`);
-  for (const [what, l] of [['boom', 'The bomb went off'], ['safe', 'Bomb defused'], ['held', 'No bomb planted']]) { says(bomb({ what, won: 0 }), l, 'Round won'); says(bomb({ what, won: 1 }), l, 'Round lost'); says(bombNews({ what, won: 1 }, { name }), l); }
+  for (const [what, l] of [['boom', 'The bomb went off'], ['safe', 'Bomb defused'], ['held', 'No bomb planted']]) { says(bomb({ what, won: 0 }), l, 'You won the round'); says(bomb({ what, won: 1 }), l, 'You lost the round'); says(bombNews({ what, won: 1 }, { name }), l); }
 }
 { // my own kills: an ordinary one and a headshot are only written, as the originator wants it
   const k = (o) => killNews({ n: 1, chain: 1, who: 'Ben', ...o });
@@ -110,7 +110,7 @@ function ears({ voices = [{ localService: true, lang: 'en-US', name: 'own' }], w
   e = await ears().ready(); e.v.say('Orbit'); e.v.streak('Ben', 5); e.v.turn('Bomb defused'); e.v.clear(); e.run(6000); assert.deepEqual(e.said(), ['Orbit'], 'what waited belongs to the match that is over');
   e = await ears({ quiet: () => true }).ready(); e.v.streak('Ben', 5); e.v.kill('Double kill'); e.v.aside('Overdrive'); e.v.turn('Bomb defused'); e.run(6000); assert.deepEqual(e.said(), [], 'the last ten seconds of an Outbreak round are counted');
   e = await ears().ready(); e.mute(); e.v.streak('Ben', 5); e.v.streak('Segfault', 5); e.v.kill('Double kill'); e.run(6000); assert.deepEqual(e.heard, [], 'the sound is off');
-  e = await ears().ready(); e.v.turn('The bomb went off'); e.v.turn('Round won'); e.run(6000); assert.deepEqual(e.said(), ['The bomb went off', 'Round won']);
+  e = await ears().ready(); e.v.turn('The bomb went off'); e.v.turn('You won the round'); e.run(6000); assert.deepEqual(e.said(), ['The bomb went off', 'You won the round']);
   e = await ears().ready(); e.v.say('Mode X', 'Fight'); e.v.say('You'); e.run(3000); assert.deepEqual(e.said(), ['Fight'], '"Fight" is the general line for a level only');
   { const { bomb } = MODE_LINES, all = [...known]; e = ears({ lines: all }); await e.ready(false); e.v.turn(bomb[5]); e.run(1000); assert.deepEqual(e.said(), []); e.v.mode('bomb'); await e.fetched(); e.run(1000); assert.deepEqual(e.said(), [bomb[5]], 'the first line of a mode waits until it is fetched'); }
   let t = 0; const due = [], out = [], q = inTurn({ busy: () => 9000 - t, say: (l) => out.push(l), after: (f, ms) => due.push([t + ms, f]), now: () => t }); q.say('old'); while (due.length && t < 20000) { const [at, f] = due.shift(); t = at; f(); } assert.deepEqual(out, [], 'old news');
