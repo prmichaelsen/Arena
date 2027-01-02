@@ -2,7 +2,10 @@
 // can tell where they are from far off. The floating stones and other great shapes are also handed to
 // level-sunder.js as `solids` (the corners of one convex piece each), which makes them stop people and shots.
 // The rest is only the picture: lights, halos, the arches under the Aqueduct, and what lies flat on the ground.
+// The feet of its columns, and the bends of those outside the map's edge, are in sunder-columns.js.
 // Each entry is { c: colour, kind: what it is made of (public/game.js, public/works.js), pts: a flat convex face }.
+import { columns } from './sunder-columns.js';
+
 // How far each area of level-sunder.js is moved from the coordinates it is written in, [east, south].
 // To pull an area closer or push it away, change its line: its walkways' ends move with it by hand.
 export const AT = { open: [0, 0], dam: [40, 0], damS: [40, -12], gate: [40, 22], shelf: [34, 24], spire: [-8, 24], raft: [0, 6],
@@ -156,7 +159,7 @@ export function scenery(solids = []) {
   at('shelf');
   ring(SHELF, 'wall', [-83, 26, -116], 13, 3, 2.5, false, 32);
   ring(SHELF, 'lit', [-83, 26, -116], 12.4, 0.35, 2.8, false, 32);
-  for (const x of [-96, -70]) block(SHELF, 'wall', rect(x, -6, -116, 3, 3), rect(x + (x < -83 ? 1 : -1), 17, -116, 2, 2));
+  // (its two feet stand past the map's edge and bend in under it: sunder-columns.js)
 
   // ---------- Spire: a needle with two halos ----------
   at('spire');
@@ -195,6 +198,7 @@ export function scenery(solids = []) {
     }
   }
   for (const [x, z, top, ox, oz] of [[175, -32, 38, 3, -2], [174.5, -29, 33, -1, 0], [175, -10, 29, 2, 2], [159, -38, 34, 0, -3]]) {
+    // (from 6 m down: CROWN in sunder-columns.js, which goes on along the same lines)
     block(ARCH, 'wall', rect(x, 6, z, 2.4, 2.4), rect(x + ox, top, z + oz, 1.2, 1.2)); solid(...rect(x, 6, z, 2.4, 2.4), ...rect(x + ox, top, z + oz, 1.2, 1.2));
     spike(ARCH, 'lit', rect(x + ox, top, z + oz, 1.2, 1.2), [x + ox * 1.5, top + 5, z + oz * 1.5]);
   }
@@ -228,5 +232,6 @@ export function scenery(solids = []) {
   sign(RAFT, -10, -35, 12, 6);
   at('ridgeW');
   sign(RIDGE, -28, -8, 6, 3, Math.PI);
+  out.push(...columns(solids));
   return out;
 }

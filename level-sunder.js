@@ -144,7 +144,7 @@ export function sunder(rules) {
   deck(20, 44, -130, -104, 8, SPIRE);
   deck(18, 46, -112, -84, 16, SPIRE);
   for (const [x, z] of [[21.5, -128.5], [42.5, -128.5], [20, -86], [44, -86]]) leg(x, z, z < -100 ? 8 : 16);
-  box(30.5, 33.5, 0, 7, -99.5, -96.5, SPIRE); box(30.5, 33.5, 8, 15, -99.5, -96.5, SPIRE); box(30.5, 33.5, 16, 25, -99.5, -96.5, SPIRE);
+  box(30.5, 33.5, 0, 7, -99.5, -96.5, SPIRE); box(30.5, 33.5, 7, 15, -99.5, -96.5, SPIRE); box(30.5, 33.5, 16, 25, -99.5, -96.5, SPIRE);
   stair([4, 0, -124], [20, 8, -124], 7, SPIRE);
   // the feet of the two upper flights turn a corner: two wide steps facing the way people come running, a big
   // corner landing 1.5 m up, then the flight itself

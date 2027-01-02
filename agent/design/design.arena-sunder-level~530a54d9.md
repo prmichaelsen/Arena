@@ -11,13 +11,14 @@ summary: >
   Halo-style, grav lifts that throw everyone to their landing, orange lift, pink lift, aim, levels menu, level-sunder.js, wake notes,
   conveyor belts, light lanes, sunder-belts.js, belts-test.js, exploding crates, sunder-crates.js,
   industrial look reverted, works: true, works.js, works-steel.jpg, Dam pillars, Meshy crane,
+  columns that bend under the map's edge, floating pillars, sunder-columns.js,
   capture points A B C, lettered points on landmarks, Territories, Bomb, Advance.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sunder"]
 rationale: >
   Five separate wakes build one level; this carries the layout and the build
   position between them.
 applies: >
-  building or changing the Sunder level, resuming the five-wake build
+  building or changing the Sunder level, adding a column to it, resuming the five-wake build
 seeded_questions:
   - "Why does Sunder's orange lift stand where it does, and how do its two lifts aim?"
   - "What is the layout of the Sunder level?"
@@ -27,6 +28,7 @@ seeded_questions:
   - "Where do Sunder's exploding crates stand?"
   - "Which parts of Sunder look industrial, and how do I give a box that look?"
   - "Where are capture points A, B and C on Sunder?"
+  - "Why do some of Sunder's columns bend under the map?"
   - "Which pillars on Sunder's orange wall stop shots?"
 extras:
   lifecycle: decided
@@ -530,3 +532,25 @@ What holds since:
   further: with 12 m some who push north leave the map.
 - `test-sunder-lifts.js` throws riders from every edge of both pads, running in
   from every side, and checks that the other pads throw as they did.
+
+## No column ends in the air (2027-01-02)
+
+Columns used to stop in the air or stand in space beside the map. Each now
+reaches the ground or the map, in `sunder-columns.js`:
+
+| column                                   | middle at X, Z                | was                      | now                       |
+|------------------------------------------|-------------------------------|--------------------------|---------------------------|
+| broken crown, north of the pink tower    | 117, -28                      | ended 6 m up             | goes down to the ground   |
+| broken crown, east of the pink tower     | 133, -22; 132.5, -19; 133, 0  | ended 6 m up, off the map | down, then bent under the map |
+| pillars under the upper walkways         | 140, -48; 74, -79             | ended beside the map     | bent under the map        |
+| feet of the Shelf's ring                 | -62, -92; -36, -92            | ended beside the map     | bent under the map        |
+| middle column of the Spire               | 24, -74                       | a gap from 7 to 8 m up   | closed                    |
+
+- A bend turns 90 degrees just below the ground and ends inside the hull that
+  `shapes.js` draws under the map.
+- The crown's columns go on along their own slant and are solid down to the
+  ground. What is below the ground is only drawn: a box down there would move
+  the height at which whoever falls is lost.
+- The stones over the Ridge, the golden stone, the Raft and the Spire's needle
+  float on purpose.
+- `test-sunder-columns.js` fails when a pillar has nothing under its foot.
