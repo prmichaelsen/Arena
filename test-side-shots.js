@@ -60,9 +60,9 @@ for (const yaw of [0, 1, 2.5, -2, 9]) {
     assert(Math.sign(x) === way && Math.abs(y) < 1); assert(edge >= 14 * (m.size ?? 1) && edge < (w === 3440 ? 400 : w === 844 ? 120 : 30), `${w}x${h}: ${edge} px from the edge`); if (w === 844) assert(edge > 88 + 14 * m.size, 'clear of the GUN button');
   }
 }
-{ // a room setting, off until the host turns it on; nothing else in the level changes with it, so bots play the same
-  const d = DIALS.sideshots; assert.deepEqual([d.min, d.max, d.normal, d.words, !!d.more], [0, 1, 0, ['off', 'on'], false]); assert.equal(tuned(level, { ...normal(), sideshots: 1 }).weapons.rail, level.weapons.rail);
-  const plain = (l) => JSON.stringify({ ...l, rules: { ...l.rules, size: 1 } }); assert.equal(plain(tuned(level, { ...normal(), sideshots: 1 })), plain(level));
+{ // a room setting, on until the host turns it off (question 1792); nothing else in the level changes with it, so bots play the same
+  const d = DIALS.sideshots; assert.deepEqual([d.min, d.max, d.normal, d.words, !!d.more], [0, 1, 1, ['off', 'on'], false]); assert.equal(tuned(level, { ...normal(), sideshots: 0 }).weapons.rail, level.weapons.rail);
+  const plain = (l) => JSON.stringify({ ...l, rules: { ...l.rules, size: 1 } }); assert.equal(plain(tuned(level, { ...normal(), sideshots: 0 })), plain(level));
   // every message that is a shot is passed on, and never my own
   const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), calls = page.split('\n').filter((l) => l.includes('shotHeard('));
   assert.deepEqual(calls.map((l) => l.trim().match(/^\w+/)[0]), ['rocket', 'pulse', 'dash', 'cone'].toSpliced(1, 0, 'let')); for (const l of calls) assert.match(l, /m\.by (!==|===) myId/);

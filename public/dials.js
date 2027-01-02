@@ -31,7 +31,7 @@ export const DIALS = {
   size: { name: 'Player size', min: 75, max: 150, step: 5, normal: 100, unit: '%', about: 'Bigger players are easier to hit.' },
   jump: { name: 'Jump height', min: 50, max: 200, step: 10, normal: 100, unit: '%' },
   hitmarks: { name: 'Show where hits come from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A thin red mark near the edge of the screen points to where the shot came from.' },
-  sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
+  sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
   blast: { name: 'Rocket blast radius', min: 2, max: 8, step: 0.5, normal: 4, unit: ' m', more: true, group: 'Guns' },
   splash: { name: 'Rocket splash damage', min: 50, max: 200, step: 10, normal: 100, unit: '%', more: true, group: 'Guns', about: 'Your own rockets never hurt you more than usual up close, so a rocket jump stays cheap.' },
   pierce: { name: 'Railgun goes through players', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], more: true, group: 'Guns', about: 'One shot hits everyone in line.' },

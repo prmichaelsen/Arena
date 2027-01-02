@@ -6,8 +6,8 @@
 // tags: ["topic:arena", "arena", "topic:hud", "hud", "topic:gunfire", "gunfire", "topic:room-settings", "room-settings", "side-shots"]
 // summary: >
 //   The marks at the left and right edge of the screen in ArenaCraft when somebody nearby fires on that side: which guns are heard how far (HEARD,
-//   20 to 40 m), which side a shot is on, and how strong its mark is. A room setting of the host, "Show which side gunfire comes from", off unless
-//   turned on (sideshots in dials.js). The marks are drawn by edge-marks.js. Also: side-shots.js, side indicator, nearby gunfire, sound direction,
+//   20 to 40 m), which side a shot is on, and how strong its mark is. A room setting of the host, "Show which side gunfire comes from", on unless
+//   turned off (sideshots in dials.js; the originator, question 1792). The marks are drawn by edge-marks.js. Also: side-shots.js, side indicator, nearby gunfire, sound direction,
 //   HEARD, sideOf, heard, shot from the left, shot behind me.
 // rationale: >
 //   The game's sounds play equally on both sides, so nobody can hear which side a shot came from. Only the page needs this: the server and the
