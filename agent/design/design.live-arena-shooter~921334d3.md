@@ -53,6 +53,7 @@ seeded_questions:
   - "What is the concept of the game project?"
   - "How long is the vote between matches, and when does it close?"
   - "What happens between two rounds of Bomb, Outbreak or Advance?"
+  - "Where are the Bomb's sites A and B on each level, and why there?"
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
   - "What do the Sandbox's crash-test dummies do when they are hit?"
@@ -747,6 +748,12 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   beside it for 3 s. Leaving or dying starts either over.
   No bomb planted in 90 s, or a bomb defused, is a round for the defenders. The
   teams swap after every round, and 4 rounds win.
+- **Where the Bomb's sites are** (the originator, 2027-01-02). A and B are
+  equally far on foot from where the attackers start, to a tenth, and two
+  different kinds of place: on Vantage the deck in the middle and a sunken court
+  behind a base. They are never one spot on both sides of the map. Sunder's and
+  the ice level's are where the originator put them. `tools/bomb-sites.js`
+  measures them, finds others and lets bots play them; `test-bomb-sites.js` checks them.
 - **The break between rounds** (the originator, 2027-01-02), the same in Bomb,
   Outbreak and Advance. Nobody is frozen. For 4 s everybody runs on and sees and
   hears how the round ended: "Round won" or "Round lost" in Bomb, who has won in

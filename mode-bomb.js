@@ -3,13 +3,16 @@
 // are (over the edge: where they last stood), for any attacker to pick up; left lying for LIE ms it is back at the start, and it flashes before that. Planted, it goes off after FUSE ms unless a defender
 // stands by it for DEFUSE seconds. Leaving or dying starts either over. No bomb planted in ROUND ms and the defenders win the round.
 // After every round there is a break (round-break.js), in which the teams swap. What the page shows of it is in public/bomb.js.
+import * as S from './public/shared.js';
 import { inside } from './mode-hill.js';
 import { breaks } from './round-break.js';
 export const PLANT = 4, DEFUSE = 3, FUSE = 30000, ROUND = 90000, REACH = 2.5, LIE = 30000, TOUCH = 1.8; // metres: how near a defender stands to defuse it, and how near is touching it
 const ESCORT = 7; // metres: how near the other bots of the team keep to whoever has it
+// Where the attackers and the bomb start: the level's start that is as far as there is from the site that is nearer. tools/bomb-sites.js measures the ways from there.
+export const opening = (sites) => { const far = (s) => Math.min(...sites.map((z) => Math.hypot(s[0] - z.p[0], s[2] - z.p[2]))); return S.spawns.reduce((a, b) => (far(b) > far(a) ? b : a)).slice(0, 3); };
 export const BOMB = { name: 'BOMB', damage: 400, radius: 14, push: 30, self: 1, colour: 0xffa030 };
 
-export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, explode }) {
+export function bomb(st, { here, fighters, spots, gain, cast, respawn, stop, explode }) {
   const m = st.m, sites = () => spots('sites'), team = (t) => fighters().filter((p) => p.team === t && here(p)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   const rest = breaks(m, { ready: (at) => round(at), stop });
   function round(now, first) { // now: when it starts, which for all but the first is at the end of the break
@@ -18,8 +21,7 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
     cast({ t: 'bomb', what: 'round', attack: m.attack, n: m.round });
   }
   const mid = () => [0, 1, 2].map((i) => sites().reduce((n, z) => n + z.p[i], 0) / sites().length);
-  // where the attackers and the bomb start: as far as there is from the site that is nearer
-  const start = () => { const far = (p) => Math.min(...sites().map((z) => flat(p, z.p))); return S.spawns.reduce((a, b) => (far(b) > far(a) ? b : a)).slice(0, 3); };
+  const start = () => opening(sites());
   // m.at: where the bomb is; m.by: who has it, 0 for nobody; m.left: when it goes back to the start; m.floor: the last ground its carrier was on
   const home = () => { Object.assign(m, { at: [...start()], by: 0, left: 0, floor: null }); };
   const under = ([x, y, z]) => { const down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; return down > 30 || y < S.bounds.min[1] || y - down < S.LOST || S.stormy([x, y, z]) ? null : [x, y - down, z]; };
@@ -64,11 +66,11 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
     goal(b) {
       const mine = b.team === m.attack;
       if (m.planted >= 0) return mine ? { p: m.at, r: 9 } : { p: m.at, r: 1.4, push: true };
-      const to = (i) => ({ p: sites()[i % 2].p, r: sites()[0].r * 0.6, push: true }), h = st.players[m.by];
+      const to = (i) => ({ p: sites()[i % 2].p, r: sites()[i % 2].r * 0.6, push: true }), h = st.players[m.by];
       if (mine && m.by === b.id) return { ...to(m.plan), carry: true };
       if (mine && !h && m.at && fetches(b)) return { p: m.at, r: 0.4, push: true };
       if (mine) return (b.id + b.deaths) % 4 === 0 ? to(m.plan + 1) : h ? { p: h.p, r: ESCORT, push: true } : to(m.plan); // most of them beside whoever has it
-      return { p: sites()[(b.id + b.deaths) % 2].p, r: sites()[0].r + 3 }; // half of the defenders at each
+      const z = sites()[(b.id + b.deaths) % 2]; return { p: z.p, r: z.r + 3 }; // half of the defenders at each
     },
   };
 }

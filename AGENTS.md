@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, the Bomb's sites equally far and unlike each other (tools/bomb-sites.js), say a place in the game's own axes (Y is height), add a step to the tutorial (rounds, control words), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -22,6 +22,7 @@ seeded_questions:
   - "Does a new text on the screen need an announcer line?"
   - "Where on the screen does something go that a player must not miss?"
   - "What does a new effect have to do in Performance mode?"
+  - "Where do the Bomb's sites A and B go on a level?"
   - "arena sandbox standing rule"
   - "In which order do I tell somebody the coordinates of a place?"
 @scry.entry.end -->
@@ -50,7 +51,10 @@ A new **level** gets a place for each team's flag in `flag-places.js`
 Hill, in `hill-places.js` (`test-hill.js` checks them), and at least three for
 the other match modes, in `mode-places.js`, and which of them are its `zones`, `sites` and `line` for
 the team modes. `test-modes.js` checks that there is room and that bots can
-get there. Then run `node tools/advance-starts.js <level>`, which picks where
+get there. The Bomb's two `sites` are as far on foot from where the attackers
+start, one as the other, and two different kinds of place, never the same spot
+on both sides of the map. `node tools/bomb-sites.js find <level>` lists such pairs,
+without `find` it measures the ones there are, and `test-bomb-sites.js` checks them. Then run `node tools/advance-starts.js <level>`, which picks where
 people start in Advance there (`test-advance-starts.js` checks it). Run it again
 when the ground or the circles of a level change.
 
