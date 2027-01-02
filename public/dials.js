@@ -5,11 +5,11 @@
 // weight: 0.65
 // tags: ["topic:arena", "arena", "topic:room-settings", "room-settings", "topic:dials", "dials", "player-speed", "player-size", "jump-height", "rocket-blast"]
 // summary: >
-//   The numbers the host of an ArenaCraft room sets for everyone in it, bots included: player speed, player size, jump height, Land Assist, whether marks show where a hit and nearby gunfire came from, whether you see your map coordinates and whether people land on leaves (Room settings), and
+//   The numbers the host of an ArenaCraft room sets for everyone in it, bots included: player speed, player size, jump height, Land Assist, whether marks show where a hit and nearby gunfire came from, whether you see your map coordinates, the radar and whether people land on leaves (Room settings), and
 //   the rocket launcher's blast radius and splash damage and whether the Railgun goes through players and how often it bounces (Advanced room
 //   settings, Guns), each with its range, step and normal value. tuned() puts them into the
 //   level that server and page play on. Also: dials.js, DIALS, half speed, bigger players, higher jump, more splash damage, room settings, advanced room
-//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump, hitmarks, damage direction, sideshots, gunfire marks, coords, map coordinates, leaflanding, rules.leafLanding, landassist, rules.landAssist, st.dials, sim.js setDials, dial-menu.js.
+//   settings, rules.size, railgun pierce, railgun bounces, ricochet switch, hit area, belts slow with the run, self damage of a rocket jump, hitmarks, damage direction, sideshots, gunfire marks, coords, map coordinates, radar, motion tracker, leaflanding, rules.leafLanding, landassist, rules.landAssist, st.dials, sim.js setDials, dial-menu.js.
 // rationale: >
 //   Both sides read speed, jump, size and guns from the level, so a changed level is enough for the movement, the bots, the hits, the drawing and the
 //   guide, and nobody in a room can have a value of their own.
@@ -25,7 +25,7 @@
 // @scry.entry.end
 
 // `normal` is what the levels are made for, and the rocket's two are those of level.js. `more`: under Advanced room settings, below a
-// heading for its `group`. `words` instead of a unit name the values from `min` up; a dial with two of them is a tick box. The menu (dial-menu.js) is made from this list.
+// heading for its `group`. `words` instead of a unit name the values from `min` up; a dial with two of them is a tick box, and one with `pick` a list to pick from. The menu (dial-menu.js) is made from this list.
 export const DIALS = {
   speed: { name: 'Player speed', min: 50, max: 150, step: 5, normal: 100, unit: '%' },
   size: { name: 'Player size', min: 75, max: 150, step: 5, normal: 100, unit: '%', about: 'Bigger players are easier to hit.' },
@@ -33,6 +33,7 @@ export const DIALS = {
   landassist: { name: 'Land Assist', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A jump that is a little short of a crate or a ledge still lands on it.' }, // land-assist.js
   hitmarks: { name: 'Show where hits come from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A thin red mark near the edge of the screen points to where the shot came from.' },
   sideshots: { name: 'Show which side gunfire comes from', min: 0, max: 1, step: 1, normal: 1, words: ['off', 'on'], about: 'A faint pale mark at the left or right of the screen when somebody near you fires on that side.' }, // side-shots.js
+  radar: { name: 'Radar', min: 0, max: 2, step: 1, normal: 0, words: ['Off', 'Motion', 'Firing'], pick: true, about: 'A small circle at the top left. Motion shows whoever near you moves faster than crouching. Firing shows whoever near you fires.' }, // radar.js
   leaflanding: { name: 'Leaf Landing', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'On Mirewood you can jump up through the leaves and land on them. Shots pass through.' }, // leaf-landing.js
   coords: { name: 'Show map coordinates', min: 0, max: 1, step: 1, normal: 0, words: ['off', 'on'], about: 'Where you stand, in metres, at the top of the screen. X grows to the east, Y to the south, and H is how high your feet are.' }, // map-position.js
   blast: { name: 'Rocket blast radius', min: 2, max: 8, step: 0.5, normal: 4, unit: ' m', more: true, group: 'Guns' },

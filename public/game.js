@@ -76,6 +76,7 @@ import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
+import { radar } from './radar.js';
 import { goalClock, lastTen } from './last-ten.js';
 import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
 import { pickupBar } from './pickup-bar.js';
@@ -815,6 +816,7 @@ export function start(keep) {
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
   // gunfire beside me, marked at that edge of the screen, in a room that has it on (side-shots.js)
   const shotHeard = sideShots(edges, () => (alive && !watching && keep.level.dials?.sideshots ? { me: me.p, yaw, half: Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) } : null));
+  const scan = radar($('radar'), { people, mate, crouch: () => S.SPEED * S.LOW_SPEED, view: () => (alive && !watching ? { mode: keep.level.dials?.radar, id: myId, me: me.p, yaw } : null) }); // a room setting (radar.js)
   const on = {
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
@@ -1762,7 +1764,7 @@ export function start(keep) {
       gun.position.set(lerp(gun.position.x / zoom, 0, lean), lerp(gun.position.y / zoom, -0.114, lean), gun.position.z - kick * 0.05 * lean);
       gun.scale.set(size, size, 1);
     }
-    edges.frame(now);
+    edges.frame(now); scan.frame(now);
     for (const id of ['mark', 'pain']) { const s = $(id).style; if (+s.opacity > 0) s.opacity = Math.max(0, s.opacity - dt * 3); }
     if (bigEnd && now > bigEnd && !over) { $('big').style.opacity = 0; bigEnd = 0; }
 
@@ -1823,7 +1825,7 @@ export function start(keep) {
 
   return {
     frame, note,
-    message(m) { on[m.t]?.(m); },
+    message(m) { on[m.t]?.(m); scan.heard(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
       off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;

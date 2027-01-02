@@ -32,11 +32,12 @@ export function edges(w, h, hud) {
   return { small, disc, gap: small ? 74 : 104, x: half - (small ? 50 : Math.max(70, half * 0.09)), top: (small ? 110 : 150) - h / 2, bottom: Math.max(small ? 68 : 130, hud.floor - h / 2 - (small ? 50 : 62)), hud, w, h };
 }
 // What of the screen is taken: `floor`, the top of the health and the gun, of the text about a gun just picked up, and on an upright phone of its buttons; `left`: the buttons at the lower
-// left of a phone or tablet, as [right, top] in px of the page.
+// left of a phone or tablet, as [right, top] in px of the page; `radar`: the radar at the upper left (radar.js), as [right, bottom], when there is one.
 export function hudOf(doc, w, h) {
   const box = (e) => { const r = e?.getBoundingClientRect(); return r?.width && r.height ? r : null; }, dash = box(doc.getElementById('dash'));
   const left = [...doc.querySelectorAll('#touch button')].map(box).filter((r) => r && r.top > h * 0.3).map((r) => [r.right, r.top]); // not those in the row at the top
-  return { floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? left.map((r) => r[1]) : [])), left };
+  const radar = box(doc.getElementById('radar'));
+  return { floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? left.map((r) => r[1]) : [])), left, radar: radar && [radar.right, radar.bottom] };
 }
 
 // Where the place `c` is, for somebody who looks along -z: [right, up, towards them]. `tan`: the tangent of half the height of their view.
@@ -56,9 +57,11 @@ export function seek(c, tan, e, was) {
 
 // The way round the edge as straight pieces [x, y, x, y], from the middle of the top by the left side and the bottom to the middle of the top again. At
 // the lower left it goes round the buttons, when there are any above the bottom edge, or stops there and goes on beyond them where that leads over the crosshair.
+// At the upper left it goes round the radar.
 function path(e) {
-  const l = [[0, e.top, -e.x, e.top]], b = e.hud.left, right = Math.max(...b.map((r) => r[0])) - e.w / 2 + e.disc + 12, top = Math.max(e.top, Math.min(...b.map((r) => r[1])) - e.h / 2 - e.disc - 20), from = top < e.bottom && right > -e.x ? right : -e.x;
-  l.push([-e.x, e.top, -e.x, from > -e.x ? top : e.bottom]); if (from > -e.x && from < -60) l.push([-e.x, top, from, top], [from, top, from, e.bottom]);
+  const r = e.hud.radar, cut = r ? [r[0] - e.w / 2 + e.disc + 8, r[1] - e.h / 2 + e.disc + 8] : [-Infinity, -Infinity], round = cut[0] > -e.x && cut[1] > e.top, high = round ? cut[1] : e.top;
+  const l = round ? [[0, e.top, cut[0], e.top], [cut[0], e.top, cut[0], high], [cut[0], high, -e.x, high]] : [[0, e.top, -e.x, e.top]], b = e.hud.left, right = Math.max(...b.map((r) => r[0])) - e.w / 2 + e.disc + 12, top = Math.max(high, Math.min(...b.map((r) => r[1])) - e.h / 2 - e.disc - 20), from = top < e.bottom && right > -e.x ? right : -e.x;
+  l.push([-e.x, high, -e.x, from > -e.x ? top : e.bottom]); if (from > -e.x && from < -60) l.push([-e.x, top, from, top], [from, top, from, e.bottom]);
   return [...l, [from, e.bottom, e.x, e.bottom], [e.x, e.bottom, e.x, e.top], [e.x, e.top, 0, e.top]].map((q) => ({ q, n: Math.hypot(q[2] - q[0], q[3] - q[1]) }));
 }
 const on = ({ q: [ax, ay, bx, by], n }, u) => { const k = n ? Math.max(0, Math.min(1, u / n)) : 0; return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
