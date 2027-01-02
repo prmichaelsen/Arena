@@ -5,8 +5,8 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:mirewood", "mirewood", "topic:death-bog", "death-bog", "topic:map-boundary", "map-boundary", "topic:testing", "testing"]
 // summary: >
-//   Checks the edge of ArenaCraft's Mirewood: a real rocket gets people onto the wall all the way round and no walk or jump does, with Land Assist and Leaf Landing
-//   too; nobody gets through the trees behind it or over them from the wall; the death bog outside takes 20 a second and is nobody's kill in every match mode; bots
+//   Checks the edge of ArenaCraft's Mirewood: the old stones stand there as high as they were, with nothing undrawn over them; a real rocket gets people onto them
+//   all the way round, and some of them can be jumped onto; nobody is shut in behind them, or gets through the trees or over them; the death bog outside takes 20 a second and is nobody's kill in every match mode; bots
 //   stay off the wall and out of the bog, and come down when put there. Also the pool in the Sandbox. Also: test-forest-edge.js, rocket jump test, environment kill.
 // applies: >
 //   changing forest-wall.js, death-bog.js or Mirewood's ground, a red test of Mirewood's edge, adding something that carries people higher
@@ -20,6 +20,7 @@ import { DRAIN, SUNK, above } from './public/death-bog.js';
 import { MODES } from './public/modes.js';
 import { leafBunches } from './public/forest-plan.js';
 import { EDGE, FAR, OUT, TREETOP } from './forest-wall.js';
+import { bank, topOf } from './public/forest-bank.js';
 import { graph } from './paths.js';
 import level from './level.js';
 import { create } from './sim.js';
@@ -29,15 +30,19 @@ let seed = +(process.env.SEED ?? 1); const rnd = Math.random = () => { seed = (s
 S.checkLevel(level); const find = (id) => S.allLevels(level).find((l) => l.id === id), wood = find('mirewood'), DT = 1 / 60, FINE = 1 / 125; S.setLevel(wood);
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], show = (p) => p.map((v) => v.toFixed(1)).join(', '), out = (p) => Math.max(Math.abs(p[0]), Math.abs(p[2])), still = { f: 0, s: 0, jump: false, yaw: 0 };
 const spot = ([dx, dz], along, far) => [dx ? dx * far : along, dz ? dz * far : along], yawTo = (dx, dz) => Math.atan2(-dx, -dz); // `along` the wall on one side, `far` from the middle
-const topAt = (x, z) => wood.wood.wall.find(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)[4], onWall = (e) => e.ground && out(e.p) > EDGE && out(e.p) < OUT && e.p[1] > topAt(e.p[0], e.p[2]) - 0.01;
+const topAt = (x, z) => topOf(wood.wood.wall, x, z) ?? S.ground.height(x, z), restAt = (x, z) => Math.max(...[-0.41, 0, 0.41].flatMap((i) => [-0.41, 0, 0.41].map((j) => topAt(x + i, z + j)))), onWall = (e) => e.ground && out(e.p) > EDGE && out(e.p) < OUT && e.p[1] > topAt(e.p[0], e.p[2]) - 0.01;
 
-{ // the wall: as wide all round, no step in it higher than one walks up, and somebody can run all the way round on it
-  const w = wood.wood.wall, high = w.map(([x0, z0, x1, z1, top]) => top - S.ground.height(...[x0 + x1, z0 + z1].map((v) => Math.max(-EDGE + 0.5, Math.min(EDGE - 0.5, v / 2)))));
-  w.forEach((a, i) => assert(Math.abs(a[4] - w[(i + 1) % w.length][4]) < 0.5)); for (const d of SIDES) for (let k = -OUT + 0.5; k < OUT; k++) { const [x, z] = spot(d, k, (EDGE + OUT) / 2), y = topAt(x, z); assert(Math.abs(y + 1 - S.rayWorld([x, y + 1, z], [0, -1, 0]) - y) < 1e-6); }
-  const e = { p: [68, topAt(68, 0) + 0.01, 0], v: [0, 0, 0], ground: true }; let round = 0, last = 0;
-  for (let i = 0; i < 125 * 60 && round < 2 * Math.PI; i++) { const [x, , z] = e.p, a = Math.atan2(z, x), to = Math.abs(x) > EDGE && Math.sign(x) * z < 67.5 ? [Math.sign(x) * 68, Math.sign(x) * 90] : [-Math.sign(z) * 90, Math.sign(z) * 68]; S.move(e, { ...still, f: 1, yaw: yawTo(Math.sign(to[0] - x) * Math.min(1, Math.abs(to[0] - x) / 2), Math.sign(to[1] - z) * Math.min(1, Math.abs(to[1] - z) / 2)) }, FINE); round += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; assert(out(e.p) > EDGE - 0.5 && e.p[1] > topAt(...[0, 2].map((k) => Math.max(-OUT, Math.min(OUT, e.p[k])))) - 0.6, `fell off at ${show(e.p)}`); }
-  assert(round > 6.2, `got ${round} round`);
-  console.log(`the wall is ${OUT - EDGE} m wide, ${Math.min(...high).toFixed(1)} to ${Math.max(...high).toFixed(1)} m over the ground beside it, ${(high.reduce((a, b) => a + b) / high.length).toFixed(1)} on average, and its top lies at ${Math.min(...w.map((x) => x[4]))} to ${Math.max(...w.map((x) => x[4]))}`);
+{ // the stones: as many and as high as they always were, solid as they are drawn, and nothing over them that is not drawn
+  const { stones, ivy } = bank(EDGE, S.ground.height), tall = stones.map((o) => o.size[1] - 1); assert.equal(stones.length, 204); assert.equal(ivy.length, 164); assert.equal(wood.wood.wall.length, 204);
+  assert.deepEqual([Math.min(...tall), Math.max(...tall), tall[0], tall[100], tall[203]].map((v) => v.toFixed(2)), ['3.03', '6.97', '6.77', '3.65', '5.26'], 'their heights over the ground at their foot');
+  for (const [i, { at, size }] of stones.entries()) { const [x, , z] = at, top = at[1] + size[1]; assert(Math.abs(wood.wood.wall[i][4] - top) < 0.006); const y = topAt(x, z); assert(y >= top - 0.006); assert(S.blocked([x, top - 1, z]), 'solid'); assert(S.rayWorld([x, y + 0.02, z], [0, 1, 0]) > 100, `something nobody sees is over the stone at ${show(at)}`); assert(Math.abs(S.rayWorld([x, y + 60, z], [0, -1, 0]) - 60) < 0.01); }
+  for (const d of SIDES) for (let k = -EDGE; k <= EDGE; k += 0.25) assert(topOf(wood.wood.wall, ...spot(d, Math.max(-65.5, Math.min(65.5, k)), 67.5)) !== null, `a gap between the stones at ${show([...spot(d, k, 67.5), 0])}`);
+  console.log(`204 stones, ${Math.min(...tall).toFixed(1)} to ${Math.max(...tall).toFixed(1)} m over the ground at their foot, and nothing over them`);
+}
+{ // nobody gets shut in between them and the trees: whoever comes down anywhere on them gets back into the forest by walking and jumping
+  let n = 0; for (const d of SIDES) for (let k = -OUT + 0.4; k < OUT - 0.3; k += 0.35) for (const far of [66.5, 67.5, 68.5]) { const [x, z] = spot(d, k, far), y = Math.max(topAt(x, z), 0) + 9; if (S.blocked([x, y, z])) continue; n++;
+    const e = { p: [x, y, z], v: [0, 0, 0], ground: false }; for (let t = 0; t < 1.6; t += FINE) S.move(e, still, FINE); let t = 0; for (; t < 6 && out(e.p) > EDGE - 0.5; t += FINE) S.move(e, { ...still, f: 1, jump: t % 1 < 0.5, yaw: yawTo(-e.p[0], -e.p[2]) }, FINE); assert(t < 6, `shut in at ${show(e.p)}, come down at ${show([x, y, z])}`); }
+  console.log(`${n} places on the stones: from each of them one gets back into the forest`);
 }
 
 function arena(mode = 'deathmatch', bots = 0, id = 'mirewood') {
@@ -57,31 +62,27 @@ function rocketJump(a, me, from, yaw, { shots = 1, pitch = -Math.PI / 2, secs = 
   }
   return { e, hp: me.dead ? 0 : me.hp, high };
 }
-{ // a rocket jump gets people onto it, from every stretch of the ground beside it
+{ // a rocket jump gets people onto it, from every stretch of the ground beside it that has room
   const a = arena(), me = a.join('Me'); let on = 0, n = 0, cost = 0, high = 99; const miss = [];
-  for (const d of SIDES) for (let k = -63; k <= 63; k += 3) { const [x, z] = spot(d, k, EDGE - 5), y = S.ground.height(x, z); if (S.wet([x, y, z]) || [0, 1, 2, 3, 4].some((i) => S.blocked([x + d[0] * i, y + 4, z + d[1] * i], 16, 0.6))) continue; // a trunk in the way
-    n++; const r = rocketJump(a, me, [x, y + 0.01, z], yawTo(...d)); if (onWall(r.e)) { on++; cost += 100 - r.hp; high = Math.min(high, r.high - topAt(r.e.p[0], r.e.p[2])); } else miss.push(`${show(r.e.p)} from ${show([x, y, z])}`); }
-  console.log(`${on} of ${n} rocket jumps from 5 m in front of it land on the wall, for ${(cost / on).toFixed(0)} health; the lowest goes ${high.toFixed(1)} m over its top${miss.length ? `. The others end at ${miss.slice(0, 30).join(' | ')}` : ''}`);
-  assert(n > 100 && on > n * 0.9);
+  for (const d of SIDES) for (let k = -63; k <= 63; k += 1.5) { let best = null, tried = 0; for (const far of [5, 3, 7]) { const [x, z] = spot(d, k, EDGE - far), y = S.ground.height(x, z); if (best || S.wet([x, y, z]) || Array.from({ length: far }, (_, i) => i).some((i) => S.blocked([x + d[0] * i, y + 4, z + d[1] * i], 16, 0.6))) continue; // a trunk in the way
+      tried++; const r = rocketJump(a, me, [x, y + 0.01, z], yawTo(...d)); if (onWall(r.e)) best = r; } if (!tried) continue; n++;
+    if (best) { on++; cost += 100 - best.hp; high = Math.min(high, best.high - topAt(best.e.p[0], best.e.p[2])); } else miss.push(show([...spot(d, k, EDGE), 0])); }
+  console.log(`rocket jumps get onto the stones at ${on} of ${n} places along them, for ${(cost / on).toFixed(0)} health; the lowest goes ${high.toFixed(1)} m over the stone${miss.length ? `. Not at ${miss.join(' | ')}` : ''}`);
+  assert(n > 200); assert.equal(on, n);
 }
-{ // no walk and no jump does: at the wall from everywhere, jumping all the time, straight and aslant, with a turn or a pause on the way. (With Leaf Landing on, leaves are a way up.)
-  let tries = 0;
+{ // some of the lower stones can be got onto with a jump alone, as they are 3 m high. That leads onto the stones and no further
+  let tries = 0; const got = new Set();
+  const note = (e) => { if (onWall(e)) got.add(wood.wood.wall.findIndex((w) => w[4] === topAt(e.p[0], e.p[2]))); assert(out(e.p) < OUT, `through the trees at ${show(e.p)}`); };
   for (const d of SIDES) for (let k = -65.4; k <= 65.4; k += 1.5) for (const far of [EDGE - 0.5, EDGE - 4, EDGE - 11]) for (const aslant of [-1, 0, 1]) {
     const [x, z] = spot(d, k, far), y = S.ground.height(x, z); if (S.blocked([x, y + 0.05, z])) continue; tries++; const back = rnd() * 2, turn = (rnd() - 0.5) * 2, e = { p: [x, y + 0.02, z], v: [0, 0, 0], ground: true };
-    for (let t = 0; t < 5; t += FINE) { const go = t > back && t < back + 0.4 ? -1 : 1; S.move(e, { f: go, s: 0, jump: tries % 7 !== 0, yaw: yawTo(...d) + aslant * 0.8 + (t > 2.5 ? turn : 0) }, FINE); assert(out(e.p) < EDGE, `from ${show([x, y, z])} somebody got to ${show(e.p)} without a rocket`); }
+    for (let t = 0; t < 5; t += FINE) { const go = t > back && t < back + 0.4 ? -1 : 1; S.move(e, { f: go, s: 0, jump: tries % 7 !== 0, yaw: yawTo(...d) + aslant * 0.8 + (t > 2.5 ? turn : 0) }, FINE); note(e); }
   }
-  console.log(`${tries} runs at the wall, most of them jumping: nobody gets up`);
-}
-{ // from every log and boulder by the edge
-  S.setLevel(wood); let n = 0;
-  for (const [x, z, top] of [...wood.wood.logs.map((l) => [l[0], l[1], l[4]]), ...wood.wood.rocks.map((r) => [r[0], r[1], r[4] + r[5]])]) if (out([x, 0, z]) > EDGE - 14) for (let i = 0; i < 32; i++) for (const wait of [0, 0.03, 0.06]) { n++;
-    const yaw = i * Math.PI / 16, e = { p: [x, top + 0.02, z], v: [-Math.sin(yaw) * S.SPEED, 0, -Math.cos(yaw) * S.SPEED], ground: true }; for (let t = 0; t < 2.5; t += FINE) { S.move(e, { ...still, f: 1, yaw, jump: t >= wait }, FINE); assert(out(e.p) < EDGE, `a jump from the thing at ${show([x, top, z])} gets onto the wall`); } }
-  console.log(`${n} jumps at a run from the logs and boulders beside it: nobody gets up`); assert(n > 300);
+  assert(got.size > 0); console.log(`${tries} runs at the stones, most of them jumping, get onto ${got.size} of the 204 without a rocket`);
 }
 { // the trees: solid on all sides, no gap, and too high to get over from the wall with as many rockets as one can take
   const a = arena(), me = a.join('Me'); let high = -99, tries = 0;
   for (const d of SIDES) { for (let k = -FAR + 0.5; k < FAR; k += 0.5) for (const far of [OUT + 0.1, OUT + 6, FAR - 0.1]) for (const y of [0, 10, 30, TREETOP - 2]) { const [x, z] = spot(d, k, far); assert(S.blocked([x, y, z])); }
-    for (const k of [-60, -30, 0, 30, 60]) { const [x, z] = spot(d, k, 68), y = topAt(x, z), e = { p: [x, y + 0.01, z], v: [0, 0, 0], ground: true }; for (let i = 0; i < 500; i++) S.move(e, { ...still, f: 1, yaw: yawTo(...d), jump: i < 300 && i % 200 < 9 }, FINE); assert(out(e.p) < OUT && onWall(e), `walked into the trees at ${show(e.p)}`);
+    for (const k of [-60, -30, 0, 30, 60]) { const [x, z] = spot(d, k, 68), y = restAt(x, z), e = { p: [x, y + 0.01, z], v: [0, 0, 0], ground: true }; for (let i = 0; i < 500; i++) S.move(e, { ...still, f: 1, yaw: yawTo(...d), jump: i < 300 && i % 200 < 9 }, FINE); assert(out(e.p) < OUT && onWall(e), `walked into the trees at ${show(e.p)}`);
       const o = [x, y + 1.6, z]; assert(S.rayWorld(o, [d[0], 0, d[1]]) < 2.01, 'a shot ends at the first tree');
       for (const pitch of [-1.57, -1.35, -1.3, -1.25, -1, -0.6]) for (const back of [0, Math.PI]) { tries++; const r = rocketJump(a, me, [x, y + 0.01, z], yawTo(...d) + back, { shots: 9, hp: 150, pitch, secs: 12 }); high = Math.max(high, r.high); assert(out(r.e.p) < OUT || r.hp === 0, `over the trees, at ${show(r.e.p)}`); } } }
   console.log(`${tries} rocket jumps from the wall with up to nine rockets each and 150 health: the highest gets to ${high.toFixed(0)} m, and the trees stop people up to ${TREETOP}`); 
@@ -96,7 +97,7 @@ const far = (m, d = SIDES[0], up = -0.99) => { const [x, z] = spot(d, 0, FAR + m
   assert.deepEqual(a.kills().map((k) => [k.by, k.who, k.w]), [[me.id, me.id, SUNK]]); assert.equal(me.frags, 0); assert.equal(me.deaths, 1);
   a.log.length = 0; a.put(me, far(5), { hp: 20, shoved: { by: foe.id, at: now } }); a.run(1.1); assert.deepEqual(a.kills().map((k) => [k.by, k.w]), [[me.id, SUNK]], 'not even of whoever threw them in'); assert.equal(foe.frags, 0);
   const hop = { p: far(5), v: [0, 0, 0], ground: true }; a.put(me, far(5), { hp: 100 }); a.run(5.2, () => { for (let i = 0; i < 2; i++) S.move(hop, { ...still, f: 1, jump: true, yaw: 0 }, DT / 2); me.p = [...hop.p]; }); assert(me.dead, 'hopping does not help');
-  a.put(me, [68, topAt(68, 0) + 0.01, 0], { hp: 100 }); a.run(5); assert.equal(me.hp, 100, 'the wall is harmless'); a.put(me, wood.bogs[0] && [34, -0.6, 36], { hp: 100 }); a.run(3); assert.equal(me.hp, 100, 'and so are the bogs in the forest');
+  a.put(me, [68, restAt(68, 0) + 0.01, 0], { hp: 100 }); a.run(5); assert.equal(me.hp, 100, 'the wall is harmless'); a.put(me, wood.bogs[0] && [34, -0.6, 36], { hp: 100 }); a.run(3); assert.equal(me.hp, 100, 'and so are the bogs in the forest');
   console.log('the death bog takes 20 after every full second, and nobody gets the kill');
 }
 const LIMIT = 8; // seconds in one go; 6.5 was the longest in 130 matches
@@ -105,14 +106,14 @@ for (const mode of Object.keys(MODES)) {
   a.run(a.st.m?.rest ? 6 : 0); a.put(me, far(8), { hp: 300 }); a.run(1.05); assert.equal(me.hp, 280, `${mode}: it took ${300 - me.hp}`);
   a.put(me, far(8), { hp: 20 }); a.log.length = 0; a.run(1.05); assert(me.dead && a.kills().some((k) => k.who === me.id && k.by === me.id && k.w === SUNK), `${mode}: no death by the bog`);
   // with somebody in plain sight on the wall: no bot stays up there. A blast may throw one up, which happens in about one match of twenty, and it gets down again
-  let up = 0, most = 0; const since = new Map(); a.run(40, () => { a.st.overUntil = 0; a.put(me, [68, topAt(68, 3) + 0.01, 3], { hp: 100 }); for (const b of Object.values(a.st.players)) if (b.bot && !b.dead && out(b.p) > EDGE) { up++; since.set(b.id, (since.get(b.id) ?? 0) + 1); most = Math.max(most, since.get(b.id)); } else since.delete(b.id); });
+  let up = 0, most = 0; const since = new Map(); a.run(40, () => { a.st.overUntil = 0; a.put(me, [68, restAt(68, 3) + 0.01, 3], { hp: 100 }); for (const b of Object.values(a.st.players)) if (b.bot && !b.dead && out(b.p) > EDGE) { up++; since.set(b.id, (since.get(b.id) ?? 0) + 1); most = Math.max(most, since.get(b.id)); } else since.delete(b.id); });
   assert(most < LIMIT * 60, `${mode}: a bot stayed on the wall for ${most / 60} s`); console.log(`${mode}: the bog takes 20; bots on the wall for ${(up / 60).toFixed(1)} s of 40, at most ${(most / 60).toFixed(1)} s in one go`);
 }
-{ // bots: no point of their ways lies on the wall or beyond, and one that lands up there comes down again
+{ // bots: no point of their ways lies on the stones or beyond, and one that lands up there comes down again
   S.setLevel(wood); for (const p of graph(wood).nodes) assert(out(p) < EDGE, `a way of the bots goes to ${show(p)}`);
   const a = arena('deathmatch', 1); a.run(1); const b = Object.values(a.st.players).find((p) => p.bot); let worst = 0;
-  for (const d of SIDES) for (const k of [-69, -40, -10, 20, 50, 69]) { const [x, z] = spot(d, k, 68); a.put(b, [x, topAt(x, z) + 0.01, z], { hp: 100, ai: {} }); let t = 0; a.run(20, () => { if (out(b.p) > EDGE) t += DT; }); worst = Math.max(worst, t); }
-  console.log(`a bot put on the wall is off it after ${worst.toFixed(1)} s at most`); assert(worst < 8);
+  for (const d of SIDES) for (const k of [-65, -40, -10, 20, 50, 65]) { const [x, z] = spot(d, k, 68); a.put(b, [x, restAt(x, z) + 0.01, z], { hp: 100, ai: {} }); let t = 0; a.run(20, () => { if (out(b.p) > EDGE) t += DT; }); worst = Math.max(worst, t); }
+  console.log(`a bot put on the wall is off it after ${worst.toFixed(1)} s at most`); assert(worst < 4);
 }
 { // flag, relic and bomb are not left lying in it
   const a = arena('flag'), me = a.join('Me'); a.run(0.5); const f = a.st.m.flags[1 - me.team]; a.put(me, f.p, { hp: 100 }); a.run(0.1); assert.equal(f.by, me.id, 'has the flag'); a.put(me, far(8), { hp: 20 }); a.run(1.2); assert(me.dead && a.st.m.flags[1 - me.team].home, 'the flag is back at its stand');

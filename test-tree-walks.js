@@ -82,14 +82,15 @@ assert.deepEqual(bad, []);
 }
 
 if (!LEAVES) { // ---------- nobody gets up without them: by way of the leaves they do ----------
-  const shut = { ...l, pads: [] }; let most = -9, where; // the same level without its fungi throwing anyone: how high do running and jumping get, from everywhere near a tree, a platform or a walkway?
+  const shut = { ...l, pads: [] }; let most = -9, where, any = -9; // the same level without its fungi throwing anyone: how high do running and jumping get, from everywhere near a tree, a platform or a walkway?
   S.setLevel(shut); let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let n = 0; n < 1500; n++) {
     const f = floors[n % floors.length], x = f.x0 - 9 + rnd() * (f.x1 - f.x0 + 18), z = f.z0 - 9 + rnd() * (f.z1 - f.z0 + 18), e = body([x, ground(x, z), z]); if (S.blocked(e.p)) continue;
-    let yaw = rnd() * 6.3; for (let t = 0; t < 8; t += 1 / 60) { if (rnd() < 0.03) yaw = rnd() * 6.3; S.move(e, { f: 1, s: 0, jump: rnd() < 0.6, yaw }, 1 / 60); const up = e.p[1]; if (e.ground && up > most) { most = up; where = show(e.p); } }
+    let yaw = rnd() * 6.3, edge = false; for (let t = 0; t < 8; t += 1 / 60) { if (rnd() < 0.03) yaw = rnd() * 6.3; S.move(e, { f: 1, s: 0, jump: rnd() < 0.6, yaw }, 1 / 60); const up = e.p[1]; if (Math.max(Math.abs(e.p[0]), Math.abs(e.p[2])) > l.wood.edge - S.HALF - 0.01) edge = true; if (e.ground) any = Math.max(any, up); if (e.ground && !edge && up > most) { most = up; where = show(e.p); } }
   }
-  S.setLevel(l); console.log(`1500 people running and jumping about for 8 s without the fungi: none stood higher than ${most.toFixed(1)} m (${where})`);
+  S.setLevel(l); console.log(`1500 people running and jumping about for 8 s without the fungi: none stood higher than ${most.toFixed(1)} m (${where}), or ${any.toFixed(1)} m by way of the stones at the edge`);
   assert(most < Math.min(...nests.map((f) => f.y)) - 1, `someone got up to ${where} without a fungus`); // the top of a dead trunk in a bog, at most
+  assert(any < DECK - 3, 'someone got up to the walkways without a fungus'); // over the stones at the edge, which stand as high as 11.6, people get to two of the platforms half way (forest-bank.js), and no further
   let thrown = 0; seed = 9; // with them, but without ever pressing jump
   for (let n = 0; n < 600; n++) { const s = first[n % 4].p, a = rnd() * 6.3, x = s[0] + Math.cos(a) * 8, z = s[2] + Math.sin(a) * 8, e = body([x, ground(x, z), z]); if (S.blocked(e.p)) continue; for (let t = 0; t < 3; t += 1 / 60) if (S.move(e, { ...idle, f: 1, yaw: head(e.p, s) + Math.sin(t * 5 + n) * 0.5 }, 1 / 60) === 'pad') thrown++; }
   assert.equal(thrown, 0, 'someone was thrown up by walking');

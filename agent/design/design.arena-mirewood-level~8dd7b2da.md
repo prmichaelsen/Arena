@@ -17,6 +17,7 @@ summary: >
   canopy, treetops.js, tree walkways,
   tree platforms, trick jump, shelf fungus, tree-walks.js, hex-deck.js, hexagon platform
   7.6 m, slats, floor lip 0.3 m instead of rails, forest level, edge wall,
+  old stones 3 to 7 m high, various heights, invisible barrier, forest-bank.js,
   rocket jump onto the wall, dense forest at the edge, death bog, forest-wall.js,
   forest-edge.js, map boundary,
   King of the Hill circle 6.25 m, fog, bog, swamp, wading,
@@ -46,6 +47,7 @@ seeded_questions:
   - "Does Land Assist work on Mirewood's leaves, and what do bots do there?"
   - "What lies outside Mirewood, and can players get out?"
   - "mirewood edge wall rocket jump death bog"
+  - "Was there an invisible wall at the edge of Mirewood?"
   - "Can people walk through the shrine in the middle of Mirewood?"
   - "shrine hull solid hull-plan.js seismic pulse"
 extras:
@@ -65,8 +67,9 @@ The name, layout, sight distance and amount of slowing are ours.
 ## Layout
 
 The forest is 132 m square, on sloped ground (`public/terrain.js`), with a
-wall round it that only a rocket jump gets people onto (see [The
-edge](#the-edge)). x is east, z is south. In the fog nobody can see from one landmark to the next, so each
+bank of stones of different heights round it that a rocket jump gets people
+onto (see [The edge](#the-edge)). x is east, z is south. In the fog nobody
+can see from one landmark to the next, so each
 has a colour, and the mushrooms that glow beside the trails have the
 colour of the nearest one.
 
@@ -121,24 +124,36 @@ Seen from the side, from the forest on the left to the outside on the right:
                               | | | | | | |
                               | trees, all |
    a rocket jump              | one solid  |
-   rises 12 m        8 to 10 m| | fog | | |
-                      ________| | | | | | |
-   forest floor      |  wall  | | | | | | |  death bog, without end
-   ________..----""" |        | | | | | | |~~~~~~~~~~~~~~~~~~~~~~~~~
-   metres from the   66       70           82
+   rises 12 m                 | | fog | | |
+                      __      | | | | | | |
+                     |  |__ __| | | | | | |
+   forest floor      | stones | | | | | | |  death bog, without end
+   ________..----""" | 3-7 m  | | | | | | |~~~~~~~~~~~~~~~~~~~~~~~~~
+   metres from the   66       69           82
    middle
 ```
 
-- **The wall** (`forest-wall.js`) is 4 m wide on top. It is everywhere 4.3 m
-  higher than anything within 12 m of it that one can stand on: ground, logs
-  and boulders. A jump rises 3.1 m, and the room setting Land Assist adds half a
-  metre. So it stands 4.3 to 7.4 m over the ground beside it, 5.3 m on average, and falls
-  slowly after a hill, as who hops along it gets twice as fast as a run.
-  One can run all the way round on it.
-- **A rocket jump** from the ground beside it clears its top by nearly 3 m or more
-  and costs 14 health. With the room setting Leaf Landing the leaves are
-  another way up.
-- **The trees** behind it are one solid in the rules, 12 m deep and 150 m high.
+- **The stones** (`public/forest-bank.js`) are the edge the level was made
+  with: 204 of them, 51 on each side, each 3.0 to 7.0 m over the ground at its
+  foot and 5.1 m on average, 3 m deep, with ivy on their faces. Until
+  2027-01-02 an undrawn box stood in the same place, from the ground up to 40,
+  so that nobody got onto them. For a few hours on that day a level wall of
+  stone blocks stood there instead. The originator wanted neither: "I swear the
+  walls used to be various heights but just had an invisible wall" (question
+  1859). So the stones are back where they were, to the centimetre, and only
+  the undrawn box is gone. `wallOf()` in `forest-wall.js` makes each of them
+  solid, as wide as it is drawn.
+- **A rocket jump** gets people onto them all the way round, and costs 14
+  health. Even the highest is cleared by more than a metre. With the room
+  setting Leaf Landing the leaves are another way up.
+- **A jump alone** rises 3.1 m. That is enough for at least ten of the
+  stones, and from stone to stone people get on to most of the others. From
+  the stones they can jump to two of the four platforms half way up the trees,
+  the one in the east and the one in the south, but not to the walkways. The
+  heights are the originator's to change.
+- **The corners** have a tree each, because the stones leave a gap there that
+  somebody could fall into.
+- **The trees** behind them are one solid in the rules, 13 m deep and 150 m high.
   Whoever fires rocket after rocket at them, aiming down, climbs them. With 150
   health that gets one to 108 m since 2027-01-02, when a rocket jump began to
   cost half. Before that it was 56 m, as high as the trees then were. The highest
@@ -149,7 +164,8 @@ Seen from the side, from the forest on the left to the outside on the right:
 - **What it costs.** One drawing in a phone-sized window, before and after, in
   turns, on a box without a graphics card: 3% less in the middle of the map, 5%
   less in front of the wall, 4% more on the wall looking out and 14% more
-  looking along it. These trees have their light worked out beforehand
+  looking along it. That was measured with the wall of stone blocks. These
+  trees have their light worked out beforehand
   (`lit()`). With the level's own lights the same two views cost 29% and 27% more.
 - **The death bog** (`deathBog` in a level, `public/death-bog.js`) is
   everywhere outside. It takes 20 health after every full second, so somebody
@@ -161,9 +177,9 @@ Seen from the side, from the forest on the left to the outside on the right:
   infected are tougher against it. A flag, a relic or a bomb dropped there goes
   back. Whoever is in it sees 9 m. The Sandbox has a pool of it behind the
   start, on the left.
-- **Bots** have no way that leads onto the wall, and none of them fires at its
-  own feet to jump. One that a blast throws up there, in about one match of
-  twenty, walks off it again, mostly within two seconds and after 6.5 at the latest.
+- **Bots** have no way that leads onto the stones, and none of them fires at its
+  own feet to jump. In 72 matches of three minutes with eight bots, one of
+  them was up there five times, for less than a second each time.
 
 `test-forest-edge.js` checks all of this with the game's own movement and
 rockets.
