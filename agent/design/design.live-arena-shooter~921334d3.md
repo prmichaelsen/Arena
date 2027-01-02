@@ -595,6 +595,8 @@ Railgun Insta-kill until 2027-01-02; its id is `insta`.
   keys, the Guide and the bots follow from that.
 - **Vehicles** are left to drive because their guns are weapons too. A passenger
   fires the gun they carry. A rail hit on the vehicle itself wrecks it.
+  Where the name of the vehicle's gun would stand, the driver reads "No vehicle guns in
+  Instagib" (`noVehicleGuns()` in `public/kits.js`).
 - **Modes keep their own rules**, but for a Titan's toughness, which does not
   count against the railgun. The infected of Outbreak have their Dash Beam and
   no other gun.

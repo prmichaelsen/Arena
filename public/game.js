@@ -88,7 +88,7 @@ import { grow } from './forest.js';
 import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS, plays } from './modes.js';
 import { ending, offer } from './firefight.js';
-import { KITS } from './kits.js';
+import { KITS, noVehicleGuns } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
@@ -1611,7 +1611,8 @@ export function start(keep) {
     if (watching) return;
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
-    if (wheel) $('gun').firstElementChild.textContent = S.carGuns ? VH.GUNS[drives().gun].name : 'NO GUN';
+    $('gun').classList.toggle('none', !!wheel && !S.carGuns);
+    if (wheel) $('gun').firstElementChild.textContent = S.carGuns ? VH.GUNS[drives().gun].name : noVehicleGuns(keep.level.kit);
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst && !sick() ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);

@@ -7,16 +7,19 @@
 // summary: >
 //   The Weapons setting of an ArenaCraft match, which goes with any match mode and any level: Normal, Shotty Snipers (everyone has the shotgun and the
 //   sniper rifle, and nothing else lies on the map) and Instagib (everyone has the railgun, one hit kills, no health on the map). A kit
-//   changes the level that server and page play on: its guns, its pickups and whether vehicles shoot. Also: weapons modifier, kits.js, KITS,
+//   changes the level that server and page play on: its guns, its pickups and whether vehicles shoot. noVehicleGuns() is the line that tells a
+//   driver why theirs does not ("No vehicle guns in Instagib"). Also: NO GUN, buggy will not fire, weapons modifier, kits.js, KITS,
 //   outfit(), Railgun Insta-kill (the old name of Instagib), insta, shoddy snipers, one-hit kill, loadout, no health packs, no other weapons, set-kit.
 // rationale: >
 //   Both sides read guns and pickups from the level, so a changed level is enough for the menu, the keys, the guide, the bots and the rules.
 // applies: >
-//   adding a set of weapons for a match, changing what people start with, changing what lies on the map in Shotty Snipers or Instagib
+//   adding a set of weapons for a match, changing what people start with, changing what lies on the map in Shotty Snipers or Instagib,
+//   a buggy or hover bike does not fire
 // seeded_questions:
 //   - "How do I add another weapons modifier to ArenaCraft?"
 //   - "What is left on the map in Instagib?"
 //   - "Do vehicles shoot in Shotty Snipers?"
+//   - "Why does the buggy not fire in my match?"
 //   - "arena shotty snipers instagib kits"
 // @scry.entry.end
 import { SICK_GUN } from './modes.js';
@@ -29,6 +32,8 @@ export const KITS = {
   shotty: { name: 'Shotty Snipers', guns: ['shotgun', 'sniper'], about: 'Everyone has the shotgun and the sniper rifle, with endless shots. There are no other guns.' },
   insta: { name: 'Instagib', guns: ['rail'], kills: 'rail', health: false, about: 'Everyone has the railgun and nothing else. One hit kills, and there are no health packs.' },
 };
+// Why vehicles do not shoot in this match, for the place on the screen where the name of their gun would stand.
+export const noVehicleGuns = (id) => (isKit(id) && KITS[id].guns ? `No vehicle guns in ${KITS[id].name}` : 'No vehicle guns on this level');
 export const isKit = (id) => typeof id === 'string' && Object.hasOwn(KITS, id);
 
 // A level as it is played with a kit. With Normal it is the level itself.

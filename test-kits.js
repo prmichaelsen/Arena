@@ -6,7 +6,8 @@
 // tags: ["topic:arena", "arena", "topic:weapon-kits", "weapon-kits", "topic:testing", "testing"]
 // summary: >
 //   Tests of ArenaCraft's Weapons setting: what people and bots have at the start of every life in Shotty Snipers and Instagib on every level and in
-//   every mode, that no other gun can be found or fired, that one railgun hit kills anyone, that there is no health in Instagib, and that Normal is as it was. Also: test-kits.js, loadout test, modifier test.
+//   every mode, that no other gun can be found or fired, that one railgun hit kills anyone, that there is no health in Instagib, that Normal is as it was, and that the
+//   buggy and the hover bike fire in Normal (in Capture the Flag right after Instagib too) and say why they do not in the two sets. Also: no vehicle guns, test-kits.js, loadout test, modifier test.
 // rationale: >
 //   Normal has to stay exactly as it is, and the two sets must hold in modes with rules of their own about health and guns.
 // applies: >
@@ -18,9 +19,9 @@
 // The weapons a match is played with: Normal, Shotty Snipers and Instagib. `node test-kits.js`. Drives sim.js directly.
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
-import { KITS, outfit } from './public/kits.js';
+import { KITS, noVehicleGuns, outfit } from './public/kits.js';
 import { MODES } from './public/modes.js';
-import { GUNS } from './public/vehicles.js';
+import { GUNS, KINDS } from './public/vehicles.js';
 import { COLD } from './public/storm.js';
 import { SUNK } from './public/death-bog.js';
 import level from './level.js';
@@ -95,6 +96,18 @@ const hp = (it) => !it.gun && !it.power;
     if (kit !== 'normal') assert.equal(a.fire(d, gun, [0, 0.1, -1]).length, 0);
   }
   console.log('vehicles shoot in Normal only');
+}
+{ // Capture the Flag on Sirocco: both vehicles fire in Normal, also right after a match in which they had no gun, and whoever drives one without is told why
+  const a = arena(level, { level: 'sirocco', mode: 'flag', kit: 'insta', bots: 0 }), me = a.join('Me'), fires = (kind) => {
+    const c = a.st.cars.list.find((x) => x.kind === kind && x.hp > 0); put(me, [c.p[0], c.p[1] + 0.3, c.p[2]], { hp: 100 }); a.game.message(me.id, { t: 'ride' }); assert.equal(me.car?.id, c.id, `in the ${kind}`);
+    const n = a.fire(me, KINDS[kind].gun, [0, 0.1, -1]).length; a.game.message(me.id, { t: 'ride' }); now += 2000; return n > 0;
+  };
+  const vote = (o) => { Object.assign(a.st, { vote: { from: now - 2, o: [o], by: { [me.id]: 0 } }, overUntil: now - 1 }); a.run(0.1); assert.deepEqual([a.st.mode, a.st.level, a.st.kit], ['flag', o.level, o.kit ?? 'normal']); };
+  for (const kind of Object.keys(KINDS)) assert(!fires(kind), `Instagib: the ${kind}`);
+  vote({ mode: 'flag', level: 'sirocco' }); for (const kind of Object.keys(KINDS)) assert(fires(kind), `Normal after Instagib: the ${kind}`);
+  vote({ mode: 'flag', level: 'sunder', kit: 'shotty' }); vote({ mode: 'flag', level: 'sirocco' }); for (const kind of Object.keys(KINDS)) assert(fires(kind), `Normal after Shotty Snipers on another level: the ${kind}`);
+  assert.deepEqual(['insta', 'shotty', 'normal', undefined, 'toString'].map(noVehicleGuns), ['No vehicle guns in Instagib', 'No vehicle guns in Shotty Snipers', ...Array(3).fill('No vehicle guns on this level')]);
+  console.log('Capture the Flag: the buggy and the hover bike fire in Normal, also after a match without vehicle guns, and the page says why they do not');
 }
 { // every mode is played with every set, on a small level and a big one, and in the Sandbox
   for (const mode of Object.keys(MODES)) for (const [id, k] of given) for (const at of ['pocket', 'gulch', 'sandbox']) {
