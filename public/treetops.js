@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:mirewood", "mirewood", "topic:forest", "forest", "topic:treetops", "treetops", "topic:canopy", "canopy"]
 // summary: >
 //   The leaves on top of a tree trunk in ArenaCraft: a bunch over its end and one or two lower ones round it. Every tree on Mirewood gets them, also
-//   those beside or under a walkway, behind the edge and dead in a bog, and so do the great trees that hold walkways. Only for show: nothing is solid.
+//   those beside or under a walkway, behind the edge and dead in a bog, and so do the great trees that hold walkways. Shots pass through them, and so do people, unless the room has Leaf Landing on (leaf-landing.js).
 //   Also: topLeaves, top canopy, crown, bare trunk, treetop, no leaves on top, tree without canopy.
 // rationale: >
 //   Leaves hung at heights that had nothing to do with the trunk's, so more than half of the trunks stood out of them.
@@ -17,7 +17,7 @@
 //   - "Why does a tree in ArenaCraft have no leaves on top?"
 //   - "treetops.js topLeaves canopy"
 // @scry.entry.end
-import { rnd, some } from './forest-art.js';
+import { rnd, some } from './chance.js';
 
 // What each sort of tree carries: how wide its bunches are, how many hang round the one on top, how far down and out, and how thick they are (`lid`: the one on top, when it is thinner).
 const SORTS = {

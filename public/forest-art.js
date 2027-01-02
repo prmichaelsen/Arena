@@ -1,16 +1,14 @@
 // The forest's pictures and shapes, all made here: nothing is downloaded. forest.js plants them.
 import * as THREE from 'three';
 
-let seed = 1; export const dice = (from) => { seed = from; }; // the same forest for everyone, whatever else uses chance
-export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-export const some = (a, b) => a + (b - a) * rnd();
+import { aside, rnd, some } from './chance.js';
+export { dice, rnd, some } from './chance.js';
 
 // ---------- pictures ----------
 const drawn = new Map(); // each is drawn once and kept
 export function picture(name, w, h, paint, still) {
   if (drawn.has(name)) return drawn.get(name);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const before = seed; seed = name.length * 7919 + w;
-  paint(c.getContext('2d'), w, h); seed = before;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; aside(name.length * 7919 + w, () => paint(c.getContext('2d'), w, h));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (!still) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   drawn.set(name, t); return t;

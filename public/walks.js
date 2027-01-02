@@ -6,20 +6,20 @@
 // tags: ["topic:arena", "arena", "topic:mirewood", "mirewood", "topic:walkways", "walkways", "topic:rendering", "rendering"]
 // summary: >
 //   How ArenaCraft's wooden walkways between trees look: the great trees, planks, thin rails, struts, the shelf fungi that throw people up, and
-//   the glowing mushrooms at the foot of a way up. Also says where the forest's leaves may not hang, so that people on a walkway and on
-//   the ground can see each other. Also: walkLook, leafless, plank, bracket fungus, rail bar, tree crown, tree-walks.js.
+//   the glowing mushrooms at the foot of a way up. Where the great trees have their leaves, and where no leaves may hang, is in forest-plan.js.
+//   Also: walkLook, leafless, plank, bracket fungus, rail bar, tree crown, tree-walks.js.
 // applies: >
-//   changing how a tree walkway or a shelf fungus looks, leaves hiding a walkway, adding walkways to another level
+//   changing how a tree walkway or a shelf fungus looks, adding walkways to another level
 // seeded_questions:
 //   - "How are Mirewood's walkways drawn?"
-//   - "Why are there no leaves beside a tree walkway?"
 //   - "walks.js walkLook leafless"
 // @scry.entry.end
 // The look of what tree-walks.js builds. What is solid is in the level's boxes; the leaves, struts and mushrooms here are only for show.
 // Like the forest's plants, pieces of one kind are one draw for each square of the map, and squares lost in the fog are skipped. The squares are larger than the forest's: there are few pieces, and a phone minds the number of draws more.
 import * as THREE from 'three';
 import * as A from './forest-art.js';
-import { topLeaves } from './treetops.js';
+import { greatTops, greatTrees } from './forest-plan.js';
+export { leafless } from './forest-plan.js';
 
 const TILE = 66, CORAL = 0xff6f91;
 const planks = () => A.picture('planks', 128, 256, (g, w, h) => { // the grain runs up the picture
@@ -35,21 +35,9 @@ const cap = () => {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return geo;
 };
 
-// Where leaves may not hang: (x, y, z, wide) says whether something `wide` metres across would hide a walkway, a platform or a throw. Treetops
-// (`crown`) stay away from the whole strip, whatever their height, so that there is a clear view between it and the ground. The leaves on top of a trunk (treetops.js) are the exception.
-export function leafless(walks, pads) {
-  if (!walks) return () => false;
-  const spots = []; // along every throw
-  for (const p of pads) if (p.shelf) for (let t = 0; t < 2.2; t += 0.15) { const y = p.p[1] + p.v[1] * t - 8 * t * t; if (t > 1 && y < p.p[1] + 4) break; spots.push([p.p[0] + p.v[0] * t, y, p.p[2] + p.v[2] * t]); }
-  return (x, y, z, wide, crown) => {
-    const m = crown ? 4 + wide * 0.5 : 0.8 + wide * 0.5;
-    return walks.floors.some((f) => x > f.x0 - m && x < f.x1 + m && z > f.z0 - m && z < f.z1 + m && (crown || (y > f.y - 1.2 - m && y < f.y + 2.4 + m))) || spots.some(([a, b, c]) => Math.hypot(x - a, z - c) < m + 0.5 && (crown || Math.abs(y - b - 1) < m + 1.5));
-  };
-}
-
 export function walkLook(S, world) {
   const w = S.walks; if (!w) return null;
-  A.dice(907); const { rnd, some } = A, kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), R = new THREE.Euler();
+  const { rnd, some } = A, kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), R = new THREE.Euler();
   const kind = (name, geo, mat, high = false) => kinds.set(name, { geo, mat, high, tiles: new Map() });
   const put = (name, at, turn, size, tint = 0xffffff) => { const k = kinds.get(name), key = `${Math.floor(at[0] / TILE)} ${Math.floor(at[2] / TILE)}`; if (!k.tiles.has(key)) k.tiles.set(key, []); k.tiles.get(key).push([M.compose(P.set(...at), Q.setFromEuler(R.set(...turn, 'YXZ')), Z.set(...size)).toArray(), tint]); };
   const beam = (a, b, thick, tint) => { const d = b.map((v, i) => v - a[i]), flat = Math.hypot(d[0], d[2]); put('beam', a.map((v, i) => (v + b[i]) / 2), [Math.atan2(flat, d[1]), Math.atan2(d[0], d[2]), 0], [thick, Math.hypot(flat, d[1]), thick], tint); }; // from a to b
@@ -58,13 +46,7 @@ export function walkLook(S, world) {
   kind('beam', new THREE.BoxGeometry(1, 1, 1), wood); kind('trunk', A.trunk(false), bark); kind('bough', A.branch(), bark); kind('crown', A.spray(), leafy, true); kind('vine', A.curtain(), leaves(A.vine()));
   const bright = new THREE.MeshBasicMaterial({ vertexColors: true }); kind('cap', cap(), bright); kind('stem', A.shape(new THREE.CylinderGeometry(0.8, 1, 1, 16, 4, true).translate(0, 0.5, 0), ([x, y, z]) => { const q = 1 - 0.22 * Math.sin(y * Math.PI) + 0.05 * Math.sin(Math.atan2(z, x) * 6); return [x * q, y, z * q]; }, ([, y]) => [0.5 + 0.4 * y, 0.36 + 0.26 * y, 0.3 + 0.24 * y]), new THREE.MeshLambertMaterial({ map: A.bark(), vertexColors: true })); kind('shroom', A.shroom(), bright);
 
-  for (const [x, z, r, g, tall] of w.trees) {
-    put('trunk', [x, g, z], [0, rnd() * 6.3, 0], [r * 1.12, tall, r * 1.12], tone(some(0.06, 0.1), 0.18, some(0.6, 0.78)));
-    const tops = w.floors.filter((f) => x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1).map((f) => f.y), top = Math.max(g + 7, ...tops), roof = Math.max(top + 5.5, g + tall - 5); // no bough or leaf lower than that over a platform
-    for (let i = 0; i < 3; i++) { const a = rnd() * 6.3, y = g + some(1.5, 5); put('vine', [x + Math.sin(a) * r * 1.14, y, z + Math.cos(a) * r * 1.14], [0, a, 0], [r * some(0.8, 1.4), Math.min(y - g, some(1.5, 4)), 1], foliage()); }
-    for (let i = 0; i < 6; i++) { const a = i * 1.05 + some(0, 0.5), up = some(0.15, 0.5), long = some(2.4, 4.4), y = roof - some(0, 1.6); put('bough', [x, y, z], [0, a, up], [long, 0.26, 0.26]); put('crown', [x + Math.cos(a) * long * 0.9, y + Math.sin(up) * long + 0.3, z - Math.sin(a) * long * 0.9], [some(-0.2, 0.2), rnd() * 6, 0], [some(4.5, 7), 2.2, some(4.5, 7)], foliage()); }
-    for (const y of tops) for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) beam([x + i * 0.75, y - 2.9, z + j * 0.75], [x + i * 2.9, y - 0.3, z + j * 2.9], 0.2, old()); // struts
-  }
+  greatTrees(w, put, tone, beam); // trunks, boughs, leaves and struts
   for (const f of w.floors) { // planks across, on two long beams
     const east = f.along === 0, [a0, a1, b0, b1] = east ? [f.x0, f.x1, f.z0, f.z1] : [f.z0, f.z1, f.x0, f.x1], at = (a, y, b) => (east ? [a, y, b] : [b, y, a]), n = Math.round((a1 - a0) / 0.46), each = (a1 - a0) / n;
     for (let i = 0; i < n; i++) put('beam', at(a0 + each * (i + 0.5), f.y - 0.055 - some(0, 0.02), (b0 + b1) / 2 + some(-0.06, 0.06)), [Math.PI / 2, east ? some(-0.012, 0.012) : Math.PI / 2 + some(-0.012, 0.012), 0], [each * some(0.88, 0.95), b1 - b0 + some(-0.1, 0.12), 0.1], old());
@@ -81,7 +63,7 @@ export function walkLook(S, world) {
     if (stem) { const foot = S.ground ? S.ground.height(x, z) - 0.6 : 0; put('stem', [x - dx * 0.1, foot, z - dz * 0.1], [0, rnd() * 6, 0], [1.5, y - 0.3 - foot, 1.5]); }
     if (stem) for (let i = 0; i < 9; i++) { const s = (i % 2 ? 1 : -1) * some(1.7, 2.8), out = some(0.2, 5.5), u = x + dx * out + dz * s, v = z + dz * out + dx * s, k = some(0.25, 0.55); put('shroom', [u, (S.ground ? S.ground.height(u, v) : 0) - 0.03, v], [0, rnd() * 6, 0], [k, k * 1.2, k], CORAL); } // two rows of lights to run up between
   }
-  A.dice(6011); for (const [x, z, r, g, tall] of w.trees) topLeaves('great', x, g + tall, z, r * 0.7, (at, turn, size) => put('crown', at, turn, size, foliage())); // and on top of each
+  greatTops(w, put, tone); // and the leaves on top of each
   const meshes = [], c = new THREE.Color();
   for (const [name, k] of kinds) for (const list of k.tiles.values()) {
     const m = new THREE.InstancedMesh(k.geo, k.mat, list.length); list.forEach(([mat, tint], i) => { m.instanceMatrix.array.set(mat, i * 16); m.setColorAt(i, c.set(tint)); });
