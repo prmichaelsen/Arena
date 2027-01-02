@@ -125,21 +125,13 @@
   button { background: #00e5ff; color: #04121a; cursor: pointer } p { margin: 0; opacity: .8 } a { color: #00e5ff }
   /* chat: bottom left, above the health row; under the pause button on phones, clear of the keyboard */
   #chat { left: 24px; bottom: 110px; width: min(420px, 24vw); font-size: 15px; overflow-wrap: anywhere } #say { display: none; width: 100%; margin-top: 6px; padding: 8px 12px; font-size: 16px }
-  /* phones and tablets: joystick on the right half, tap and drag on the left half */
+  /* phones and tablets: a joystick on one half, tap and drag on the other. Which is which, and where the buttons stand: touch-sides.js */
   #touch { position: fixed; inset: 0; display: none; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none }
   #touch button { position: absolute; padding: 0; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff9; background: #0a0d1f66; color: #fff; font-size: 14px; touch-action: none }
   #touch.bare button:not([data-do=pause]) { display: none } #touch.bare [data-do=pause] { opacity: .5 }
   #touch button[aria-pressed=true] { background: #00e5ff88 }
-  #touch [data-do=jump] { left: calc(20px + env(safe-area-inset-left)); bottom: 20px; width: 84px; height: 84px } #touch [data-do=crouch] { left: calc(116px + env(safe-area-inset-left)); bottom: 16px }
-  #touch [data-do=gun] { left: calc(20px + env(safe-area-inset-left)); bottom: 118px } #touch [data-do=pause] { left: calc(16px + env(safe-area-inset-left)); top: 12px; width: 48px; height: 48px }
-  #touch [data-do=scope] { left: calc(108px + env(safe-area-inset-left)); bottom: calc(104px + env(safe-area-inset-bottom)) } #touch [data-do=scope][hidden] { display: none }
   #stick { position: absolute; display: none; width: 132px; height: 132px; margin: -66px; border: 2px solid #fff6; border-radius: 50%; pointer-events: none } #stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #fff8 }
-  #touch [data-do=ride] { left: calc(196px + env(safe-area-inset-left)); bottom: calc(104px + env(safe-area-inset-bottom)); border-color: #ffc21f; color: #ffc21f } #touch [data-do=ride][hidden] { display: none } @media (max-width: 600px) { #touch [data-do=ride] { left: calc(20px + env(safe-area-inset-left)); bottom: calc(286px + env(safe-area-inset-bottom)) } }
   @media (max-width: 600px) { .touch #ride { left: auto; right: calc(16px + env(safe-area-inset-right)); transform: none; text-align: right; max-width: 60vw } .touch #ride b { white-space: normal } .touch #ride.seated { top: calc(72px + env(safe-area-inset-top)) } }
-  #touch [data-do=chat] { left: calc(76px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px; font-size: 13px }
-  /* first or third person: in the row of pause and chat, and upright, where the score is up there, beside CROUCH */
-  #touch [data-do=view] { left: calc(136px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px } #touch [data-do=view] svg { display: block; width: 24px; height: 24px; margin: auto }
-  @media (max-width: 600px) { #touch [data-do=view] { left: calc(100px + env(safe-area-inset-left)); top: auto; bottom: calc(210px + env(safe-area-inset-bottom)) } }
   .touch #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); bottom: auto; width: min(300px, 40vw); font-size: 13px } .touch #log div:nth-last-child(n+5) { display: none }
   /* all effects turned off or on in the menu: for a moment the level shows, with that switch where it was */
   #menu.peek { background: none } #menu.peek * { visibility: hidden } #menu.peek label:has([data-gfx=all]), #menu.peek label:has([data-gfx=all]) * { visibility: visible } #menu.peek label:has([data-gfx=all]) { background: #0a0d1fe0; box-shadow: 0 0 0 10px #0a0d1fe0 }
@@ -151,14 +143,11 @@
   .touch #hp { min-width: 0; min-height: 34px; font-size: 32px; line-height: 34px } .touch #gun { min-width: 0; font-size: 17px } .touch #speed { display: none } .touch #dash { bottom: 10px; column-gap: 14px } .touch #how { max-width: 28vw; font-size: 11px } .touch #how small { font-size: 10px }
   .touch #score { font-size: 10px } .touch #pain { box-shadow: inset 0 0 22px 0 #f009 } /* on a small screen the full red edge hides the map */ .touch #feed { font-size: 8px; right: calc(12px + env(safe-area-inset-right)) } .touch #board { min-width: 0 !important; max-height: 96vh; padding: 8px 12px; font-size: 14px }
   @media (max-width: 700px), (max-height: 500px) { h1 { font-size: 34px } #menu { gap: 8px; align-content: start; padding: 10px max(16px, env(safe-area-inset-left)) } #frame { gap: 12px; grid-template-columns: 170px minmax(0, 620px) } #frame button, #frame input { font-size: 16px } nav #go { font-size: 22px } section { min-height: 0; padding: 12px } }
-  @media (max-width: 600px) { #frame, section { grid-template-columns: minmax(0, 1fr) } #frame { width: 100% } nav { grid-template-columns: repeat(2, 1fr) } section canvas[data-guide] { height: 150px } nav #go, nav #make-room, nav .join, nav #wide, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } #touch [data-do=crouch] { left: 20px; bottom: 200px } #touch [data-do=gun] { bottom: 114px } }
+  @media (max-width: 600px) { #frame, section { grid-template-columns: minmax(0, 1fr) } #frame { width: 100% } nav { grid-template-columns: repeat(2, 1fr) } section canvas[data-guide] { height: 150px } nav #go, nav #make-room, nav .join, nav #wide, nav a { grid-column: 1 / -1; text-align: center } nav button[data-tab] { padding: 10px 6px; text-align: center } }
   /* clear of the notch, the status bar and rounded corners */
   .touch #score { top: calc(12px + env(safe-area-inset-top)) } .touch #feed { top: calc(16px + env(safe-area-inset-top)) }
   .touch #dash { bottom: calc(10px + env(safe-area-inset-bottom)) } /* the hint goes right into the corner, only clear of its rounding */ .touch #how { right: clamp(8px, env(safe-area-inset-right), 18px); bottom: clamp(8px, env(safe-area-inset-bottom), 18px) }
-  .touch #touch [data-do=pause] { top: calc(12px + env(safe-area-inset-top)) }
-  .touch #touch [data-do=jump] { bottom: calc(20px + env(safe-area-inset-bottom)) } .touch #touch [data-do=crouch] { bottom: calc(16px + env(safe-area-inset-bottom)) } .touch #touch [data-do=gun] { bottom: calc(118px + env(safe-area-inset-bottom)) }
   .touch #menu { padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) }
-  @media (max-width: 600px) { .touch #touch [data-do=crouch] { bottom: calc(200px + env(safe-area-inset-bottom)) } .touch #touch [data-do=gun] { bottom: calc(114px + env(safe-area-inset-bottom)) } }
   /* upright is narrow: health and gun go to the right, clear of JUMP, and the kill feed goes under the score */
   @media (max-width: 600px) { .touch #dash { left: auto; right: calc(16px + env(safe-area-inset-right)); transform: none } .touch #feed { top: calc(40px + env(safe-area-inset-top)) } }
   @media (max-width: 600px) { .touch #how { bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 44vw } } /* above health and gun */
@@ -247,6 +236,7 @@
       <label>Crouch <select id="set-crouch"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
       <label><span>Scope <small>(and rail zoom)</small></span> <select id="set-scope"><option value="hold">Hold</option><option value="toggle">Toggle</option></select></label>
       <label><span>When you pick up a gun <small>(next press: your change-gun button, within 1 second)</small></span> <select id="set-switch"><option value="now">Switch at once</option><option value="next">Switch on next press</option><option value="never">Don't switch</option></select></label>
+      <label class="fingers"><span>Joystick side <small>(the other side aims and fires)</small></span> <select id="set-joystick"><option value="left">Left</option><option value="right">Right</option></select></label>
       <label class="fingers"><span>On-screen controls <small>(turn off to play with a controller)</small></span> <input id="set-overlay" type="checkbox"></label>
       <label><span>Controller <small id="pad-name"></small></span> <button type="button" id="pad-learn">Set up buttons</button></label>
       <label>Volume <input id="set-volume" type="range" min="0" max="100" step="5"><output></output></label>
@@ -266,7 +256,7 @@
       <table data-guide="table"></table>
     </section>
     <section data-page="controls" hidden>
-      <dl class="fingers"><dt>Right side</dt><dd>Joystick: push to move</dd><dt>Tap left side</dt><dd>Fire</dd><dt>Hold left side</dt><dd>Keep firing</dd><dt>Drag left side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat, the camera for first or third person, and SCOPE with the sniper or ZOOM with the rail</dd></dl>
+      <dl class="fingers"><dt><span data-side="stick">Left</span> side</dt><dd>Joystick: push to move</dd><dt>Tap <span data-side="aim">right</span> side</dt><dd>Fire</dd><dt>Hold <span data-side="aim">right</span> side</dt><dd>Keep firing</dd><dt>Drag <span data-side="aim">right</span> side</dt><dd>Aim</dd><dt>Buttons</dt><dd>Jump, crouch, change gun, pause, chat, the camera for first or third person, and SCOPE with the sniper or ZOOM with the rail</dd></dl>
       <dl class="mouse"><dt>W A S D</dt><dd>Move</dd><dt>Space</dt><dd>Jump</dd><dt>Shift or C</dt><dd>Crouch</dd><dt>E</dt><dd>Get in or out of a vehicle. W A S D drives the way you look, Space is the buggy's handbrake and the bike's boost</dd><dt>Mouse</dt><dd>Aim and fire</dd><dt>Right button</dt><dd>Zoom with the rail, scope with the sniper (hold or toggle in Settings). The sniper zooms closer on a quick second press</dd><dt>1 to 9, Q, wheel</dt><dd>Change gun</dd><dt>V</dt><dd>Switch between first and third person</dd><dt>Enter or T</dt><dd>Chat with everyone; Enter sends</dd><dt>Tab</dt><dd>Scores</dd><dt>Esc</dt><dd>Pause and open this menu, or resume</dd></dl>
       <dl><dt>Controller</dt><dd>Left stick moves, right stick aims, R1 or R2 fires, Cross jumps, L2 or Circle crouches, Triangle changes gun, Square gets in or out of a vehicle, L1 zooms the rail and sniper (a quick second press zooms the sniper closer), pressing the left stick (L3) switches between first and third person, Select shows scores, Start plays and pauses. In this menu the left stick or D-pad moves, Cross chooses, Circle goes back to Fight, and left and right change a setting. Settings can change the buttons.</dd></dl>
       <p>Run over a glowing gun to pick it up. It holds a few shots and is lost when you die.</p>

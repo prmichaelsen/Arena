@@ -28,7 +28,8 @@ summary: >
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
   Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
-  practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about), practice boards (boards.js, board.js, board-look.js, pop-up target, moving target on a rail, target practice).
+  practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about), practice boards (boards.js, board.js, board-look.js, pop-up target, moving target on a rail, target practice),
+  the side of the joystick on a phone or tablet (touch-sides.js, Joystick side, left by default, swap sides).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -37,6 +38,7 @@ applies: >
   changing the arena game, adding a gun or level, planning the live demo
 seeded_questions:
   - "Which kill streaks and multi-kills does the announcer call?"
+  - "Which side is the joystick on, and how is it swapped?"
   - "What does Land Assist do, and how far off may a jump be?"
   - "What does Vehicle Assist do at each step of its scale?"
   - "Can crouching keep people from walking off a ledge in Arena?"
@@ -97,16 +99,22 @@ Players are on computers with a mouse and keyboard, or on a phone or tablet by t
 
 ## Touch controls
 
-For phones and tablets (`public/touch.js`). The originator asked for a joystick
-on the right and tap to fire on the left.
+For phones and tablets (`public/touch.js`). The joystick is on the left half and the
+right half aims and fires, as in Fortnite and Call of Duty Mobile. Settings has
+"Joystick side: Left / Right", kept on the device, which swaps the halves. Until
+2027-01-02 the joystick was on the right for everybody; whoever has never chosen a
+side gets the left. `public/touch-sides.js` holds the choice and everything that
+follows from it: the places of the buttons, of the texts at the bottom, and the
+words that name a side.
 
 | Touch | Does |
 |---|---|
-| Right half | a joystick appears under the thumb; push it to move, always at full speed |
-| Tap on the left half | fire |
-| Hold on the left half | keep firing |
-| Drag on the left half | aim |
-| Buttons | jump, crouch (stays down until pressed again), change gun, pause |
+| The joystick's half | a joystick appears under the thumb; push it to move, always at full speed |
+| Tap on the other half | fire |
+| Hold on the other half | keep firing |
+| Drag on the other half | aim |
+| Buttons, on the half that aims | jump, crouch (stays down until pressed again), change gun, scope, ride |
+| Buttons, at the top left | pause, chat, first or third person (beside crouch on an upright phone) |
 
 - Aiming by dragging and the buttons were added by the builder, not asked for.
 - Touch screens are detected from the pointer, and Fight or Resume closes the menu

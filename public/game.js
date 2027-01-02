@@ -41,6 +41,7 @@ import { edgeMarks, hitMarks } from './edge-marks.js';
 import { planet } from './planet.js';
 import { alien, lift } from './alien.js';
 import { touchPad } from './touch.js';
+import { touchSides } from './touch-sides.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
 import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
@@ -1188,6 +1189,7 @@ export function start(keep) {
   const picks = pickupChoice(chosen(local.getItem('arena-switch') ?? local.getItem('arena-pickup')));
   // The buttons and joystick on a touch screen. Turned off for playing with a controller, only the pause button stays.
   let overlay = local.getItem('arena-overlay') !== '0';
+  const sides = touchSides(local); // which half is the joystick
   const byPad = () => onPad || (touching && !overlay); // the hints name controller buttons
   const pickBar = pickupBar($('pick'));
   const gunButton = () => (byPad() ? `press ${hand.label('gun') || 'your change-gun button'}` : touching ? 'tap GUN' : 'press Q');
@@ -1204,7 +1206,7 @@ export function start(keep) {
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
     $('set-switch').value = picks.choice; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
-    $('set-overlay').checked = overlay; $('touch').classList.toggle('bare', !overlay);
+    $('set-overlay').checked = overlay; $('set-joystick').value = sides.stick; $('touch').classList.toggle('bare', !overlay);
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
   $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
@@ -1219,6 +1221,7 @@ export function start(keep) {
   }
   $('set-camera').onchange = (e) => setCamera(e.target.value);
   $('set-switch').onchange = (e) => { picks.choice = e.target.value; store('switch', keptAs(picks.choice)); showSettings(); };
+  $('set-joystick').onchange = (e) => sides.set(e.target.value);
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
@@ -1285,6 +1288,7 @@ export function start(keep) {
   }, { signal });
   document.addEventListener('mousedown', () => { if (loose) grab(); }, { signal });
   const pad = touchPad($('touch'), signal, {
+    isStick: sides.isStick,
     aim(dx, dy) { const k = sens * 2.5 / zoom; yaw -= dx * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * k)); },
     press(what, down) {
       if (what === 'jump') keys.Space = down && performance.now();
@@ -1361,7 +1365,7 @@ export function start(keep) {
   });
   $('pad-learn').onclick = () => hand.learn();
   // The guide to the guns and power-ups. The arrow keys leaf through it, unless something is being typed or chosen.
-  const manual = guide(document.querySelector('#menu [data-page=guide]'), { store: guns, at: was.guideAt, fire: () => (hand.name ? 'Press fire' : byTouch ? 'Tap the left side' : 'Left-click') });
+  const manual = guide(document.querySelector('#menu [data-page=guide]'), { store: guns, at: was.guideAt, fire: () => (hand.name ? 'Press fire' : byTouch ? sides.tap : 'Left-click') });
   const reading = () => tab === 'guide' && !locked() && !watching;
   document.addEventListener('keydown', (e) => { if (reading() && !chatting && !/^(INPUT|SELECT)$/.test(e.target.tagName) && /^Arrow(Left|Right)$/.test(e.code)) { e.preventDefault(); manual.turn(e.code === 'ArrowLeft' ? -1 : 1); } }, { signal });
   function drawPad() {
@@ -1532,7 +1536,7 @@ export function start(keep) {
     const show = lesson && alive && !over && !wheel && lesson.gun === weapon, w = S.WEAPONS[weapon];
     $('how').style.display = show ? '' : 'none'; if (!show) return;
     lesson.since ||= performance.now();
-    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? 'Tap the left side' : 'Left-click')
+    $('how').firstElementChild.textContent = (w.how ?? 'Left-click to fire.').replace('Left-click', byPad() ? 'Press fire' : touching ? sides.tap : 'Left-click')
       + (lesson.gun === 'sniper' ? ` ${scopeHint()}` : '');
     const pickKey = PICKS[Object.keys(S.WEAPONS).indexOf(weapon)];
     const shots = w.burst || sick() ? 'Never runs out' : `${ammo[weapon]} shots`;
