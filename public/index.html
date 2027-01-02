@@ -88,7 +88,7 @@
   #scope img { width: 88vmin; height: 88vmin; margin: -44vmin; opacity: .9 } /* drawn on Replicate: agent/design/mocks/sniper-reticle */
   #scope b { width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #ff1f3d }
   .scoped #scope { display: block } .scoped #cross { display: none }
-  #speed { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .8 }
+  #speed { grid-column: 1 / -1; min-height: 1.3em; text-align: center; font-size: 16px; opacity: .8 } /* as high while you are dead, or what stands above it (lower-third.js) would jump */
   #board { left: 50%; top: 50%; transform: translate(-50%,-50%); background: #0a0d1fe8; border: 1px solid #00e5ff; padding: 20px 28px; display: none; min-width: 420px }
   #board table { width: 100%; border-collapse: collapse } #board td, #board th { padding: 5px 12px; text-align: right } #board td:first-child, #board th:first-child { text-align: left }
   #menu { position: fixed; inset: 0; display: grid; align-content: start; justify-items: center; gap: 16px; padding: max(16px, calc(50vh - 414px)) 16px 16px; overflow: auto; scrollbar-gutter: stable both-edges; background: #05060dcc; text-align: center }

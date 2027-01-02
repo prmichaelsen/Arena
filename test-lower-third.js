@@ -92,6 +92,6 @@ console.log('Capture the Flag and Relic: for as long as it is held; nothing in a
     assert((box.top + box.bottom) / 2 > h * (w < h && touch ? 0.55 : 0.62), `too high, ${where}`);
   }
 }
-{ const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), page = read('public/game.js'); assert.match(page, /holding\(over \|\| watching \? null : cardOf\(mode, gm, \{ mine: myId, side: people\.get\(myId\)\?\.side, alive \}\)\)/); }
+{ const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), page = read('public/game.js'); assert.match(page, /holding\(over \|\| watching \? null : cardOf\(mode, gm, \{ mine: myId, side: people\.get\(myId\)\?\.side, alive \}\)\)/); assert.match(read('public/index.html'), /#speed \{[^}]*min-height/, 'the health is as high while I am dead'); }
 console.log('the card stands off the crosshair, the health and the buttons on 13 screens');
 process.exit(0);
