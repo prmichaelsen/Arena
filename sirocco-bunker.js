@@ -7,7 +7,7 @@
 // summary: >
 //   The bunker in the rock behind each base of ArenaCraft's Sirocco: how the rock is dug out for it, its rooms, corridors,
 //   trench, stairs, gun deck, hatch and crow's nest as boxes, and the routes bots take through it. Also: dig, bunker(),
-//   crags, shelf, rock path, firing slits, FLOOR, UPPER, DECK, TOP, NEST, sirocco base.
+//   crags, shelf, rock path, side door for the tunnel (sirocco-tunnel.js), firing slits, FLOOR, UPPER, DECK, TOP, NEST, sirocco base.
 // applies: >
 //   moving a wall, stair or room of the Sirocco bunkers, changing the rock behind a base
 // seeded_questions:

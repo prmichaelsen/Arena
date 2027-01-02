@@ -107,3 +107,9 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
     console.log(`sirocco tunnel ok: in twenty minutes bots went through the mouth ${through} times; seconds: ${JSON.stringify(been)}; longest still ${(longest / 1000).toFixed(1)} s at ${where}`);
   } finally { Date.now = real; }
 }
+{ // no hole in the picture of the hillside: along the edge of every square that is left out, rock boxes reach up to the edge of the picture beside it, or the building hides it
+  const { x: X, z: Z, step, w } = l.ground, h = [...l.ground.h]; for (const [k, y] of l.land.drawn) h[k] = y;
+  const crag = l.boxes.filter((b) => b.mil === 'crag'); assert.equal(l.land.gone.length, 8);
+  for (const k of l.land.gone) for (let i = 0; i <= 4; i++) { const back = k % w * step + X < 0 ? 0 : 1, x = X + (k % w + back) * step, j = Math.floor(k / w), z = Z + (j + i / 4) * step, y = h[j * w + k % w + back] + (h[(j + 1) * w + k % w + back] - h[j * w + k % w + back]) * i / 4; // the edge further back in the rock
+    if (Math.abs(z) < 37 || Math.abs(x) > 172) continue; assert(crag.some((b) => x > b.min[0] && x < b.max[0] && z > b.min[2] - 0.01 && z < b.max[2] + 0.01 && b.max[1] > y), `a hole in the rock over the mouth at ${[x, y.toFixed(1), z]}`); }
+}

@@ -12,7 +12,8 @@ summary: >
   the sides serve the team modes. Also: bunker, trench, corridors, firing
   slits, gun deck, hatch, crow's nest, sniper, radar dish, crags, rock path,
   baked light, half hexagon front, wings, angled walls, prisms,
-  sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
+  sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, sirocco-tunnel.js, bridge and tunnel into each base from the
+  gullies, on foot only, land.drawn, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
   side A, side B, sides, magenta base, cyan base, vehicles always on, no
   weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js,
   boulders, stuck bots, offWall, shut.
@@ -25,7 +26,8 @@ applies: >
   changing the Sirocco level, making a level with a side for each team,
   placing vehicles on a level, adding weather to a level, changing the
   bunkers at Sirocco's bases, building a room inside sloped ground,
-  moving a boulder on Sirocco, bots that stick on Sirocco
+  moving a boulder on Sirocco, bots that stick on Sirocco, building a
+  tunnel through sloped ground
 seeded_questions:
   - "How large is Sirocco, and what is where on it?"
   - "Why is Sirocco turned half round and not mirrored?"
@@ -37,6 +39,7 @@ seeded_questions:
   - "sirocco bunker base trench crow's nest"
   - "Why does nobody start inside Sirocco's bunkers?"
   - "Why did bots stick at a boulder on Sirocco?"
+  - "Where does the tunnel into Sirocco's base come out, and why there?"
   - "How is a wall at an angle made in ArenaCraft, where boxes cannot turn?"
 extras:
   lifecycle: decided
@@ -84,7 +87,8 @@ Seen from side A, with x east and z south:
   steeper on the other. Everything there can be driven over.
 - **The gullies** lie to the south: a plateau 7 m up, cut into three blocks.
   Vehicles drive between them. A ramp leads up each block and two bridges of
-  rock join them.
+  rock join them. A third, open bridge runs from the nearest block to a tunnel
+  into the base, described below.
 - **The Cut**, in the middle, runs between two mesas 11 m up. A bridge of rock
   joins their tops. Each side has one mesa close by, with an easy ramp, and
   the other further off.
@@ -157,8 +161,8 @@ the front on the right:
 ![the trench's mouth, the corridor, the command room, the view from the nest](sirocco/bunker.jpg)
 
 - **The trench is the only way in from the front.** Nothing leads straight
-  from the pad to the upper floor, so both the trench and the path at the back
-  get used.
+  from the pad to the upper floor, so the trench, the path at the back and the
+  tunnel from the gullies all get used.
 - **No vehicle gets into the trench.** Walls 1.1 m high stand along it, and two
   posts in each mouth let people through and nothing wider. One that fell in
   would be stuck.
@@ -176,6 +180,53 @@ the front on the right:
   vehicles, the jump pads, the guns and the health of the base are where they
   were. One rock tower north of the pad stands 5 m further on and is a little
   thinner, and the loop that bots drive passes a few metres further out.
+
+### The bridge and the tunnel from the gullies
+
+The originator, on a voice call on 2026-12-31 (23:27Z), about the block with the
++100 health beside the bridge to the Seismic Pulse: "I want a bridge from this
+mount that goes towards pink base and then tunnels through the brick there, and
+then is another access point into pink base. So it's kinda like it's a direct
+route into base, but you're kind of exposed because you have to travel across the
+bridge." Where the tunnel comes out was left to us.
+
+```
+  x  -178   -173  -168                                      -118
+        command room
+        +-door-+                                                    z  16
+        |landing > drop onto the stairs, to the lower floor             21
+        +------+  3.75 m
+        | steps|  down 3.25 m, going in                                 24
+        |      |                                                        39
+        +------+--+= = = = = = = = = = = = = = = = = = = [gully block]  41 to 54
+         tunnel  mouth    open bridge, 7 m up, 50 m long     7 m
+```
+
+- **It comes out on the upper floor,** on a landing over the foot of the stairs
+  on the south side, for side A. From there a door leads into the command room
+  and on to the firing slits and the hatch, and a step off the landing's open
+  edge leads down the stairs to the lower floor and the flag. The lower corridor
+  and the trench already have a way in from the front; the upper floor had only
+  the stairs and the hatch.
+- **The bridge has no walls and no roof.** Whoever crosses it is seen from the
+  pad, the field and the crow's nest. Vehicles pass under it. Its first three
+  stones and the last go down to the ground: under them the slope came so close
+  that bots were wedged there for minutes.
+- **On foot only.** Posts stand on the third stone, where the ground is already
+  4 m below, and again in the tunnel's mouth.
+- **The bunker's half-hexagon front is as it was.** The tunnel meets the
+  straight side wall behind the wing, 10 m west of the wing's end.
+- **The tunnel turns a corner,** so nobody can shoot from the bridge into the
+  base.
+- **The flag:** from the gully block the trench is as short a way to it, so bots
+  in Capture the Flag go by the trench. In a free-for-all they use the bridge.
+
+It is in `sirocco-tunnel.js`. The ground is a sheet of heights, so the tunnel is a
+trench in it with a roof. The hillside over it is drawn as it was before:
+`land.drawn` gives the picture the old heights, `land.gone` leaves out the squares
+the way goes through, and plain boxes just under the picture stop people and
+shots. `test-sirocco-tunnel.js` checks all of it, also that no wall inside is
+missing from the picture.
 
 ### How it is built
 
@@ -235,6 +286,7 @@ rules, and those still go first. On their own, people start on both sides.
 - The shape of the ground is in `sirocco-ground.js`, as lists for side A;
   `both` adds side B. What stands on it is in `level-sirocco.js`, where `B`,
   `item`, `gun`, `hp`, `park` and `way` put everything down twice.
+- The bridge and the tunnel are in `sirocco-tunnel.js`, for side A only.
 - The bunkers are in `sirocco-bunker.js`, also for side A only.
   `node tools/bunker-bots.js` plays bots alone and lists how long they were in
   each part of them and how long they stood still there.

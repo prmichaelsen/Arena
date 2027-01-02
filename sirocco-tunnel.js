@@ -73,7 +73,7 @@ export function tunnel({ B, way, SIDE, bridge, seen, floor }) {
   W(-167.4, -167.1, 0, TOP, Z0 - 0.7, Z0, 'hazard'); W(-167.4, -167.1, 0, TOP, Z1, Z1 + 0.7, 'hazard'); W(-167.4, -167.1, TOP, TOP + 0.7, Z0 - 0.7, Z1 + 0.7, 'hazard');
   W(-167.4, -167.25, 11.7, 12.2, Z0 - 0.6, Z1 + 0.6, 'glow', SIDE);                     // whose it is
   for (const z of [Z0 + 0.85, Z1 - 1.25]) W(-168.6, -168.2, HIGH, HIGH + 1.7, z, z + 0.4, 'hazard'); // and posts again, for a vehicle that got onto the bridge from the air
-  W(-170.4, -169, TOP + 1, 15, Z0 - 2, Z1 + 2.6, 'crag'); W(-172, -170.4, TOP + 1, 17.2, Z0 - 2, Z1 + 2.6, 'crag');
+  W(-170.4, -169, TOP + 1, 15, Z0 - 2, Z1 + 2.6, 'crag'); W(-172, -170.4, TOP + 1, 17.2, Z0 - 2, 42.4, 'crag'); W(-172, -170.4, TOP + 1, 18.8, 42.4, Z1 + 2.6, 'crag'); // as high as the edge of what is left out of the picture
 
   // ---------- where it meets the bunker: through the rock and the wall, onto a landing over the foot of the stairs, with a door to the command room ----------
   W(-177.4, -170.6, 14, 21.5, 22.8, 24.6, 'crag');
