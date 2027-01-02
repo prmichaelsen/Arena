@@ -35,11 +35,12 @@ export function hexDeck(tint, some) {
     const mid = four.reduce((m, p) => [m[0] + p[0] / 4, m[1] + p[1] / 4], [0, 0]);
     four.forEach((a, i) => { const b = four[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let n = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; if (n[0] * (a[0] - mid[0]) + n[1] * (a[1] - mid[1]) < 0) n = n.map((v) => -v); face([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], [n[0], 0, n[1]], side); });
   };
-  for (const { side, pts, cap } of slats()) {
+  for (const [nth, { side, pts, cap }] of slats().entries()) {
     const a = side * Math.PI / 3, way = [-Math.sin(a), Math.cos(a)], out = [Math.cos(a), Math.sin(a)], [p, q, r, s] = pts, lean = 1 / Math.sqrt(3);
     const at = ([x, z], along, up) => [x + way[0] * along + out[0] * up, z + way[1] * along + out[1] * up], skew = Math.sign((q[0] - p[0]) * way[0] + (q[1] - p[1]) * way[1]), end = Math.sign((r[0] - s[0]) * way[0] + (r[1] - s[1]) * way[1]), g = GAP * 2 * lean;
     const four = [at(p, g + skew * GAP * lean, GAP), at(q, g - skew * GAP * lean, -GAP), at(r, -g - end * GAP * lean, -GAP), at(s, -g + end * GAP * lean, GAP)], top = OVER - (cap ? 0 : some(0, 0.01));
-    c.set(tint()); if (cap) c.multiplyScalar(1.12); prism(four, top - (cap ? DEEP * 1.7 : DEEP), top, way);
+    c.set(tint()); if (cap) c.multiplyScalar(1.12); if (!nth) { some(0, 1); continue; } // the first is a knot inside the trunk, folded over itself
+    prism(four, top - (cap ? DEEP * 1.7 : DEEP), top, way);
   }
   // underneath: a beam from the trunk to every corner, and one below every edge
   for (let i = 0; i < 6; i++) {
@@ -50,14 +51,16 @@ export function hexDeck(tint, some) {
   return g;
 }
 
-// The boards of wooden lips: calls put(at, turn, size) for each, as a box. No board is much longer than 2.6 m, and at a corner they run on far enough to close it.
+// The boards of wooden lips: calls put(at, turn, size) for each, as a box. No board is much longer than 2.6 m, and at a corner they run on far enough to close it,
+// each into the other but for the last centimetre, and one a little lower than the next, as two faces in one plane flicker.
 export function lipBoards(lips, some, put) {
   for (const { y, pts, board } of lips) { if (!board) continue;
     const ring = pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1], way = pts.slice(1).map((b, i) => Math.atan2(b[0] - pts[i][0], b[1] - pts[i][1]));
-    const over = (i, j) => (i < 0 || j >= way.length ? (ring ? 0 : 0.03) : Math.min(0.12, THICK / 2 * Math.tan(Math.abs(Math.atan2(Math.sin(way[i] - way[j]), Math.cos(way[i] - way[j]))) / 2)));
+    const over = (i, j) => (i < 0 || j >= way.length ? (ring ? 0 : 0.03) : Math.min(0.12, -0.012 * !!(Math.abs(Math.sin(way[i] - way[j])) > 0.05) + THICK / 2 * Math.tan(Math.abs(Math.atan2(Math.sin(way[i] - way[j]), Math.cos(way[i] - way[j]))) / 2)));
     way.forEach((a, i) => {
+      const sunk = ring && i === way.length - 1 && i % 2 === 0 ? 0.024 : i % 2 * 0.012;
       const [p, q] = [pts[i], pts[i + 1]], d = [Math.sin(a), Math.cos(a)], from = -over(i - 1, i), to = Math.hypot(q[0] - p[0], q[1] - p[1]) + over(i, i + 1), n = Math.max(1, Math.round((to - from) / 2.6)), long = (to - from) / n;
-      for (let k = 0; k < n; k++) { const m = from + long * (k + 0.5), low = some(0, 0.012), up = LIP + 0.06; put([p[0] + d[0] * m, y + LIP - up / 2 - low, p[1] + d[1] * m], [Math.PI / 2, a, 0], [THICK - some(0, 0.01), long - (n > 1 ? 0.012 : 0), up]); }
+      for (let k = 0; k < n; k++) { const m = from + long * (k + 0.5), low = some(0, 0.006) + sunk, up = LIP + 0.06; put([p[0] + d[0] * m, y + LIP - up / 2 - low, p[1] + d[1] * m], [Math.PI / 2, a, 0], [THICK + 0.012 - some(0, 0.006), long - (n > 1 ? 0.012 : 0), up]); }
     });
   }
 }

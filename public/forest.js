@@ -51,7 +51,9 @@ export function grow(S, wood, world, clockU) {
   const kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), R = new THREE.Euler();
   const kind = (name, geo, mat, high_ = false, tall = false) => kinds.set(name, { geo, mat, high: high_, tall, tiles: new Map() }); // tall: a tower of a thing, skipped by how far off it is on the ground, or its square would be drawn from the middle of the map
   // `at` its foot, turned by [x, y, z] radians, stretched by [x, y, z], and tinted
+  let cards = 0; // ivy and creepers hang flat on one wall and over one another: each a little further out than the one before, or they flicker
   const put = (name, at, turn, size, tint = 0xffffff) => {
+    if (name === 'vine' || name === 'creeper') { const out = 0.009 * (cards++ % 6); at = [at[0] + Math.sin(turn[1]) * out, at[1], at[2] + Math.cos(turn[1]) * out]; }
     const k = kinds.get(name), key = `${Math.floor((at[0] + E) / TILE)} ${Math.floor((at[2] + E) / TILE)}`; if (!k.tiles.has(key)) k.tiles.set(key, []);
     k.tiles.get(key).push([M.compose(P.set(...at), Q.setFromEuler(R.set(turn[0], turn[1], turn[2], 'YXZ')), Z.set(...size)).toArray(), tint]);
   };
@@ -83,9 +85,10 @@ export function grow(S, wood, world, clockU) {
   sow(3400, (x, z, y, t) => { if (t < some(1.4, 3.4) || wet(x, z) && y < 0.12 || inside(x, z)) return; const k = some(0.6, 1.25); put('fern', [x, y - 0.03, z], [0, rnd() * 6, 0], [k, k * some(0.7, 1), k], foliage()); });
   sow(5200, (x, z, y, t) => { if (rnd() > 0.25 + t / 3 || y < 0.1 || inside(x, z)) return; const k = some(0.6, 1.3); put('grass', [x, y - 0.04, z], [0, rnd() * 6, 0], [k, k * some(0.5, 1), k], tone(some(0.16, 0.26), some(0.15, 0.4), some(0.55, 0.85))); });
   sow(1500, (x, z, y, t) => { if (t < 2.6 || y < 0.15 || inside(x, z, 0.6)) return; const k = some(0.7, 1.35); put('bush', [x, y - 0.1, z], [0, rnd() * 6, 0], [k, k * 0.85, k], foliage()); });
+  const pads = [], layer = (x, z, r) => { const under = pads.filter((p) => Math.hypot(p[0] - x, p[1] - z) < p[2] + r).map((p) => p[3]); let n = 0; while (under.includes(n)) n++; pads.push([x, z, r, n]); return n; }; // lily pads that overlap lie on one another
   for (const b of bogs) {
     for (let i = 0; i < b.r * 13; i++) { const a = rnd() * 6.3, r = b.r * some(0.8, 1.06), x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r, y = high(x, z); if (y < -0.45 || y > 0.3 || far(x, z) < 1.6 || Math.sin(a * 3 + b.x) < -0.3) continue; put('reed', [x, y - 0.05, z], [0, rnd() * 6, 0], [1, some(0.6, 1.1), 1], tone(some(0.13, 0.22), 0.3, some(0.55, 0.8))); }
-    for (let i = 0; i < b.r * 2.4; i++) { const x = b.x + some(-1, 1) * b.r, z = b.z + some(-1, 1) * b.r; if (!under(x, z) || high(x, z) > -0.12) continue; const n = 1 + Math.floor(rnd() * 4); for (let j = 0; j < n; j++) { const k = some(0.16, 0.42); put('lily', [x + some(-0.9, 0.9), b.y + 0.015 + j * 0.002, z + some(-0.9, 0.9)], [0, rnd() * 6, 0], [k, 1, k], tone(some(0.22, 0.32), 0.42, some(0.2, 0.34))); } }
+    for (let i = 0; i < b.r * 2.4; i++) { const x = b.x + some(-1, 1) * b.r, z = b.z + some(-1, 1) * b.r; if (!under(x, z) || high(x, z) > -0.12) continue; const n = 1 + Math.floor(rnd() * 4); for (let j = 0; j < n; j++) { const k = some(0.16, 0.42), u = x + some(-0.9, 0.9), v = z + some(-0.9, 0.9); put('lily', [u, b.y + 0.012 + 0.006 * layer(u, v, k * 1.1), v], [0, rnd() * 6, 0], [k, 1, k], tone(some(0.22, 0.32), 0.42, some(0.2, 0.34))); } }
   }
   // mushrooms that glow beside the trails, a few together
   for (const t of wood.trails) for (let i = 1; i < t.length; i++) { const [ax, az] = t[i - 1], [bx, bz] = t[i], len = Math.hypot(bx - ax, bz - az); for (let k = 2; k < len; k += some(4, 8)) { const s = (rnd() < 0.5 ? -1 : 1) * some(2, 3), x = ax + (bx - ax) * k / len - (bz - az) / len * s, z = az + (bz - az) * k / len + (bx - ax) / len * s;

@@ -24,6 +24,7 @@ import { below } from './ice-arch.js';
 import { burrow, inBurrow } from './ice-burrow.js';
 import { archEdges, boxEdges, hangers, hull } from './ice-hang.js';
 import { doors, grip, ribs, trunks, vein } from './ice-nest.js';
+import { apart } from './apart.js';
 import { arch, block, plane, sheet } from './ice-pieces.js';
 import { covered, extent, near, outside } from './ice-roof.js';
 import { grow, nest, resin, skin } from './ice-skin.js';
@@ -151,7 +152,7 @@ export function ice(world, S, land, later = []) {
   const shade = lights(S), jobs = [grow()], { put, tiles } = sorter(S), edges = [], L = S.LAND, inAir = (l) => (p, n) => (S.ground.height(p[0], p[2]) > p[1] + 0.4 ? DIM : l(p, n));
   // a canyon's floor is ground in one place and the roof of a tunnel in the next, and so are its walls: both have the same light
   const open = (p, n) => { const [x, y, z] = p.map((v, k) => v + n[k] * 0.6); return n[1] > -0.5 && y > -0.1 && !covered(L.roofs, x, y, z) && !below(L.arches, x, y, z) ? land.shine(x, p[1], z).clone() : shade(p, n); }, lit = inAir(shade), same = inAir(open), far = (p, n) => shade(p.map((v, k) => v + n[k] * 1.6), n), dark = (p, n) => shade(p, n).addScalar(0.08);
-  const rock = (shape, light = lit, sift) => put('ice', shape, light, sift), limb = (shape) => put('resin', shape, dark, false);
+  const own = apart(-0.02), rock = (shape, light = lit, sift) => put('ice', own(shape), light, sift), limb = (shape) => put('resin', shape, dark, false);
   for (const r of L.roofs) rock(slab(r, edges), same);
   for (const a of L.arches ?? []) { rock(arch(a)); edges.push(...archEdges(a)); }
   for (const b of L.blocks ?? []) rock(block(b));

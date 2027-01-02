@@ -27,6 +27,7 @@ import { belts } from './belts.js';
 import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.js';
 import { crateLook, wreck } from './crates.js';
 import { cranes } from './crane.js';
+import { LAYER, over as layer } from './over.js'; // `over` here is whether the match has ended
 import { worksSkins } from './works.js';
 import { shade, wanted as shadowsWanted, keep as keepShadows } from './shade.js';
 import * as perf from './performance-mode.js';
@@ -293,7 +294,7 @@ export function start(keep) {
     }
     // the boxes, drawn as armoured pieces (shapes.js)
     const { parts, lines } = build(S.boxes, S.scenery, S.ground ? S.ground.max[0] + 10 : S.look === 'swoop' ? S.bounds.max[0] : 0, !S.murk && !S.look);
-    for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, skin(new THREE.Color(colour), kind)));
+    for (const { colour, kind, geo } of parts) world.add(kind === 'beacon' ? beacon(geo, colour) : new THREE.Mesh(geo, layer(skin(new THREE.Color(colour), kind), LAYER[kind])));
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') gfx.piece('swoop', () => swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t)));
     if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires

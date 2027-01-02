@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import * as A from './forest-art.js';
 import { greatTops, greatTrees } from './forest-plan.js';
 export { leafless } from './forest-plan.js';
+import { CORNER } from './hex-deck.js';
 import { hexDeck, lipBoards } from './hex-look.js';
 
 const TILE = 66, CORAL = 0xff6f91;
@@ -49,10 +50,15 @@ export function walkLook(S, world) {
 
   greatTrees(w, put, tone, beam); // trunks, boughs, leaves and struts
   kind('deck', hexDeck(old, some), new THREE.MeshLambertMaterial({ map: wood.map, vertexColors: true }));
+  const laid = [];
   for (const f of w.floors) { // a platform; or planks across, on two long beams, whose ends go in under the platforms
-    if (f.hex) { put('deck', [f.hex.x, f.y, f.hex.z], [0, f.hex.turn * Math.PI / 2 + Math.floor(rnd() * 6) * Math.PI / 3, 0], [1, 1, 1]); continue; }
+    if (f.hex) { const low = laid.filter((o) => Math.abs(o.y - f.y) < 0.05 && Math.hypot(o.hex.x - f.hex.x, o.hex.z - f.hex.z) < 2 * CORNER).map((o) => o.up); let up = 0; while (low.includes(up)) up++; laid.push({ ...f, up }); // where two overlap at a corner one lies over the other
+      put('deck', [f.hex.x, f.y + up * 0.016, f.hex.z], [0, f.hex.turn * Math.PI / 2 + Math.floor(rnd() * 6) * Math.PI / 3, 0], [1, 1, 1]); continue; }
     const east = f.along === 0, [a0, a1, b0, b1] = east ? [f.x0, f.x1, f.z0, f.z1] : [f.z0, f.z1, f.x0, f.x1], at = (a, y, b) => (east ? [a, y, b] : [b, y, a]), n = Math.round((a1 - a0) / 0.46), each = (a1 - a0) / n;
-    for (let i = 0; i < n; i++) put('beam', at(a0 + each * (i + 0.5), f.y - 0.055 - some(0, 0.02), (b0 + b1) / 2 + some(-0.06, 0.06)), [Math.PI / 2, east ? some(-0.012, 0.012) : Math.PI / 2 + some(-0.012, 0.012), 0], [each * some(0.88, 0.95), b1 - b0 + some(-0.1, 0.12), 0.1], old());
+    for (let i = 0; i < n; i++) { // a plank that would end level with the outside of the lip over it goes on a little further, as two faces in one plane flicker
+      const y = f.y - 0.055 - some(0, 0.02), mid = (b0 + b1) / 2 + some(-0.06, 0.06), turn = [Math.PI / 2, east ? some(-0.012, 0.012) : Math.PI / 2 + some(-0.012, 0.012), 0], wide = each * some(0.88, 0.95), half = (b1 - b0 + some(-0.1, 0.12)) / 2, past = (v) => (Math.abs(v) < 0.018 ? 0.024 : v);
+      const lo = b0 - past(b0 - mid + half), hi = b1 + past(mid + half - b1); put('beam', at(a0 + each * (i + 0.5), y, (lo + hi) / 2), turn, [wide, hi - lo, 0.1], old());
+    }
     for (const b of [b0 + 0.35, b1 - 0.35]) beam(at(a0, f.y - 0.26, b), at(a1, f.y - 0.26, b), 0.26, tone(0.08, 0.2, 0.36));
   }
   lipBoards(S.lips, some, (at, turn, size) => put('beam', at, turn, size, tone(0.1, 0.24, some(0.58, 0.68))));

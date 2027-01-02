@@ -20,6 +20,7 @@
 // The shade on a floor round whatever stands on it: a soft dark rim, worked out once from the level's boxes and drawn as one piece.
 // It lies on floors only, never on people, so nobody is hidden by it.
 import * as THREE from 'three';
+import { over } from './over.js';
 
 const REACH = 1.1, DARK = 0.62, UP = 0.012; // metres from the wall until it is gone, how dark it is at the wall, metres above the floor
 
@@ -64,6 +65,6 @@ export function contact(boxes) {
   const all = rims(boxes), n = all.length / 4, pos = new Float32Array(n * 3), col = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { pos.set(all.slice(i * 4, i * 4 + 3), i * 3); col[i * 4 + 3] = all[i * 4 + 3]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  const m = new THREE.Mesh(g, over(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), 4));
   m.renderOrder = -0.4; return m;
 }

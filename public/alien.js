@@ -133,5 +133,5 @@ export function lift(world, { p }, clockU) {
   put(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 20), new THREE.MeshBasicMaterial({ color: 0x12052c }), 0);
   put(new THREE.RingGeometry(1.16, 1.4, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: violet.clone().multiplyScalar(1.35) }), 0.07);
   put(new THREE.CylinderGeometry(1.8, 1.3, COLUMN, 20, 1, true), new THREE.ShaderMaterial({ uniforms: { clockU, c: { value: violet } }, ...RISING, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), COLUMN / 2 + 0.06);
-  return put(new THREE.TorusGeometry(1.1, 0.07, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: violet.clone().lerp(new THREE.Color(0xffffff), 0.35) }), 0);
+  return put(new THREE.TorusGeometry(1.1, 0.085, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: violet.clone().lerp(new THREE.Color(0xffffff), 0.35) }), 0);
 }

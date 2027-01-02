@@ -64,7 +64,7 @@ for (const p of PIECES) assert(fs.existsSync(`assets/v2-${p.piece}-b.glb`), `no 
   const size = (piece) => { const b = fs.readFileSync(`assets/v2-${piece}-b.glb`), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)); return Object.fromEntries(j.nodes.map((x) => { const p = j.meshes[x.mesh].primitives[0]; return [x.name, j.accessors[p.indices ?? p.attributes.POSITION].count / 3]; })); };
   const sum = (k) => PIECES.reduce((n, p) => n + size(p.piece)[k], 0), [near, far] = [sum('near'), sum('far')]; console.log(`under the decks: ${near} triangles, ${far} from afar`); assert(near < 125000 && far < 25000, 'too much is spent under the bridges, where nobody looks');
   for (const p of ['low', 'tall', 'fin']) assert(size(p).near <= 900 && size(p).far <= 120, `${p} is there many times and must stay simple`);
-  const drawn = fs.readFileSync('public/swoop.js', 'utf8'); assert(/put\(ground, walkway\(art, true\)\)/.test(drawn) && /squares\(out\.walk, walkway\(art\)/.test(drawn), 'the floor and the bridges are not one surface');
+  const drawn = fs.readFileSync('public/swoop.js', 'utf8'); assert(/put\(ground, over\(walkway\(art, true\)/.test(drawn) && /squares\(out\.walk, over\(walkway\(art\)/.test(drawn), 'the floor and the bridges are not one surface');
   for (const r of ribs()) if (Math.abs(deck.y(r.x, r.z) - r.y) > 1e-9 || deck.sd(...(r.along === 'x' ? [r.x, r.z + r.half] : [r.x + r.half, r.z])) > -1.6) bad.push(`a joint across the walkway at ${r.x}, ${r.z} runs into its kerb`);
 }
 

@@ -6,6 +6,7 @@
 //   as over a tunnel, gone: squares that are left out of the picture, where a tunnel comes out (sirocco-tunnel.js), dusk: the sky from the horizon up, water: { y, half, colour, path }. All but the first two may be left out.
 import * as THREE from 'three';
 import { mode } from './performance-mode.js';
+import { over } from './over.js';
 
 const NOISE = `
   float hash3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -84,7 +85,7 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
   // wide parts that are all high up or deep down, as the top of the ice, are drawn as fans with no points within: [i, j, side] of the square a place belongs to
   const lump = (i, j) => { for (const s of [8, 4]) { const u = i - i % s, v = j - j % s; if (u + s > w - 1 || v + s > d - 1) continue; const k = `${u} ${v} ${s}`; if (!lumps.has(k)) { const all = []; for (let b = v; b <= v + s; b++) for (let a = u; a <= u + s; a++) all.push(h[b * w + a]); lumps.set(k, all.every(under.lump) && Math.max(...all) - Math.min(...all) < 9); } if (lumps.get(k)) return [u, v, s]; } return null; }, lumps = new Map();
   const fan = (u, v, s) => { const mid = [u + s / 2, v + s / 2], round = []; for (let k = 0; k < s; k++) round.push([u + s - k, v]); for (let k = 0; k < s; k++) round.push([u, v + k]); for (let k = 0; k < s; k++) round.push([u + k, v + s]); for (let k = 0; k < s; k++) round.push([u + s, v + s - k]); round.forEach((p, k) => tri(mid, p, round[(k + 1) % round.length])); };
-  const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = under?.skin?.(clockU) ?? stone(land);
+  const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = over(under?.skin?.(clockU) ?? stone(land), -1); // behind whatever lies on it
   for (let v = 0; v < d - 1; v += TILE) for (let u = 0; u < w - 1; u += TILE) {
     pos = []; nor = []; col = []; own = under ? [] : null;
     for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { if (gone.has(j * w + i) || under?.hidden?.(i, j)) continue; const q = under?.lump && lump(i, j); if (q) { if (i === q[0] && j === q[1]) fan(...q); continue; } tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }

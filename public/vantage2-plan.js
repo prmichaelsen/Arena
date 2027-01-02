@@ -129,7 +129,7 @@ const pair = (p) => [p, { ...p, at: [-p.at[0], p.at[1], -p.at[2]], turn: p.turn 
 const DEEP = 3.2, INTO = 3, spanX = (x0, y0, x1, y1, z) => P('span', (x0 + x1) / 2, (y0 + y1) / 2 - SKIN - DEEP, z, 11.6, DEEP, x1 - x0 + INTO, { turn: Math.PI / 2, slope: (y1 - y0) / (x1 - x0) }); // `slope`: rises this much a metre along its length
 const spanZ = (z0, y0, z1, y1, x) => P('span', x, (y0 + y1) / 2 - SKIN - DEEP, (z0 + z1) / 2, 11.6, DEEP, z1 - z0 + INTO, { slope: (y1 - y0) / (z1 - z0) });
 export const PIECES = [
-  under('centre', 0, 0, 33.4, 8, 33.4), P('tower', 0, 8, 0, 11.6, 9 - SKIN, 23.6), ...NESTS.map(([x, z, sx, sz, top]) => under('nest', x, z, 11.6, top + 6, 11.6, { mirror: [sx, sz] }, top)),
+  under('centre', 0, 0, 33.4, 8, 33.4), P('tower', 0, 8, 0, 11.6, 9 - SKIN, 23.6), ...NESTS.map(([x, z, sx, sz, top]) => under('nest', x, z, 11.6, top + 6, 11.6, { mirror: [sx, sz] }, top + 0.04)),
   ...pair(under('base', 0, 95, 39.4, 8, 23.4)), ...pair(under('side', 95, 0, 25.4, 10, 33.4)), ...pair(under('corner', 95, 95, 23.4, 12, 23.4)), ...pair(under('corner', -95, 95, 23.4, 8, 23.4)),
   ...[[54, 95, 10, 15], [-54, 95, 10, 15], [0, 54, 6, 15], [54, 0, 12, 15], [95, 50, 11, 11.4], [95, -50, 9, 11.4, -3], [23.5, 84.75, 8, 8], [-23.5, 84.75, 8, 8], [78.5, 14, 10, 7.6], [78.5, -14, 10, 7.6]].flatMap(([x, z, top, w, foot]) => pair(under('pier', x, z, w, top, w, {}, foot))), // `foot`: where the floor under it is, when it stands in a sunken court
   ...[spanZ(17, 8, 47, 6, 0), spanZ(61, 6, 83, 8, 0), spanX(17, 8, 47, 12, 0), spanX(61, 12, 82, 10, 0), spanX(20, 8, 47, 10, 95), spanX(61, 10, 83, 12, 95), spanX(-47, 10, -20, 8, 95), spanX(-83, 8, -61, 10, 95),

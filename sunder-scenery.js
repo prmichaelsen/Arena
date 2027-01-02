@@ -215,13 +215,13 @@ export function scenery(solids = []) {
   at('dam');
   patch(DAM, -153, -124, -70, 54); sign(DAM, -138, -15, 9, 3);
   at('shelf');
-  patch(SHELF, -122, -44, -66, -52); sign(SHELF, -70, -59, 5, 24);
+  patch(SHELF, -118, -44, -66, -52); sign(SHELF, -70, -59, 5, 24);
   at('spire');
   patch(SPIRE, -2, 66, -134, -76); sign(SPIRE, 12, -88, 9, 5, -Math.PI / 2);
   at('yard');
   patch(YARD, -108, -44, 30, 110); sign(YARD, -82, 72, 13, 4, Math.PI / 4);
   at('zig');
-  patch(ZIG, 72, 154, 22, 96); sign(ZIG, 138, 88, 8, 4);
+  patch(ZIG, 72, 154, 30, 96); sign(ZIG, 138, 88, 8, 4);
   at('arch');
   patch(ARCH, 112, 172, -56, 14); sign(ARCH, 150, 2, 9, 8);
   at('raft');

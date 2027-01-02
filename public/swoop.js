@@ -3,6 +3,7 @@
 // are cut from too. The canopies, piers, bridge spans, the tower, the claws of the rim and the cover are Meshy models
 // (agent/design/mocks/vantage-v2/); until they have loaded, or if they do not, plain blocks stand in their place.
 import * as THREE from 'three';
+import { over } from './over.js';
 import { fetchModel } from './stands.js';
 import { deck, uppers, rails, RAIL, slopes, ramps, rampWide, rampHigh, floor, rounded, lightAt, ribs, PIECES, CLAWS, HALF_SIZE, CORNER } from './vantage2-plan.js';
 import { outline, flat, wall, loops, field, rounder, fewer } from './swoop-shapes.js';
@@ -139,10 +140,10 @@ export function swoop(world, boxes, art, ready) {
     const part = new Map(); for (let i = 0; i < pos.length; i += 9) { const k = [0, 2].map((a) => Math.max(-1, Math.min(1, Math.round((pos[i + a] + pos[i + 3 + a] + pos[i + 6 + a]) / 3 / 75)))).join(' '); if (!part.has(k)) part.set(k, []); part.get(k).push(i); }
     for (const list of part.values()) { const take = (l, n) => { const x = new Float32Array(list.length * 3 * n); list.forEach((i, j) => { for (let c = 0; c < 3 * n; c++) x[j * 3 * n + c] = l[i / 3 * n + c]; }); return new THREE.BufferAttribute(x, n); }, g = new THREE.BufferGeometry(); g.setAttribute('position', take(pos, 3)); for (const [k, [l, n]] of Object.entries(more)) g.setAttribute(k, take(l, n)); g.computeVertexNormals(); put(done(g), m); }
   };
-  squares(out.shell, shiny(new THREE.MeshLambertMaterial({ color: T.shell }))); squares(out.dark, new THREE.MeshLambertMaterial({ color: T.dark }));
-  squares(out.light, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(0.85) }), { color: [tint.light, 3] });
-  squares(out.walk, walkway(art), { inside: [inside, 1] }, (g) => mapped(g, 6));
-  const ground = mapped(geometry(out.floor), 6); ground.computeVertexNormals(); ground.setAttribute('color', new THREE.Float32BufferAttribute(tint.floor, 3)); ground.setAttribute('inside', new THREE.Float32BufferAttribute(new Float32Array(out.floor.length / 3).fill(-9), 1)); put(ground, walkway(art, true)); // -9: no margin and no seams
+  squares(out.shell, shiny(new THREE.MeshLambertMaterial({ color: T.shell }))); squares(out.dark, over(new THREE.MeshLambertMaterial({ color: T.dark }), -1));
+  squares(out.light, over(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(0.85) }), 2), { color: [tint.light, 3] });
+  squares(out.walk, over(walkway(art), 1), { inside: [inside, 1] }, (g) => mapped(g, 6));
+  const ground = mapped(geometry(out.floor), 6); ground.computeVertexNormals(); ground.setAttribute('color', new THREE.Float32BufferAttribute(tint.floor, 3)); ground.setAttribute('inside', new THREE.Float32BufferAttribute(new Float32Array(out.floor.length / 3).fill(-9), 1)); put(ground, over(walkway(art, true), -2)); // -9: no margin and no seams
   const lining = mapped(geometry(out.pit), 6, true); lining.computeVertexNormals(); put(lining, new THREE.MeshLambertMaterial({ color: T.lining, map: art, emissive: T.lit, emissiveMap: art, emissiveIntensity: 0.26 }));
 
   // ---------- the models ----------
