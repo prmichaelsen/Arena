@@ -52,7 +52,7 @@ export function fireMarks(gm, at, people, eye, small = false) {
 
 // ---------- the line under the wave: lives and the vein ----------
 const CSS = `.fireline { display: inline-flex; align-items: center; gap: .5em; vertical-align: top; white-space: nowrap } .fireline > * { flex: none } .fireline svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000) }
-.fireline .lives { display: inline-flex; align-items: center; gap: .3em; color: #ff8f8f } .fireline .lives svg { fill: currentColor } .fireline .lives.none { color: #ff4a4a } .fireline .lives.none svg { fill: none } .fireline .out { color: #fff }
+.fireline .lives { display: inline-flex; align-items: center; gap: .3em; color: #ff8f8f } .fireline .lives svg { fill: currentColor } .fireline .lives.none { color: #ff4a4a } .fireline .lives.none svg { fill: none } .fireline .out { color: #fff } .touch .fireline.gone .much { display: none } .touch .fireline .out { overflow: hidden; text-overflow: ellipsis; max-width: 176px } /* a phone has no room for the metres beside a name */
 .fireline .vein { position: relative; width: 9.5em; height: .62em; border-radius: .31em; background: #0009; box-shadow: 0 0 0 1px #ffb25a88, 0 0 4px #000; overflow: hidden } .fireline .vein i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7a3c10, #ff9a2e); transition: width .3s linear } .fireline .vein u { position: absolute; left: 75%; top: 0; bottom: 0; width: 2px; background: #fff9 }
 .fireline.near .vein { box-shadow: 0 0 0 1px #ff4a4a, 0 0 6px #ff2a2a } .fireline.near .vein i { background: linear-gradient(90deg, #7a1410, #ff4a2e) } .fireline.near { color: #ff9a8a } .touch .fireline { gap: .4em } .touch .fireline .vein { width: 6.5em }
 .fireboard h3 { margin: 0 0 .7em; font-size: 1.1em; text-align: center } .fireboard tr.me { background: #ffffff1c }`;
@@ -64,14 +64,14 @@ export const near = (gm, long) => gm.front >= long * 0.75;
 // what the line says, in words
 export function lifeText(gm, mine, long, seen) {
   const lives = `${gm.lives || 'No'} ${gm.lives === 1 ? 'life' : 'lives'}`, out = gm.down.includes(mine);
-  return { out: out ? `You are out${seen ? `  ·  ${seen}'s view` : ' until the wave ends'}` : '', lives, vein: `${Math.floor(gm.front)} of ${Math.round(long)} m` };
+  return { out: out ? seen ? `Out  ·  ${seen}'s view` : 'Out until the wave ends' : '', lives, vein: `${Math.floor(gm.front)} of ${Math.round(long)} m` };
 }
 // Writes it into `node`. Returns what it says; the mode's other texts go there when this one is not called
 export function lifeLine(node, gm, mine, long, seen) {
   const doc = node.ownerDocument, t = lifeText(gm, mine, long, seen), said = [t.out || t.lives, t.vein].join('  ·  '), key = `${said}|${near(gm, long)}`; let line = node.firstElementChild;
   if (line?.dataset.fire !== key) {
     style(doc); const bar = el(doc, 'span', 'vein', el(doc, 'i'), el(doc, 'u')), old = line?.querySelector?.('.vein i')?.style.width; bar.firstChild.style.width = old || '0%';
-    line = el(doc, 'span', `fireline${near(gm, long) ? ' near' : ''}`, t.out ? el(doc, 'span', 'out', t.out) : el(doc, 'span', `lives${gm.lives ? '' : ' none'}`, icon(doc, ICONS.lives), t.lives), bar, el(doc, 'span', '', t.vein)); line.dataset.fire = key; line.setAttribute('role', 'img'); line.setAttribute('aria-label', `${t.out || `${t.lives} left for the team`}. The vein has grown ${t.vein}`); node.replaceChildren(line);
+    line = el(doc, 'span', `fireline${near(gm, long) ? ' near' : ''}${t.out ? ' gone' : ''}`, t.out ? el(doc, 'span', 'out', t.out) : el(doc, 'span', `lives${gm.lives ? '' : ' none'}`, icon(doc, ICONS.lives), t.lives), bar, el(doc, 'span', 'much', t.vein)); line.dataset.fire = key; line.setAttribute('role', 'img'); line.setAttribute('aria-label', `${t.out || `${t.lives} left for the team`}. The vein has grown ${t.vein}`); node.replaceChildren(line);
   }
   const w = `${(100 * Math.min(1, gm.front / long)).toFixed(1)}%`, fill = line.querySelector('.vein i'); if (fill.style.width !== w) fill.style.width = w; return said;
 }

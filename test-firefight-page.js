@@ -58,7 +58,7 @@ const gm = (o) => ({ wave: 1, of: WAVES.length, foes: 9, coming: 4, lives: 6, fr
   assert.equal(reason({ why: 'vein', wave: 6 }), 'Lost in wave 6 of 9: the vein reached your base'); assert.match(reason({ why: 'lives', wave: 2 }), /Lost in wave 2 of 9: .* out of lives/); assert.match(reason({ why: 'waves', wave: 9 }), /all 9 waves/);
 }
 { // the line and the end table
-  assert.deepEqual(lifeText(gm({ lives: 1, front: 38.7 }), 1, 134.8), { out: '', lives: '1 life', vein: '38 of 135 m' }); assert.equal(lifeText(gm({ lives: 0, down: [1] }), 1, 134.8, 'Bob').out, "You are out  ·  Bob's view"); assert.equal(lifeText(gm({ lives: 0, down: [2] }), 1, 134.8).lives, 'No lives');
+  assert.deepEqual(lifeText(gm({ lives: 1, front: 38.7 }), 1, 134.8), { out: '', lives: '1 life', vein: '38 of 135 m' }); assert.equal(lifeText(gm({ lives: 0, down: [1] }), 1, 134.8, 'Bob').out, "Out  ·  Bob's view"); assert.equal(lifeText(gm({ lives: 0, down: [2] }), 1, 134.8).lives, 'No lives');
   assert(!near(gm({ front: 100 }), 134) && near(gm({ front: 101 }), 134));
   const r = ranks({ did: { 1: [3, 120.4], 2: [9, 500], 4: [3, 300] } }, [{ id: 1, name: 'a' }, { id: 2, name: 'b' }, { id: 3, name: 'c' }, { id: 4, name: 'd' }]); assert.deepEqual(r.map((x) => [x.name, x.slain, x.health]), [['b', 9, 500], ['d', 3, 300], ['a', 3, 120], ['c', 0, 0]]);
 }
