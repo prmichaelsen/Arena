@@ -79,8 +79,8 @@ export function bombStatus(gm, who, mine, side, clock) {
   const it = by ? (by === mine ? 'You have the bomb: plant it on A or B' : `${who(by)} has the bomb`) : loose ? `${ours ? 'Pick up the bomb' : 'Nobody has the bomb'}${bomb.left !== undefined ? `, ${Math.ceil(bomb.left / 1000)} s left` : ''}` : 'Attack: plant the bomb on A or B';
   return `${ours ? '' : `${TEAMS[gm.attack]?.name} attacks  ·  `}${it}${time}`;
 }
-export const START = ['You attack: get the bomb', 'You defend A and B'];
-const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ENDED = ['Round won', 'Round lost'], SAID = ['You won the round', 'You lost the round'] /* "Round won" sounds like "Round one" */, MINE = 'You have the bomb', LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
+export const START = ['You attack: get the bomb', 'You defend A and B'], MINE = 'You have the bomb';
+const REASONS = { boom: 'The bomb went off', safe: 'Bomb defused', held: 'No bomb planted' }, ENDED = ['Round won', 'Round lost'], SAID = ['You won the round', 'You lost the round'] /* "Round won" sounds like "Round one" */, LOOSE = 'Bomb dropped', HOME = 'The bomb is back at the start', planted = (site) => `Bomb planted on ${'AB'[site]}`;
 export const BOMB_LINES = [...Object.values(REASONS), ...SAID, ...START, MINE, LOOSE, HOME, planted(0), planted(1)]; // recorded in assets/voice/
 // What to tell of an event: { big, sub, ms, note, sound, lines }, `sub` under the large text, `lines` for the announcer. The defenders are not told who has the bomb.
 export function bombNews(m, { mine, side, name, attack }) {

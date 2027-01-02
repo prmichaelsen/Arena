@@ -16,7 +16,7 @@
 //   - "round countdown three two one go page"
 // @scry.entry.end
 // When the next round begins is in every snapshot as gm.go, from the respawn on (../round-break.js).
-import { START as BOMB } from './bomb.js';
+import { START as BOMB, MINE } from './bomb.js';
 import { half } from './news.js';
 import { NUMBERS } from './outbreak-countdown.js';
 import { START as OUTBREAK } from './outbreak-voice.js';
@@ -25,9 +25,10 @@ const NEXT = 'Next round', GO = 'Go', FROM = 3;
 export const BREAK_LINES = [NEXT, ...NUMBERS.slice(0, FROM), GO];
 
 // What I am to do in the round that `gm` tells of; undefined for someone who watches. All of it is recorded, for the start of a match.
-export function roleOf(mode, gm, side) {
+// `me`: my id, as whoever stands where the bomb lies has it at "Go".
+export function roleOf(mode, gm, side, me) {
   if (side === undefined) return undefined;
-  return mode === 'outbreak' ? OUTBREAK[side] : mode === 'bomb' ? BOMB[+(side !== gm.attack)] : mode === 'advance' ? half(side === gm.attack) : undefined;
+  return mode === 'outbreak' ? OUTBREAK[side] : mode === 'bomb' ? (me && gm.marks?.some((m) => m.k === 'bomb' && m.by === me) ? MINE : BOMB[+(side !== gm.attack)]) : mode === 'advance' ? half(side === gm.attack) : undefined;
 }
 
 // `say` cuts off what is being said, `next` is a lastWord() (outbreak-voice.js), `turn` says a line after those before it; role(gm): roleOf() for me.
