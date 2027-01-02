@@ -85,12 +85,13 @@ import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
 import { beacon } from './beacon.js';
 import { levelOf } from './gone-levels.js';
-import { FLAG_LINES, caller, flagNews } from './flag.js';
-import { COUNT_LINES, OUTBREAK_LINES, lastWord, tellOutbreak } from './outbreak-voice.js';
+import { announcer } from './announcer.js';
+import { caller, flagNews } from './flag.js';
+import { COUNT_LINES, tellOutbreak } from './outbreak-voice.js';
 import { TALLY_LINES, countdown } from './outbreak-countdown.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
-import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
+import { drawMark, feedLine, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 import { panes } from './thin-ice.js';
 import { melt } from './ice-melt.js';
 import { kerbs } from './lip-look.js';
@@ -355,33 +356,12 @@ export function start(keep) {
   if (ac) loadDash();
   $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
-  // The announcer's lines, recorded in assets/voice/ and named after their words. A person's "<name> wins"
-  // is made by the server while they play, so it is fetched as soon as the name is known.
-  const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, ...OUTBREAK_LINES, 'Hill moved', 'Double kill', 'Rampage', 'First blood', 'You win', 'Fight', 'We have a winner',
-    'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Ice Caverns', 'Sandbox',
-    ...['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'].map((n) => `${n} wins`)];
-  const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
-  let saying = null, saidAt = 0; // saidAt: when the line being said is over
-  function loadLine(text, url = lineFile(text)) {
-    if (!ac || voice[text] || asked.has(text)) return;
-    asked.add(text);
-    fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { voice[text] = c; })
-      .catch((e) => console.warn(`no clip for "${text}"`, e.message));
-  }
-  const loadWin = (name) => { if (!LINES.includes(`${name} wins`)) loadLine(`${name} wins`, `/wins?name=${encodeURIComponent(name)}`); };
-  const hush = () => { saying?.stop(); saying = null; };
-  function loadVoice() { for (const t of LINES) loadLine(t); for (const w of people.values()) if (!w.bot && !w.beast) loadWin(w.name); }
-  // Says a line, or the general one if that one is not here. Nothing waits for a clip.
-  const flagCalls = caller((text) => { if (!voice[text]) return 0; say(text); return voice[text].duration; });
-  function say(text) {
-    const buffer = voice[text] || voice[/ wins!?$/.test(text) ? 'We have a winner' : 'Fight'];
-    if (!ac || muted || !buffer) return;
-    hush(); saying = ac.createBufferSource(); saying.buffer = buffer; saying.connect(master); saying.start(); saidAt = performance.now() + buffer.duration * 1000;
-  }
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
-  const sayHere = (text) => { if (voice[text]) say(text); }, next = lastWord({ busy: () => saidAt - performance.now(), say: sayHere, after: inGame }); // next: once the line being said is over
-  const loadCounts = () => { for (const t of [...COUNT_LINES, ...TALLY_LINES]) loadLine(t); };
-  const tally = countdown({ say: sayHere, next, busy: () => saidAt - performance.now(), hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
+  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master }), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
+  const flagCalls = caller((text) => { if (!voice.has(text)) return 0; say(text); return voice.has(text); });
+  const loadCounts = () => voice.fetch([...COUNT_LINES, ...TALLY_LINES]);
+  const tally = countdown({ say: sayHere, next, busy: voice.busy, hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
   function clip(name, vol, at, bass = 0) {
@@ -853,7 +833,7 @@ export function start(keep) {
     who(m) {
       roster(m);
       for (const id of [...people.keys()]) if (!m.ps.some((w) => w.id === id)) drop(id);
-      for (const w of m.ps) if (!w.bot && !w.beast) loadWin(w.name);
+      for (const w of m.ps) if (!w.bot && !w.beast) voice.win(w.name);
       for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
         const old = people.get(w.id); if (!old || (old.c === w.c && old.team === w.team && old.side === w.side && old.beast === w.beast)) continue;
         const turned = w.id === myId && old.side === 'well' && w.side === 'sick';
@@ -970,7 +950,7 @@ export function start(keep) {
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; streak = 0; clearFlying(); asked.clear(); if (ac) loadVoice(); tally.clock(null); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
+      over = false; bloodDrawn = false; streak = 0; clearFlying(); voice.again(); if (ac) loadVoice(); tally.clock(null); announce(m.name || 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },

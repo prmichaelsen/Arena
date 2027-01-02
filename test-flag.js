@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import * as S from './public/shared.js';
 import { MODES } from './public/modes.js';
 import { status } from './public/objective.js';
+import { LINES } from './public/announcer.js';
 import { FLAG_LINES, caller, flagNews } from './public/flag.js';
 import { lineFile } from './public/teams.js';
 import { graph, route } from './paths.js';
@@ -118,7 +119,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   assert.equal(say(gm(at, { by: 7 }), 7, 0), 'Bring it home: your magenta ring  ·  1:01'); assert.equal(say(gm({ by: 9 }, { by: 7 }), 7, 0), 'It counts once your own flag is home. Now: P9 has it  ·  1:01');
   assert.equal(say(gm(at, { left: 11200 }), 1, 1), 'Your flag: dropped, home in 12 s  ·  Enemy flag: home  ·  1:01'); assert.match(say(gm(at, { by: 7 }), 0, undefined), /^Magenta flag: home  ·  Cyan flag: P7 has it/);
   assert.equal(say({ ...gm(at, at), hint: true }, 1, 1), 'You are Cyan. Take the magenta flag and bring it home, to your own cyan flag  ·  1:01'); assert(MODES.flag.teams);
-  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), told = page.match(/    flag\(m\) \{.*/)[0]; assert(!told.includes('big('), 'nothing large on the screen'); assert.match(page, /LINES = \[[^\]]*FLAG_LINES/);
+  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), told = page.match(/    flag\(m\) \{.*/)[0]; assert(!told.includes('big('), 'nothing large on the screen'); for (const t of FLAG_LINES) assert(LINES.includes(t), t);
   // the announcer, from each side; whoever only watches hears nothing
   const line = (what, team, side) => flagNews({ what, team, by: 9 }, { side, name: who }).line;
   assert.deepEqual(['take', 'drop', 'score', 'return', 'back'].map((w) => [line(w, 0, 0), line(w, 0, 1), line(w, 0, undefined)]), [['Your flag was taken', 'Enemy flag taken', null], ['Your flag was dropped', 'Enemy flag dropped', null], ['Enemy captured your flag', 'Enemy flag captured', null], ['Your flag is home again', null, null], ['Your flag is home again', null, null]]);

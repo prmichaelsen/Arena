@@ -16,6 +16,7 @@
 // hold it, and it has the colour of whoever holds it. `node test-hill.js`. How it scores is in test-modes.js; tools/hill-bots.js measures the bots.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { LINES } from './public/announcer.js';
 import * as S from './public/shared.js';
 import { HILL_R, HILL_WIDE } from './public/modes.js';
 import { outline, tintOf } from './public/objective.js';
@@ -71,7 +72,7 @@ const DT = 1 / 60, SMALL = { pocket: 10, moonshot: 8.5, mirewood: 6.25 };
   const run = (secs) => { for (let i = 0; i < secs / DT; i++) { now += DT * 1000; game.tick(DT, now); } }, { id } = game.join('Me', 'key'); game.enter(id, false);
   run(MOVE / 1000 - 1); assert.equal(said().length, 0, 'not for the first circle'); const zone = () => log.findLast((m) => m.t === 's').gm.marks[0].p, was = zone();
   run(2); assert.deepEqual(said(), [{ t: 'hill', what: 'move' }]); assert.notDeepEqual(zone(), was); run(MOVE / 1000); assert.equal(said().length, 2);
-  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'); assert.match(page, /LINES = \[[^\]]*'Hill moved'/); assert.match(page, /hill\(\) \{ announce\('Hill moved'\)/);
+  const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'); assert(LINES.includes('Hill moved')); assert.match(page, /hill\(\) \{ announce\('Hill moved'\)/);
   assert(fs.statSync(new URL('assets/voice/hill-moved.mp3', import.meta.url)).size > 10000, 'the recording is there');
   console.log('the announcer says "Hill moved" once each time it moves');
 }

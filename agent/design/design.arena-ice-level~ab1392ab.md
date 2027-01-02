@@ -546,7 +546,7 @@ Cavern makes more sense". The announcer says the name when a match starts.
 The level's id stays `ice`, so rooms and votes that name it keep working.
 
 To rename it: `name` in `level-ice.js`, a new recording in `assets/voice/`
-(`tools/tts.sh`) and its line in `LINES` in `public/game.js`.
+(`tools/tts.sh`) and its line in `LINES` in `public/announcer.js`.
 
 These were the names to choose from, his three first.
 

@@ -85,6 +85,6 @@ st.nextMode = { id: 'outbreak', at: now }; run(1); assert.equal(sick().length, 1
 { // the page and the recordings
   for (const t of NUMBERS) assert(length(t) > 400 && length(t) < 950, `"${t}" takes ${length(t)} ms`); for (const t of TALLY_LINES) assert(fs.existsSync(file(t)), t); assert(length(WON) < REST, 'it is over before the next round');
   const js = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8');
-  assert.match(js, /\[\.\.\.COUNT_LINES, \.\.\.TALLY_LINES\]\) loadLine/); assert.match(js, /tally\.clock\(over \|\| mode !== 'outbreak' \? null : gm\)/); assert.match(js, /tally\.news\(m, myId\)/); assert.match(js, /if \(over \|\| !tally\.counting\(\)\) say\(text\)/);
+  assert.match(js, /voice\.fetch\(\[\.\.\.COUNT_LINES, \.\.\.TALLY_LINES\]\)/); assert.match(js, /tally\.clock\(over \|\| mode !== 'outbreak' \? null : gm\)/); assert.match(js, /tally\.news\(m, myId\)/); assert.match(js, /if \(over \|\| !tally\.counting\(\)\) say\(text\)/);
 }
 console.log('Outbreak: "Ten" to "One" with the clock, then "Survivors win this round" and "Next round"; it stops when the last survivor turns');

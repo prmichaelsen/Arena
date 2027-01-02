@@ -13,7 +13,7 @@
 //   - "From how many survivors on does the announcer count?"
 //   - "outbreak announcer lines"
 // @scry.entry.end
-// Recorded in assets/voice/. The first three are in LINES in game.js; the counts are fetched only when Outbreak is played.
+// Recorded in assets/voice/. The first three are in LINES in announcer.js; the counts are fetched only when Outbreak is played.
 export const INFECTED = 'Infected', START = { sick: 'You start infected', well: 'Survive' };
 export const OUTBREAK_LINES = [INFECTED, START.sick, START.well];
 // Ten at most: with more than that left the end is far off and people turn faster than a line is said. The status line always has the number.

@@ -16,6 +16,7 @@
 // The first Vantage and Vantage V2 are gone, and whatever still names them gets the Vantage there is now, vantage3 (public/gone-levels.js). `node test-gone-levels.js`
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { LINES } from './public/announcer.js';
 import * as S from './public/shared.js';
 import { levelOf, updateSaved } from './public/gone-levels.js';
 import { MODES } from './public/modes.js';
@@ -70,7 +71,7 @@ for (const id of GONE) { // a room saved on one, in every mode, in the middle of
 }
 { // the page: a level picked before pressing Fight, from a menu that still had it
   const page = fs.readFileSync('public/game.js', 'utf8'); assert(/menu\?\.some\(\(m\) => m\.id === wish\)\) wishFor\(levelOf\(/.test(page), 'a choice made before joining is not brought up to date');
-  const { name } = levels.find((l) => l.id === 'vantage3'); assert(page.match(/const LINES = \[[^;]*/)[0].includes(`'${name}'`), `the announcer does not load "${name}"`);
+  const { name } = levels.find((l) => l.id === 'vantage3'); assert(LINES.includes(name), `the announcer does not load "${name}"`);
   assert(fs.statSync(new URL(`.${lineFile(name)}`, import.meta.url)).size > 10000, `no recording of "${name}"`);
 }
 console.log('a saved room, a choice, a next level and a vote that name them go on with the Vantage there is now');
