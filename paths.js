@@ -75,6 +75,8 @@ export function graph(level) {
   }
   const hop = level.free ? S.SPEED * 2 * S.JUMP / S.GRAVITY * 0.55 : 0; // a bot at a run clears more than that (mindTheGap in sim.js)
   nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && !inside.has(i) && !inside.has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) link(i, j); }));
+  // `shut` of a level: [from, to], links that only a walker on the very line from one to the other gets along; bots come up to 1.3 m beside it
+  for (const ends of level.shut ?? []) { const [i, j] = ends.map((p) => nodes.findIndex((q) => flat(p, q) < 1 && Math.abs(p[1] - q[1]) < 1)); links[i]?.delete(j); }
   return { nodes, links, inside, crawls: level.crawls, slow: new Map(), low: level.low ?? -Infinity, pits: level.low !== undefined };
 }
 

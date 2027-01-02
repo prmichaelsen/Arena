@@ -5,6 +5,7 @@
 import { hash, near } from './canyon-ground.js';
 import { HALF_X, HALF_Z, EDGE_X, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
 import { bunker, ROOMS, FLOOR, PAD, NEST } from './sirocco-bunker.js';
+import { CLIMB } from './public/terrain.js';
 
 export function sirocco(rules) {
   const X = -HALF_X, Z = -HALF_Z, step = STEP, w = HALF_X * 2 / step + 1, d = HALF_Z * 2 / step + 1, h = [];
@@ -78,18 +79,28 @@ export function sirocco(rules) {
   way([bx - 7, by + 0.25, 0], [bx + 9, by + 0.25, 0], on(bx + 13, 0)); for (const s of [1, -1]) way([bx + 8.5, by + 0.25, 13.5 * s], on(-117, 14 * s), on(-116.5, 24 * s), on(-124, 31 * s));
   // off the top of the trench's outer wall, where nobody saw a point of the routes and bots jumped at the bunker's side
   const hops = [-160.5, -154, -147.5, -140, -134.5, -128, -122].flatMap((x) => [22.8, -22.8].map((z) => [[x, PAD + 1.1, z], on(x, z * 1.2, 0.02)])).flatMap(([a, b]) => [[a, b], [turned(a), turned(b)]]);
+  // up the flank of a slope where only the exact line can be walked: a little beside it bots slid into the corner at its foot, turned back and came again, for minutes
+  const shut = [[[-6, -72], [-15.5, -64.5]], [[-6, -84], [-20, -70]], [[-54, 60], [-66, 72]], [[-102, 48], [-113.8, 54.5]]].map((l) => l.map(([x, z]) => on(x, z))).flatMap((l) => [l, l.map(turned)]);
   const half = [[-141, 37], [-120, 32], [-109, 23], [-99, 12], [-97, -8], [-99, -32], [-94, -62], [-60, -86], [-32, -96], [0, -98], [30, -102], [52, -107], [80, -97], [93, -86], [106, -75], [132, -67], [144, -46]], track = [...half, ...half.map(([x, z]) => [-x, -z])].map(([x, z]) => on(x, z));
   ways.push([...track, track[0]]);
 
   // ---------- boulders, strewn by a fixed throw of the dice wherever nobody walks, drives, starts or lands ----------
   const keep = [...ways.map((l) => [l.map((p) => [p[0], p[2]]), 7]), ...RAMPS.map((r) => [[r[0], r[1]], 9])];
   const spots = [...items, ...pads].map((i) => i.p).concat(spawns, pads.map((p) => p.to)), stones = [];
+  // A boulder beside a slope too steep to walk on leaves a lane of LANE metres there, or it leans against the slope. In a narrower gap bots that came
+  // running ran into the boulder's corner, turned back and came again, for up to 40 s (the one by the foot of the mesa, 2027-01-02)
+  const LANE = 3, steep = (x, z) => Math.hypot(at(x + 0.05, z) - at(x - 0.05, z), at(x, z + 0.05) - at(x, z - 0.05)) > CLIMB * 0.1;
+  const offWall = (x, z, wide, deep) => {
+    const gap = (x, z) => { let best = [Infinity]; for (const [dx, dz, half, side] of [[1, 0, wide / 2, deep], [-1, 0, wide / 2, deep], [0, 1, deep / 2, wide], [0, -1, deep / 2, wide]]) for (let t = -0.5; t <= 0.5; t += 0.1) for (let d = 0.1; d < LANE; d += 0.1) if (steep(x + dx * (half + d) + dz * t * side, z + dz * (half + d) + dx * t * side)) { if (d < best[0]) best = [d, dx, dz]; break; } return best; };
+    for (let i = 0, [nx, nz] = [x, z]; i < 12; i++) { const [d, dx, dz] = gap(nx, nz); if (d === Infinity) return [nx, nz]; if (d < 0.2) break; nx -= dx * 0.5; nz -= dz * 0.5; }
+    return [x, z];
+  };
   for (let i = 0; stones.length < 38 && i < 4000; i++) {
     const x = -160 + hash(i, 7) * 160, z = -114 + hash(i, 19) * 228, size = 2.4 + hash(i, 31) ** 2 * 3.6, clear = size / 2 + 3;
     if (Math.hypot(x, z) < 14 || Math.hypot(x - bx, z) < BASE.r + 6 || Math.abs(at(x + 2, z) - at(x - 2, z)) + Math.abs(at(x, z + 2) - at(x, z - 2)) > 2.2) continue; // on fairly level ground
     if (keep.some(([l, far]) => near(l, x, z) < far) || spots.some((p) => Math.hypot(p[0] - x, p[2] - z) < clear + 1.5) || stones.some((s) => Math.hypot(s[0] - x, s[1] - z) < 13) || TOWERS.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 3)) continue;
-    stones.push([x, z]); const tall = size * (0.55 + hash(i, 43) * 0.35);
-    B(Math.round(x * 10) / 10, at(x, z) - 1.2, Math.round(z * 10) / 10, size, tall + 1.2, size * (0.8 + hash(i, 57) * 0.4), SAND, STONE);
+    stones.push([x, z]); const tall = size * (0.55 + hash(i, 43) * 0.35), deep = size * (0.8 + hash(i, 57) * 0.4), [sx, sz] = offWall(x, z, size, deep);
+    B(Math.round(sx * 10) / 10, at(sx, sz) - 1.2, Math.round(sz * 10) / 10, size, tall + 1.2, deep, SAND, STONE);
   }
 
   // which half is whose: the middle of its base, and where its people start (sim.js uses them in a team mode; team 0 is magenta, side A)
@@ -98,5 +109,5 @@ export function sirocco(rules) {
   return { id: 'sirocco', name: 'Sirocco', card: 'card-sirocco-1.jpg', about: 'Open desert with a base at each end, a buggy and two hover bikes at both.', sky: 0x274a63, fill: 10,
     fog: { colour: 0xb4966c, near: 110, far: 620 },
     land: { rooms: ROOMS, prisms, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, hops, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
+    ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, hops, shut, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
 }

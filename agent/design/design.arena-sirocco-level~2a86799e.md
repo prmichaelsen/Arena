@@ -14,7 +14,8 @@ summary: >
   baked light, half hexagon front, wings, angled walls, prisms,
   sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
   side A, side B, sides, magenta base, cyan base, vehicles always on, no
-  weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js.
+  weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js,
+  boulders, stuck bots, offWall, shut.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sirocco", "desert", "topic:vehicles", "vehicles", "topic:fog", "fog", "topic:teams", "teams", "topic:bunker", "bunker"]
 rationale: >
   The ground is worked out from lists of shapes, and both halves come from
@@ -23,7 +24,8 @@ rationale: >
 applies: >
   changing the Sirocco level, making a level with a side for each team,
   placing vehicles on a level, adding weather to a level, changing the
-  bunkers at Sirocco's bases, building a room inside sloped ground
+  bunkers at Sirocco's bases, building a room inside sloped ground,
+  moving a boulder on Sirocco, bots that stick on Sirocco
 seeded_questions:
   - "How large is Sirocco, and what is where on it?"
   - "Why is Sirocco turned half round and not mirrored?"
@@ -34,6 +36,7 @@ seeded_questions:
   - "How is a room built inside rock when the ground is a sheet of heights?"
   - "sirocco bunker base trench crow's nest"
   - "Why does nobody start inside Sirocco's bunkers?"
+  - "Why did bots stick at a boulder on Sirocco?"
   - "How is a wall at an angle made in ArenaCraft, where boxes cannot turn?"
 extras:
   lifecycle: decided
@@ -237,5 +240,12 @@ rules, and those still go first. On their own, people start on both sides.
   each part of them and how long they stood still there.
 - `test-sirocco.js` checks the size, that both sides match, that every place
   can be reached and left on foot, that each of the six vehicles can be got
-  into and driven off, the sides, the clear air, and eight minutes of bots.
+  into and driven off, the sides, the clear air, that nothing holds up a bot
+  that comes running past the boulder or up a slope, and eight minutes of bots.
 - Boulders are strewn by fixed dice and keep off every way listed in `ways`.
+  Beside ground too steep to walk on, a boulder leaves a lane 3 m wide or leans
+  against the slope (`offWall`). In a gap of 1 m by the mesa's foot, at 22.8,
+  0.3, -11.9, bots ran into the boulder's corner, turned back and came again,
+  for up to 40 s in Capture the Flag (2027-01-02).
+- `shut` lists links between route points that bots do not take, because only
+  a walker on the exact line gets up that slope.

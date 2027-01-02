@@ -1,5 +1,5 @@
 // Sirocco, the desert level: its size, that both sides are the same, that every place that matters can be reached and left on
-// foot, that every vehicle can be got into and driven, that bots get about, and that the air stays clear.
+// foot, that nothing holds up bots that come running, that every vehicle can be got into and driven, that bots get about, and that the air stays clear.
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import * as V from './public/vehicles.js';
@@ -48,6 +48,29 @@ for (const pad of l.pads) { // each pad lands its rider where it is aimed
   const e = { p: [pad.p[0], pad.p[1] + 0.1, pad.p[2]], v: [0, 0, 0], ground: false }; let thrown = false;
   for (let i = 0; i < 125 * 6; i++) { if (S.move(e, { f: 0, s: 0, jump: false, yaw: 0 }, 1 / 125) === 'pad') thrown = true; if (thrown && e.ground) break; }
   assert(thrown && Math.hypot(e.p[0] - pad.to[0], e.p[2] - pad.to[2]) < 3 && Math.abs(e.p[1] - pad.to[1]) < 2, `the pad at ${pad.p} lands at ${e.p}`);
+}
+{ // bots come to a point of their way up to 1.3 m beside it and at a run. Nothing may catch them there: in Capture the Flag they ran into a boulder's corner
+  // by the mesa's foot (22.8, 0.3, -11.9), turned back and came again, and did the same at the foot of a flank further north (2027-01-02)
+  S.setLevel({ ...l, pads: [] });
+  // where someone is held up on the way through `pts`, or null
+  const run = (from, pts) => {
+    const e = { p: [from[0], from[1] + 0.05, from[2]], v: [0, 0, 0], ground: false }; let k = 0, was = [...e.p];
+    for (let i = 1; i < 125 * 8; i++) {
+      const to = pts[k]; if (e.ground && Math.hypot(to[0] - e.p[0], to[2] - e.p[2]) < 1.3 && Math.abs(to[1] - e.p[1]) < 1.2 && ++k === pts.length) return null;
+      if (i % 31 === 0) { if (e.ground && Math.hypot(...e.p.map((v, c) => v - was[c])) < 0.5) break; was = [...e.p]; }
+      S.move(e, { f: 1, s: 0, jump: false, yaw: Math.atan2(e.p[0] - pts[k][0], e.p[2] - pts[k][2]) }, 1 / 125);
+    }
+    return e.p.map((v) => +v.toFixed(1));
+  };
+  for (const s of [1, -1]) for (const [way, starts] of [[[30, 18, 6], [[42, -12], [32, 6], [28, 10], [20, 5], [33, 16]]], [[6, 18, 30], [[-6, -12], [-3, -1], [0, 0], [10, 3]]]]) for (const [x, z] of starts) { // past the boulder, along z = -12
+    const on = (x, z) => [x * s, G.height(x * s, z * s), z * s], held = run(on(x, z), way.map((x) => on(x, -12))); assert(!held, `from ${x * s}, ${z * s} past the boulder: held up at ${held}`);
+  }
+  for (const [i, a] of g.nodes.entries()) for (const j of g.links[i]) { // up every slope, from nine places round its foot
+    const b = g.nodes[j]; if (b[1] - a[1] < 2.5 || Math.abs(a[0]) > 118 || l.pads.some((q) => Math.hypot(q.p[0] - a[0], q.p[2] - a[2]) < 1.5)) continue; let n = 0, held = 0, where;
+    for (const [x, z] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) { const p = [a[0] + x, G.height(a[0] + x, a[2] + z), a[2] + z]; if (Math.abs(p[1] - a[1]) > 1.2 || S.blocked([p[0], p[1] + 0.05, p[2]])) continue; n++; const h = run(p, [b]); if (h) { held++; where = h; } }
+    assert(held <= n * 0.4, `from ${a.map(Math.round)} up to ${b.map(Math.round)}: ${held} of ${n} are held up, at ${where}`);
+  }
+  S.setLevel(l);
 }
 const real = Date.now; let now = 9e11; Date.now = () => now; // a time with clear air
 try {
