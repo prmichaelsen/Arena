@@ -133,9 +133,11 @@ slick", but:
   [Before and now](v3-pits.jpg). Four walls stay upright, the ones behind the
   bases with only 5 m of floor above them: whoever ran up there would be out
   in space.
-- **Two places for match modes** moved, as the sloping sides leave less flat
-  floor in the trenches: the wide circles stand behind the trench, and the
-  flags 6.5 m along it.
+- **The wide circles of the match modes** stand behind the trenches, as the
+  sloping sides leave too little flat floor in them.
+- **The flags** of Capture the Flag stand in opposite corners since 2027-01-02, on
+  the platforms 8 m up under the nests: magenta's at 106, -104, cyan's at -106, 104
+  (the originator's word, who found the trench too near the middle).
 
 - **Violet jump pads** (`lift` in `public/alien.js`): a dark plate with a violet rim
   under a short column of light, so that they are found on a violet floor.

@@ -840,6 +840,9 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   long way two in three go round by a side. The carrier runs home, and waits there
   while its own flag is gone. The others stay by the carrier, or go after whoever
   has their own flag. `tools/flag-bots.js` measures how often they score.
+- **Vantage.** The flags stand in opposite corners, 297 m apart, on the platforms
+  8 m up under the sniper nests, at the originator's word (2027-01-02). Magenta has
+  the north-east one, cyan the south-west one.
 - **Gulch.** The flags stand on the two unfinished bridges, 5 m from the end that
   hangs in the air, at the originator's word. The level's `hops` tell bots that
   they can drop off those ends, and jump onto the south bridge from the mesa.

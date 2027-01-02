@@ -84,7 +84,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   for (const { id } of S.allLevels(level).filter((l) => !l.hidden)) for (const t of [0, 1]) {
     const a = arena(level, { level: id, mode: 'flag', bots: 0, botsHere: 0 }), me = a.join('Me'); me.team = t; a.run(0.1); const [own, other] = [t, 1 - t].map((k) => a.marks()[k].base);
     put(me, [other[0], other[1] + 0.02, other[2]]); a.run(0.1); assert.equal(a.marks()[1 - t].by, me.id, `${id}: the flag at ${other} is not taken`);
-    // from every side that has a floor to walk on: in Vantage's trench those are two
+    // from every side that has a floor to walk on
     const from = Array.from({ length: 12 }, (_, i) => [own[0] + Math.sin(i * Math.PI / 6) * 6, own[2] + Math.cos(i * Math.PI / 6) * 6]).map(([x, z]) => [x, floorAt(x, own[1], z, 1.5), z]).filter((p) => p[1] !== null && !S.blocked([p[0], p[1] + 0.05, p[2]]));
     let there = 0; for (const p of from) { const e = { p: [p[0], p[1] + 0.02, p[2]], v: [0, 0, 0], ground: true }; for (let i = 0; i < 200 && Math.hypot(e.p[0] - own[0], e.p[2] - own[2]) > 0.5; i++) S.move(e, { f: 1, s: 0, jump: false, yaw: Math.atan2(e.p[0] - own[0], e.p[2] - own[2]) }, DT); if (Math.hypot(e.p[0] - own[0], e.p[2] - own[2]) < 1 && Math.abs(e.p[1] - own[1]) < 0.3) { there++; if (there === 1) { put(me, e.p); a.run(0.1); } } }
     assert(there >= 2, `${id}: only ${there} of ${from.length} ways onto the stand at ${own}`); assert.equal(a.st.score[t], 1, `${id}: bringing the flag to ${own} does not count`);
@@ -136,6 +136,13 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   const home = [0, 0]; for (let k = 0; k < 4; k++) { const a = arena(level, { level: 'sunder', mode: 'flag', bots: 1 }); a.run(1); const b = Object.values(a.st.players).find((p) => p.bot); b.team = k % 2; a.run(100); for (const m of a.said('flag', 'score')) home[1 - m.team]++; assert(a.said('flag', 'score').length >= 2, `a bot alone on Sunder brought home ${a.said('flag', 'score').length} in 100 s`); }
   assert(home[0] > 1 && home[1] > 1, `magenta ${home[0]}, cyan ${home[1]}`);
   console.log(`a bot alone on Sunder, 4 times 100 s: ${home[0]} brought home by magenta, ${home[1]} by cyan`);
+}
+{ // on Vantage they stand in opposite corners, where the originator put them: on the platform 8 m up, under the nest and not on it. Everyone finds a way there, and bots bring flags home to both
+  const l = S.allLevels(level).find((x) => x.id === 'vantage3'); S.setLevel(l); const g = graph(l), two = flags('vantage3').map((f) => f.p); assert.deepEqual(two, [[106, 8, -104], [-106, 8, 104]]);
+  for (const p of two) { for (let i = 0; i < 24; i++) for (const r of [0.6, 1.25, 1.5]) { const [x, z] = [p[0] + Math.sin(i * Math.PI / 12) * r, p[2] + Math.cos(i * Math.PI / 12) * r]; assert(floorAt(x, 8, z, 1.5) === 8 && !S.blocked([x, 8.05, z]), `no flat floor at ${x}, ${z}`); }
+    assert(S.rayWorld([p[0], 9, p[2]], [0, 1, 0]) > 3, 'no room overhead'); for (const from of l.spawns) assert(route(g, [from[0], from[1] + 0.05, from[2]], p) && route(g, [p[0], 8.05, p[2]], from), `no way between ${from} and the flag at ${p}`); }
+  const home = [0, 0]; for (let k = 0; k < 2; k++) { const a = arena(level, { level: 'vantage3', mode: 'flag', bots: 8 }); a.run(200); for (const m of a.said('flag', 'score')) home[1 - m.team]++; }
+  assert(home[0] && home[1], `magenta ${home[0]}, cyan ${home[1]}`); console.log(`bots on Vantage, twice 200 s: ${home[0]} brought home by magenta, ${home[1]} by cyan`);
 }
 { // on Gulch each stands at the open end of an unfinished bridge, and a carrier who came down into the canyon gets back up to it
   const l = S.allLevels(level).find((x) => x.id === 'gulch'); S.setLevel(l); const g = graph(l);
