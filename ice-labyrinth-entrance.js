@@ -57,7 +57,7 @@ export function labyrinthEntrance({ on, lid }) {
     [MOUTH[0], [-63, 45], MOUTH[1]].map(low), ...MAZE.map((pts) => pts.map(low)), [canyon[2], MOUTH[0]].map(up),
     [[-33, 50], [-29.9, 50]].map(low), [[-36.3, 50], [-38.9, 50]].map(low), // out of the corners on both sides of the window
   ];
-  const spawns = [[-44, 40, -78], [-34, 57], [6, 30.5]].map(([x, z, look]) => looking(on(x, z, 0.05), look));
+  const spawns = [[-44, 40, -78], [-34, 57], [-29, 35, -90]].map(([x, z, look]) => looking(on(x, z, 0.05), look));
   const items = [{ p: on(-21, 67.5), hp: 100, wait: 30000 }, { p: on(-33, 36.5), hp: 50, wait: 15000 }];
   return { roofs, boxes, ways, spawns, items };
 }
