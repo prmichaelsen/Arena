@@ -64,6 +64,7 @@
   body { --radar: clamp(96px, 16vmin, 220px); --corner: max(0px, 50vw - 50vh * 16 / 9) } body.touch { --radar: clamp(60px, 20vmin, 120px) }
   #radar { left: calc(var(--corner) + 24px); top: 16px; width: var(--radar); height: var(--radar) } #radar svg { display: block; width: 100%; height: 100%; overflow: visible } body:not(.in) #radar { display: none }
   #radar .face { fill: #0d3a5c80; stroke: #8fdcff; stroke-width: 2 } #radar .half { fill: none; stroke: #8fdcff60 } #radar .me { fill: #eaf6ff } #radar .foe { fill: #ff3b3b } #radar .mate { fill: #eaf6ff } #radar g { stroke: #0009; stroke-width: 1.5; paint-order: stroke }
+  @media (max-width: 1200px) { body:not(.touch) #radar { top: 76px } } /* there the line under the score can be as wide as the window */
   .touch #radar { left: calc(max(var(--corner), env(safe-area-inset-left)) + 16px); top: calc(68px + env(safe-area-inset-top)) }
   body.behind:not(.touch) #how { bottom: 116px }
   #how { right: 8px; bottom: 8px; width: max-content; max-width: min(24vw, 420px); text-align: right; font-size: 14px; text-shadow: 0 0 3px #000, 0 1px 4px #000 } #how small { display: block; margin-top: 2px; font-size: 12px; opacity: .85 }
