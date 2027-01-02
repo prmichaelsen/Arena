@@ -13,10 +13,10 @@
 <polyline fill="none" stroke="#3f5f9a" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" points="606,774 522,918 618,996 798,1008 882,924 1002,882 930,798" opacity=".95"/>
 <polyline fill="none" stroke="#3f5f9a" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" points="762,810 714,870 798,1008" opacity=".95"/>
 <ellipse cx="762" cy="576" rx="192" ry="162" fill="#07121c" stroke="#bfe9f7" stroke-width="4"/>
-<polyline fill="none" stroke="#ffd35a" stroke-width="48" stroke-linejoin="round" stroke-linecap="butt" points="762,414 762,576 762,738" opacity=".65"/>
-<polyline fill="none" stroke="#ffd35a" stroke-width="60" stroke-linejoin="round" stroke-linecap="butt" points="570,576 762,576 954,576" />
-<rect x="858" y="442.20000000000005" width="24" height="22.799999999999997" fill="#ff70e4"/>
-<rect x="642" y="687" width="24" height="22.799999999999997" fill="#ff70e4"/>
+<polyline fill="none" stroke="#ffd35a" stroke-width="57.599999999999994" stroke-linejoin="round" stroke-linecap="butt" points="762,414 762,576 762,738" opacity=".65"/>
+<polyline fill="none" stroke="#ffd35a" stroke-width="72" stroke-linejoin="round" stroke-linecap="butt" points="570,576 762,576 954,576" />
+<rect x="854.4000000000001" y="438.59999999999997" width="31.200000000000003" height="30" fill="#ff70e4"/>
+<rect x="638.4000000000001" y="683.4000000000001" width="31.200000000000003" height="30" fill="#ff70e4"/>
 <polyline fill="none" stroke="#ffffff" stroke-width="23.1" stroke-linejoin="round" stroke-linecap="round" points="138,636 90,492 102,276 270,66 642,66 1014,66" opacity=".9"/>
 <polyline fill="none" stroke="#ffffff" stroke-width="26.400000000000002" stroke-linejoin="round" stroke-linecap="round" points="642,66 642,384" opacity=".9"/>
 <polyline fill="none" stroke="#d9c8ff" stroke-width="19.8" stroke-linejoin="round" stroke-linecap="round" points="1014,66 1014,372" opacity=".9"/>
@@ -26,7 +26,7 @@
 <polyline fill="none" stroke="#ffffff" stroke-width="26.400000000000002" stroke-linejoin="round" stroke-linecap="round" points="990,780 990,1086" opacity=".9"/>
 <polyline fill="none" stroke="#ffffff" stroke-width="23.1" stroke-linejoin="round" stroke-linecap="round" points="618,1086 990,1086 1158,1086 1362,864 1380,660 1332,516" opacity=".9"/>
 <polyline fill="none" stroke="#ff8a1f" stroke-width="9.600000000000001" stroke-linejoin="round" stroke-linecap="round" points="486,582 508.79999999999995,618 598.2,761.4000000000001 606,774" stroke-dasharray="12 7"/>
-<polyline fill="none" stroke="#ff8a1f" stroke-width="9.600000000000001" stroke-linejoin="round" stroke-linecap="round" points="990,576 1110,336" stroke-dasharray="12 7"/>
+<polyline fill="none" stroke="#ff8a1f" stroke-width="9.600000000000001" stroke-linejoin="round" stroke-linecap="round" points="990,576 1009.1999999999999,537.5999999999999 1080,396 1110,336" stroke-dasharray="12 7"/>
 <circle cx="138" cy="636" r="60" fill="#ff70e4" opacity=".85"/>
 <circle cx="1332" cy="516" r="60" fill="#10c4ec" opacity=".85"/>
 <rect x="725" y="383" width="26" height="26" rx="5" fill="#eafcff" stroke="#06222f" stroke-width="2"/>

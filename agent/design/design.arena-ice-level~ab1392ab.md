@@ -9,7 +9,7 @@ summary: >
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice that can be seen through and not
   shot through, a cavern with two crossing bridges and two crow's nest
-  ledges, and two crouch tunnels that bots crouch through as well. 230 by
+  ledges, all four with thin low lips that keep people from sliding off, and two crouch tunnels that bots crouch through as well. 230 by
   180 m, two unlike halves. Has the layout, running times from both bases,
   what the game lacks today, match modes, how bots crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
@@ -18,7 +18,7 @@ summary: >
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
-  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout.
+  nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -46,6 +46,8 @@ seeded_questions:
   - "Why did people run over the hole in the canyon's floor?"
   - "Are there eggs in the nest on the ice level?"
   - "How is the ice level's look made, and what does a frame of it cost?"
+  - "How wide are the bridges in the ice level's cavern?"
+  - "What keeps people from falling off the ice bridges?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -109,7 +111,7 @@ the south canyon and shows only on the picture.
 |--------------------|------------------------|----------------------|--------------------|
 | length by width    | 230 by 180 m           | 250 by 200 m         | not a rectangle    |
 | seen from above    | 41,400 m²              | 43,000 m² of ground  | 74,600 m² of ground |
-| floor to run on    | about 23,400 m²        | 43,000 m², and its decks | 60,600 m²      |
+| floor to run on    | about 23,700 m²        | 43,000 m², and its decks | 60,600 m²      |
 | lowest to highest  | 22 m, and the drop     | 26 m                 | 23 m               |
 | longest clear view | about 115 m, before cover is put in | 174 m   | not measured       |
 
@@ -157,10 +159,13 @@ south canyon with the labyrinth under it, in the sides of both tunnel bridges,
 and in one wall of the labyrinth. The next section says how they work.
 
 **5. The cavern.** An oval 64 by 54 m with a roof 16 m above the big bridge.
-The big bridge is 10 m wide and crosses it from west to east. The lower bridge
-is 8 m wide, 10 m further down, and crosses from north to south.
+The big bridge is 12 m wide and crosses it from west to east. The lower bridge
+is 9.6 m wide, 10 m further down, and crosses from north to south. In the
+north, where the way up turns off to the east, the corner beside the lower bridge is
+filled up with a wedge of ice, so that one runs straight across it. In the south,
+where the labyrinth begins, there is none.
 
-**6. Crow's nest ledges.** Two ledges of 4 by 3.8 m, each room for two
+**6. Crow's nest ledges.** Two ledges of 5.2 by 5 m, each room for two or three
 people, one on the north wall and one on the south wall. There is no grav lift
 or jump pad in the cavern.
 
@@ -218,12 +223,30 @@ dummy behind it, on the left past the row of guns.
   cannot hit.
 - The Sandbox gets a pane and a crouch tunnel as well, as the repo's rules ask.
 
+### Lips along the edges
+
+The originator played the cavern on 2027-01-02 and found it hard to stay on the
+ledges after a leap, and easy to fall off the bridges. Both bridges are 1.2 times as
+wide since then, the nests 1.3 times as long and as wide, and every edge has a thin
+lip of ice, 30 cm high and 14 cm thick (`public/lips.js`, a level's `lips`).
+
+- **It holds who runs or slides,** at any angle, and no one who jumps. Nowhere is a gap
+  left for a drop: a jump goes over it. A dash goes over it too.
+- **It is a rule of the game, not a box.** A box as low as that stops nobody, because
+  the game lifts whoever runs at it by up to a metre. Shots pass.
+- **It works from the inside only,** so who leaps in from outside is not held back.
+- **Who runs into it and jumps within 0.2 s keeps the run-up.** Otherwise a jump a
+  moment too late would fall short of the nests.
+- In 1,350 leaps to the nests with the key held all the time, 1,044 land and 1,024 stay
+  on. On the same ledges without lips 574 stay (`test-lips.js`).
+- The Sandbox has one along the edge of the orange deck.
+
 ### Getting onto the crow's nest ledges
 
 In the film scene he means, they swing over the drop. Here players jump. All of
 this was tried with the game's own movement:
 
-- The big bridge to either nest is a running leap over 13.5 m of nothing. The
+- The big bridge to either nest is a running leap over 12 m of nothing. The
   north nest lies 2 m higher than the bridge, the south nest 4 m lower.
 - From the north nest you can leap back to the big bridge, or down to the lower
   bridge.
@@ -303,8 +326,7 @@ before he said so and still show some.
 - The labyrinth's routes are listed junction by junction, because bots only
   find points by themselves on open ground.
 - A bot that loses sight of the floor stops at the edge, as on other levels.
-  The bridges are 8 and 10 m wide, which is as wide as Sunder's walkways or
-  nearly so.
+  The bridges are 9.6 and 12 m wide, and have lips.
 - The test watches bots alone for eight minutes. None may stand still for 8 s,
   each crouch tunnel has to be used at least once from end to end, no bot may get
   stuck in one or at its mouth, and falls into the cavern are counted.

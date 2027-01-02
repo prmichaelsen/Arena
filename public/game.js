@@ -78,6 +78,7 @@ import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
 import { drawMark, feedLine, lineFile, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.js';
 import { panes } from './thin-ice.js';
+import { kerbs } from './lip-look.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -245,7 +246,7 @@ export function start(keep) {
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') gfx.piece('swoop', () => swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t)));
     if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires
-    gfx.piece('panes', () => panes(world, S));
+    gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S));
     forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
     { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
     techniques();

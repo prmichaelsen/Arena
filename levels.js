@@ -118,7 +118,7 @@ export function more({ rules, weapons = {} }) {
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, crawls, switches, cranes: [crane],
+    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, crawls, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row

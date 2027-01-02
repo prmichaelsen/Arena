@@ -28,6 +28,7 @@ import { arch, block, plane, sheet } from './ice-pieces.js';
 import { covered, extent, near, outside } from './ice-roof.js';
 import { grow, nest, resin, skin } from './ice-skin.js';
 import { lighter, quick } from './bunker.js';
+import { lip } from './lip-look.js';
 
 const DARK = -36, smooth = (v, lo, hi) => THREE.MathUtils.smoothstep(v, lo, hi);
 const C = (x) => new THREE.Color(x), OUT = 0.45; // looked at from this far out: a roof's boxes are steps, and stand out from its smooth side by up to that
@@ -153,6 +154,7 @@ export function ice(world, S, land, later = []) {
   for (const r of L.roofs) rock(slab(r, edges), same);
   for (const a of L.arches ?? []) { rock(arch(a)); edges.push(...archEdges(a)); }
   for (const b of L.blocks ?? []) rock(block(b));
+  for (const q of S.lips) rock(lip(q));
   for (const b of L.burrows ?? []) rock(burrow(b));
   for (const d of L.domes ?? []) rock(dome(d), far, false);
   for (const t of L.tubes ?? []) hull(t, { ice: (s) => { rock(s); edges.push(...boxEdges({ min: [t.x - 3.55, t.y - 1.3, t.from], max: [t.x + 3.55, t.y, t.to] })); }, hoop: (s, east) => (east > 0.3 ? limb(s) : rock(s)) });

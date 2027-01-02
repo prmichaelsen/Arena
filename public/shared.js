@@ -1,6 +1,7 @@
 // Movement, ray tests and level checks. The browser and the server both run this
 // file, so a player and a bot obey exactly the same physics. Units are metres.
 import { terrain, checkGround, CLIMB } from './terrain.js';
+import { hold, off } from './lips.js';
 import { keepIn } from './slots.js';
 import { checkVehicles } from './vehicles.js';
 
@@ -65,6 +66,7 @@ export let fog = null, SIGHT = Infinity, murk = false; // murk: the fog is thick
 // Bogs: round pools { x, z, r, y }, `y` being the water's surface over ground that dips below it. See mired().
 export let bogs = [];
 export let slots = []; // narrow tunnels that run aslant (slots.js)
+export let lips = []; // low rails along the edges of floors (lips.js)
 export let circles = []; // places on the floor that play music (music.js)
 // Thin ice: boxes marked `pane`. They stop people, shots and bots' eyes as any box does, and blasts besides, which reach through every other wall.
 // People see through them, as they are drawn in public/thin-ice.js. Mark one `bare` as well.
@@ -83,7 +85,7 @@ export function setLevel(l) {
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
-  switches = l.switches ?? []; slots = l.slots ?? []; circles = l.circles ?? [];
+  switches = l.switches ?? []; slots = l.slots ?? []; lips = l.lips ?? []; circles = l.circles ?? [];
   panes = boxes.filter((b) => b.pane);
   const seen = maps.get(boxes);
   if (seen) { ({ bounds, gx, gz, gw, gd, grid, ground } = seen); standing = seen; crates = seen.crates; LOST = chasm?.y ?? bounds.min[1] - 12; return; }
@@ -204,6 +206,7 @@ export function checkLevel(l) {
     need(!l.spawns.some((s) => hits([s[0], s[1] + 0.05, s[2]], a)), `crate ${i} (${c.p}) is on a spawn point`);
   });
   need(l.fog === undefined || (['colour', 'near', 'far'].every((k) => num(l.fog?.[k])) && l.fog.near >= 0 && l.fog.far > l.fog.near && (l.fog.far >= THICK || l.fog.sight > 0)), 'fog needs a colour and a near below its far, and thick fog a sight above 0');
+  need(l.lips === undefined || (Array.isArray(l.lips) && l.lips.length <= 40 && l.lips.every((q) => num(q?.y) && Array.isArray(q.pts) && q.pts.length > 1 && q.pts.every((v) => Array.isArray(v) && v.length === 2 && v.every(num)))), 'lips must be at most 40, each with the height y of its floor and a line of at least two places [x, z] (lips.js)');
   need(l.bogs === undefined || (Array.isArray(l.bogs) && l.bogs.length <= 40 && l.bogs.every((b) => ['x', 'z', 'r', 'y'].every((k) => num(b?.[k])) && b.r > 0)), 'bogs must be at most 40 pools, each with x, z, r and y');
   need(l.crawls === undefined || (Array.isArray(l.crawls) && l.crawls.every((c) => Array.isArray(c) && c.length >= 4 && c.every(vec))), 'a crawl is a line of at least four places (crawl.js)');
   need(l.spawns.length, 'needs a spawn point');
@@ -403,6 +406,7 @@ export function move(e, input, dt) {
     const most = SPEED * (e.swift ? SPEED_BOOST : 1) * e.slowed + (e.ground ? Math.hypot(...(beltAt(e.p)?.v ?? [0, 0])) : 0), sp = Math.hypot(e.v[0], e.v[2]);
     if (sp > most) { const k = Math.max(most / sp, e.jet ? 1 - FRICTION * dt : 0); e.v[0] *= k; e.v[2] *= k; }
   }
+  if (e.brink) off(e, e.ground && input.jump && !e.jet, dt);
   if (e.ground && input.jump && !e.jet) { e.v[1] = JUMP * (bog ? BOG_JUMP : 1); e.ground = false; event = 'jump'; }
   if (e.ground) {
     // On a belt, grip and running are worked out relative to it: standing still is going along with it. e.v stays the
@@ -425,7 +429,7 @@ export function move(e, input, dt) {
   const n = Math.max(1, Math.ceil((Math.hypot(...e.v) * dt) / 0.3));
   const t = dt / n;
   for (let i = 0; i < n; i++) {
-    const from = ground && [...e.p];
+    const from = (ground || lips.length) && [...e.p];
     for (const a of [0, 2]) {
       const before = [...e.p];
       if (!slide(e, a, e.v[a] * t)) continue;
@@ -437,7 +441,9 @@ export function move(e, input, dt) {
       } else { e.p = flat; e.v[a] = 0; }
     }
     if (slots.length) keepIn(slots, e.p, e.v, HALF);
+    if (lips.length && e.v[1] <= 0) hold(lips, e, HALF, from);
     if (ground) onto(e, from);
+    if (lips.length && e.v[1] <= 0 && hold(lips, e, HALF, from) && ground?.height(e.p[0], e.p[2]) > e.p[1] + 0.01) { e.p = [from[0], e.p[1], from[2]]; e.v[0] = e.v[2] = 0; } // pushed over one by a steep wall: stay
     if (e.ground && e.v[1] <= 0) { // walking: keep to the floor over small drops, and carry on over small gaps
       const under = footing(e.p), to = under === null && len > 0 ? across(e.p, dx, dz) : null;
       if (under !== null) { e.p[1] = under + 1e-4; e.v[1] = 0; continue; }

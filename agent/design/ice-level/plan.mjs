@@ -63,14 +63,15 @@ if (main) {
   // ---------- leaps, with the game's own movement ----------
   const B = (x0, x1, z0, z1, top, h = 1) => ({ min: [x0, top - h, z0], max: [x1, top, z1], c: 0 });
   const nest = (n) => B(n.p[0] - n.size[0] / 2, n.p[0] + n.size[0] / 2, n.p[1] - n.size[1] / 2, n.p[1] + n.size[1] / 2, n.p[2]);
-  const boxes = [B(-26, 38, -5, 5, 0), B(2, 10, -27, 27, -10), ...nests.map(nest), B(-60, 60, -60, -27, 16, 60), B(-60, 60, 27, 60, 16, 60), B(20, 28, -40, -22.3, 16, 60), B(-16, -8, 22.3, 40, 16, 60)];
+  const [bigW, lowW] = ['big bridge', 'lower bridge'].map((n) => ways.find((w) => w[0] === n)[1] / 2), front = (n) => Math.abs(n.p[1]) - n.size[1] / 2;
+  const boxes = [B(-26, 38, -bigW, bigW, 0), B(6 - lowW, 6 + lowW, -27, 27, -10), ...nests.map(nest), B(-60, 60, -60, -27, 16, 60), B(-60, 60, 27, 60, 16, 60), B(20, 28, -40, -22.3, 16, 60), B(-16, -8, 22.3, 40, 16, 60)];
   S.setLevel({ ...level, levels: undefined, boxes, pads: [], items: [], spawns: [[0, 0, 0]] });
   // runs from a place towards another and jumps at the edge (or `early` metres before it); the height it ends at
   const leap = (from, to, edge, axis, high) => {
     const e = { p: [from[0], from[2] + 0.02, from[1]], v: [0, 0, 0], ground: true }; let up = false;
     for (let i = 0; i < 400; i++) {
       const yaw = Math.atan2(e.p[0] - to[0], e.p[2] - to[1]), over = Math.sign(edge - (axis ? from[1] : from[0])) * (e.p[axis ? 2 : 0] - edge);
-      const jump = !up && over > -0.5; up ||= jump;
+      const jump = !up && over > -0.6; up ||= jump;
       // in the air they hold forward while they would fall short, and pull back once they would go too far
       const gap = Math.hypot(e.p[0] - to[0], e.p[2] - to[1]), g = level.rules.gravity, left = (e.v[1] + Math.sqrt(Math.max(0, e.v[1] ** 2 + 2 * g * (e.p[1] - high)))) / g;
       const f = gap < 0.3 ? 0 : !e.ground && Math.hypot(e.v[0], e.v[2]) * left > gap ? -1 : 1;
@@ -80,13 +81,13 @@ if (main) {
     return e.p[1];
   };
   const [n1, n2] = nests, say = (n, want, ...way) => console.log(n.padEnd(44), Math.abs(leap(...way, want) - want) < 0.1 ? 'lands' : 'cannot');
-  say('big bridge to north nest', 2, [24, 4, 0], n1.p, -5, 1);
-  say('north nest back to big bridge', 0, [24, -21.5, 2], [24, 0], -18.5, 1);
-  say('north nest down to lower bridge', -10, [25, -20.4, 2], [6, -20.4], 22, 0);
-  say('big bridge to south nest', -4, [-12, -4, 0], n2.p, 5, 1);
-  say('south nest back up to big bridge', 0, [-12, 21.5, -4], [-12, 0], 18.5, 1);
-  say('south nest down to lower bridge', -10, [-13, 20.4, -4], [6, 20.4], -10, 0);
-  say('big bridge, a step off, to lower bridge', -10, [6, 0, 0], [6, 8], 5, 1);
+  say('big bridge to north nest', 2, [24, 4, 0], n1.p, -bigW, 1);
+  say('north nest back to big bridge', 0, [24, -21.5, 2], [24, 0], -front(n1), 1);
+  say('north nest down to lower bridge', -10, [25, -20.4, 2], [6, -20.4], n1.p[0] - n1.size[0] / 2, 0);
+  say('big bridge to south nest', -4, [-12, -4, 0], n2.p, bigW, 1);
+  say('south nest back up to big bridge', 0, [-12, 21.5, -4], [-12, 0], front(n2), 1);
+  say('south nest down to lower bridge', -10, [-13, 20.4, -4], [6, 20.4], n2.p[0] + n2.size[0] / 2, 0);
+  say('big bridge, a step off, to lower bridge', -10, [6, 0, 0], [6, 9], bigW, 1);
 
   // ---------- a crouch tunnel, 1.2 m wide and 1.3 m high ----------
   S.setLevel({ ...level, levels: undefined, boxes: [B(-5, 5, -40, 20, 0), B(-5, -0.6, -20, 0, 6, 6), B(0.6, 5, -20, 0, 6, 6), B(-0.6, 0.6, -20, 0, 6, 4.7)], pads: [], items: [], spawns: [[0, 0, 0]] });
@@ -123,7 +124,7 @@ if (main) {
   for (const w of pick('under', 'drop')) o.push(line(w, 'opacity=".95"'));
   o.push(`<ellipse cx="${X(CAVERN.x)}" cy="${Z(CAVERN.z)}" rx="${CAVERN.rx * K}" ry="${CAVERN.rz * K}" fill="#07121c" stroke="#bfe9f7" stroke-width="4"/>`);
   const [big, low] = pick('bridge'); o.push(line(low, 'opacity=".65"'), line(big));
-  for (const n of nests) o.push(`<rect x="${X(n.p[0] - 2)}" y="${Z(n.p[1] - 1.9)}" width="${4 * K}" height="${3.8 * K}" fill="#ff70e4"/>`);
+  for (const n of nests) o.push(`<rect x="${X(n.p[0] - n.size[0] / 2)}" y="${Z(n.p[1] - n.size[1] / 2)}" width="${n.size[0] * K}" height="${n.size[1] * K}" fill="#ff70e4"/>`);
   for (const w of pick('high', 'tunnel')) o.push(line([w[0], w[1] * 0.55, w[2], w[3]], 'opacity=".9"'));
   for (const w of pick('crouch')) o.push(line(w, 'stroke-dasharray="12 7"'));
   for (const [p, c] of [[W, '#ff70e4'], [E, '#10c4ec']]) o.push(`<circle cx="${X(p[0])}" cy="${Z(p[1])}" r="${10 * K}" fill="${c}" opacity=".85"/>`);

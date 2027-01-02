@@ -29,8 +29,8 @@ export const ways = [
   ['south canyon', CANYON, [W, ...south, E], 'open'],
   ['west approach', 12, [W, [-78, 6, 3], [-52, 2, 0], [-40, 1, 0], [-26, 0, 0]], 'roofed'],
   ['east approach', 12, [E, [80, -14, 0], [60, 4, 0], [44, 0, 0], [38, 0, 0]], 'roofed'],
-  ['big bridge', 10, [[-26, 0, 0], [6, 0, 0], [38, 0, 0]], 'bridge'],
-  ['lower bridge', 8, [[6, -27, -10], [6, 0, -10], [6, 27, -10]], 'bridge'],
+  ['big bridge', 12, [[-26, 0, 0], [6, 0, 0], [38, 0, 0]], 'bridge'],
+  ['lower bridge', 9.6, [[6, -27, -10], [6, 0, -10], [6, 27, -10]], 'bridge'],
   ['north stair', 6, [[6, -27, -10], [18, -34, -10], [32, -71, 0]], 'under'],
   ['west cleft', 7, [[-52, 2, 0], [-56, -18, 0], [-60, -42, 0]], 'open'],
   ['east cleft', 7, [[60, 4, 0], [68, 24, 0], [82, 40, 0]], 'open'],
@@ -54,7 +54,7 @@ export const ways = [
   ['crouch tunnel 1', 1.2, [[-40, 1, 0], [-36.2, 7, 0], [-21.3, 30.9, -10], [-20, 33, -10]], 'crouch'], // level up to the walls of the rooms it joins
   ['crouch tunnel 2', 1.2, [[44, 0, 0], [47.2, -6.4, 0], [59, -30, 0], [64, -40, 0]], 'crouch'],
 ];
-export const nests = [{ name: 'north nest', p: [24, -20.4, 2], size: [4, 3.8] }, { name: 'south nest', p: [-12, 20.4, -4], size: [4, 3.8] }];
+export const nests = [{ name: 'north nest', p: [24, -20.4, 2], size: [5.2, 5] }, { name: 'south nest', p: [-12, 20.4, -4], size: [5.2, 5] }];
 export const thin = [['a', 2, -30, 'between the north canyon and the cavern'], ['b', -27, 45, 'the floor of the south canyon, over the labyrinth'], ['c', 30, 47, 'the same'], ['d', -18, 62, 'the sides of bridge 2'], ['e', 48, -48, 'the sides of bridge 3'], ['f', -36, 50, 'a wall inside the labyrinth']];
 // a way's line, and half its width; `n`: which one, when several have the name
 export const line = (name, n = 0) => named(name)[n][2], half = (name) => named(name)[0][1] / 2;

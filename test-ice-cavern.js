@@ -29,12 +29,13 @@ const l = S.allLevels(level).find((x) => x.id === 'ice'); S.setLevel(l);
 const down = (x, y, z) => y - S.rayWorld([x, y, z], [0, -1, 0]), far = (o, d) => S.rayWorld(o, d);
 assert(l.boxes.length < 3200, `${l.boxes.length} boxes`);
 
-{ // sizes: 64 by 54 m, the big bridge 10 m wide, the lower one 8 m wide, 10 m further down and at a right angle, a roof 16 m up
+{ // sizes: 64 by 54 m, the big bridge 12 m wide, the lower one 9.6 m wide, 10 m further down and at a right angle, a roof 16 m up
   const ew = far([6, -5, 11], [1, 0, 0]) + far([6, -5, 11], [-1, 0, 0]), ns = far([-4, -3, 8], [0, 0, 1]) + far([-4, -3, 8], [0, 0, -1]);
   assert(Math.abs(ew - 2 * 30.0) < 4, `${ew} m from west to east at z = 11`); assert(Math.abs(ns - 54) < 2.5, `${ns} m from north to south`);
-  for (let x = -25; x <= 37; x++) for (const z of [-4.9, 0, 4.9]) assert(Math.abs(down(x, 2, z)) < 0.01, `the big bridge has a gap at ${x}, ${z}`);
-  for (let z = -27; z <= 27; z++) for (const x of [2.1, 6, 9.9]) if (Math.abs(z) > 5) assert(Math.abs(down(x, -3.5, z) + 10) < 0.06, `the lower bridge has a gap at ${x}, ${z}: ${down(x, -3.5, z)}`);
-  assert(down(20, 2, 5.3) < LOST && down(10.3, -5, 12) < LOST, 'nothing beside the bridges');
+  for (let x = -25; x <= 37; x++) for (const z of [-5.9, 0, 5.9]) assert(Math.abs(down(x, 2, z)) < 0.01, `the big bridge has a gap at ${x}, ${z}`);
+  for (let z = -27; z <= 27; z++) for (const x of [1.3, 6, 10.7]) if (Math.abs(z) > 6) assert(Math.abs(down(x, -3.5, z) + 10) < 0.06, `the lower bridge has a gap at ${x}, ${z}: ${down(x, -3.5, z)}`);
+  assert(down(20, 2, 6.2) < LOST && down(11, -5, 12) < LOST, 'nothing beside the bridges');
+  for (const { p: [x, z, y], size: [a, b] } of nests) for (const i of [-1, 1]) for (const k of [-1, 0]) assert(Math.abs(down(x + i * (a / 2 - 0.1), y + 2, z + k * Math.sign(z) * (b / 2 - 0.1)) - y) < 0.01, `a gap in the nest at ${x}, ${z}`);
   const up = far([6, 0.1, 0], [0, 1, 0]); assert(Math.abs(up + 0.1 - CAVERN.roof) < 0.9, `the roof is ${up} m up`); console.log(`64 by 54 m: ${ew.toFixed(1)} by ${ns.toFixed(1)}; the roof ${up.toFixed(1)} m up`);
 }
 { // closed: no look from the big bridge ends in the sky, and nobody outside it can look in but through its ways in and the window
@@ -50,7 +51,7 @@ assert(l.boxes.length < 3200, `${l.boxes.length} boxes`);
 const leap = (from, to, edge, axis, high) => {
   const e = { p: [from[0], from[2] + 0.02, from[1]], v: [0, 0, 0], ground: true }; let up = false;
   for (let i = 0; i < 400; i++) {
-    const yaw = Math.atan2(e.p[0] - to[0], e.p[2] - to[1]), over = Math.sign(edge - (axis ? from[1] : from[0])) * (e.p[axis ? 2 : 0] - edge), jump = !up && over > -0.5; up ||= jump;
+    const yaw = Math.atan2(e.p[0] - to[0], e.p[2] - to[1]), over = Math.sign(edge - (axis ? from[1] : from[0])) * (e.p[axis ? 2 : 0] - edge), jump = !up && over > -0.6; up ||= jump;
     const gap = Math.hypot(e.p[0] - to[0], e.p[2] - to[1]), g = S.GRAVITY, left = (e.v[1] + Math.sqrt(Math.max(0, e.v[1] ** 2 + 2 * g * (e.p[1] - high)))) / g;
     S.move(e, { f: gap < 0.3 ? 0 : !e.ground && Math.hypot(e.v[0], e.v[2]) * left > gap ? -1 : 1, s: 0, jump, yaw }, 1 / 125); if (up && e.ground) break;
   }
@@ -58,8 +59,8 @@ const leap = (from, to, edge, axis, high) => {
 };
 {
   const [n, s] = nests, lands = (what, want, ...way) => { const y = leap(...way, want); assert(Math.abs(y - want) < 0.1, `${what}: ends at ${y}`); };
-  lands('big bridge to north nest', 2, [24, 4, 0], n.p, -5, 1); lands('north nest back to big bridge', 0, [24, -21.5, 2], [24, 0], -18.5, 1); lands('north nest down to lower bridge', -10, [25, -20.4, 2], [6, -20.4], 22, 0);
-  lands('big bridge to south nest', -4, [-12, -4, 0], s.p, 5, 1); lands('south nest down to lower bridge', -10, [-13, 20.4, -4], [6, 20.4], -10, 0); lands('big bridge, a step off, to lower bridge', -10, [6, 0, 0], [6, 8], 5, 1);
+  lands('big bridge to north nest', 2, [24, 4, 0], n.p, -6, 1); lands('north nest back to big bridge', 0, [24, -21.5, 2], [24, 0], -17.9, 1); lands('north nest down to lower bridge', -10, [25, -20.4, 2], [6, -20.4], 21.4, 0);
+  lands('big bridge to south nest', -4, [-12, -4, 0], s.p, 6, 1); lands('south nest down to lower bridge', -10, [-13, 20.4, -4], [6, 20.4], -9.4, 0); lands('big bridge, a jump off, to lower bridge', -10, [6, 0, 0], [6, 9], 6, 1);
   console.log('both crow\'s nest ledges can be reached by a leap, and left again');
 }
 { // for bots: a way over both bridges, and down to the lower one by the stair

@@ -20,7 +20,7 @@
 // The ice level, as far as it is built: see agent/design/design.arena-ice-level~ab1392ab.md. x runs east, z runs south, metres, as on the plan.
 // To add a piece: a file like ice-east-base.js, one import and one line in PIECES. Places the modes use are in flag-places.js, hill-places.js,
 // mode-places.js and advance-spots.js. Whatever has no yes yet is a plain way in the ice, or solid ice.
-//   make(k): { roofs, boxes, ways, hops, crawls, slots, spawns, items, land }, any of them left out. k: on(x, z, up) is a place on the ground as it will be walked on, where
+//   make(k): { roofs, boxes, ways, hops, crawls, slots, lips, spawns, items, land }, any of them left out. k: on(x, z, up) is a place on the ground as it will be walked on, where
 //     a way runs under another on the lower one; lid(list, { head, cut }) closes a way that runs under something (ice-ground.js).
 //     `land` is for the browser: its lists are joined with the other pieces' (ice.js).
 //   Nothing that only one mode needs is built here: the plates under the flags (`land.plates`) are drawn by public/flag.js, in Capture the Flag alone.
@@ -28,7 +28,7 @@
 import { line } from './ice-plan.js';
 import { digs, height, lid } from './ice-ground.js';
 import { bridge3, bridge3Digs, bridge3High, level3 } from './ice-bridge-3.js';
-import { HOLLOW, cavern, cavernDigs, chasm } from './ice-cavern.js';
+import { HOLLOW, cavern, cavernDigs, chasm, even } from './ice-cavern.js';
 import { eastBase, rampUp } from './ice-east-base.js';
 import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.js';
 import { HIGH1, canyon, seat } from './ice-canyon.js';
@@ -53,7 +53,7 @@ const PIECES = [
   { make: labyrinthEntrance, digs: labyrinthDigs },
   { make: labyrinthEast, digs: eastDigs },
   { make: crouchTunnel1, digs: ['crouch tunnel 1'] },
-  { make: cavern, digs: cavernDigs },
+  { make: cavern, digs: cavernDigs, shape: even },
   { make: bridge3, digs: bridge3Digs, shape: level3 },
   { make: westCrust, digs: bridge2Digs, shape: brink },
   { make: crouchTunnel2, digs: ['crouch tunnel 2'] },
@@ -82,5 +82,5 @@ export function ice() {
   return { id: 'ice', name: 'Ice level', card: 'card-ice-3.jpg', about: 'Being built. Two unlike bases, winding ice canyons with bridges high over them, a cavern with a drop that kills, and a labyrinth under it all.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm,
     fog: { colour: 0x7f9fb2, near: 110, far: 620 },
     land: { middle: [0, 0, 0], plates: 2.4, roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways'), hops: join('hops'), crawls: join('crawls'), slots: join('slots') };
+    ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways'), hops: join('hops'), crawls: join('crawls'), slots: join('slots'), lips: join('lips') };
 }
