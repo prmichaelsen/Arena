@@ -17,7 +17,8 @@ summary: >
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
   Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
-  reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls).
+  reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
+  what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -49,6 +50,7 @@ seeded_questions:
   - "How long does the Range Beam fire on a full bar?"
   - "How does the third-person camera aim, and what does it let a player see?"
   - "Which key switches between first and third person?"
+  - "Does picking up a gun switch to it, and what does Switch on next press do?"
 extras:
   lifecycle: open
 @scry.entry.end -->
@@ -158,7 +160,9 @@ Guns found on the map:
 | Assault rifle | on no map yet; a level lists it as a pickup | hold to fire ten shots a second; a full bar is 30 shots | 8 each, 16 to the head | never runs out | 0.1 s |
 | Energy Laser | the Sandbox and Vantage | hold to charge, let go to fire a beam that hits at once at any range; a full charge holds until you let go | 15 for a quick tap, rising to 120 after 2.5 s; no extra to the head | 6 | 1.4 s |
 
-- Pickup is always automatic. Whether you also switch to the new gun is a Settings choice for each player, on by default.
+- Pickup is always automatic. What happens to the gun in your hand is a Settings choice for each player, "When you pick up a gun":
+  Switch at once (the default), Switch on next press (the change-gun button, or the wheel, takes the new gun for 1 second after the
+  pickup, once, and then cycles again), or Don't switch. The rule is in `public/pickup-choice.js`.
 - **The assault rifle's bar** drains as it fires. Let go and after 0.4 s it starts to refill, 2.5 s from
   empty to full. Drain it completely and it turns red and will not fire until it is full again; other guns
   still work meanwhile. `burst` and `refill` in `level.js` do this for any gun. Bots switch gun while they wait.
