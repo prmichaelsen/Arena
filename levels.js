@@ -111,8 +111,6 @@ export function more({ rules, weapons = {} }) {
     boxes.push({ ...B(-25, 0, -2, 5, 3, 0.5, 0x9fdcf2), bare: true, pane: true }); // thin ice, as on the ice level, with a dummy behind it that nothing reaches
     for (const s of [-1, 1]) for (const x of [23, 37]) for (const z of [-28, -12]) boxes.push(B(x * s, 0, z, 1.2, 5, 1.2, PALE));
     for (let i = 0; i < 12; i++) boxes.push(B(30, 0, 2.6 - i * 1.1, 5, 0.5 * (i + 1), 1.1, ORANGE)); // stairs up to the orange deck
-    // posts the size of a player, 10, 25, 50 and 100 m from the row of guns
-    [[34, GREEN], [19, GOLD], [-6, ORANGE], [-56, RED]].forEach(([z, c]) => { for (const x of [-15, -5, 5, 15]) boxes.push(B(x, 0, z, 0.8, 1.8, 0.8, c)); });
     // shooting this box opens the menu of jetpack sounds (public/chooser.js), to try them out; take it out once the originator has chosen
     const switches = [{ p: [-17, 0, 40], menu: 'jetpack', name: 'Jetpack sounds' },
       { p: [14, 0, 40], menu: 'music', name: 'Jukebox' }]; // every track on the music floor, in a list; both are for choosing the game's music (public/music.js)
@@ -141,7 +139,7 @@ export function more({ rules, weapons = {} }) {
       pads: [launch([-30, 0, 2], [-30, 6, -20], 3), ...wood.made.pads], walks: wood.made.walks,
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       shows: [], // models to be looked at, while the originator picks one of several
-      dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6], [-25, 0, -4.5]], // 10, 25 and 50 m from the guns, between the posts, and one behind the thin ice
+      dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6], [-25, 0, -4.5]], // 10, 25 and 50 m from the guns, and one behind the thin ice
       // practice boards between the dummies, 16 to 21 m from the guns: a plain one and a soldier that pop up, and one on a rail (boards.js)
       boards: [{ at: [-7.5, 0, 28], yaw: Math.PI, w: 2, h: 2, stay: 5000, back: 1500 }, { at: [7.5, 0, 28], yaw: Math.PI, w: 1, h: 1.8, shape: 'soldier', stay: 4000, back: 1500 },
         { at: [-10, 0, 23], yaw: Math.PI, w: 2.5, h: 2, to: [10, 0, 23], speed: 4, rest: 400, back: 1500 }],
@@ -152,7 +150,7 @@ export function more({ rules, weapons = {} }) {
       // the death bog from outside Mirewood, in the other corner behind the start, on the left: a pool as deep as a shin, with a rim to step over (public/death-bog.js)
       deathBog: { inward: true, ...PIT },
       pens: PENS, // one of each of the creature's stages, which hurt nobody, and behind them some that do (creatures.js)
-      wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the posts
+      wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the dummies
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead
         ...['haste', 'jetpack', 'speed'].map((power, i) => ({ p: [i * 8 - 12, 0, 50], power, wait: 3000 }))],
