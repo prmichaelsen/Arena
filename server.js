@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { roomCodes } from './room-codes.js';
 import { MAX_TUTORIALS, isTutorial, opening, tutorialCode } from './public/tutorial-room.js';
+import { isFirefight, opening as firefightOpening } from './public/firefight-room.js';
 import { named, written } from './plain-names.js';
 
 const PORT = +(process.env.PORT || 3000);
@@ -70,7 +71,7 @@ const counted = (tutorial) => [...rooms.values()].filter((r) => !!r.state.tutori
 function start(code, priv) {
   const own = isTutorial(code), others = counted(false);
   if (own ? counted(true).length >= MAX_TUTORIALS : others.length >= MAX_ROOMS || (priv && others.filter((r) => r.private).length >= MAX_ROOMS - RESERVED)) return null;
-  const room = open(code, priv, own ? opening() : {});
+  const room = open(code, priv, own ? opening() : isFirefight(code) ? firefightOpening() : {}); // a firefight room: public/firefight-room.js
   room.sim = cur.mod.create(room.state, cur.level, room.net);
   return room;
 }
@@ -109,8 +110,8 @@ let cur = null, prev = null, lastV = 0;
 const made = new Set(); // the copies this process wrote: it clears away only those, as another server started in this folder has its own
 const KEEP = 8; // the newest copies stay: a page may still be fetching one when two updates follow each other quickly
 // level.js can hold several levels; the game says which one is on. A room that does not exist yet shows the first.
-const unopened = (tutorial) => (cur.blank ??= {})[tutorial] ??= cur.mod.create(tutorial ? opening() : {}, cur.level, { send() {}, cast() {} });
-const playing = (room, code) => (room?.sim ?? unopened(isTutorial(code))).level;
+const unopened = (kind) => (cur.blank ??= {})[kind] ??= cur.mod.create(kind === 'tutorial' ? opening() : kind === 'firefight' ? firefightOpening() : {}, cur.level, { send() {}, cast() {} });
+const playing = (room, code) => (room?.sim ?? unopened(isTutorial(code) ? 'tutorial' : isFirefight(code) ? 'firefight' : '')).level;
 const isLevel = (f) => /^levels?\.js$/.test(f);
 // which files are the game, and in which order: replay/builds.js has to agree, or recordings made from then on cannot be replayed (replay/test.js says so)
 const sourceFiles = () => [
