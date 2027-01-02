@@ -74,6 +74,7 @@ import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
+import { goalClock, lastTen } from './last-ten.js';
 import { WINDOW, chosen, keptAs, pickupChoice } from './pickup-choice.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
@@ -1547,6 +1548,7 @@ export function start(keep) {
     addEventListener('pointerdown', startAudio, { signal });
   }
   const whereAmI = mapPosition($('where')); // the map coordinates, a room setting
+  const scoreClock = lastTen($('score')), roundClock = lastTen($('goalline')); // the last ten seconds of a match or a round
   const hud = setInterval(() => {
     if (lostAt && performance.now() - lostAt > 1500) big('Reconnecting…', 1000);
     drawBoard();
@@ -1558,9 +1560,9 @@ export function start(keep) {
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
     if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
-    else if (mine && gm?.pts) put($('score'), [pointsLine(mode, gm, myId, nameOf)]);
+    else if (mine && gm?.pts) scoreClock(pointsLine(mode, gm, myId, nameOf), gm.left, over);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
-    { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; if ($('goalline').textContent !== text) { $('goalline').textContent = text; document.body.classList.toggle('goalled', !!text); } }
+    { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; document.body.classList.toggle('goalled', !!roundClock(text, text ? goalClock(mode, gm) : null)); }
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
     whereAmI(alive && keep.level.dials?.coords ? me.p : null);

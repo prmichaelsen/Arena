@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { TEAMS } from './modes.js';
 import { SIZE } from './shared.js';
+import { FROM, land } from './last-ten.js';
 
 export const FLASH = 5000; // ms before a bomb that lies there is back at the start: it flashes
 const PULSE = 340; // ms from one flash to the next: fewer than three a second, for the eyes' sake
@@ -46,7 +47,7 @@ export function bombPose(g, m, p, { yaw = 0, own, third, now, blink }) {
 
 // Inside a mark's element `d`, which has an icon: the number and its ring, in place of the icon once the bomb is planted.
 export function bombFace(d) {
-  const NS = 'http://www.w3.org/2000/svg', icon = d.querySelector('svg'), text = d.lastChild, s = document.createElementNS(NS, 'svg'), n = document.createElementNS(NS, 'text');
+  const NS = 'http://www.w3.org/2000/svg', icon = d.querySelector('svg'), text = d.lastChild, s = document.createElementNS(NS, 'svg'); let n = document.createElementNS(NS, 'text');
   const hoop = (cls) => { const c = document.createElementNS(NS, 'circle'); for (const [k, v] of Object.entries({ class: cls, cx: 24, cy: 24, r: 20, pathLength: 100, transform: 'rotate(-90 24 24)' })) c.setAttribute(k, v); return c; };
   const track = hoop('track'), left = hoop('left'); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('class', 'fuse'); s.setAttribute('aria-hidden', 'true'); n.setAttribute('x', 24); n.setAttribute('y', 24); s.append(track, left, n); d.insertBefore(s, text);
   let was = '';
@@ -54,6 +55,7 @@ export function bombFace(d) {
     d.style.opacity = flashing(m, now) ? 0.25 : ''; // over the bomb that flashes the mark does too
     const on = m.secs !== undefined, part = on ? ringLeft(m.take) : 0, key = `${m.secs} ${part} ${m.ring} ${far}`; if (key === was) return; was = key;
     icon.style.display = on ? 'none' : ''; s.style.display = on ? '' : 'none'; text.textContent = on && far < 4 ? '' : `${far} m`; if (!on) return;
+    if (m.secs <= FROM && n.textContent !== `${m.secs}`) { const next = land(n.cloneNode(), m.secs); n.replaceWith(next); n = next; } else if (m.secs > FROM) n.removeAttribute('class');
     n.textContent = m.secs; s.classList.toggle('soon', m.secs <= 10); left.style.display = m.take ? '' : 'none'; left.style.stroke = `#${(m.ring ?? 0xffffff).toString(16).padStart(6, '0')}`; left.setAttribute('stroke-dasharray', `${part} 100`);
   };
 }
