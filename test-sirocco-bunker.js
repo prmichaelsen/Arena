@@ -76,6 +76,17 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
   assert(sum.in[0] / sum.in[1] < 0.3 && sum.out[0] / sum.out[1] > 0.6 && lamp > 0.5, JSON.stringify([sum, lamp]));
   const tris = all.reduce((k, q) => k + q.pos.length / 9, 0); assert(tris < 23000 && all.length < 44, `${tris} triangles in ${all.length} pieces`); assert(all.every((q) => q.pos.every(Number.isFinite) && q.light.every((x) => x.every(Number.isFinite))));
 }
+{ // the low crate against the corridor's wall: a bot up there finds a way off. It once ran at the wall behind it for minutes, as every route it saw from there led through that wall
+  const real = Date.now; let now = 9e11; Date.now = () => now;
+  try {
+    const sim = { st: { level: 'sirocco', bots: 1 } }; sim.game = create(sim.st, level, { cast() {}, send() {} }); const pass = (sec, done) => { for (let i = 0; i < sec * 60; i++) { now += 1000 / 60; sim.game.tick(1 / 60, now); if (done?.()) return true; } return false; }; pass(2);
+    for (const s of [1, -1]) for (const [x, z] of [[-170.3, 3.9], [-169.1, 3.5], [-168.5, 4.2], [-167.9, 3.7]]) {
+      const b = Object.values(sim.st.players).find((p) => p.bot); Object.assign(b, { p: [x * s, 0.27, z * s], v: [0, 0, 0], hp: 100, dead: false, car: undefined, ai: {}, ammo: {} });
+      assert(pass(12, () => b.dead || b.car || Math.hypot(b.p[0] - x * s, b.p[2] - z * s) > 4), `a bot stays on the crate at ${x * s}, ${z * s}`);
+    }
+    console.log('a bot gets off the crate in the corridor');
+  } finally { Date.now = real; }
+}
 { // twelve minutes of bots alone: they use all of it and do not get stuck in it
   const real = Date.now; let now = 9e11; Date.now = () => now;
   try {
