@@ -78,7 +78,7 @@ export function ice() {
   const open = digs(OPEN), high = digs(HIGH), all = PIECES.map((p) => p.make({ on, CYAN: 0x10c4ec, lid: (list, more) => lid(list, { over: open.filter((o) => o.wild), high, ...more, cut: [...more?.cut ?? [], HOLLOW] }) })); // no lid hangs into the cavern
   const join = (k) => all.flatMap((p) => p[k] ?? []), boxes = join('boxes'), land = {};
   for (const p of all) for (const [k, v] of Object.entries(p.land ?? {})) land[k] = [...land[k] ?? [], ...v];
-  return { id: 'ice', name: 'Ice level', card: 'card-ice-2.jpg', about: 'Being built. Two unlike bases, winding ice canyons with bridges high over them, a cavern with a drop that kills, and a labyrinth under it all.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm,
+  return { id: 'ice', name: 'Ice level', card: 'card-ice-3.jpg', about: 'Being built. Two unlike bases, winding ice canyons with bridges high over them, a cavern with a drop that kills, and a labyrinth under it all.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm,
     fog: { colour: 0x7f9fb2, near: 110, far: 620 },
     land: { middle: [0, 0, 0], roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways'), hops: join('hops'), crawls: join('crawls'), slots: join('slots') };

@@ -112,7 +112,7 @@ export function skin(clockU) {
         diffuseColor.rgb *= tone; diffuseColor.rgb *= vColor.rgb;
         vec2 relief = (1.0 - lies) * (STEP(flute) * 0.5 + STEP(fine) * 0.05) + lies * STEP(drift) * 0.07 + STEP(round_) * 0.16 + STEP(web) * 0.02;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = bumped(normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lip)), -vViewPosition, relief * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition))));`)
+        normal = normalize(mix(bumped(normal, -vViewPosition, relief * (1.0 - smoothstep(30.0, 110.0, length(vViewPosition)))), (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, lip)); // bent first: bumped() has no answer, and draws black, for a normal that lies in the surface`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.36, 0.045) * (amber * 0.95 + 0.05 * warm * (1.0 - vein) * smoothstep(0.7, 0.1, away) * grown) + vec3(0.002, 0.020, 0.028) * flute * flute * (1.0 - grown) * (1.0 - lies);  // and a little light within the glacier's ice`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${GLINT('40.0', 'mix(0.10, 0.04, lies * (1.0 - swept)) + 0.22 * vein')}`);
