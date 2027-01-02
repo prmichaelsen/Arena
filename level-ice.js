@@ -67,7 +67,11 @@ const OPEN = ['north canyon', 'south canyon', 'west approach', 'east approach', 
 const HIGH = [...HIGH1, ...bridge3High, ...bridge2High, ...southHigh];
 
 const STEP = 1.25, GRID = { x: -120, z: -93.75, w: 195, d: 151 };
-const DUG = digs([...OPEN, ...PIECES.flatMap((p) => p.digs ?? [])]), SHAPES = PIECES.flatMap((p) => p.shape ?? []);
+// Past the edge the top of the ice goes on for ever, flat and FLAT high, so its last metres come to that height. Who rocket jumps out may walk there, until the blizzard (public/storm.js)
+export const FLAT = 18.5, EDGE = { min: [GRID.x, GRID.z], max: [GRID.x + (GRID.w - 1) * STEP, GRID.z + (GRID.d - 1) * STEP] };
+const evened = (x, z, y) => { const k = Math.min(x - EDGE.min[0], EDGE.max[0] - x, z - EDGE.min[1], EDGE.max[1] - z) / (3 * STEP); return k >= 1 ? y : FLAT + (y - FLAT) * Math.max(0, k); };
+export const storm = { ...EDGE, from: 50, deep: 75, colour: 0xa6b6c2, high: 46, blind: 14 };
+const DUG = digs([...OPEN, ...PIECES.flatMap((p) => p.digs ?? [])]), SHAPES = [...PIECES.flatMap((p) => p.shape ?? []), evened];
 export const iceHeight = (x, z) => height(DUG, SHAPES, x, z);
 
 let made = null; // the ground takes a third of a second, and a test asks for the level often
@@ -82,7 +86,7 @@ export function ice() {
   const join = (k) => all.flatMap((p) => p[k] ?? []), boxes = join('boxes'), land = {};
   for (const p of all) for (const [k, v] of Object.entries(p.land ?? {})) land[k] = [...land[k] ?? [], ...v];
   return { id: 'ice', name: 'Ice level', card: 'card-ice-3.jpg', about: 'Being built. Two unlike bases, winding ice canyons with bridges high over them, a cavern with a drop that kills, and a labyrinth under it all.', sky: 0x5f86a0, unfinished: true, look: 'ice', chasm,
-    fog: { colour: 0x7f9fb2, near: 110, far: 620 },
+    fog: { colour: 0x7f9fb2, near: 110, far: 620 }, storm,
     land: { middle: [0, 0, 0], plates: 2.4, roofs: join('roofs'), ...land, floor: 0xabc0ce, wall: 0x6f9db8, bands: [0x5f8fae, 0x86b4cb, 0x9cc8da, 0x6c9ab4, 0x7fa9c0], sun: [-0.5, 0.72, 0.42], light: 0xfff6ea, shade: 0x8fb2d6, dusk: [0x86a8bb, 0x6797b6, 0x2f5f86] },
-    ground: { x: X, z: Z, step, w, d, h }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways'), hops: join('hops'), crawls: join('crawls'), slots: join('slots'), lips: join('lips'), bogs: join('bogs'), melt: join('melt') };
+    ground: { x: X, z: Z, step, w, d, h, endless: true }, boxes, pads: [], items: join('items'), spawns: join('spawns'), ways: join('ways'), hops: join('hops'), crawls: join('crawls'), slots: join('slots'), lips: join('lips'), bogs: join('bogs'), melt: join('melt') };
 }

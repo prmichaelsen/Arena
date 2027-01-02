@@ -1,4 +1,5 @@
 // Titan: one player is bigger and tougher. Only the Titan's frags score; whoever kills the Titan gets a point and is the next.
+import { COLD } from './public/storm.js';
 import { BIG, MOST, TOUGH } from './public/modes.js';
 const FIRST = 4000; // ms before the first Titan of a match, and before a new one when the Titan has left
 
@@ -21,7 +22,7 @@ export function titan(st, { here, fighters, add, cast }) {
       if (who.id === m.by) { crown(by !== who && !by.dead && !by.away ? by : null, 'killed'); if (by !== who) add(by, 1); if (!m.by) m.at = Date.now() + FIRST; }
       else if (by.id === m.by && by !== who) add(by, 1);
     },
-    harm: (p, amount, weapon) => (p.id === m.by && weapon !== 'VOID' ? Math.min(amount, MOST) * TOUGH : amount),
+    harm: (p, amount, weapon) => (p.id === m.by && weapon !== 'VOID' && weapon !== COLD ? Math.min(amount, MOST) * TOUGH : amount),
     view: () => ({ marks: m.by ? [{ k: 'titan', by: m.by }] : [] }),
     goal(b) { // everyone is after the Titan, and the Titan after whoever is nearest
       const t = now_(); if (!t) return null; if (t !== b) return here(t) ? { p: t.p, r: 14 } : null;

@@ -3,6 +3,7 @@
 //   w * d heights, row by row (all of the first z, then the next).
 // Every square is two flat triangles, split from its +x corner to its +z corner. Walking, shots, blasts and the
 // picture (public/land.js) all use those same triangles, so what you see is what you stand on.
+// With `endless` the ground goes on for ever past the grid's edge, flat and as high as the edge, all of which then has one height.
 // The browser and the server both run this file.
 
 export const CLIMB = 1.15; // the steepest ground that can be walked on, as metres up per metre along: about 49 degrees
@@ -13,10 +14,11 @@ export function checkGround(g) {
   need(num(g.x) && num(g.z) && g.step >= 1 && g.step <= 20, 'needs a corner (x, z) and a step of 1 to 20');
   need([g.w, g.d].every((n) => Number.isInteger(n) && n > 1 && n <= 200), 'must be 2 to 200 points each way');
   need(Array.isArray(g.h) && g.h.length === g.w * g.d && g.h.every(num), 'needs a height for every point');
+  need(!g.endless || g.h.every((v, k) => v === g.h[0] || (k % g.w && k % g.w < g.w - 1 && k >= g.w && k < g.h.length - g.w)), 'that is endless must have one height all round its edge');
 }
 
 export function terrain(g) {
-  const { x: X, z: Z, step, w, d } = g, h = Float64Array.from(g.h), nx = w - 1, nz = d - 1;
+  const { x: X, z: Z, step, w, d, endless = false } = g, flat = g.h[0], h = Float64Array.from(g.h), nx = w - 1, nz = d - 1;
   const top = new Float64Array(nx * nz); let low = Infinity, high = -Infinity;
   for (const v of h) { low = Math.min(low, v); high = Math.max(high, v); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * w + i; top[j * nx + i] = Math.max(h[k], h[k + 1], h[k + w], h[k + w + 1]); }
@@ -25,22 +27,30 @@ export function terrain(g) {
 
   // height of the ground at a place; past the edge it carries on as the last square slopes
   function height(x, z) {
+    if (endless && !within(x, z)) return flat;
     const u = (x - X) / step, v = (z - Z) / step, i = cell(u, nx), j = cell(v, nz), k = j * w + i, a = u - i, b = v - j;
     return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + w] - h[k]) * b
       : h[k + w + 1] + (h[k + w] - h[k + w + 1]) * (1 - a) + (h[k + 1] - h[k + w + 1]) * (1 - b);
   }
   // how much it rises per metre along x and along z there
   function slope(x, z) {
+    if (endless && !within(x, z)) return [0, 0];
     const u = (x - X) / step, v = (z - Z) / step, i = cell(u, nx), j = cell(v, nz), k = j * w + i;
     return u - i + v - j < 1 ? [(h[k + 1] - h[k]) / step, (h[k + w] - h[k]) / step] : [(h[k + w + 1] - h[k + w]) / step, (h[k + w + 1] - h[k + 1]) / step];
   }
   const steep = (x, z) => Math.hypot(...slope(x, z)) > CLIMB;
-  const over = (x, z) => x >= X && x <= max[0] && z >= Z && z <= max[2];
+  const within = (x, z) => x >= X && x <= max[0] && z >= Z && z <= max[2], over = endless ? () => true : within;
 
   // how far along the ray o + r * t it meets the ground, or Infinity. 0 for a ray that starts under it.
   function ray(o, r, far = 500) {
+    if (!endless) return inGrid(o, r, far);
+    if (o[1] < flat && !within(o[0], o[2])) return 0;
+    const t = r[1] < 0 ? (o[1] - flat) / -r[1] : -1, met = t >= 0 && !within(o[0] + r[0] * t, o[2] + r[2] * t) ? t : Infinity; // on the flat ice outside
+    return Math.min(met, inGrid(o, r, far));
+  }
+  function inGrid(o, r, far) {
     if (Math.abs(r[0]) < 1e-9 && Math.abs(r[2]) < 1e-9) {
-      if (!over(o[0], o[2])) return Infinity;
+      if (!within(o[0], o[2])) return Infinity;
       const up = o[1] - height(o[0], o[2]); return up < 0 ? 0 : r[1] < 0 ? up / -r[1] : Infinity;
     }
     let t = 0, end = far; // the part of the ray that is over the grid
@@ -75,5 +85,5 @@ export function terrain(g) {
     }
     return Infinity;
   }
-  return { min, max, height, slope, steep, over, ray };
+  return { min, max, height, slope, steep, over, ray, endless };
 }

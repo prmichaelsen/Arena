@@ -19,7 +19,8 @@ summary: >
   Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
-  firing ledge, perch, meltwater, window taken out.
+  firing ledge, perch, meltwater, window taken out, outside the map,
+  endless ice, blizzard, map edge, 50 damage a second.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -29,7 +30,8 @@ applies: >
   like, adding a wall that can be seen through, making a level with two
   different halves fair, putting tunnels under a level, teaching bots to
   crouch, building a tunnel that is crouched through, moving the firing ledge
-  or a bridge in the cavern
+  or a bridge in the cavern,
+  changing the blizzard or the ice outside the map
 seeded_questions:
   - "What is planned for the ice level, and is it built?"
   - "How big is the ice level compared with Sunder and Sirocco?"
@@ -52,6 +54,7 @@ seeded_questions:
   - "What keeps people from falling off the ice bridges?"
   - "Why can nobody jump from the firing ledge to a bridge?"
   - "Where did the window onto the ice bridges go?"
+  - "What is outside the ice level, and where does the blizzard begin?"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -486,6 +489,32 @@ Built on 2027-01-02:
 - **No eggs and no pupae.** Creatures are born as live larvae, and question 1751 asks about pupae.
 - The canyon's floor is one surface now, also where a tunnel runs under it, and the row of
   teeth at the east base's ramp is gone.
+
+## Outside the map
+
+The originator asked on 2027-01-02 that whoever rocket jumps out of the map finds ice
+that goes on, and a blizzard that makes them turn round. Distances are measured from the
+edge of the ground's grid, a rectangle from x -120 to 122.5 and from z -93.75 to 93.75.
+That is where an invisible wall stood before.
+
+| metres outside the edge | what is there                                                  |
+|-------------------------|----------------------------------------------------------------|
+| 0 to 50                 | flat ice, 18.5 m up, as high as the top of the ice in the map  |
+| 50 to 75                | the blizzard, denser with every metre                          |
+| 75 and more             | 50 health lost after every full second, until one is out of it |
+
+- **The ground** is `endless` (`public/terrain.js`): past the grid it is flat, for ever. All of
+  the grid's edge has one height, so `evened()` in `level-ice.js` brings its last 3.75 m to it.
+- **The rules** are in `public/storm.js`, and the level's numbers are `storm` in
+  `level-ice.js`. Flying over the blizzard is being in it. Nobody gets the kill, also when
+  somebody had just shot at whoever dies. The Titan and the infected lose 50 as well.
+- **Bots** turn back 5 m before it begins, and do not aim at anybody well inside it. A flag,
+  a relic or a bomb that is dropped in it goes back as if it had fallen off the map.
+- **The look** is in `public/blizzard.js`: curtains of snow one behind the other, which is all
+  that is drawn for people on the map. Whoever walks in gets fog, flakes and the sound of wind too.
+- **The Sandbox** has a small one in the corner behind the start, on the right.
+
+`test-blizzard.js` checks all of this but the look.
 
 ## Names
 

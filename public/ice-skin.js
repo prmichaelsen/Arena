@@ -67,7 +67,7 @@ function growth() {
 
 // bends the light by how a height in metres changes from one point of the picture to the next; STEP(x) says how x does
 const BUMP = `\n  #define STEP(x) vec2(dFdx(x), dFdy(x))
-  vec3 bumped(vec3 n, vec3 at, vec2 h) { vec3 a = dFdx(at), b = dFdy(at), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec2 g = clamp(h, -0.5, 0.5); return normalize(abs(d) * n - sign(d) * (g.x * r1 + g.y * r2)); }`;
+  vec3 bumped(vec3 n, vec3 at, vec2 h) { vec3 a = dFdx(at), b = dFdy(at), r1 = cross(b, n), r2 = cross(n, a); float d = dot(a, r1); vec2 g = clamp(h, -0.5, 0.5); vec3 r = abs(d) * n - sign(d) * (g.x * r1 + g.y * r2); return dot(r, r) > 0.0 ? normalize(r) : n; }`;
 const GLINT = (sharp, much) => `
   { vec3 halfway = normalize(directionalLights[0].direction + geometryViewDir); float s = pow(saturate(dot(normal, halfway)), ${sharp}), up = pow(saturate(dot(normal, normalize(geometryViewDir + vec3(0.0, 0.6, 0.0)))), ${sharp} * 0.5);
     reflectedLight.directDiffuse += (directionalLights[0].color * s + vec3(0.25, 0.35, 0.45) * up) * (${much}) * vColor.rgb; }`;

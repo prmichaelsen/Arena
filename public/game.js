@@ -56,6 +56,8 @@ import { muzzleFlashes } from './muzzle.js';
 import { boltShots, WIDE_EASE } from './bolts.js';
 import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from './rainbow.js';
 import { setFog, veil } from './fog.js';
+import { blizzard } from './blizzard.js';
+import { COLD } from './storm.js';
 import { haze } from './cavern-haze.js';
 import * as gfx from './graphics.js';
 import { local } from './local.js';
@@ -215,12 +217,13 @@ export function start(keep) {
     })));
   }
   // The fog follows the level and, in thick fog, whether this is a player's view or the one from above.
-  let misty = null;
+  let misty = null, storm = null; // storm: the level's blizzard (blizzard.js)
   function mist() {
     const open = watching || !joined;
     if (misty !== open) { misty = open; const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); setFog(scene, S.fog, S.murk, open, Math.max(90, wide * 1.3), Math.max(260, wide * 4)); // a big level is clear from end to end
       camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); }
     if (S.murk && !open) veil(scene, space);
+    storm?.frame(scene, space, camera, open, { ac, master, noise: noiseBuf, muted });
     forest?.update(camera, open || !S.murk ? Infinity : S.fog.far); walks?.update(camera, open || !S.murk ? Infinity : S.fog.far);
   }
   // Puts what is turned on in Settings on the screen, or only the techniques in `keys`. One that throws is turned off and taken away again.
@@ -231,6 +234,7 @@ export function start(keep) {
     if (world && (!keys || keys.some((k) => k !== 'film' && k !== 'soft'))) gfx.piece('level surfaces', () => gfx.dress(world, S));
   }
   function buildWorld() {
+    storm?.quiet(); storm = null; let ground = null;
     if (world) { scene.remove(world); world.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.isSprite) x.material.map.dispose(); x.geometry?.dispose(); [x.material].flat().forEach((m) => m?.dispose()); }); }
     world = new THREE.Group(); scene.add(world);
     scene.background.set(S.SKY); scene.fog.color.set(S.fog?.colour ?? S.SKY); gfx.piece('haze', () => haze(S.LAND?.haze));
@@ -238,7 +242,7 @@ export function start(keep) {
     if (dusk) { space.remove(dusk); dusk.geometry.dispose(); dusk.material.dispose(); dusk = null; }
     sun.position.set(14, 30, 8); sun.color.set(0xffffff); air.color.set(0xbfd4ff); air.groundColor.set(0x40305a);
     if (S.ground && S.LAND) { // sloped ground, its boulders and its evening sky (land.js)
-      const under = S.look === 'ice' ? shelter(S) : undefined, l = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, under); world.add(l.group); gfx.piece('bunkers', () => bunkers(world, S, l, picture)); if (S.look === 'ice') { l.rock.userData.icy = true; gfx.piece('ice', () => ice(world, S, l, under.later)); }
+      const under = S.look === 'ice' ? shelter(S) : undefined, l = ground = landscape(S.ground, S.GRID, S.LAND, S.boxes, clockU, under); world.add(l.group); gfx.piece('bunkers', () => bunkers(world, S, l, picture)); if (S.look === 'ice') { l.rock.userData.icy = true; gfx.piece('ice', () => ice(world, S, l, under.later)); }
       if (l.sky) { dusk = l.sky; space.add(dusk); }
       sun.position.copy(l.sun).multiplyScalar(40); sun.color.set(S.LAND.light ?? 0xffffff); air.color.set(S.LAND.shade ?? 0xbfd4ff).lerp(new THREE.Color(0xffffff), 0.45); air.groundColor.set(S.LAND.floor).multiplyScalar(0.5);
     }
@@ -248,6 +252,7 @@ export function start(keep) {
     for (const { colour, soft, geo } of lines) world.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(soft ? 0.65 : 1.3) })));
     if (S.look === 'swoop') gfx.piece('swoop', () => swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t)));
     if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires
+    storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone()), null) : null;
     gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
     forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
     { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
@@ -918,9 +923,9 @@ export function start(keep) {
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
-      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'BOMB' ? [who, ' was caught by the bomb'] : m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
+      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'BOMB' ? [who, ' was caught by the bomb'] : m.w === COLD ? [who, ' froze in the blizzard'] : m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
-      if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
+      if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.w === COLD ? 'You froze in the blizzard' : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
       else if (m.by === myId) {
         sfx.kill(); const now = performance.now(); streak++;
         const quick = now - lastKill < 3000; lastKill = now;
@@ -1784,7 +1789,7 @@ export function start(keep) {
     message(m) { on[m.t]?.(m); },
     // Stop listening and hand everything the next version needs to carry on.
     stop() {
-      off.abort(); clearInterval(hud); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
+      off.abort(); clearInterval(hud); storm?.quiet(); goals.clear(); flagCalls.clear(); cars.clear(); beams.clear(); glows.clear(); dashes.clear(); jets?.clear(); tune = music?.playing ?? null; music?.stop(); draft = chatting ? $('say').value : null; chatting = false;
       return { lines, draft, ac, tune, muted, noiseBuf, bloom: bloom.enabled, myId, epoch, alive, joined, clock, over, touching, loose, onPad, byTouch, yaw, pitch, hp, lostAt, ammo, bars, lesson, ride, wheel, rideAt, bumped, cars: carsSaid, me, keys, firing, zooming, zoom, unzoomed, padScope, weapon, ready, cool, coolFor, jetEnd, boostEnd, speedEnd, slowEnd,
         tab, wide, guideAt: manual.at, wish, skill, skillWish, bots, botsWish, assist, assistWish, driving, drivingWish, mode, modeWish, kit, kitWish, dialWish: dials.wish, score, gm, vt, won, hostId, hostName, pending, reloadStart, kick, charging, streak, lastKill, bloodDrawn, last, sent, acc, duck,
         people: [...people.values()].map(({ mesh, ...w }) => w),

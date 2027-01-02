@@ -4,6 +4,7 @@ import { terrain, checkGround, CLIMB } from './terrain.js';
 import { hold, off } from './lips.js';
 import { keepIn } from './slots.js';
 import { checkVehicles } from './vehicles.js';
+import { into } from './storm.js';
 
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
@@ -58,6 +59,8 @@ export let GRID = null, LAND = null; // the ground as the level lists it, and it
 export let chasm = null;
 export let LOST = -Infinity; // who falls below this height is lost
 export const overChasm = (x, z) => !!chasm && x > chasm.min[0] && x < chasm.max[0] && z > chasm.min[1] && z < chasm.max[1];
+export let storm = null; // a blizzard that people are not to walk into (storm.js)
+export const stormy = (p) => !!storm && into(storm, p[0], p[2]) > storm.from; // is that place in it?
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
 // nothing can be seen, the sky included (game.js), and bots see nobody further off than `sight` (sim.js).
@@ -82,7 +85,7 @@ export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules); SIZE = l.rules.size ?? 1; WIDE = HALF * SIZE;
   for (const [k, w] of Object.entries(l.unlisted ?? {})) if (!Object.hasOwn(l.weapons, k)) Object.defineProperty(l.weapons, k, { value: w }); // guns only some have, as the infected of Outbreak: in no list of guns, as they cannot be counted (kits.js)
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
-  GRID = l.ground ?? null; LAND = l.land ?? null; chasm = l.chasm ?? null;
+  GRID = l.ground ?? null; LAND = l.land ?? null; chasm = l.chasm ?? null; storm = l.storm ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
@@ -125,9 +128,10 @@ export function setCrates(gone) {
 const CELL = 5, maps = new WeakMap();
 let grid = [], gx = 0, gz = 0, gw = 0, gd = 0;
 // The boxes within 1.6 m of a place, which is the widest vehicle's half width and a little, and a few more. Off the map there is no square, so all of them.
-export const around = (p) => {
+const NONE = [];
+export const around = (p) => { // further than a square outside the map there is no box to meet
   const x = Math.floor(p[0] / CELL) - gx, z = Math.floor(p[2] / CELL) - gz;
-  return x >= 0 && z >= 0 && x < gw && z < gd ? grid[z * gw + x] : boxes;
+  return x >= 0 && z >= 0 && x < gw && z < gd ? grid[z * gw + x] : x < -1 || z < -1 || x > gw || z > gd ? NONE : boxes;
 };
 // Every level in the file, each complete: the first is the file itself, the rest share its guns and,
 // unless they say otherwise, its rules and sky.
@@ -209,6 +213,7 @@ export function checkLevel(l) {
   need(l.fog === undefined || (['colour', 'near', 'far'].every((k) => num(l.fog?.[k])) && l.fog.near >= 0 && l.fog.far > l.fog.near && (l.fog.far >= THICK || l.fog.sight > 0)), 'fog needs a colour and a near below its far, and thick fog a sight above 0');
   need(l.lips === undefined || (Array.isArray(l.lips) && l.lips.length <= 40 && l.lips.every((q) => num(q?.y) && Array.isArray(q.pts) && q.pts.length > 1 && q.pts.every((v) => Array.isArray(v) && v.length === 2 && v.every(num)))), 'lips must be at most 40, each with the height y of its floor and a line of at least two places [x, z] (lips.js)');
   need(l.bogs === undefined || (Array.isArray(l.bogs) && l.bogs.length <= 40 && l.bogs.every((b) => ['x', 'z', 'r', 'y'].every((k) => num(b?.[k])) && b.r > 0)), 'bogs must be at most 40 pools, each with x, z, r and y');
+  need(l.storm === undefined || ([...l.storm.min, ...l.storm.max, l.storm.from, l.storm.deep, l.storm.colour].every(num) && l.storm.deep > l.storm.from && l.spawns.every((s) => into(l.storm, s[0], s[2]) <= l.storm.from)), 'storm needs two corners, a colour and a from below its deep, and nobody starts in it');
   need(l.crawls === undefined || (Array.isArray(l.crawls) && l.crawls.every((c) => Array.isArray(c) && c.length >= 4 && c.every(vec))), 'a crawl is a line of at least four places (crawl.js)');
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
@@ -268,10 +273,10 @@ function footing(p) {
 // box (which must also lie on one of `boxes`, level with its top; the floor will do) moves at v metres a second. `c` is its colour.
 export const beltAt = (p) => belts.find((b) => Math.abs(p[1] - b.max[1]) < 0.1 && p[0] >= b.min[0] && p[0] < b.max[0] && p[2] >= b.min[2] && p[2] < b.max[2]) ?? null; // (a near edge counts, so there is no gap where two meet)
 // Keeps someone out of the sloped ground: lifted onto it where it can be walked on, and pushed off it, to slide
-// down, where it is too steep. `from` is where this step began. There is no way past the edge of the ground.
+// down, where it is too steep. `from` is where this step began. There is no way past the edge of the ground, unless it is endless.
 const EDGE = 1;
 export function onto(e, from) {
-  for (const a of [0, 2]) { const lo = ground.min[a] + EDGE, hi = ground.max[a] - EDGE; if (e.p[a] < lo || e.p[a] > hi) { e.p[a] = Math.max(lo, Math.min(hi, e.p[a])); e.v[a] = 0; } }
+  if (!ground.endless) for (const a of [0, 2]) { const lo = ground.min[a] + EDGE, hi = ground.max[a] - EDGE; if (e.p[a] < lo || e.p[a] > hi) { e.p[a] = Math.max(lo, Math.min(hi, e.p[a])); e.v[a] = 0; } }
   for (let i = 0; i < 5; i++) {
     const up = ground.height(e.p[0], e.p[2]) - e.p[1]; if (up <= 0) return;
     const [sx, sz] = ground.slope(e.p[0], e.p[2]), rise = Math.hypot(sx, sz);
@@ -355,7 +360,7 @@ function rush(e, dt) {
     for (const a of [0, 2, 1]) {
       const before = [...e.p];
       if (!slide(e, a, d[a] * step)) {
-        if (a !== 1 && (d[a] > 0 ? e.p[a] > bounds.max[a] - HALF && before[a] <= bounds.max[a] : e.p[a] < bounds.min[a] + HALF && before[a] >= bounds.min[a])) { e.p[a] = d[a] > 0 ? Math.max(before[a], bounds.max[a] - HALF) : Math.min(before[a], bounds.min[a] + HALF); stop = a; } // the edge of the level stops it as a wall does, however high up
+        if (a !== 1 && !ground?.endless && (d[a] > 0 ? e.p[a] > bounds.max[a] - HALF && before[a] <= bounds.max[a] : e.p[a] < bounds.min[a] + HALF && before[a] >= bounds.min[a])) { e.p[a] = d[a] > 0 ? Math.max(before[a], bounds.max[a] - HALF) : Math.min(before[a], bounds.min[a] + HALF); stop = a; } // the edge of the level stops it as a wall does, however high up
         continue;
       }
       if (a !== 1 && stood(e, before)) { // on the floor: up a step, as when running

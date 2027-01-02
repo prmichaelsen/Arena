@@ -20,12 +20,12 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
   const start = () => { const far = (p) => Math.min(...sites().map((z) => flat(p, z.p))); return S.spawns.reduce((a, b) => (far(b) > far(a) ? b : a)); };
   // m.at: where the bomb is; m.by: who has it, 0 for nobody; m.left: when it goes back to the start; m.floor: the last ground its carrier was on
   const home = () => { Object.assign(m, { at: [...start()], by: 0, left: 0, floor: null }); };
-  const under = ([x, y, z]) => { const down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; return down > 30 || y < S.bounds.min[1] || y - down < S.LOST ? null : [x, y - down, z]; };
+  const under = ([x, y, z]) => { const down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5; return down > 30 || y < S.bounds.min[1] || y - down < S.LOST || S.stormy([x, y, z]) ? null : [x, y - down, z]; };
   function carry(now) {
     if (!m.at) home(); // a match from before there was a bomb to carry
     const h = st.players[m.by];
     if (m.by && !(h && here(h) && !h.car && h.team === m.attack)) {
-      const by = m.by; Object.assign(m, { at: under(h?.p ?? m.at) ?? m.floor ?? [...start()], by: 0, left: now + LIE }); cast({ t: 'bomb', what: 'drop', by }); // over the edge: where they last stood
+      const by = m.by; Object.assign(m, { at: under(h?.p ?? m.at) ?? m.floor ?? [...start()], by: 0, left: now + LIE }); cast({ t: 'bomb', what: 'drop', by }); // over the edge or in a blizzard: where they last stood
     } else if (m.by) { m.at = [...h.p]; const f = under(h.p); if (f && h.p[1] - f[1] < 0.3) m.floor = f; }
     if (m.by) return;
     const p = team(m.attack).filter((q) => !q.car && flat(q.p, m.at) < TOUCH && Math.abs(q.p[1] - m.at[1]) < 2.2).sort((a, b) => flat(a.p, m.at) - flat(b.p, m.at))[0];

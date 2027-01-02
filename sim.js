@@ -2,6 +2,7 @@
 // people play, so it keeps nothing of its own: everything that must survive lives in
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
+import { BITE, COLD, bitten, homeward, thick } from './public/storm.js';
 import { lockOn, wayOf } from './public/bend.js';
 import { HEAD, headOf } from './public/head.js';
 import { graph, leap, route, walkable, onShelf, runsAt } from './paths.js';
@@ -610,6 +611,7 @@ export function create(st, level, { send, cast }) {
       a.nextFly = now + 250; a.fly = takeOff(b, now, { places: goals, foe, only, ...manner });
     } else if (!a.thrown && b.v[1] < 0 && a.safe && thrustLeft(b, now) > 0.5 && drop(...b.p) > 40) a.fly = { to: a.safe, over: a.safe[1] + 2, steep: true, born: now, air: 0 };
   }
+  const heed = (b, input) => (S.storm ? homeward(S.storm, b, input) : input); // bots keep out of a blizzard
   function think(b, now, dt) {
     if (b.car) return chauffeur(b, now);
     b.jet = has(b, 'jetpack', now); b.swift = has(b, 'speed', now); b.haste = has(b, 'haste', now); b.slowed = slowed(b, now); // for S.move, as a player's own page does
@@ -620,7 +622,7 @@ export function create(st, level, { send, cast }) {
       a.next = now + 250;
       let best = Infinity; a.foe = 0;
       for (const e of all()) {
-        if (e === b || prop(e) || !here(e) || mates(e, b)) continue;
+        if (e === b || prop(e) || !here(e) || mates(e, b) || (S.storm && thick(S.storm, e.p[0], e.p[2]) > 0.3)) continue; // nor can people see who is that far into a blizzard
         const d = len(sub(e.p, b.p)) * (modes.ask('bias', b, e) ?? 1);
         if (d < best && sees(eye(b), eye(e))) { best = d; a.foe = e.id; }
       }
@@ -747,7 +749,7 @@ export function create(st, level, { send, cast }) {
     wings(b, now, foe, a.duty?.push ? a.there ? b.p : a.duty.p : camps ? near() ? b.p : a.perch : null);
     if (a.fly) { // in the air it still turns and shoots as it does on foot
       input = flying(b, a.fly, now, foe);
-      if (S.move(b, input, dt) === 'pad') { a.fly = null; a.thrown = true; }
+      if (S.move(b, heed(b, input), dt) === 'pad') { a.fly = null; a.thrown = true; }
       return;
     }
     mindTheGap(b, input);
@@ -762,7 +764,7 @@ export function create(st, level, { send, cast }) {
       if (!e.ground && !e.flung && (drop(...e.p) > 8 || !lands(e.p, e.v))) {
         e.v = b.v; Object.assign(input, brake()); if (!b.ai.to) b.ai.goalEnd = 0; b.ai.strafe = -(b.ai.strafe || 1); }
     }
-    if (S.move(b, input, dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
+    if (S.move(b, heed(b, input), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
@@ -915,6 +917,7 @@ export function create(st, level, { send, cast }) {
         const by = p.shoved && now - p.shoved.at < 5000 && st.players[p.shoved.by];
         hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID', 0, null); // whoever did it may have changed sides since
       }
+      if (S.storm && !prop(p) && bitten(p, S.storm, now)) hurt(p, BITE, p, COLD); // the blizzard, which is nobody's kill
       p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();
     }
@@ -1001,8 +1004,8 @@ export function create(st, level, { send, cast }) {
       if (m.t === 'vote') return vote.pick(me, m.i, Date.now());
       if (me.paused) return;
       if (m.t === 'm' && !me.dead && m.e === me.epoch && vec(m.p) && vec(m.v) && Number.isFinite(m.yaw) && Number.isFinite(m.pitch)) {
-        const { min, max } = S.bounds;
-        if ([0, 2].some((i) => m.p[i] < min[i] - 40 || m.p[i] > max[i] + 40) || m.p[1] < min[1] - 60 || m.p[1] > max[1] + 60) return;
+        const { min, max } = S.bounds, far = S.ground?.endless ? 2000 : 40; // how far out someone can be
+        if ([0, 2].some((i) => m.p[i] < min[i] - far || m.p[i] > max[i] + far) || m.p[1] < min[1] - 60 || m.p[1] > max[1] + 60) return;
         if (me.dash || m.q) { me.yaw = m.yaw; me.pitch = m.pitch; return; } // `q`: sent in mid-dash, when rush() knows where they are
         if (me.car) { me.yaw = m.yaw; me.pitch = m.pitch; if (Object.hasOwn(S.WEAPONS, m.w)) me.hold = m.w; return; } // a passenger goes where the vehicle does
         me.p = m.p; me.v = m.v; me.yaw = m.yaw; me.pitch = m.pitch; me.low = !!m.c; me.thrust = !!m.j && has(me, 'jetpack');
