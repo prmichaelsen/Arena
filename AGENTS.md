@@ -56,7 +56,9 @@ and the plain one on which the firefight is tried (`level-firefight-yard.js`).
 
 A level with `nests` and a `vein` (`public/firefight.js`) has the match mode Firefight as well. `test-firefight.js` checks
 that each stage of the creature gets from its nest to the vein, and `node tools/firefight-bots.js <level>` plays whole
-matches on it. A new stage needs `feeds`, and a wave it comes in.
+matches on it. A new stage needs `feeds`, and a wave it comes in. The page draws the vein along the line and a ring with
+leaves at each nest (`public/firefight-vein.js`); both lie on the floor below the places the level gives. The Sandbox has
+one of each to look at (`showVein`), and no firefight.
 
 Nobody may start a life looking at a wall, or out of the level. Everybody looks at the
 middle of the level, or at the circle in Advance. Put a start where that view is open, or
