@@ -1,20 +1,22 @@
 // Sirocco: a desert of dunes, mesas and gullies, as large as Sunder, with two sides that
 // match. The shape of the ground is in sirocco-ground.js. Layout and reasons:
 // agent/design/design.arena-sirocco-level~2a86799e.md. x runs east, z runs south, metres.
-// Everything is laid out once, for side A in the west, and put down twice: at (x, z) and, turned half round, at (-x, -z).
+// The bunkers are in sirocco-bunker.js, the bridge and tunnel into each base in sirocco-tunnel.js. Everything is laid out once, for side A in the west, and put down twice: at (x, z) and, turned half round, at (-x, -z).
 import { hash, near } from './canyon-ground.js';
 import { HALF_X, HALF_Z, EDGE_X, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
 import { bunker, ROOMS, FLOOR, PAD, NEST } from './sirocco-bunker.js';
+import { hollow, tunnel } from './sirocco-tunnel.js';
 import { CLIMB } from './public/terrain.js';
 
 export function sirocco(rules) {
   const X = -HALF_X, Z = -HALF_Z, step = STEP, w = HALF_X * 2 / step + 1, d = HALF_Z * 2 / step + 1, h = [];
   for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) h.push(Math.round(height(X + i * step, Z + j * step) * 20) / 20);
+  const was = [...h], { drawn, gone } = hollow(h, { X, Z, step, w }); // `was`: as the hillside over the tunnels is drawn
   // the ground as it will be walked on: the same two triangles a square as terrain.js
-  const at = (x, z) => {
+  const sheet = (h) => (x, z) => {
     const u = (x - X) / step, v = (z - Z) / step, i = Math.min(w - 2, Math.max(0, Math.floor(u))), j = Math.min(d - 2, Math.max(0, Math.floor(v))), k = j * w + i, a = u - i, b = v - j;
     return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + w] - h[k]) * b : h[k + w + 1] + (h[k + w] - h[k + w + 1]) * (1 - a) + (h[k + 1] - h[k + w + 1]) * (1 - b);
-  };
+  }, at = sheet(h);
   const on = (x, z, up = 0) => [x, Math.round((at(x, z) + up) * 100) / 100, z];
   const turned = ([x, y, z]) => [-x, y, -z];
   const boxes = [], pads = [], items = [], ways = [], vehicles = [];
@@ -26,9 +28,10 @@ export function sirocco(rules) {
 
   // ---------- rock: boulders and bridges. The box stops people and shots; the picture is a stone of the same size (public/land.js) ----------
   const STONE = { bare: true, rock: true };
-  // a natural bridge along x or z, from one place to another: stones side by side, rising a little to the middle
-  const bridge = (put, [x0, z0], [x1, z1], wide, thick, rise) => {
-    const long = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(long / 4.5), a = at(x0, z0) + 0.1, b = at(x1, z1) + 0.1, top = (t) => a + (b - a) * t + rise * 4 * t * (1 - t);
+  // a natural bridge along x or z, or not far off it, from one place to another: stones side by side, rising a little to the middle
+  // `ends`: how high it is there, if not as high as the ground
+  const bridge = (put, [x0, z0], [x1, z1], wide, thick, rise, ends = [at(x0, z0) + 0.1, at(x1, z1) + 0.1]) => {
+    const long = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(long / 4.5), [a, b] = ends, top = (t) => a + (b - a) * t + rise * 4 * t * (1 - t);
     for (let i = 0; i < n; i++) {
       const e = Math.min(i, n - 1 - i), t = (i + 0.5) / n, // the same from both ends
         x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = Math.round(top(t) * 50) / 50, l = long / n + 1.6, deep = thick * (0.75 + 0.5 * hash(e, n)), broad = wide + hash(n, e) * 1.2;
@@ -103,11 +106,19 @@ export function sirocco(rules) {
     B(Math.round(sx * 10) / 10, at(sx, sz) - 1.2, Math.round(sz * 10) / 10, size, tall + 1.2, deep, SAND, STONE);
   }
 
+  // the bridge and the tunnel into each base: last, so that the boulders lie where they did before there was one
+  const drop = tunnel({ B, way, SIDE, floor: at, seen: sheet(was), bridge: (from, to, ends) => {
+    const first = boxes.length, points = bridge(B, from, to, 5, 1.7, 0.5, ends).slice(1, -1), stones = boxes.slice(first);
+    // the three stones at its head and the one at its foot go down to the ground. Under them the slope came so close that bots were wedged between the two, for minutes
+    for (const b of [...stones.slice(0, 6), ...stones.slice(-2)]) b.min[1] = Math.min(...[b.min[0], b.max[0]].flatMap((x) => [b.min[2], b.max[2]].map((z) => at(x, z)))) - 0.5;
+    return { points, stones: stones.filter((_, i) => i % 2 === 0).map((b) => [(b.min[0] + b.max[0]) / 2, b.max[1], (b.min[2] + b.max[2]) / 2]) };
+  } }); hops.push(drop, drop.map(turned));
+
   // which half is whose: the middle of its base, and where its people start (sim.js uses them in a team mode; team 0 is magenta, side A)
   const sides = [{ name: 'A', base: [bx, by + 0.25, 0], spawns: mine }, { name: 'B', base: [-bx, by + 0.25, 0], spawns: mine.map(turned) }];
 
   return { id: 'sirocco', name: 'Sirocco', card: 'card-sirocco-1.jpg', about: 'Open desert with a base at each end, a buggy and two hover bikes at both.', sky: 0x274a63, fill: 10,
     fog: { colour: 0xb4966c, near: 110, far: 620 },
-    land: { rooms: ROOMS, prisms, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
+    land: { rooms: ROOMS, prisms, drawn, gone, floor: 0xccaf86, wall: 0x9f8f8c, bands: [0x7f6f74, 0xb3a398, 0xcfc0aa, 0x94827f, 0xc0b09f, 0x6d6068], sun: [0.45, 0.62, -0.64], light: 0xfff4e0, shade: 0x8295bd, dusk: [0xb79a72, 0x3f8b9e, 0x123a5c] },
     ground: { x: X, z: Z, step, w, d, h }, boxes, pads, items, spawns, sides, ways, hops, shut, track, vehicles, vehiclesAlways: true, rim: EDGE_X - 10 };
 }

@@ -101,7 +101,8 @@ export function bunker({ B, way, on, SIDE, prisms }) {
   M(-151.05, -150.9, 7.4, 8, 0.4, 8, 'glow', SIDE); for (const [a, b] of [[11.4, 15], [16.9, 20.3]]) wall(a, b, -0.1, 0.05, 7.4, 8, 'glow', { col: SIDE, solid: false }); // whose it is, seen from afar
 
   // ---------- shell ----------
-  M(-183, -164, FLOOR - 1, DECK, 21, 24, 'conc'); M(-183, -164, DECK, TOP, 21, 24, 'crag');
+  W(-183, -164, FLOOR - 1, DECK, -24, -21, 'conc'); W(-183, -177, FLOOR - 1, DECK, 21, 24, 'conc'); W(-173, -164, FLOOR - 1, DECK, 21, 24, 'conc'); W(-177, -173, FLOOR - 1, UPPER - 1, 21, 24, 'conc'); W(-177, -173, 7.5, DECK, 21, 24, 'conc'); // with a door in the south, for the tunnel (sirocco-tunnel.js)
+  M(-183, -164, DECK, TOP, 21, 24, 'crag');
   W(-183, -178, FLOOR - 1, DECK, -21, 21, 'conc'); W(-183, -178, DECK, TOP, -21, 21, 'crag'); W(-186.3, -183, DECK, TOP + 0.02, -21, 21, 'crag', GREY, { lid: true }); // the last covers the edge of the shelf, where the ground has the colour of a cliff
 
   // ---------- the lower floor: a corridor in from the door, one across at the back, a room on either side ----------
@@ -114,7 +115,7 @@ export function bunker({ B, way, on, SIDE, prisms }) {
   // ---------- the upper floor: a gallery behind the slits, a hall, a room on either side ----------
   W(-178, -152.5, 3.25, UPPER, -9.4, 9.4, 'plate'); M(-178, -163.1, 3.25, UPPER, 9.4, 16, 'plate'); slab(9.4, -163.1, wing(9.4, 1.4), 21, -163.1, wing(21, 1.4), 3.25, UPPER, 'plate', { thin: 0.5 });
   M(-158.6, -158, UPPER, 7.75, 2.5, 8.6, 'conc'); M(-162.6, -158.6, UPPER, 7.75, 8, 8.6, 'conc');  // the gallery widens into a bay behind each wing
-  M(-162.6, -162, UPPER, 7.75, 8.6, 10.2, 'conc'); M(-162.6, -162, UPPER, 7.75, 13.4, 16, 'conc'); M(-178, -162.6, UPPER, 7.75, 15.4, 16, 'conc');
+  M(-162.6, -162, UPPER, 7.75, 8.6, 10.2, 'conc'); M(-162.6, -162, UPPER, 7.75, 13.4, 16, 'conc'); W(-178, -162.6, UPPER, 7.75, -16, -15.4, 'conc'); W(-178, -176.4, UPPER, 7.75, 15.4, 16, 'conc'); W(-173.6, -162.6, UPPER, 7.75, 15.4, 16, 'conc'); W(-176.4, -173.6, 6.9, 7.75, 15.4, 16, 'conc'); // and one from the tunnel's landing into the command room
   M(-178, -164, UPPER, 7.75, 2.5, 3.1, 'conc'); M(-178, -164, 7.75, DECK, 2.5, 3.1, 'conc'); M(-178, -164, DECK, TOP, 2.5, 3.1, 'steel'); // round the stairs to the top
   for (const z of [7, 11.4]) { M(-177.8, -176.55, UPPER, UPPER + 1.3, z - 2, z + 2, 'desk', GREY, { prop: ['console', 4] }); M(-177.4, -177, UPPER + 1.3, UPPER + 1.9, z - 2, z + 2, 'desk'); } M(-171.4, -167.4, UPPER, UPPER + 1, 12, 13.2, 'crate');
 

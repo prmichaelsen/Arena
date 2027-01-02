@@ -74,7 +74,7 @@ for (const s of [1, -1]) { // s: 1 for side A, -1 for side B
   for (const { mil, pos, nor, light } of all) if (mil === 'plate' || mil === 'conc') light.forEach(([sky, day, glow], i) => { const p = pos.slice(i * 3, i * 3 + 3), k = part([p[0], p[1] + 0.1, p[2]]); const o = k === 'lower floor' ? sum.in : k === 'deck' ? sum.out : null; if (nor[i * 3 + 1] < 0.5) return; // floors only
     if (o) { o[0] += sky; o[1]++; } if (k === 'lower floor') { lamp = Math.max(lamp, glow); assert(!day || Math.abs(p[0]) < 156, `sun inside at ${p}`); } });
   assert(sum.in[0] / sum.in[1] < 0.3 && sum.out[0] / sum.out[1] > 0.6 && lamp > 0.5, JSON.stringify([sum, lamp]));
-  const tris = all.reduce((k, q) => k + q.pos.length / 9, 0); assert(tris < 23000 && all.length < 44, `${tris} triangles in ${all.length} pieces`); assert(all.every((q) => q.pos.every(Number.isFinite) && q.light.every((x) => x.every(Number.isFinite))));
+  const tris = all.reduce((k, q) => k + q.pos.length / 9, 0); assert(tris < 24000 && all.length < 44, `${tris} triangles in ${all.length} pieces`); assert(all.every((q) => q.pos.every(Number.isFinite) && q.light.every((x) => x.every(Number.isFinite))));
 }
 { // the low crate against the corridor's wall: a bot up there finds a way off. It once ran at the wall behind it for minutes, as every route it saw from there led through that wall
   const real = Date.now; let now = 9e11; Date.now = () => now;

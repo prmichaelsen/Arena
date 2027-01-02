@@ -2,7 +2,8 @@
 // a low sun worked out once for every point. Also the boulders (boxes marked `rock`), a stream, and the evening sky.
 // The picture is made of the very triangles people walk on. A level's `land` sets the colours:
 //   floor, wall, bands: layers of rock from the bottom up, sun: the way to it, light and shade: colours of what it
-//   reaches and what it does not, dusk: the sky from the horizon up, water: { y, half, colour, path }. All but the first two may be left out.
+//   reaches and what it does not, drawn: [[point of the grid, height], ...] where the picture is higher than the ground people walk on,
+//   as over a tunnel, gone: squares that are left out of the picture, where a tunnel comes out (sirocco-tunnel.js), dusk: the sky from the horizon up, water: { y, half, colour, path }. All but the first two may be left out.
 import * as THREE from 'three';
 import { mode } from './performance-mode.js';
 
@@ -59,7 +60,8 @@ function stone(land) {
 // `under.skin(clockU)`: what the ground is made of instead of rock and sand; `under.hidden(i, j)`: a square nobody can see; `under.lump(y)`: a height nobody is at, drawn with fewer triangles; `under.round`: how round steep ground is, 0 to 1.
 // { group, sky, sun, rock }: the ground, boulders and stream; the dome, to be put with what follows the camera; the way to the sun; what rock is made of
 export function landscape(ground, grid, land, boxes, clockU, under) {
-  const group = new THREE.Group(), { x: X, z: Z, step, w, d, h } = grid, sun = new THREE.Vector3(...(land.sun ?? [0.3, 0.85, 0.2])).normalize();
+  const group = new THREE.Group(), { x: X, z: Z, step, w, d } = grid, h = land.drawn ? [...grid.h] : grid.h, gone = new Set(land.gone), sun = new THREE.Vector3(...(land.sun ?? [0.3, 0.85, 0.2])).normalize();
+  for (const [k, y] of land.drawn ?? []) h[k] = y;
   const lit = new THREE.Color(land.light ?? 0xffffff), dark = new THREE.Color(land.shade ?? 0x8088a0);
   // light at every point: whether the sun reaches it, and how much open sky it sees
   const hue = new Float32Array(w * d * 3), c = new THREE.Color(), way = sun.toArray();
@@ -85,7 +87,7 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
   const f = (a) => new THREE.Float32BufferAttribute(a, 3), rock = under?.skin?.(clockU) ?? stone(land);
   for (let v = 0; v < d - 1; v += TILE) for (let u = 0; u < w - 1; u += TILE) {
     pos = []; nor = []; col = []; own = under ? [] : null;
-    for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { if (under?.hidden?.(i, j)) continue; const q = under?.lump && lump(i, j); if (q) { if (i === q[0] && j === q[1]) fan(...q); continue; } tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
+    for (let j = v; j < Math.min(d - 1, v + TILE); j++) for (let i = u; i < Math.min(w - 1, u + TILE); i++) { if (gone.has(j * w + i) || under?.hidden?.(i, j)) continue; const q = under?.lump && lump(i, j); if (q) { if (i === q[0] && j === q[1]) fan(...q); continue; } tri([i, j], [i, j + 1], [i + 1, j]); tri([i + 1, j], [i, j + 1], [i + 1, j + 1]); }
     if (!pos.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', f(pos)); geo.setAttribute('normal', f(nor)); geo.setAttribute('color', f(col)); group.add(new THREE.Mesh(geo, rock)); if (own) tiles.push([geo.attributes.color, own]);
   }
   const relight = () => { for (const [a, from] of tiles) { from.forEach((n, v) => { for (let k = 0; k < 3; k++) a.array[v * 3 + k] = hue[n + k]; }); a.needsUpdate = true; } };
