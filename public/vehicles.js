@@ -3,6 +3,7 @@
 // Driving takes the same input as walking: a direction to go, seen from the way the driver looks. The vehicle turns
 // itself that way. `jump` is the handbrake of the buggy and the boost of the bike.
 import * as S from './shared.js';
+import { glance, past } from './glance.js';
 
 // Metres and seconds. half, tall: the box that walls and rocks stop. long, wide, high: the body that shots hit (half
 // lengths, and the height). seats: how far right, up and back of the vehicle's middle each rider's feet are; the first one drives.
@@ -46,20 +47,24 @@ export function trailing(c) { const K = KINDS[c.kind]; return [-K.wide, K.wide].
 // how high the ground or the top of a box is under a place, looking down from a little above it
 const under = (p) => p[1] + 0.6 - S.rayWorld([p[0], p[1] + 0.6, p[2]], [0, -1, 0]);
 
+// Standing still or nearly, with its middle over a drop and a corner of it on an edge: its wheels find nothing to push on there.
+const beached = (c, K) => Math.hypot(...c.v) < 4 && [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([x, z]) => c.p[1] - under([c.p[0] + x * K.half * 0.98, c.p[1], c.p[2] + z * K.half * 0.98]) < 0.35);
+
 // c: { kind, p, v, yaw, fuel }. input as for walking, or null when nobody drives. `others`: [{ p, half }] to bump into.
-// Returns how hard it hit something, in m/s, or 0.
-export function drive(c, input, dt, others = []) {
+// Returns how hard it hit something, in m/s, or 0. `help`: what Vehicle Assist does to it in this step (vehicle-assist.js), or nothing.
+export function drive(c, input, dt, others = [], help = null) {
   const K = KINDS[c.kind], sin = Math.sin(input?.yaw ?? 0), cos = Math.cos(input?.yaw ?? 0);
   c.half = K.half; c.tall = K.tall; c.fuel ??= 1;
   let dx = input ? -sin * input.f + cos * input.s : 0, dz = input ? -cos * input.f - sin * input.s : 0;
   const len = Math.hypot(dx, dz); if (len > 0) { dx /= len; dz /= len; }
-  const push = Math.min(1, len), gap = c.p[1] - under(c.p); c.ground = gap < 0.35;
+  const bend = () => { if (help?.turn) { const s = Math.sin(help.turn), k = Math.cos(help.turn); [dx, dz] = [k * dx + s * dz, k * dz - s * dx]; } }; bend();
+  const push = Math.min(1, len), gap = c.p[1] - under(c.p); c.ground = gap < 0.35 || (!!help?.grip && beached(c, K));
   c.boosting = false;
   if (K.hover) {
     // it slides over the ground: any direction at once, with the nose following where the driver looks
     const boost = c.boosting = !!input?.jump && c.fuel > 0 && !c.dry; if (!input?.jump) c.dry = false;
     c.fuel = boost ? Math.max(0, c.fuel - dt / BOOST) : Math.min(1, c.fuel + dt / REFILL); if (c.fuel === 0) c.dry = true;
-    if (boost && !len) [dx, dz] = ahead(c.yaw);
+    if (boost && !len) { [dx, dz] = ahead(c.yaw); bend(); }
     const top = boost ? K.boost : K.top * push, pull = (input ? (boost ? K.pull * 1.4 : len ? K.pull : 16) : 9) * (c.ground ? 1 : 0.45) * dt;
     const x = dx * top - c.v[0], z = dz * top - c.v[2], l = Math.hypot(x, z), k = l > pull ? pull / l : 1;
     c.v[0] += x * k; c.v[2] += z * k;
@@ -89,13 +94,14 @@ export function drive(c, input, dt, others = []) {
   }
   const n = Math.max(1, Math.ceil(Math.hypot(...c.v) * dt / 0.3)), t = dt / n;
   for (let i = 0; i < n; i++) {
-    const from = [...c.p];
+    const from = [...c.p], fast = help && Math.hypot(c.v[0], c.v[2]);
     for (const a of [0, 2]) {
       const before = [...c.p]; if (!S.slide(c, a, c.v[a] * t)) continue;
       // over a low edge, else stopped by it, springing back a little
       const flat = [...c.p]; c.p = [before[0], before[1] + 0.7, before[2]];
       if (!S.blocked(c.p, c.tall, c.half) && !S.slide(c, a, c.v[a] * t)) { S.slide(c, 1, -0.7); continue; }
-      c.p = flat; hard = Math.max(hard, Math.abs(c.v[a])); c.v[a] *= -0.2;
+      c.p = flat; if (help && past(c, before, a, help, t)) continue;
+      hard = Math.max(hard, Math.abs(c.v[a])); if (help) help.met = Math.max(help.met ?? 0, Math.abs(c.v[a])); c.v[a] *= -0.2 * (1 - (help?.slip ?? 0));
     }
     const speed = [c.v[0], c.v[2]], fall = c.v[1];
     if (S.ground) S.onto(c, from);
@@ -106,6 +112,7 @@ export function drive(c, input, dt, others = []) {
       if (c.p[1] - S.ground.height(c.p[0], c.p[2]) < 0.02 && !S.ground.steep(c.p[0], c.p[2])) { const [sx, sz] = S.ground.slope(c.p[0], c.p[2]); c.v[1] = Math.max(-30, Math.min(10, c.v[0] * sx + c.v[2] * sz)); if (fall < c.v[1] - 9) hard = Math.max(hard, (c.v[1] - fall) * 0.5); }
     }
     const lost = Math.hypot(speed[0] - c.v[0], speed[1] - c.v[2]); if (lost > 4) hard = Math.max(hard, lost); // a cliff
+    if (help) { help.met = Math.max(help.met ?? 0, lost); glance(c, fast, help.slip ?? 0); }
   }
   return hard > 3 ? hard : 0;
 }

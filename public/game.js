@@ -10,6 +10,7 @@ import { swoop } from './swoop.js';
 import { landscape } from './land.js';
 import { ice, shelter } from './ice.js';
 import * as VH from './vehicles.js';
+import { drive as driveHelped, rivals } from './vehicle-assist.js';
 import { garage } from './garage.js';
 import { flasher, soldier } from './soldier.js';
 import { dummy } from './dummy.js';
@@ -1680,7 +1681,7 @@ export function start(keep) {
       acc += dt; const bump = wheel && cars.others(ride.id), onFoot = !ride && [...cars.cars.values()];
       while (acc >= STEP) {
         acc -= STEP;
-        if (wheel) { const hard = VH.drive(wheel, input, STEP, bump); if (hard > 5 && now - bumped > 250) { bumped = now; sound({ noise: true, from: 900, to: 70, time: 0.3, vol: Math.min(0.6, hard * 0.03) }); sound({ from: 120, to: 40, time: 0.2, vol: Math.min(0.5, hard * 0.025) }); } }
+        if (wheel) { const hard = driveHelped(wheel, input, STEP, bump, keep.level.dials?.vehicleassist, () => rivals(people, myId, mate)); if (hard > 5 && now - bumped > 250) { bumped = now; sound({ noise: true, from: 900, to: 70, time: 0.3, vol: Math.min(0.6, hard * 0.03) }); sound({ from: 120, to: 40, time: 0.2, vol: Math.min(0.5, hard * 0.025) }); } }
         else if (!ride) { const ev = S.move(me, input, STEP); if (ev) sfx[ev](); if (onFoot.length) VH.shove(me, onFoot); }
       }
       if (wheel) { me.p = VH.seat(wheel, 0); me.v = [...wheel.v]; me.low = true; me.ground = false; }

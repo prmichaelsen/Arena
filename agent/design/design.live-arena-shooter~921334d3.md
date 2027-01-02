@@ -23,7 +23,8 @@ summary: >
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
-  Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo).
+  Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
+  Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -33,6 +34,7 @@ applies: >
 seeded_questions:
   - "Which kill streaks and multi-kills does the announcer call?"
   - "What does Land Assist do, and how far off may a jump be?"
+  - "What does Vehicle Assist do at each step of its scale?"
   - "How do private rooms and matchmaking work in Arena?"
   - "What happened to the levels Vantage V2 and Vantage V3?"
   - "Where is the public copy of Arena hosted?"
@@ -119,6 +121,7 @@ so players and bots obey the same physics.
 | Step climbed or descended without jumping | 1 m |
 | Gap walked across without jumping | up to 6 m, if the far side is within 1 m of the same height |
 | Land Assist (`public/land-assist.js`), a room setting, on unless the host turns it off | a fall against a side with the feet up to 0.5 m below the top ends on the top; so does coming down up to 0.3 m beside an edge |
+| Vehicle Assist (`public/vehicle-assist.js`), a room setting from 0 (off) to 10, at 2 unless the host changes it | steers a person's buggy or hover bike past what it would run into, by at most 8° for each step and looking 0.1 s further ahead for each. The view does not turn. Not for bots, not away from an opponent, and never towards a drop |
 | Player size | 0.8 m wide, 1.8 m tall, 1 m crouched |
 | Crouched speed | half of run speed |
 
