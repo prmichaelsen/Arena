@@ -31,22 +31,24 @@ export function into({ min, max, inward }, x, z) {
 // how thick it is there, from 0 to 1
 export const thick = (s, x, z) => Math.max(0, Math.min(1, (into(s, x, z) - s.from) / (s.deep - s.from)));
 
-// Does it take health from p now? Called for everybody alive, many times a second. p.cold: when it next does, 0 outside.
-export function bitten(p, s, now) {
-  if (into(s, p.p[0], p.p[2]) < s.deep) { p.cold = 0; return false; }
-  if (!p.cold || now - p.cold > EVERY) { p.cold = now + EVERY; return false; } // just come in, or back from a pause
-  if (now < p.cold) return false;
-  p.cold += EVERY; return true;
+// Is a second of it over for p? Called for everybody alive, many times a second, with whether they are `in` it. p[key]: when it next hurts, 0 outside. The death bog has it too.
+export function due(p, key, inIt, now) {
+  if (!inIt) { p[key] = 0; return false; }
+  if (!p[key] || now - p[key] > EVERY) { p[key] = now + EVERY; return false; } // just come in, or back from a pause
+  if (now < p[key]) return false;
+  p[key] += EVERY; return true;
 }
+// Does it take health from p now?
+export const bitten = (p, s, now) => due(p, 'cold', into(s, p.p[0], p.p[2]) >= s.deep, now);
 
 // the shortest way out of it, as [x, z] of length 1
 function out({ min, max, inward }, x, z) {
   if (inward) return [[min[0] - x, [-1, 0]], [x - max[0], [1, 0]], [min[1] - z, [0, -1]], [z - max[1], [0, 1]]].sort((a, b) => b[0] - a[0])[0][1];
   const dx = Math.max(min[0] - x, 0) - Math.max(x - max[0], 0), dz = Math.max(min[1] - z, 0) - Math.max(z - max[1], 0), l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l];
 }
-// What a bot does near it: its own input, or where it would run into the blizzard within the next half second, or is in it, straight back.
+// What a bot does near it (or near a death bog, which begins at its edge): its own input, or where it would run into the blizzard within the next half second, or is in it, straight back.
 export function homeward(s, { p, v }, input) {
-  const near = Math.max(0, s.from - 5); if (into(s, p[0] + v[0] * 0.5, p[2] + v[2] * 0.5) <= near && into(s, p[0], p[2]) <= near) return input;
+  const near = Math.max(0, (s.from ?? 0) - 5); if (into(s, p[0] + v[0] * 0.5, p[2] + v[2] * 0.5) <= near && into(s, p[0], p[2]) <= near) return input;
   const [x, z] = out(s, p[0], p[2]), a = Math.sin(input.yaw), b = Math.cos(input.yaw); return { ...input, f: -a * x - b * z, s: b * x - a * z };
 }
 

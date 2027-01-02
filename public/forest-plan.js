@@ -76,13 +76,7 @@ export function plan(S, wood, plantAt, tone) {
   for (const b of S.boxes) if (!b.bare) for (const [n, at, turn] of [[b.max[0] - b.min[0], (k) => [b.min[0] + k, b.max[2] + 0.06], 0], [b.max[0] - b.min[0], (k) => [b.min[0] + k, b.min[2] - 0.06], Math.PI], [b.max[2] - b.min[2], (k) => [b.max[0] + 0.06, b.min[2] + k], Math.PI / 2], [b.max[2] - b.min[2], (k) => [b.min[0] - 0.06, b.min[2] + k], -Math.PI / 2]])
     for (let k = some(0.3, 1); k < n - 0.2; k += some(0.7, 2.4)) { const [x, z] = at(k); put('vine', [x, b.max[1] + 0.02, z], [0, turn, 0], [some(0.8, 1.6), Math.min(some(0.7, 3.2), b.max[1] - high(x, z)), 1], foliage()); }
 
-  // the edge: a rocky bank hung with ivy, and more trees behind it
-  for (let s = 0; s < 4; s++) for (let k = -E; k <= E; k += 2.6) {
-    const o = E + 1.5, w = some(1.7, 2.6), [x, z] = [[k, -o], [k, o], [-o, k], [o, k]][s], g = high(Math.max(-E, Math.min(E, x)), Math.max(-E, Math.min(E, z)));
-    put('rock', [x, g - 1, z], [0, 0, 0], [s < 2 ? w : 1.5, some(4, 8), s < 2 ? 1.5 : w], tone(0.24, 0.12, some(0.4, 0.62)));
-    if (rnd() < 0.8) put('vine', [s < 2 ? x : x - Math.sign(x) * 1.62, g + some(2.5, 6), s < 2 ? z - Math.sign(z) * 1.62 : z], [0, [0, Math.PI, Math.PI / 2, -Math.PI / 2][s], 0], [some(1.4, 2.6), some(2, 5), 1], foliage());
-    if (rnd() < 0.75) { const b = some(2.6, 6); tree(x + (s < 2 ? some(-1, 1) : Math.sign(x) * b), z + (s < 2 ? Math.sign(z) * b : some(-1, 1)), some(0.5, 1.2), g, some(16, 23), false); }
-  }
+  // the wall at the edge and the trees behind it are in forest-edge.js
   // Leaves on top of every trunk, with a seed of their own, so that the rest of the forest stays as it was. Those right under a walkway get flat ones
   return { tops() {
     dice(6007);

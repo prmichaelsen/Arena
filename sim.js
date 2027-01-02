@@ -3,6 +3,7 @@
 // `st`, which is plain data (players refer to each other by id, never directly).
 import * as S from './public/shared.js';
 import { BITE, COLD, bitten, homeward, thick } from './public/storm.js';
+import { DRAIN, SUNK, drained } from './public/death-bog.js';
 import { lockOn, wayOf } from './public/bend.js';
 import { HEAD, headOf } from './public/head.js';
 import { graph, leap, route, walkable, onShelf, runsAt } from './paths.js';
@@ -612,7 +613,7 @@ export function create(st, level, { send, cast }) {
       a.nextFly = now + 250; a.fly = takeOff(b, now, { places: goals, foe, only, ...manner });
     } else if (!a.thrown && b.v[1] < 0 && a.safe && thrustLeft(b, now) > 0.5 && drop(...b.p) > 40) a.fly = { to: a.safe, over: a.safe[1] + 2, steep: true, born: now, air: 0 };
   }
-  const heed = (b, input) => (S.storm ? homeward(S.storm, b, input) : input); // bots keep out of a blizzard
+  const heed = (b, input) => { for (const s of [S.storm, S.deathBog]) if (s) input = homeward(s, b, input); return input; }; // bots keep out of a blizzard and a death bog
   function think(b, now, dt) {
     if (b.car) return chauffeur(b, now);
     b.jet = has(b, 'jetpack', now); b.swift = has(b, 'speed', now); b.haste = has(b, 'haste', now); b.slowed = slowed(b, now); // for S.move, as a player's own page does
@@ -919,6 +920,7 @@ export function create(st, level, { send, cast }) {
         hurt(p, 1000, by && !mates(by, p) ? by : p, 'VOID', 0, null); // whoever did it may have changed sides since
       }
       if (S.storm && !prop(p) && bitten(p, S.storm, now)) hurt(p, BITE, p, COLD); // the blizzard, which is nobody's kill
+      if (S.deathBog && !prop(p) && !p.dead && drained(p, S.deathBog, now)) hurt(p, DRAIN, p, SUNK); // and neither is the death bog
       p.hist.push({ t: now, p: [...p.p], low: p.low, yaw: p.yaw });
       if (p.hist.length > 40) p.hist.shift();
     }

@@ -15,7 +15,9 @@ summary: >
   leaves, leaf-landing.js, forest-plan.js, treetops, top
   canopy, treetops.js, tree walkways,
   tree platforms, trick jump, shelf fungus, tree-walks.js, hex-deck.js, hexagon platform
-  7.6 m, slats, floor lip 0.3 m instead of rails, forest level,
+  7.6 m, slats, floor lip 0.3 m instead of rails, forest level, edge wall,
+  rocket jump onto the wall, dense forest at the edge, death bog, forest-wall.js,
+  forest-edge.js, map boundary,
   King of the Hill circle 6.25 m, fog, bog, swamp, wading,
   level-forest.js, public/forest.js, public/fog.js, forest-art.js,
   test-forest.js, fog sight distance, wood, bogs, SIGHT, veil.
@@ -28,7 +30,7 @@ applies: >
   that slows people, adding an effect with a shader of its own, moving a
   tree walkway or a way up to one, changing the height of the hills,
   changing the trees or their treetops, changing where people can stand in
-  the trees
+  the trees, changing the wall at the edge or what lies outside it
 seeded_questions:
   - "How far can players and bots see in Mirewood?"
   - "How do bogs slow a player?"
@@ -40,6 +42,8 @@ seeded_questions:
   - "How wide are the platforms round Mirewood's trees?"
   - "Can players stand on the leaves in Mirewood?"
   - "leaf landing one-way platforms mirewood"
+  - "What lies outside Mirewood, and can players get out?"
+  - "mirewood edge wall rocket jump death bog"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -57,8 +61,8 @@ The name, layout, sight distance and amount of slowing are ours.
 ## Layout
 
 The forest is 132 m square, on sloped ground (`public/terrain.js`), with a
-bank at the edge that nobody can climb or be thrown over. x is east, z is
-south. In the fog nobody can see from one landmark to the next, so each
+wall round it that only a rocket jump gets people onto (see [The
+edge](#the-edge)). x is east, z is south. In the fog nobody can see from one landmark to the next, so each
 has a colour, and the mushrooms that glow beside the trails have the
 colour of the nearest one.
 
@@ -84,6 +88,59 @@ places (`hill-places.js`) are dry, with no jump pad in them, no wall through
 them and no tree near the middle. The one in the south-east is south of the
 widest bog, because nothing that is dry and wide enough is left beside the
 fallen giant.
+
+## The edge
+
+The originator, on a voice call on 2027-01-01: "you should be able to
+actually rocket jump, uh, up onto the immediately surrounding walls", "make
+the wood, wood forest so dense and so tall that they can't actually jump
+over it", "really intense fog that they can't see through", and past that "a
+death bog that they, uh, if they fall in, they take, uh, uh, 50 damage every
+second till they die."
+
+Seen from the side, from the forest on the left to the outside on the right:
+
+```
+                         56 m | | | | | | |
+                              | | | | | | |
+                              | trees, all |
+   a rocket jump              | one solid  |
+   rises 12 m        8 to 10 m| | fog | | |
+                      ________| | | | | | |
+   forest floor      |  wall  | | | | | | |  death bog, without end
+   ________..----""" |        | | | | | | |~~~~~~~~~~~~~~~~~~~~~~~~~
+   metres from the   66       70           82
+   middle
+```
+
+- **The wall** (`forest-wall.js`) is 4 m wide on top. It is everywhere 4.3 m
+  higher than anything within 12 m of it that one can stand on: ground, logs
+  and boulders. A jump rises 3.1 m, and the room setting Land Assist adds half a
+  metre. So it stands 4.3 to 7.4 m over the ground beside it, 5.3 m on average, and falls
+  slowly after a hill, as who hops along it gets twice as fast as a run.
+  One can run all the way round on it.
+- **A rocket jump** from the ground beside it clears its top by nearly 3 m or more
+  and costs 29 health. With the room setting Leaf Landing the leaves are
+  another way up.
+- **The trees** behind it are one solid in the rules, 12 m deep and 56 m high.
+  With up to four rockets, which is more than one survives, people get to 31 m
+  from the wall. The highest leaves beside it, for Leaf Landing, hang at 28 m.
+- **The fog in them** is drawn by how far past the wall a thing is
+  (`hazy()` in `public/forest-edge.js`), so nothing is seen past about 5 m in.
+  Sight inside the forest is not touched by it.
+- **The death bog** (`deathBog` in a level, `public/death-bog.js`) is
+  everywhere outside. It takes 50 health after every full second, as the
+  blizzard on the ice level does, and is waded through as slowly as any bog.
+  Nobody gets the kill, in any match mode, and neither a Titan nor the
+  infected are tougher against it. A flag, a relic or a bomb dropped there goes
+  back. Whoever is in it sees 9 m. The Sandbox has a pool of it behind the
+  start, on the left.
+- **Bots** have no way that leads onto the wall, and none of them fires at its
+  own feet to jump. One that a blast throws up there walks off it again within
+  a second or two.
+
+`test-forest-edge.js` checks all of this with the game's own movement and
+rockets.
 
 ## Fog
 
@@ -232,7 +289,7 @@ fallen logs, boulders, standing stones, the stump with its roots, the
 giant, and the metal ruins. Logs are low enough to run over.
 
 Only for show: ferns, grass, bushes, reeds, lily pads, leaves, boughs,
-vines, moss, mushrooms, and the rocks and trees behind the edge. They
+vines, moss and mushrooms. They
 can hide a crouching player from other people, but not from bots.
 With Leaf Landing on, leaves hold people up, from above only.
 
@@ -297,7 +354,7 @@ test-treetops.js list` counts the trees by where they stand.
 
 | tree                              | leaves on top                                     |
 |-----------------------------------|---------------------------------------------------|
-| in the forest, or behind the edge | one bunch over the end, two lower ones            |
+| in the forest                     | one bunch over the end, two lower ones            |
 | beside a walkway                  | two bunches, none lower than the end of the trunk |
 | right under a walkway             | a flat one below the planks, two lower ones       |
 | holds a walkway or platform       | two wide bunches, over its boughs                 |

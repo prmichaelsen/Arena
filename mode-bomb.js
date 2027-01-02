@@ -25,7 +25,7 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
     if (!m.at) home(); // a match from before there was a bomb to carry
     const h = st.players[m.by];
     if (m.by && !(h && here(h) && !h.car && h.team === m.attack)) {
-      const by = m.by; Object.assign(m, { at: under(h?.p ?? m.at) ?? m.floor ?? [...start()], by: 0, left: now + LIE }); cast({ t: 'bomb', what: 'drop', by }); // over the edge or in a blizzard: where they last stood
+      const by = m.by; Object.assign(m, { at: under(h?.p ?? m.at) ?? m.floor ?? [...start()], by: 0, left: now + LIE }); cast({ t: 'bomb', what: 'drop', by }); // over the edge, in a blizzard or in a death bog: where they last stood
     } else if (m.by) { m.at = [...h.p]; const f = under(h.p); if (f && h.p[1] - f[1] < 0.3) m.floor = f; }
     if (m.by) return;
     const p = team(m.attack).filter((q) => !q.car && flat(q.p, m.at) < TOUCH && Math.abs(q.p[1] - m.at[1]) < 2.2).sort((a, b) => flat(a.p, m.at) - flat(b.p, m.at))[0];

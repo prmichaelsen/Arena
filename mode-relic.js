@@ -9,7 +9,7 @@ export function relic(st, { S, here, fighters, spots, add, cast }) {
   function drop(p, now) {
     const [x, y, z] = p.p, down = S.rayWorld([x, y + 0.5, z], [0, -1, 0]) - 0.5;
     cast({ t: 'relic', what: 'drop', by: p.id });
-    if (down > 30 || y < S.bounds.min[1] || y - down < S.LOST || S.stormy(p.p)) return home(); // over the edge, or in a blizzard
+    if (down > 30 || y < S.bounds.min[1] || y - down < S.LOST || S.stormy(p.p)) return home(); // over the edge, in a blizzard or in a death bog
     m.p = [x, y - down, z]; m.by = 0; m.left = now + BACK;
   }
   return {

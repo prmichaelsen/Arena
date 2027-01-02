@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import * as A from './forest-art.js';
 import { plan } from './forest-plan.js';
+import { edge } from './forest-edge.js';
 
 const TILE = 27; // metres along one square
 const LAMPS = [[0, 0, 0x35e6ff], [-42, -40, 0xffc23f], [42, -38, 0xa678ff], [-40, 38, 0xff8a1f], [34, 36, 0x7cff6a]]; // the mushrooms are the colour of the nearest landmark, to find the way by
@@ -48,7 +49,7 @@ export function grow(S, wood, world, clockU) {
 
   // ---------- planting ----------
   const kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3(), R = new THREE.Euler();
-  const kind = (name, geo, mat, high_ = false) => kinds.set(name, { geo, mat, high: high_, tiles: new Map() });
+  const kind = (name, geo, mat, high_ = false, tall = false) => kinds.set(name, { geo, mat, high: high_, tall, tiles: new Map() }); // tall: a tower of a thing, skipped by how far off it is on the ground, or its square would be drawn from the middle of the map
   // `at` its foot, turned by [x, y, z] radians, stretched by [x, y, z], and tinted
   const put = (name, at, turn, size, tint = 0xffffff) => {
     const k = kinds.get(name), key = `${Math.floor((at[0] + E) / TILE)} ${Math.floor((at[2] + E) / TILE)}`; if (!k.tiles.has(key)) k.tiles.set(key, []);
@@ -92,13 +93,14 @@ export function grow(S, wood, world, clockU) {
 
   // leaves on top of every trunk, last, so that the rest of the forest stays as it was. Those right under a walkway get flat ones
   trees.tops();
+  const brink = wood.wall ? edge({ S, wood, world, clockU, kind, put, plant, tone }) : null; // the wall round the forest and what stands behind it
 
   const meshes = [], c = new THREE.Color();
   for (const [name, k] of kinds) for (const list of k.tiles.values()) {
     const m = new THREE.InstancedMesh(k.geo, k.mat, list.length);
     list.forEach(([mat, tint], i) => { m.instanceMatrix.array.set(mat, i * 16); m.setColorAt(i, c.set(tint)); });
-    m.computeBoundingSphere(); m.name = name; m.userData.high = k.high; world.add(m); meshes.push(m);
+    m.computeBoundingSphere(); m.name = name; m.userData.high = k.high; if (k.tall) { const at = m.boundingSphere.center; m.userData.wide = 4 + Math.max(...list.map(([q]) => Math.hypot(q[12] - at.x, q[14] - at.z))); } world.add(m); meshes.push(m);
   }
   // Once a frame: `sight` is how far the fog lets anyone see from the camera, or Infinity for the view from above, which leaves the treetops out.
-  return { update(camera, sight) { for (const m of meshes) { const b = m.boundingSphere; m.visible = sight === Infinity ? !m.userData.high : camera.position.distanceTo(b.center) < b.radius + sight; } } };
+  return { update(camera, sight) { brink?.update(camera, sight); for (const m of meshes) { const b = m.boundingSphere; m.visible = sight === Infinity ? !m.userData.high : (m.userData.wide ? Math.hypot(camera.position.x - b.center.x, camera.position.z - b.center.z) < m.userData.wide + sight : camera.position.distanceTo(b.center) < b.radius + sight); } } };
 }

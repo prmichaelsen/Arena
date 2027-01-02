@@ -97,6 +97,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `sirocco-bunker.js`, `public/bunker.js` | The bunkers in the rock at both ends of Sirocco: the hole, the building and the bots' ways through it; and how boxes with `mil` look and are lit | code change |
 | `level-ice.js`, `ice-plan.js`, `ice-ground.js`, `ice-east-base.js`, `ice-west-base.js`, `ice-canyon.js`, `ice-bridge-3.js`, `ice-cavern.js`, `ice-labyrinth-entrance.js`, `ice-crouch-tunnel.js`, `public/ice-roof.js`, `public/ice-arch.js`, `public/ice-pieces.js`, `public/ice.js` | Ice Caverns, the ice level, which is still being built a piece at a time: its list of pieces, the plan, the ground, one file for each piece, its roofs, bridges and blocks, and how it looks | code change |
 | `level-forest.js` | Mirewood, the foggy forest: ground, trails, landmarks, trees, bogs | code change, so pages reload the code |
+| `forest-wall.js`, `public/death-bog.js` | the edge of Mirewood: a wall people get onto by rocket jump, trees nobody gets over, and a bog outside that kills (`deathBog` in a level; the Sandbox has a pool of it). Their looks: `public/forest-edge.js`, `public/bog-look.js` | code change, so pages reload the code |
 | `public/forest.js`, `forest-art.js`, `fog.js` | how a forest is drawn, its pictures and shapes, and thick fog | "Game updated" |
 | `paths.js` | bot routes on a level that lists `ways`; pits they stay out of (`low`) | code change |
 | `sim.js` | hits, health, scores, bots | "Game updated" |

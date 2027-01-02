@@ -58,6 +58,8 @@ import { charges, riser, beamMesh, ring as rainbowRing, SPARKS, BEAM_LIFE } from
 import { setFog, veil } from './fog.js';
 import { blizzard } from './blizzard.js';
 import { COLD } from './storm.js';
+import { SUNK } from './death-bog.js';
+import { bogLook } from './bog-look.js';
 import { haze } from './cavern-haze.js';
 import * as gfx from './graphics.js';
 import { local } from './local.js';
@@ -221,13 +223,14 @@ export function start(keep) {
     })));
   }
   // The fog follows the level and, in thick fog, whether this is a player's view or the one from above.
-  let misty = null, storm = null; // storm: the level's blizzard (blizzard.js)
+  let misty = null, storm = null, pit = null; // storm: the level's blizzard (blizzard.js). pit: its death bog (bog-look.js)
   function mist() {
     const open = watching || !joined;
     if (misty !== open) { misty = open; const wide = Math.max(S.bounds.max[0], S.bounds.max[2]); setFog(scene, S.fog, S.murk, open, Math.max(90, wide * 1.3), Math.max(260, wide * 4)); // a big level is clear from end to end
       camera.far = S.murk && !open ? S.fog.far + 6 : 900; camera.updateProjectionMatrix(); }
     if (S.murk && !open) veil(scene, space);
     storm?.frame(scene, space, camera, open, { ac, master, noise: noiseBuf, muted });
+    pit?.frame(scene, camera, open);
     forest?.update(camera, open || !S.murk ? Infinity : S.fog.far); walks?.update(camera, open || !S.murk ? Infinity : S.fog.far);
   }
   // Puts what is turned on in Settings on the screen, or only the techniques in `keys`. One that throws is turned off and taken away again.
@@ -257,6 +260,7 @@ export function start(keep) {
     if (S.look === 'swoop') gfx.piece('swoop', () => swoop(world, S.boxes, floorArt, (t) => renderer.initTexture(t)));
     if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires
     storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone()), null) : null;
+    pit = S.deathBog ? gfx.piece('death bog', () => bogLook(world, S, clockU, gfx.phone()), null) : null;
     gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
     forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
     { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
@@ -935,9 +939,9 @@ export function start(keep) {
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
-      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'BOMB' ? [who, ' was caught by the bomb'] : m.w === COLD ? [who, ' froze in the blizzard'] : m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
+      const by = named(m.by), who = named(m.who), line = feedLine(m.w === 'BOMB' ? [who, ' was caught by the bomb'] : m.w === COLD ? [who, ' froze in the blizzard'] : m.w === SUNK ? [who, ' sank in the death bog'] : m.w === 'VOID' ? (m.by === m.who ? [who, ' drifted into space'] : [by, ' knocked ', who, ' into space']) : m.by === m.who ? [who, ' blew themselves up'] : [by, `  [${m.w}${m.h ? ' HEADSHOT' : ''}]  `, who]);
       $('feed').append(line); setTimeout(() => line.remove(), 6000);
-      if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.w === COLD ? 'You froze in the blizzard' : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
+      if (m.who === myId) { getOut(); alive = false; streak = 0; powered(); big(m.w === 'VOID' ? (m.by === myId ? 'Lost in space' : `${nameOf(m.by)} knocked you into space`) : m.w === COLD ? 'You froze in the blizzard' : m.w === SUNK ? 'You sank in the death bog' : m.by === myId ? 'You blew yourself up' : `Fragged by ${nameOf(m.by)}`, 1700); }
       else if (m.by === myId) {
         sfx.kill(); const now = performance.now(); streak++;
         const quick = now - lastKill < 3000; lastKill = now;
@@ -1639,7 +1643,7 @@ export function start(keep) {
     if (was && (moved < 1.9 || now - was.at < 200)) return;
     strides.set(id, { p: [...p], at: now }); sfx.wade(id === myId ? undefined : p, was ? 1 : 2);
     if (S.murk && Math.hypot(p[0] - camera.position.x, p[2] - camera.position.z) > S.fog.far) return;
-    const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xb9ccc0, transparent: true, depthWrite: false })); ring.position.set(p[0], S.bogs[0].y + 0.03, p[2]);
+    const ring = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xb9ccc0, transparent: true, depthWrite: false })); ring.position.set(p[0], S.waterAt(p) + 0.03, p[2]);
     effect(ring, 0.9, (k) => { ring.scale.setScalar(0.4 + k * (was ? 1.3 : 2.4)); ring.material.opacity = 0.4 * (1 - k); });
   }
   const clouds = gfx.guarded('dust', () => dust(scene, gfx.phone()), { mesh: {}, frame() {} }), ochre = new THREE.Color();
@@ -1750,7 +1754,7 @@ export function start(keep) {
     drawPeople(dt); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
     if (alive && locked() && !watching && S.circles.length) stepMusic();
-    if (S.bogs.length) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
+    if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];
     if ((wide?.kind === 'cone' || wide?.lock) && alive && !over && joined && !watching) {
       const others = []; for (const [id, w] of people) if (id !== myId && w.mesh?.visible && !w.paused && !mate(w)) others.push({ p: w.mesh.position.toArray(), low: (w.mesh.userData.low || 0) > 0.5 });

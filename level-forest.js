@@ -5,8 +5,9 @@
 // not, and is only for show: ferns, grass, bushes, reeds, leaves, vines and moss. The browser grows those itself (public/forest.js).
 import { terrain } from './public/terrain.js';
 import { treeWalks } from './tree-walks.js';
+import { EDGE, FAR, OUT, TREETOP, band, wallOf } from './forest-wall.js';
 
-export const EDGE = 66; // the forest is this far from the middle to each side
+export { EDGE }; // the forest is this far from the middle to each side. What stands there and what lies outside: forest-wall.js
 // The walkways in the trees: a chain of great trees from the north-west to the south, and four ways up, [A, B, D] (tree-walks.js): one beside each
 // team's flag, one in the north and one in the south, the last two about as far from either flag.
 export const DECK = 18, WALK = [[-25, -33], [-25, -17], [-5, -18], [10, -17], [11, 3], [34, 4], [35, 17], [17, 18], [-5, 17], [-5, 36]];
@@ -23,7 +24,7 @@ const TRAILS = [
 ];
 // [x, z, radius]. Three pools make the wide bog under the fallen giant.
 const POOLS = [[34, 36, 12], [26, 39, 8], [42, 34, 8], [-20, -13, 8], [-29, -16, 6], [18, -46, 7], [-8, 31, 6], [47, 13, 8], [-41, 14, 7], [30, 8, 6], [-14, 53, 7], [-3, -47, 6], [-58, -29, 6], [58, -46, 6]];
-const DEEP = 0.7; // how far a pool's bed lies under its water
+const DEEP = 0.7, BED = -1; // how far a pool's bed lies under its water; how high the bed of the death bog is, whose water is at 0 too
 function forestFloor() {
   const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   const wild = (x, z) => Math.max(0.4, 1.3 + 0.55 * Math.sin(x * 0.13 + 1.3) * Math.cos(z * 0.11) + 0.45 * Math.sin(z * 0.19 + x * 0.07) + 0.25 * Math.sin(x * 0.31 - z * 0.27)
@@ -38,8 +39,8 @@ function forestFloor() {
     for (const [a, b, r] of POOLS) { const t = Math.hypot(x - a, z - b) / r; low = Math.min(low, t < 1 ? 0.15 - (DEEP + 0.15) * (1 - t * t) : 0.15 + (h - 0.15) * ease((t - 1) * r / 5)); }
     return low;
   };
-  const step = 2, w = (EDGE + 2) * 2 / step + 1, from = -EDGE - 2;
-  const ground = { x: from, z: from, step, w, d: w, h: Array.from({ length: w * w }, (_, i) => Math.round(at(from + (i % w) * step, from + Math.floor(i / w) * step) * 100) / 100) };
+  const step = 2, w = OUT * 2 / step + 1, from = -OUT, rim = (i) => i % w === 0 || i % w === w - 1 || i < w || i >= w * (w - 1);
+  const ground = { x: from, z: from, step, w, d: w, endless: true, h: Array.from({ length: w * w }, (_, i) => rim(i) ? BED : Math.round(at(from + (i % w) * step, from + Math.floor(i / w) * step) * 100) / 100) };
   return { ground, high: terrain(ground).height, trails: TRAILS, bogs: POOLS.map(([x, z, r]) => ({ x, z, r, y: 0 })) };
 }
 
@@ -60,11 +61,9 @@ export function forest(rules) {
   const hp = (n, x, z, up) => { items.push({ p: on(x, z, up), hp: n, wait: n > 50 ? 30000 : 15000 }); keep(x, z, 2.4); };
   const gun = (k, x, z, up) => { items.push({ p: on(x, z, up), gun: k, wait: 20000 }); keep(x, z, 2.6); };
 
-  // ---------- the edge: a bank too steep to climb, and nothing to climb over it with ----------
-  const E = EDGE, T = 40; // the wall goes far up into the fog, so nobody is blown out over it
-  solid(-E - 4, E + 4, -4, T, -E - 4, -E, MOSS); solid(-E - 4, E + 4, -4, T, E, E + 4, MOSS);
-  solid(-E - 4, -E, -4, T, -E, E, MOSS); solid(E, E + 4, -4, T, -E, E, MOSS);
-  for (const b of boxes) b.edge = true; // left off the menu's plan
+  // ---------- outside the wall: trees too thick to get through and too high to get over (forest-wall.js). The wall itself comes last ----------
+  const E = EDGE;
+  for (const [x0, z0, x1, z1] of band) { solid(x0, x1, -4, TREETOP, z0, z1, MOSS); boxes.at(-1).edge = true; } // `edge`: left off the menu's plan
 
   // ---------- the middle: an old shrine, half sunk, with a floor above it ----------
   {
@@ -177,6 +176,9 @@ export function forest(rules) {
   }
 
   for (const t of trails) ways.push(t.map(([x, z]) => on(x, z)));
+  // the wall, higher than a jump from the ground and from every log and boulder beside it
+  wood.wall = wallOf(high, [...wood.logs.map(([x, z, long, , top]) => [x, z, long, top]), ...wood.rocks.map(([x, z, w, d, g, up]) => [x, z, Math.max(w, d), g + up])]);
+  for (const [x0, z0, x1, z1, top] of wood.wall) { solid(x0, x1, -4, top, z0, z1, MOSS); boxes.at(-1).edge = true; }
   return { id: 'mirewood', name: 'Mirewood', card: 'card-mirewood-3.jpg', about: 'An overgrown forest in thick fog. You hear them before you see them, and the bogs slow you down.', sky: FOG.colour, fill: 8, soloBots: 4,
-    fog: FOG, bogs, ground, boxes, pads, items, spawns, ways, hops: up.hops, lips: up.lips, wood, walks: up.walks };
+    fog: FOG, bogs, deathBog: { min: [-FAR, -FAR], max: [FAR, FAR], y: 0 }, ground, boxes, pads, items, spawns, ways, hops: up.hops, lips: up.lips, wood, walks: up.walks };
 }

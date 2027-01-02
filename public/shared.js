@@ -8,6 +8,7 @@ import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
 import { lift, draw, crest } from './land-assist.js';
 import { checkVehicles } from './vehicles.js';
 import { into } from './storm.js';
+import { above, sunk } from './death-bog.js';
 
 export const HALF = 0.4, HEIGHT = 1.8, EYE = 1.6, STEP = 1; // STEP: ledge climbed without jumping
 export const LOW = 1, LOW_EYE = 0.85, LOW_SPEED = 0.5; // crouched: height, eye height, share of running speed
@@ -63,7 +64,8 @@ export let chasm = null;
 export let LOST = -Infinity; // who falls below this height is lost
 export const overChasm = (x, z) => !!chasm && x > chasm.min[0] && x < chasm.max[0] && z > chasm.min[1] && z < chasm.max[1];
 export let storm = null; // a blizzard that people are not to walk into (storm.js)
-export const stormy = (p) => !!storm && into(storm, p[0], p[2]) > storm.from; // is that place in it?
+export let deathBog = null; // a bog that kills whoever stays in it (death-bog.js)
+export const stormy = (p) => (!!storm && into(storm, p[0], p[2]) > storm.from) || (!!deathBog && above(deathBog, p[0], p[2])); // is that place in it, or over a death bog? Nothing that a match needs may lie there
 export let ground = null; // the level's sloped ground (terrain.js), or null on a level made of boxes alone
 // Fog, for a level that has `fog`: { colour, near, far, sight }. It is thick when it ends within THICK metres: from `far` on
 // nothing can be seen, the sky included (game.js), and bots see nobody further off than `sight` (sim.js).
@@ -93,7 +95,7 @@ export function setLevel(l) {
   ({ speed: SPEED, gravity: GRAVITY, jump: JUMP, fragLimit: FRAG_LIMIT } = l.rules); SIZE = l.rules.size ?? 1; WIDE = HALF * SIZE;
   for (const [k, w] of Object.entries(l.unlisted ?? {})) if (!Object.hasOwn(l.weapons, k)) Object.defineProperty(l.weapons, k, { value: w }); // guns only some have, as the infected of Outbreak: in no list of guns, as they cannot be counted (kits.js)
   WEAPONS = l.weapons; SKY = l.sky; boxes = l.boxes; pads = l.pads; items = l.items; spawns = l.spawns; scenery = l.scenery ?? []; shows = l.shows ?? []; belts = l.belts ?? []; cranes = l.cranes ?? [];
-  GRID = l.ground ?? null; LAND = l.land ?? null; chasm = l.chasm ?? null; storm = l.storm ?? null;
+  GRID = l.ground ?? null; LAND = l.land ?? null; chasm = l.chasm ?? null; storm = l.storm ?? null; deathBog = l.deathBog ?? null;
   fog = l.fog ?? null; murk = !!fog && fog.far < THICK; SIGHT = fog?.sight ?? Infinity; bogs = l.bogs ?? []; wood = l.wood ?? null; walks = l.walks ?? null; look = l.look;
   VEHICLES = l.vehicles ?? []; vehiclesAlways = !!l.vehiclesAlways;
   carGuns = l.carGuns !== false;
@@ -225,6 +227,7 @@ export function checkLevel(l) {
   need(l.lips === undefined || (Array.isArray(l.lips) && l.lips.length <= 40 && l.lips.every((q) => num(q?.y) && Array.isArray(q.pts) && q.pts.length > 1 && q.pts.every((v) => Array.isArray(v) && v.length === 2 && v.every(num)))), 'lips must be at most 40, each with the height y of its floor and a line of at least two places [x, z] (lips.js)');
   need(l.bogs === undefined || (Array.isArray(l.bogs) && l.bogs.length <= 40 && l.bogs.every((b) => ['x', 'z', 'r', 'y'].every((k) => num(b?.[k])) && b.r > 0)), 'bogs must be at most 40 pools, each with x, z, r and y');
   need(l.storm === undefined || ([...l.storm.min, ...l.storm.max, l.storm.from, l.storm.deep, l.storm.colour].every(num) && l.storm.deep > l.storm.from && l.spawns.every((s) => into(l.storm, s[0], s[2]) <= l.storm.from)), 'storm needs two corners, a colour and a from below its deep, and nobody starts in it');
+  need(l.deathBog === undefined || ([...l.deathBog.min, ...l.deathBog.max, l.deathBog.y].every(num) && l.spawns.every((s) => !above(l.deathBog, s[0], s[2]))), 'deathBog needs two corners and a height, and nobody starts in it');
   need(l.crawls === undefined || (Array.isArray(l.crawls) && l.crawls.every((c) => Array.isArray(c) && c.length >= 4 && c.every(vec))), 'a crawl is a line of at least four places (crawl.js)');
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
@@ -329,9 +332,10 @@ function across(p, dx, dz) {
 // as slow until it lands, so hopping through is no quicker than wading. A jump pad, a blast or the jetpack carries
 // someone out over it at full speed; so does a running jump from the bank. Crouching in it is no slower than wading.
 export const BOG_SPEED = 0.45, BOG_JUMP = 0.6;
-export const wet = (p) => bogs.some((b) => p[1] < b.y && p[1] > b.y - 3 && Math.hypot(p[0] - b.x, p[2] - b.z) < b.r);
+export const waterAt = (p) => (deathBog && sunk(deathBog, p) ? deathBog : bogs.find((b) => p[1] < b.y && p[1] > b.y - 3 && Math.hypot(p[0] - b.x, p[2] - b.z) < b.r))?.y ?? null; // how high the water is that these feet are in, or null
+export const wet = (p) => waterAt(p) !== null;
 function mired(e) {
-  if (!bogs.length) return !!(e.mired = false);
+  if (!bogs.length && !deathBog) return !!(e.mired = false);
   if (wet(e.p)) e.mired = !e.flung && !e.thrust; else if (e.ground || e.flung || e.thrust) e.mired = false;
   return e.mired;
 }

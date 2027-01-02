@@ -118,10 +118,11 @@ export function more({ rules, weapons = {} }) {
     // a basin of meltwater, as on the ice level's firing ledge: 6 by 4 m and knee-deep. Who stands in it jumps low (ice-perch.js)
     const basin = { x: -13, z: -25, w: 6, d: 4, y: 0.33 }, { x: bx, z: bz, w: bw, d: bd } = basin; boxes.push(B(bx + bw / 2, 0, bz - 0.2, bw + 0.8, 0.35, 0.4, CYAN), B(bx + bw / 2, 0, bz + bd + 0.2, bw + 0.8, 0.35, 0.4, CYAN), B(bx - 0.2, 0, bz + bd / 2, 0.4, 0.35, bd, CYAN), B(bx + bw + 0.2, 0, bz + bd / 2, 0.4, 0.35, bd, CYAN));
     const bogs = [0, 1, 2, 3].flatMap((i) => [0, 1, 2].map((j) => ({ x: bx + 0.9 + i * 1.4, z: bz + 0.9 + j * 1.1, r: 1.28, y: basin.y }))), melt = [{ y: basin.y - 0.03, end: [bx, bz, bx + bw, bz + bd] }];
+    const PIT = { min: [-40, 61], max: [-29, 70], y: 0.33 }, [[px, pz], [qx, qz]] = [PIT.min, PIT.max]; boxes.push(B((px + qx) / 2 + 0.2, 0, pz - 0.2, qx - px + 0.4, 0.35, 0.4, 0x7a2418), B(qx + 0.2, 0, (pz + qz) / 2, 0.4, 0.35, qz - pz, 0x7a2418));
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, a blizzard in a corner, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
+    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, music to walk through, a blizzard and a death bog in the corners, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
@@ -133,6 +134,8 @@ export function more({ rules, weapons = {} }) {
       crates: [[-6, 0, 0], [2, 0, 0], [5, 0, 0], [8, 0, 0], [11, 0, 0]].map((p) => ({ p })),
       // the blizzard from outside the ice level, in the corner behind the start on the right: walk in from either side. The walls cut it off
       storm: { inward: true, min: [26.5, 57.5], max: [60, 90], from: 0.5, deep: 6, colour: 0xa6b6c2, high: 9, blind: 5, room: [-40, -70, 40, 70] },
+      // the death bog from outside Mirewood, in the other corner behind the start, on the left: a pool as deep as a shin, with a rim to step over (public/death-bog.js)
+      deathBog: { inward: true, ...PIT },
       wanderers: { guns: { min: [18.5, 0, 9], max: [37, 0, 37] }, powers: { min: [-37, 0, 9], max: [-18.5, 0, 37] } }, // to the right and the left of the posts
       items: [...guns.map((k, i) => ({ p: [(i - (guns.length - 1) / 2) * apart, 0, 44], gun: k, wait: 3000 })), hp(50, -34, 0, 56), hp(50, 34, 0, 56), hp(100, -30, 6, -24),
         // the power-ups, between where people start and the guns, and out of the way of anyone running straight ahead

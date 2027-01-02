@@ -81,7 +81,7 @@ export const joined = (list) => { // several flat-shaded or smooth pieces as one
 };
 const mossy = (k) => [1 - 0.35 * k, 1 + 0.12 * k, 1 - 0.5 * k];
 // a standing trunk: radius 1 and height 1 (its foot reaches 6% below the ground), with roots that spread
-export const trunk = (dead) => shape(new THREE.CylinderGeometry(1, 1, 1.06, 13, dead ? 5 : 9, true).translate(0, 0.47, 0), ([x, y, z]) => {
+export const trunk = (dead, round = 13, rows = dead ? 5 : 9) => shape(new THREE.CylinderGeometry(1, 1, 1.06, round, rows, true).translate(0, 0.47, 0), ([x, y, z]) => {
   const a = Math.atan2(z, x), r = (dead ? 1 - 0.75 * Math.max(0, y) : 1 - 0.38 * Math.max(0, y)) + (0.16 + 0.5 * Math.max(0, Math.cos(a * 5 + 1)) ** 2) * Math.exp(-Math.max(0, y) * (dead ? 14 : 34)) + 0.05 * Math.sin(a * 3 + y * 9), bend = 0.5 * Math.sin(y * 3) * y;
   return [Math.cos(a) * r + bend, y, Math.sin(a) * r + bend * 0.6];
 }, ([, y], n) => (dead ? [1.15, 1.12, 1.05] : mossy(Math.max(0, 0.95 - y * 6) + 0.35 * Math.max(0, n[0])))).scale(1, 1, 1);

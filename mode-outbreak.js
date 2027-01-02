@@ -1,6 +1,6 @@
 // Outbreak: a round starts with one in four infected. The infected have a Dash Beam that never runs out, and run faster; whoever they kill turns. Survivors score
 // a point a second. All infected, or ROUND ms gone: a new round, in which those who have started infected least often start.
-import { COLD } from './public/storm.js';
+import { NATURE } from './public/death-bog.js';
 import { HIDE, SICK, SICK_GUN, WELL } from './public/modes.js';
 export const ROUND = 75000, REST = 4000; // REST: ms between the end of a round and the next one
 
@@ -28,7 +28,7 @@ export function outbreak(st, { here, fighters, add, cast, respawn, stop }) {
     },
     killed(who, by) { if (by !== who && by.sick && !who.sick) { turn(who); cast({ t: 'outbreak', what: 'turned', who: who.id, by: by.id, left: well().length }); } },
     mates: (a, b) => a !== b && !!a.sick === !!b.sick,
-    harm: (p, amount, weapon) => (m.rest ? 0 : p.sick && weapon !== 'VOID' && weapon !== COLD ? amount * HIDE : amount), // nobody dies between rounds
+    harm: (p, amount, weapon) => (m.rest ? 0 : p.sick && !NATURE.includes(weapon) ? amount * HIDE : amount), // nobody dies between rounds
     colour: (p) => (p.sick ? SICK : WELL), side: (p) => (p.sick ? 'sick' : 'well'),
     view: (now) => ({ sick: sick().length, well: well().length, round: m.rest ? 0 : Math.max(0, m.until - now), marks: [] }),
     goal(b) { // the infected run at whoever is nearest, wherever they are
