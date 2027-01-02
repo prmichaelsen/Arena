@@ -782,12 +782,16 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   45 s more for each circle. Then the teams swap. More circles wins; with as many,
   the faster team; with neither, it is a draw.
 - **A circle fills while it is taken** (the originator, 2026-12-31). In
-  Territories and Advance its ring fills clockwise and its beam from the ground up,
-  in the colour of the team that takes it. It stands still while the circle is
-  fought over, and goes back when it is left, as the rules have it. From inside,
-  the beam is drawn only above 4 m. Sunder's own beam over B is that circle's
-  beam and has its colour. The code is in `public/point-fill.js`, `public/ring.js`
+  Territories and Advance its ring and its beam fill round together, clockwise from
+  the same side (+Z), in the colour of the team that takes it. Until 2027-01-02 the
+  beam filled from the ground up; the originator asked for it to go round. It stands
+  still while the circle is fought over, and goes back when it is left, as the rules
+  have it. Sunder's own beam over B is that circle's beam and has its colour. The code is in `public/point-fill.js`, `public/ring.js`
   and `public/level-beam.js`, the test is `test-point-fill.js`.
+- **No beam goes away when you stand in it** (the originator, 2027-01-02). People walk
+  through the beam of a circle, a bomb site, the hill or a flag and see it from
+  inside, at 70% of its strength (`INSIDE` in `public/ring.js`), so that it does not
+  hide the fight.
 - **Where people start in Advance.** A rule, asked for on 2026-12-31. Attackers
   never start near the circle they attack: 45 m off at least, on the smaller
   levels 28 m or more, and 22 m for B on Pocket, which is too small for more. Defenders start outside the circle they defend, 5 m
