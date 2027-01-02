@@ -147,6 +147,18 @@ function fire(g, me, w, from, at, { seen, steady = true } = {}) {
   const page = fs.readFileSync(new URL('./public/game.js', import.meta.url), 'utf8'), radar = fs.readFileSync(new URL('./public/radar.js', import.meta.url), 'utf8'); assert(/const ranking = .*!w\.board/.test(page)); assert.equal(radar.match(/!w\.board/g).length, 2);
 }
 
+{ // the picture: what is drawn is what a shot meets, in any position; bar and light; and it goes when the board does
+  const THREE = await import('three'), nothing = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}), set: () => true }); globalThis.document = { createElement: () => ({ getContext: () => nothing }) };
+  const { boardLook } = await import('./public/board-look.js'), scene = new THREE.Scene(), look = boardLook(scene), ray = new THREE.Raycaster(); let met = 0;
+  for (const b of [{ w: 2, h: 2, at: [0, 0, 0] }, { w: 1, h: 1.8, shape: 'soldier', at: [0, 0, 0] }, { w: 3, h: 1, at: [0, 0, 0], to: [6, 0, 3] }]) for (const [yaw, lean] of [[Math.PI, 0], [0.7, 0.5], [-2, FLAT]]) {
+    const p = [1, 0.5, -2]; look.see(7, b, p, yaw, lean, 1, 0); look.frame(); scene.updateMatrixWorld(true); const [all] = scene.children, body = look.plateOf(7), face = all.children[0].children[0]; assert.equal(scene.children.length, 1);
+    for (let i = 0; i < 400; i++) { const o = [0, 1, 2].map(() => Math.random() * 12 - 6), to = [0, 1, 2].map((j) => p[j] + Math.random() * 3 - 1.5), d = unit(to.map((x, j) => x - o[j])); ray.set(new THREE.Vector3(...o), new THREE.Vector3(...d)); const seen = ray.intersectObject(face)[0]?.distance ?? Infinity, hit = body.ray(o, d, 0).t; if (body.closest(o, d).off > 0.02 || seen < Infinity) { assert(Math.abs(seen - hit) < 0.02 || seen === hit, `drawn ${seen} m off and met at ${hit}`); met += seen < Infinity; } }
+  }
+  assert(met > 300, `${met} rays met one`); const b = { w: 2, h: 2, at: [0, 0, 0] }, see = (hp = 1, more) => { look.see(7, { ...b, ...more }, [0, 0, 0], 0, 0, hp, 0); look.frame(); const stand = scene.children[0].children[0]; return { bar: stand.children[1].visible, glow: stand.children[0].material.emissiveIntensity }; };
+  const dull = see().glow; assert(!see().bar); look.tell(7, { full: 0.5 }); assert(see().bar && see().glow === dull); look.tell(7, { full: 1, lit: true }); assert(see().glow > dull); look.tell(7); assert(!see().bar && see().glow === dull); assert(see(1, { lit: true, full: 0.2 }).bar && see(1, { lit: true }).glow > dull); assert(see(40, { hp: 100 }).bar && !see(100, { hp: 100 }).bar, 'health that is gone shows');
+  look.frame(); assert.equal(scene.children.length, 0, 'gone with its board'); delete globalThis.document;
+}
+
 { // the Sandbox has them: two that pop up, one on a rail, on the floor and clear of what stands there
   const all = sandbox.boards, rails = all.filter((b) => b.to), pops = all.filter((b) => !b.to && b.stay && b.back); assert(rails.length === 1 && pops.length === 2); S.setLevel(sandbox);
   for (const b of all) for (let k = 0; k <= 1; k += 0.05) for (const side of [-0.5, 0, 0.5]) for (const up of [0.1, 1, b.h]) {
