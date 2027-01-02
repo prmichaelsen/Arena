@@ -74,5 +74,11 @@ export function launcher() {
   };
   // A point on a blade, in the model's measure: k from 0 at the socket to 1 at the tip.
   m.along = (i, k, to) => { const s = i ? -1 : 1, { x, y, z } = u.root.value, b = u.bend.value[i], c = u.tip.value[i], j = 1 - k; return to.set(j * j * x + 2 * j * k * b.x + k * k * c.x, j * j * y + 2 * j * k * b.y + k * k * c.y, j * j * s * z + 2 * j * k * b.z + k * k * c.z); };
+  // Where a point of the mesh is, for whoever measures the model (the guide, to turn it about its middle). The shader places the points, and what the
+  // geometry holds instead, the angle round a blade among it, would put the middle metres off. A blade's points count as on its middle line, a jet's as at its nozzle.
+  m.getVertexPosition = (i, to) => {
+    const { position: p, part } = m.geometry.attributes, side = p.getX(i), { x, y, z } = u.jet.value;
+    return part.getX(i) <= GLOW ? m.along(side > 0 ? 0 : 1, p.getY(i), to) : to.set(x, y, side * z);
+  };
   m.uniforms = u; return m;
 }
