@@ -5,7 +5,7 @@ import { addCrawls, inCrawl } from './crawl.js';
 
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 // sloped ground too steep to stand on (terrain.js), with nothing over it there
-const onSteep = (x, floor, z) => !!S.ground?.over(x, z) && S.ground.steep(x, z) && floor < S.ground.height(x, z) + 0.05;
+export const onSteep = (x, floor, z) => !!S.ground?.over(x, z) && S.ground.steep(x, z) && floor < S.ground.height(x, z) + 0.05;
 // Can someone walk straight from a to b: no wall, no step up over 0.8 m, no drop over 3 m, and ending at b's height.
 // `hop`: metres of nothing on the way that they can jump over.
 // `stairs`: what is no higher than a step they can climb is not in the way, as beside the next step of a flight of stairs.

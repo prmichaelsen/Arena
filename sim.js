@@ -714,7 +714,8 @@ export function create(st, level, { send, cast }) {
       input.f = 0; input.s = foe && Math.hypot(b.v[0], b.v[2]) < S.SPEED * 0.4 ? a.strafe || 1 : 0; input.jump = false;
     }
     a.going = !!on && want === step; // along its route
-    a.to = !a.want && on ? Math.max(0.3, Math.hypot(step[0] - b.p[0], step[2] - b.p[2])) : 0;
+    const sure = a.want || (on ? step : null); // it stops or turns there, so an edge beyond it does not matter (bot-edges.js)
+    a.to = sure ? Math.max(0.3, Math.hypot(sure[0] - b.p[0], sure[2] - b.p[2])) : 0;
     if (want) { // run there while still facing the enemy
       const dx = want[0] - b.p[0], dz = want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;
       input.f = (-s * dx - c * dz) / l; input.s = (c * dx - s * dz) / l;

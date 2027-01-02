@@ -6,17 +6,19 @@
 // tags: ["topic:arena", "arena", "topic:bots", "bots", "topic:pathfinding", "pathfinding", "detour", "boulder"]
 // summary: >
 //   How one of Arena's bots gets round something it has run into on its route, such as the corner of a boulder: over one point beside it,
-//   or by a route that leaves out the point it could not get to. It keeps its goal. Also: detour.js, stuck bots, corner, narrow gap, around,
-//   held up, sidestep, going back and forth, Sirocco, sim.js think, tight links in paths.js.
+//   or by a route that leaves out the point it could not get to. From the steep foot of a wall, where no way begins, it tries out with the game's
+//   own movement which direction leads away (offSteep). It keeps its goal. Also: detour.js, stuck bots, corner, narrow gap, around,
+//   held up, sidestep, going back and forth, Sirocco, sim.js think, tight links in paths.js, steep foot, wedged, runs at the wall, Ice Caverns.
 // rationale: A bot that was held up took a random other goal, ran 14 m back and came into the same gap again, for up to 40 s. Levels are not changed to suit bots.
 // applies: bots that stick at a boulder or a corner, changing how bots walk, moving cover on a level because bots stick there
 // seeded_questions:
 //   - "How does an Arena bot get round a boulder it has run into?"
 //   - "arena bot stuck at a corner detour"
 //   - "Should a boulder be moved when bots stick at it?"
+//   - "How does an Arena bot get away from the steep foot of a wall?"
 // @scry.entry.end
 import * as S from './public/shared.js';
-import { floorAt, route, walkable } from './paths.js';
+import { floorAt, onSteep, route, walkable } from './paths.js';
 
 const TRIES = 3, WITHIN = 6000, PLACE = 3; // so many detours from one place, in ms and metres round it; then it thinks of somewhere else to go, as it does without this
 
@@ -34,12 +36,31 @@ export function around(p, to) {
   return null;
 }
 
+// Whoever stands on ground too steep for any way to cross, or is wedged between it and a box, can walk to no point, and would run at the wall behind which
+// the nearest one lies. This runs a body of the same kind in 16 directions, for two seconds at most. Gives the direction that first brings it to a place
+// where a route to `to` begins, as a point far off that way, for how many ms, and that route; or null. The place itself is no point to head for: from a
+// wedge people get out only by sliding along a wall, aslant to where they end.
+const STEP = 1 / 60, WEDGED = 1; // m: who is wedged at a steep foot may hang so far over the ground
+function offSteep(p, to, g) {
+  const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), been = [];
+  const all = Array.from({ length: 16 }, (_, k) => ({ e: { p: [...p], v: [0, 0, 0], ground: true, unaided: true }, yaw: k * Math.PI / 8 }));
+  for (let t = 1; t <= 8; t++) for (const { e, yaw } of all) {
+    for (let i = 0; i < 15; i++) S.move(e, { f: 1, s: 0, jump: false, yaw }, STEP);
+    if (!e.ground || flat(e.p, p) < 1.5 || onSteep(...e.p) || S.overChasm(e.p[0], e.p[2]) || been.some((q) => flat(q, e.p) < 1 && Math.abs(q[1] - e.p[1]) < 1)) continue;
+    been.push([...e.p]); const way = route(g, e.p, to);
+    if (way && walkable(e.p, way[0])) return { way, ms: t * 250, aside: [p[0] - Math.sin(yaw) * 50, p[1], p[2] - Math.cos(yaw) * 50] };
+  }
+  return null;
+}
+
 // Bot b stands still on its route. When the level is in its way (and not a vehicle, or a step it has to jump), its route is changed to go round that.
 // `map`: gives the points and links of the level. Says whether it has somewhere new to go.
 export function detour(b, now, map) {
-  const a = b.ai, next = a.path?.[0]; if (!S.ground || !next || walkable(b.p, next)) return false;
+  const a = b.ai, next = a.path?.[0]; if (!S.ground || !next) return false;
+  const [x, y, z] = b.p, steep = S.ground.over(x, z) && S.ground.steep(x, z) && y < S.ground.height(x, z) + WEDGED; if (!steep && walkable(b.p, next)) return false;
   const h = a.held; if (h && now - h.since < WITHIN && Math.hypot(...h.p.map((v, i) => v - b.p[i])) < PLACE) { if (++h.n > TRIES) return false; } else a.held = { p: [...b.p], since: now, n: 1 };
-  const past = around(b.p, next), g = past ? null : map(), way = g && route(g, b.p, a.goal, new Set([next]));
-  if (past) a.path.unshift(past); else if (way) a.path = way; else return false;
+  const g = steep && map(), off = g && offSteep(b.p, a.goal, g); if (off) { a.aside = off.aside; a.off = now + off.ms; }
+  const past = off ? null : around(b.p, next), way = off ? off.way : past ? [past, ...a.path] : route(map(), b.p, a.goal, new Set([next])); if (!way) return false;
+  a.path = way;
   a.goalEnd = Math.max(a.goalEnd, now + 4000); return true;
 }
