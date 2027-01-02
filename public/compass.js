@@ -104,7 +104,7 @@ export function compass(root, doc = document) {
     lines(s, text, clock, mode) {
       write(left, s?.left); write(right, s?.right, true); const first = s ? (clock ? [s.rest, clock].filter(Boolean).join('  ·  ') : '') : '', rest = s && !clock && text.length < 75 ? s.rest : '', second = [rest, text].filter(Boolean).join('  ·  ');
       const now = `${!!s}|${pointed(mode)}|${+!!first}|${s ? +!!first + +!!second : 0}`; if (now !== was) { was = now; body.classList.toggle('compass-ends', !!s); body.classList.toggle('compass-marks', pointed(mode)); body.style.setProperty('--above', String(+!!first)); body.style.setProperty('--lines', String(s ? +!!first + +!!second : 0)); }
-      const big = (t) => t.replace(/^f/, 'F'); return [big(first), big(second)];
+      const upper = (t) => t.replace(/^f/, 'F'); return [upper(first), upper(second)];
     },
   };
 }
