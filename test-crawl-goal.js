@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:bots", "bots", "crouch", "crouch-tunnel", "topic:testing", "testing", "ice-level"]
 // summary: >
 //   Checks that a bot whose goal and path are taken away in a crouch tunnel of the ice level picks another goal and comes out: a Newbie, and an
-//   infected bot in Outbreak, in both tunnels, all along them. Also: test-crawl-goal.js, a.goal null, think() throws, Cannot read properties of
+//   infected bot in Outbreak, in all four tunnels, all along them. Also: test-crawl-goal.js, a.goal null, think() throws, Cannot read properties of
 //   null (reading '0'), newbie forgets, infected dash, server step breaks off.
 // rationale: >
 //   Without a goal think() threw at every step, so nobody after that bot moved and no rocket flew until somebody killed it.
@@ -25,7 +25,7 @@ import { create } from './sim.js';
 
 let now = 1e12; Date.now = () => now;
 let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
-S.checkLevel(level); const { crawls } = S.allLevels(level).find((x) => x.id === 'ice'); assert.equal(crawls.length, 2);
+S.checkLevel(level); const { crawls } = S.allLevels(level).find((x) => x.id === 'ice'); assert.equal(crawls.length, 4);
 
 for (const [name, sick, set] of [['a Newbie', false, { skill: 'newbie' }], ['an infected bot', true, { skill: 'normal', mode: 'outbreak' }]]) {
   const st = { level: 'ice', bots: 4, ...set }, sim = create(st, level, { cast() {}, send() {} }), tick = () => { now += 1000 / 60; sim.tick(1 / 60, now); };
@@ -37,8 +37,8 @@ for (const [name, sick, set] of [['a Newbie', false, { skill: 'newbie' }], ['an 
     // it has come in and is on its way, and then something takes its goal: a newbie forgets it, an infected bot loses it as it dashes
     Object.assign(b, { p, v: [0, 0, 0], ground: true, low: true, hp: 100 }); b.ai = { crawl: { line, way }, goal: null, path: null, next: 0 };
     assert.equal(inCrawl(crawls, b.p), line);
-    let t = 0; while (inCrawl(crawls, b.p)) { b.hp = 100; tick(); t += 1 / 60; assert(b.ai.goal || b.dash, `${name} has nowhere to go at ${b.p}`); assert(t < 6, `${name} is still in there at ${b.p}`); }
+    let t = 0, lost = 0; while (inCrawl(crawls, b.p)) { b.hp = 100; tick(); t += 1 / 60; if (b.ai.goal || b.dash) lost = 0; else lost += 1 / 60; assert(lost < 0.5, /* it comes down from a dash first */ `${name} has nowhere to go at ${b.p}`); assert(t < 6, `${name} is still in there at ${b.p}`); }
     worst = Math.max(worst, t); n++;
   }
-  console.log(`${name}: lost its goal ${n} times in the two tunnels, and was out within ${worst.toFixed(1)} s`);
+  console.log(`${name}: lost its goal ${n} times in the four tunnels, and was out within ${worst.toFixed(1)} s`);
 }

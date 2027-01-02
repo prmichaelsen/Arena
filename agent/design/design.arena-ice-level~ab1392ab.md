@@ -10,13 +10,13 @@ summary: >
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice in six places that can be seen through and not
   shot through, a small cave with a firing ledge over the cavern that one can leap to and not from, a cavern with two crossing bridges and two crow's nest
-  ledges, all four with thin low lips that keep people from sliding off, and two crouch tunnels that bots crouch through as well. 230 by
+  ledges, all four with thin low lips that keep people from sliding off, and four crouch tunnels that bots crouch through as well, two of which climb from the canyons to the bridges. 230 by
   180 m, two unlike halves. Has the layout, running times from both bases,
   what the game lacks today, match modes, how bots crouch and what the
   test asks of them, frame cost, names and the build plan. The look is half
   glacier, half nest (question 1677), and is built; how is under "The look". All seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
   level-ice.js, in the vote between matches, bots crouch,
-  secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
+  secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, tunnel up to a bridge, climbing crouch tunnel, third person in a tunnel, ice level, Ice
   Caverns, rename, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
@@ -186,7 +186,8 @@ where the labyrinth begins, there is none.
 people, one on the north wall and one on the south wall. There is no grav lift
 or jump pad in the cavern.
 
-**7. Crouch tunnels.** Two, 1.2 m wide and 1.3 m high. A straight tunnel
+**7. Crouch tunnels.** Four, 1.2 m wide and 1.3 m high: two between places on one way,
+and since 2027-01-02 two that climb (see "The two climbing tunnels"). A straight tunnel
 of that size, 20 m long, was tried with the game's own movement: someone
 crouched gets through, and someone standing cannot get in. Bots use both
 tunnels too (see "Bots").
@@ -200,6 +201,31 @@ they got through both ways. It is level up to the walls of the two rooms it join
 |--------|---------------------------------------------------------|------------|---------------|
 | 1      | west end of the big bridge and the labyrinth            | 4.2 s      | 9.2 s         |
 | 2      | east end of the big bridge and the north canyon         | 5.0 s      | 6.5 s         |
+
+### The two climbing tunnels
+
+They are in the game, on dev: `ice-climb-tunnel.js`. The originator, 2027-01-02: "either the
+tunnel gets you to, uh, a height advantage or the tunnel lets you get between objectives
+quicker." He named where each begins and that it goes up to the nearest bridge (question
+1917). Places are X, Y, Z.
+
+|                       | tunnel 3                                 | tunnel 4                              |
+|-----------------------|------------------------------------------|---------------------------------------|
+| lower mouth           | 4.2, 0, 48.1: north wall, south canyon   | 4, 0, -61.1: north wall, north canyon |
+| upper mouth           | -13.5, 12, 36.6: in front of bridge 2's north end | -8.8, 12, -78: beside bridge 1's north end |
+| length, slope         | 21 m, 32 degrees                         | 21 m, 32 degrees                      |
+| through it, crouched  | 2.7 s either way                         | 2.7 s either way                      |
+| canyon bend to bridge | 4.6 s, before 22.6 s                     | 4.6 s, before 18.7 s                  |
+
+- **Tunnel 3 climbs over the labyrinth,** where the ground is 10 m down. Its floor is a smooth
+  slope of its own, a `slot` with a `bed` (`public/slots.js`), not ground and not steps.
+- **Each opens in a wall,** so there is no new ledge, and no leap that was not there before.
+- **The boxes of a sloped roof lie higher than the roof people touch.** In tunnel 1 they did not, and
+  whoever jumped in there was put out on top of the ice. That is repaired.
+- **In third person the camera stays in the tunnel's smooth outline** (`within()` in
+  `public/third.js`): behind you while you look along it, close to your head while you look across.
+  Before, it jumped by up to 2.7 m from one picture to the next. `test-low-tunnel-camera.js`
+  checks all four, and the Sandbox's two.
 
 ## What has to be added to the game
 
@@ -339,7 +365,9 @@ Running times in seconds, along the shortest way at 18 m/s:
 | middle of the labyrinth               | 7.4           | 7.9           |
 | middle of the north canyon            | 9.0           | 7.8           |
 | middle of the south canyon            | 8.6           | 9.8           |
-| bridge 1, high in the north           | 9.3           | 20.6          |
+| bridge 1, high in the north           | 9.3           | 10.8 (20.6)   |
+| bridge 1, its north end (tunnel 4)    | 9.7           | 10.5 (21.0)   |
+| bridge 2, its north end (tunnel 3)    | 13.3 (17.0)   | 12.2 (13.8)   |
 | bridge 4, high in the south           | 19.2          | 7.6           |
 | the other base, by the big bridge     | 11.5          | 11.5          |
 | the other base, by the north canyon   | 16.8          | 16.8          |
@@ -390,7 +418,7 @@ before he said so and still show some.
 
 ## Bots
 
-- They follow routes laid along every line of the plan, both crouch tunnels
+- They follow routes laid along every line of the plan, all four crouch tunnels
   included. Only the leaps to the nests are left out.
 - They crouch at a tunnel's mouth, stay down all the way, and stand up at the far
   end as soon as there is room. The next section says what that takes.
@@ -430,7 +458,8 @@ different seeds they went through tunnel 1 between 2 and 12 times, and none stoo
 still for more than 0.6 s in it or near a mouth. By hand-made runs, people crouched
 get from one side to the other in 3.6 s, leaning on a wall or not.
 
-The Sandbox has a level tunnel 14 m long, beside the stairs to the orange deck.
+The Sandbox has a level tunnel 14 m long, on the right of the stairs to the orange deck, and one that
+climbs to the deck, on their left (`sandbox-climb.js`).
 `test-crawl.js` sends a bot through it from 70 places in front of its mouths.
 
 Tunnel 2 is level, 26 m long, and crossed in 3.3 s. Bots use it less, 0 to 3 times in
@@ -469,7 +498,8 @@ the labyrinth's chamber (-2, -10, 49) and the Range Beam in its southern tunnel
 (2, -10, 71), all back after 20 s.
 
 The sniper on the west crust is the west's answer to the laser: both kill with one shot,
-need a climb and take 90 s. The crow's nests have no gun, only their health, because bots
+need a climb and take 90 s. Since crouch tunnel 4 is there (2027-01-02) the east gets to
+that sniper as soon as the west, in about 14 s each. Before, it took the east 17 s. The crow's nests have no gun, only their health, because bots
 cannot get up there and were to be able to use every gun. Nobody starts within 4.5 m of a
 gun.
 

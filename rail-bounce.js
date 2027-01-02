@@ -19,6 +19,7 @@
 import * as S from './public/shared.js';
 import { faceCar } from './public/vehicles.js';
 import { faces } from './public/lips.js';
+import { slotFaces } from './public/slots.js';
 import { faces as barFaces } from './public/braces.js';
 
 const OFF = 0.01; // the next stretch starts this far off the surface, or it would meet the same one again
@@ -30,6 +31,7 @@ export function facing(o, d, far) {
     if (b.rail || Math.abs(S.rayBox(o, d, b.min, b.max) - far) > 1e-6) continue;
     const at = S.entered(o, d, b.min, b.max); if (at >= 0) return [0, 1, 2].map((i) => (i === at ? -Math.sign(d[i]) : 0));
   }
+  const tunnel = S.slots.length ? slotFaces(S.slots, o, d, far) : null; if (tunnel) return tunnel;
   const board = faces(S.lips, o, d, far, S.rayBox, S.entered); if (board) return board;
   const bar = barFaces(S.braces, o, d, far, S.rayBox); if (bar) return bar;
   if (!S.ground?.over(p[0], p[2]) || Math.abs(p[1] - S.ground.height(p[0], p[2])) > 0.05) return null;

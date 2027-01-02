@@ -33,7 +33,7 @@ let coming = 0; const loads = THREE.DefaultLoadingManager; loads.itemStart = () 
 loads.setURLModifier((url) => { const at = url.match(/^\/assets\/(.+\.glb)$/); return at ? `data:model/gltf-binary;base64,${readFileSync(new URL(`../assets/${at[1]}`, import.meta.url)).toString('base64')}` : url; }); // models are read from the folder
 const later = globalThis.setTimeout, rest = (ms) => new Promise((done) => later(done, ms)); let waits = 0; // what a level still works out after it is built, as the light on the ice: two pieces of ice in one plane are told apart by it
 const settle = async () => { for (let quiet = 0; quiet < 4;) { await rest(5); quiet = coming || waits ? 0 : quiet + 1; } };
-const files = { './shapes.js': 'build', './land.js': 'landscape', './bunker.js': 'bunkers', './ice.js': 'ice', './swoop.js': 'swoop', './alien.js': 'alien', './thin-ice.js': 'panes', './lip-look.js': 'kerbs', './ice-melt.js': 'melt', './forest.js': 'grow', './walks.js': 'walkLook', './belts.js': 'belts', './stands.js': 'stands', './chooser.js': 'switchLook', './musicfloor.js': 'circleLook', './bog-look.js': 'bogLook', './crane.js': 'cranes' };
+const files = { './shapes.js': 'build', './land.js': 'landscape', './bunker.js': 'bunkers', './ice.js': 'ice', './swoop.js': 'swoop', './alien.js': 'alien', './thin-ice.js': 'panes', './lip-look.js': 'kerbs', './slope-look.js': 'slopes', './ice-melt.js': 'melt', './forest.js': 'grow', './walks.js': 'walkLook', './belts.js': 'belts', './stands.js': 'stands', './chooser.js': 'switchLook', './musicfloor.js': 'circleLook', './bog-look.js': 'bogLook', './crane.js': 'cranes' };
 const F = {}; for (const [file, name] of Object.entries(files)) F[name] = (await import(`../public/${file.slice(2)}`))[name];
 const { shelter } = await import('../public/ice.js'), { lift } = await import('../public/alien.js');
 
@@ -51,7 +51,7 @@ export async function world(level, missed = []) {
     w.add(m); }
   if (S.look === 'swoop') { named('swoop', () => piece('swoop', () => F.swoop(w, S.boxes, picture('deck'), () => {}))); named('towers', () => piece('towers', () => F.alien(w, S.bounds.max[0], clockU))); }
   if (S.deathBog) named('death bog', () => piece('death bog', () => F.bogLook(w, S, clockU, false)));
-  named('panes', () => piece('panes', () => F.panes(w, S))); named('lips', () => piece('lips', () => F.kerbs(w, S))); named('meltwater', () => piece('meltwater', () => F.melt(w, S.melt, clockU)));
+  named('panes', () => piece('panes', () => F.panes(w, S))); named('lips', () => piece('lips', () => F.kerbs(w, S))); named('slopes', () => piece('slopes', () => F.slopes(w, S))); named('meltwater', () => piece('meltwater', () => F.melt(w, S.melt, clockU)));
   if (S.wood) named('forest', () => piece('forest', () => F.grow(S, S.wood, w, clockU))); named('walks', () => piece('walks', () => F.walkLook(S, w)));
   named('belts', () => piece('belts', () => F.belts(w, S.belts, clockU))); named('stands', () => piece('stands', () => F.stands(w, S.shows, label))); named('switches', () => piece('switches', () => F.switchLook(w, S.switches, label))); named('circles', () => piece('circles', () => F.circleLook(w, S.circles, label)));
   named('pads', () => { for (const p of S.pads) { if (S.look === 'swoop') { piece('lift', () => lift(w, p, clockU)); continue; } if (p.shelf) continue; const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.12, 24), new THREE.MeshBasicMaterial()); base.position.set(...p.p); w.add(base); } });

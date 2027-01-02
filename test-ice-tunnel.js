@@ -35,7 +35,7 @@ const floor = (x, z) => S.ground.height(x, z), tunnels = ['crouch tunnel 1', 'cr
   for (let t = 0.3; t < long - 0.3; t += 0.1) { // its floor, its roof and its walls, from end to end
     const [x, z] = place(t), y = floor(x, z), want = a[2] + (b[2] - a[2]) * t / long;
     assert(Math.abs(y - want) < 0.25, `the floor is at ${y}, not ${want}, ${t} m into ${name}`);
-    const up = S.rayWorld([x, y + 0.1, z], [0, 1, 0]) + 0.1; assert(up > 1.25 && up < 1.55, `it is ${up} m high ${t} m into ${name}`);
+    const up = S.rayWorld([x, y + 0.1, z], [0, 1, 0]) + 0.1; assert(up > 1.25 && up < (t < 0.5 || t > long - 0.5 ? 1.75 : 1.55), `it is ${up} m high ${t} m into ${name}`);
     assert(S.blocked([x, y + 0.02, z]) && !S.blocked([x, y + 0.02, z], S.LOW), `somebody has room to stand, or none to crouch, ${t} m into ${name}`);
     if (t > 1 && t < long - 1) /* the wall a mouth is in runs aslant */ for (const s of [-1, 1]) for (const h of [0.15, 0.6, 1.1]) { const far = S.rayWorld([x, y + h, z], [v * s, 0, -u * s]); assert(far > 0.59 && far < 1.1, `its wall is ${far} m from the middle, ${t} m into ${name}, ${h} m up`); }
     for (let q = -4; q <= 4; q += 0.25) { const [x1, z1] = place(t, q); if (z1 < a[1] + 0.05 || z1 > b[1] - 0.05) continue; const g = floor(x1, z1), sky = S.rayWorld([x1, 30, z1], [0, -1, 0]); assert(30 - sky > 11.9, `open from above ${q} m beside it, ${t} m into ${name}`); if (Math.abs(q) > 1.1 && g < 11) assert(S.blocked([x1, g + 0.5, z1], 0.2, 0.05), `hollow ${q} m beside it, ${t} m into ${name}`); }
@@ -45,7 +45,7 @@ const floor = (x, z) => S.ground.height(x, z), tunnels = ['crouch tunnel 1', 'cr
   let slowest = 0; for (const [from, to] of [[A, B], [B, A]]) for (const dt of [1 / 60, 1 / 125]) for (const lean of [-0.5, -0.2, 0, 0.2, 0.5]) { const t = walk(from, to, lean, true, dt); assert(t && t < (long + 3) / 9 + 0.9, `${t} s from ${from}, leaning ${lean}`); slowest = Math.max(slowest, t); assert.equal(walk(from, to, lean, false, dt), null, 'they get through standing'); }
   return { name, crawl, long, slowest, trips: 0, worst: 0 };
 });
-assert.equal(l.crawls.length, 2);
+assert.equal(l.crawls.length, 4); // 3 and 4 climb: test-ice-climb-tunnel.js
 
 { // bots' routes: it is the quick way between the big bridge's west end and the labyrinth, and only then
   const g = graph(l), through = (p, q) => route(g, p, q).some((n) => inCrawl(l.crawls, n)), west = [-30, floor(-30, 0) + 0.02, 0], maze = [-20, floor(-20, 33) + 0.02, 33];

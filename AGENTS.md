@@ -67,6 +67,10 @@ copy is, offers it in the Levels menu with the mark TEST, and choosing it starts
 as it reads the levels (`trial-levels.js`), so the public game does not have it: `test-trial-levels.js` starts a server with
 the public one's settings and checks that. Set `ARENA_TRIALS=on` for a server of your own on which you want to try it.
 
+A crouch tunnel has a `slot` (`public/slots.js`) with its `high` and its `ends`. They give it smooth walls and a smooth roof, and keep the
+third-person camera still in it: `test-low-tunnel-camera.js` checks that, so add the tunnel there. A sloped one needs boxes that lie a little
+higher than its roof (`HIGHER` in `ice-climb-tunnel.js`), or whoever jumps in it is thrown out through the ice.
+
 When bots get stuck on a level, change the bots (`sim.js`, `paths.js`, `detour.js`), not the level. Cover, props and
 terrain are not moved or removed for them, unless the originator says so.
 

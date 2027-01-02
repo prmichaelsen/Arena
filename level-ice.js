@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "ice-level", "topic:level-design", "level-design", "level-ice"]
 // summary: >
 //   Ice Caverns, ArenaCraft's ice level, with everything that is on its plan, cut into one block of ice in the plan's coordinates: both bases, both canyons, four bridges
-//   and the ledges that join them, the cavern, the labyrinth and two crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns are in ice-items.js. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
+//   and the ledges that join them, the cavern, the labyrinth and four crouch tunnels. Half of it is a glacier, half a nest (public/ice-skin.js, ice-nest-places.js). Its guns are in ice-items.js. Works out the ground as a grid of heights and puts the pieces' boxes, starts and routes together.
 //   The vote between matches offers it since 2027-01-02, in every mode but Firefight, which needs nests. Also: level id ice, Ice level, Ice Caverns, Ice Caves, Hive Nest, iceHeight, next piece, no longer unfinished.
 // rationale: >
 //   The level grows a piece at a time after a yes to each (question 1681), so what is there has to work by itself.
@@ -34,6 +34,7 @@ import { digs as westDigs, shape as westShape, westBase } from './ice-west-base.
 import { HIGH1, canyon, seat } from './ice-canyon.js';
 import { labyrinthDigs, labyrinthEntrance } from './ice-labyrinth-entrance.js';
 import { crouchTunnel1, crouchTunnel2 } from './ice-crouch-tunnel.js';
+import { OPENED, climb3, climb3Digs, climb4, climb4Digs } from './ice-climb-tunnel.js';
 import { bridge2Digs, bridge2High, brink, westCrust } from './ice-west-crust.js';
 import { eastDigs, labyrinthEast } from './ice-labyrinth-east.js';
 import { perch, perchDigs } from './ice-perch.js';
@@ -61,6 +62,8 @@ const PIECES = [
   { make: bridge3, digs: bridge3Digs, shape: level3 },
   { make: westCrust, digs: bridge2Digs, shape: brink },
   { make: crouchTunnel2, digs: ['crouch tunnel 2'] },
+  { make: climb3, digs: climb3Digs },
+  { make: climb4, digs: climb4Digs },
   { make: southLedge, digs: southHigh, shape: seat4 },
   { make: nestPlaces },
   { make: guns },
@@ -85,7 +88,7 @@ export function ice() {
     return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + w] - h[k]) * b : h[k + w + 1] + (h[k + w] - h[k + w + 1]) * (1 - a) + (h[k + 1] - h[k + w + 1]) * (1 - b);
   };
   const on = (x, z, up = 0.02) => [x, Math.round((at(x, z) + up) * 100) / 100, z];
-  const open = digs(OPEN), high = digs(HIGH), all = PIECES.map((p) => p.make({ on, lid: (list, more) => lid(list, { over: open.filter((o) => o.wild), high, ...more, cut: [...more?.cut ?? [], HOLLOW] }) })); // no lid hangs into the cavern
+  const open = digs(OPEN), high = digs(HIGH), all = PIECES.map((p) => p.make({ on, lid: (list, more) => lid(list, { over: open.filter((o) => o.wild), high, ...more, cut: [...more?.cut ?? [], HOLLOW], through: [OPENED] }) })); // no lid hangs into the cavern, nor into crouch tunnel 3
   const join = (k) => all.flatMap((p) => p[k] ?? []), boxes = join('boxes'), land = {};
   for (const p of all) for (const [k, v] of Object.entries(p.land ?? {})) land[k] = [...land[k] ?? [], ...v];
   const ground = { x: X, z: Z, step, w, d, h, endless: true }; boxes.push(...nestSolids({ ground, land: { ...land, roofs: join('roofs') }, boxes }));

@@ -32,15 +32,26 @@ import { fileURLToPath } from 'node:url';
 import { CANYON, CAVERN, E, HALF_X, HALF_Z, W, nests, thin, ways } from '../../../ice-plan.js';
 import { LEDGE, WATER } from '../../../ice-perch.js';
 export { CANYON, CAVERN, E, HALF_X, HALF_Z, W, nests, thin, ways };
-export const places = { 'big bridge, middle': [6, 0, 0], 'lower bridge, middle': [6, 0, -10], 'labyrinth, middle': [-2, 49, -10], 'north canyon, middle': [0, -41, 0], 'south canyon, middle': [-2, 70, 0], 'bridge 1 (high)': [-14, -85, 12], 'bridge 4 (high)': [44, 85, 12] };
+export const places = { 'big bridge, middle': [6, 0, 0], 'lower bridge, middle': [6, 0, -10], 'labyrinth, middle': [-2, 49, -10], 'north canyon, middle': [0, -41, 0], 'south canyon, middle': [-2, 70, 0], 'bridge 1 (high)': [-14, -85, 12], 'bridge 4 (high)': [44, 85, 12],
+  'bridge 2, north end': [-18, 36.6, 12], 'bridge 1, north end': [-14, -78, 12] }; // where crouch tunnels 3 and 4 come up
 
 // ---------- running times: the shortest way at 18 m/s, 9 crouched ----------
 const RUN = level.rules.speed, key = (p) => p.join(), links = new Map();
 const link = (a, b, t) => { if (!links.has(key(a))) links.set(key(a), []); links.get(key(a)).push([key(b), t]); };
-for (const [, , pts, kind] of ways) for (let i = 1; i < pts.length; i++) {
-  const [a, b] = [pts[i - 1], pts[i]], t = Math.hypot(a[0] - b[0], a[1] - b[1]) / (kind === 'crouch' ? RUN * S.LOW_SPEED : RUN);
-  link(a, b, t); if (kind !== 'drop') link(b, a, t);
-}
+const pace = (kind) => (kind === 'crouch' ? RUN * S.LOW_SPEED : RUN), reach = (a, b, kind) => Math.hypot(a[0] - b[0], a[1] - b[1]) / pace(kind);
+for (const [, , pts, kind] of ways) for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], t = reach(a, b, kind); link(a, b, t); if (kind !== 'drop') link(b, a, t); }
+// a place that is no corner of a way, as where crouch tunnels 3 and 4 begin and end: it is joined to the nearest way at its height, there where it is nearest
+const joined = (p) => {
+  let best = null;
+  for (const [, , pts, kind] of ways) if (kind !== 'crouch' && kind !== 'drop') for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz))), q = a.map((v, k) => v + (b[k] - v) * t), off = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (Math.abs(q[2] - p[2]) < 1 && (!best || off < best.off)) best = { off, a, b, q, kind };
+  }
+  for (const [u, v, k] of [[p, best.q], [best.q, best.a, best.kind], [best.q, best.b, best.kind]]) { link(u, v, reach(u, v, k)); link(v, u, reach(u, v, k)); } return best.q;
+};
+const onWay = (p) => ways.some((w) => w[3] !== 'crouch' && w[2].some((q) => key(q) === key(p)));
+const spots = [...ways.filter((w) => w[3] === 'crouch').flatMap((w) => [w[2][0], w[2].at(-1)]), ...Object.values(places)].filter((p) => !onWay(p)).map((p) => [p, joined(p)]);
+for (const [p, q] of spots) for (const [o, r] of spots) if (p !== o && Math.hypot(q[0] - r[0], q[1] - r[1]) < 12 && Math.abs(q[2] - r[2]) < 1) link(p, o, reach(p, q) + reach(q, r) + reach(r, o)); // two that are joined to the same stretch
 export function times(from, skip) {
   const best = { [key(from)]: 0 }, open = [key(from)];
   while (open.length) { const k = open.sort((a, b) => best[a] - best[b]).shift(); for (const [to, t] of links.get(k) ?? []) { if (skip?.(k, to)) continue; if (best[k] + t < (best[to] ?? Infinity) - 1e-9) { best[to] = best[k] + t; open.push(to); } } }
@@ -50,9 +61,10 @@ export function times(from, skip) {
 const far = (x, z, pts) => { let d = Infinity; for (let i = 1; i < pts.length; i++) { const [a, c] = [pts[i - 1], pts[i]], vx = c[0] - a[0], vz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz || 1))); d = Math.min(d, Math.hypot(x - a[0] - t * vx, z - a[1] - t * vz)); } return d; };
 const main = process.argv[1] === fileURLToPath(import.meta.url);
 if (main) {
-  const a = times(W), b = times(E), s = (x) => x.toFixed(1).padStart(5);
-  console.log('seconds from'.padEnd(24), ' west  east');
-  for (const [n, p] of Object.entries(places)) console.log(n.padEnd(24), s(a[key(p)]), s(b[key(p)]), s(a[key(p)] - b[key(p)]));
+  const a = times(W), b = times(E), s = (x) => x.toFixed(1).padStart(5), climbs = ['crouch tunnel 3', 'crouch tunnel 4'].map((n) => { const pts = ways.find((w) => w[0] === n)[2]; return new Set(pts.slice(1, -1).map(key)); }), none = (k, to) => climbs.some((c) => c.has(k) && c.has(to)), a0 = times(W, none), b0 = times(E, none);
+  console.log('seconds from'.padEnd(24), ' west  east        without tunnels 3 and 4');
+  for (const [n, p] of Object.entries(places)) console.log(n.padEnd(24), s(a[key(p)]), s(b[key(p)]), s(a[key(p)] - b[key(p)]), '  ', s(a0[key(p)]), s(b0[key(p)]));
+  for (const [n, from, to] of [['bend of the south canyon to bridge 2', [-2, 70, 0], places['bridge 2, north end']], ['bend of the north canyon to bridge 1', [0, -41, 0], places['bridge 1, north end']]]) console.log(n.padEnd(40), s(times(from)[key(to)]), '   without', s(times(from, none)[key(to)]));
   const along = (...names) => { let d = 0; for (const n of names) { const pts = ways.find((w) => w[0] === n)[2]; for (let i = 1; i < pts.length; i++) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); } return d / RUN; };
   console.log('base to base: middle', s(along('west approach', 'big bridge', 'east approach')), 'north', s(along('north canyon')), 'south', s(along('south canyon')));
 
@@ -103,20 +115,22 @@ if (main) {
     console.log(`crouch tunnel of 20 m, ${crouch ? 'crouched' : 'standing'}`.padEnd(44), e.p[2] <= -20.5 ? `through in ${t.toFixed(1)} s` : 'cannot get in');
   }
 
-  // ---------- crouch tunnel 1 on its own slope: with a sloped floor, and with steps ----------
-  const t1 = ways.find((w) => w[0] === 'crouch tunnel 1')[2], LONG = Math.hypot(t1[2][0] - t1[1][0], t1[2][1] - t1[1][1]), DROP = t1[1][2] - t1[2][2], HEAD = 1.3;
+  // ---------- the crouch tunnels on their own slopes: with a sloped floor, and with steps ----------
+  for (const which of ['crouch tunnel 1', 'crouch tunnel 3', 'crouch tunnel 4']) {
+  const own = ways.find((w) => w[0] === which)[2], t1 = own[1][2] > own[2][2] ? own : [...own].reverse(), LONG = Math.hypot(t1[2][0] - t1[1][0], t1[2][1] - t1[1][1]), DROP = t1[1][2] - t1[2][2], HEAD = 1.3;
   const V = (x0, x1, y0, y1, z0, z1) => ({ min: [x0, y0, z0], max: [x1, y1, z1], c: 0 }), at = (z) => DROP * Math.max(-LONG, Math.min(0, z)) / LONG;
   const sides = [V(-6, -0.6, -DROP, 8, -LONG, 0), V(0.6, 6, -DROP, 8, -LONG, 0)], cut = (n, f) => Array.from({ length: n }, (_, i) => f(-LONG * (i + 1) / n, -LONG * i / n));
   const rows1 = Math.ceil((LONG + 40) / 2) + 1, z0 = -LONG - 20;
   const shapes = {
-    'sloped floor': { boxes: [...sides, ...cut(38, (a, b) => V(-0.6, 0.6, at(b) + HEAD, 8, a, b))], ground: { x: -15, z: z0, step: 2, w: 16, d: rows1, h: Array.from({ length: rows1 * 16 }, (_, k) => at(z0 + 2 * Math.floor(k / 16))) } },
-    'steps of 13 cm': { boxes: [...sides, V(-6, 6, -20, 0, 0, 20), V(-6, 6, -20, -DROP, -LONG - 20, -LONG), ...cut(80, (a, b) => V(-0.6, 0.6, -20, at(a), a, b)), ...cut(80, (a, b) => V(-0.6, 0.6, at(b) + HEAD, 8, a, b))] },
+    'sloped floor': { boxes: [...sides, ...cut(76, (a, b) => V(-0.6, 0.6, at(b) + HEAD, 8, a, b))], ground: { x: -15, z: z0, step: 2, w: 16, d: rows1, h: Array.from({ length: rows1 * 16 }, (_, k) => at(z0 + 2 * Math.floor(k / 16))) } },
+    'steps': { boxes: [...sides, V(-6, 6, -20, 0, 0, 20), V(-6, 6, -20, -DROP, -LONG - 20, -LONG), ...cut(80, (a, b) => V(-0.6, 0.6, -20, at(a), a, b)), ...cut(80, (a, b) => V(-0.6, 0.6, at(b) + HEAD, 8, a, b))] },
   };
   for (const [n, shape] of Object.entries(shapes)) for (const down of [true, false]) {
     S.setLevel({ ...level, levels: undefined, pads: [], items: [], spawns: [[0, 0, 10]], ...shape });
     const e = { p: down ? [0, 0.05, 4] : [0, 0.05 - DROP, -LONG - 4], v: [0, 0, 0], ground: true }, past = () => (down ? e.p[2] < -LONG - 1 : e.p[2] > 1); let t = 0;
     while (t < 12 && !past()) { S.move(e, { f: 1, s: 0, jump: false, crouch: true, yaw: down ? 0 : Math.PI }, 1 / 125); t += 1 / 125; }
-    console.log(`crouch tunnel 1, ${n}, ${down ? 'down' : 'up'}`.padEnd(44), past() ? 'through' : 'stuck');
+    console.log(`${which}, ${n}, ${down ? 'down' : 'up'}`.padEnd(44), past() ? `through in ${t.toFixed(1)} s` : 'stuck');
+  }
   }
 
   // ---------- plan.svg ----------

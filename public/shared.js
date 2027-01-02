@@ -2,7 +2,7 @@
 // file, so a player and a bot obey exactly the same physics. Units are metres.
 import { terrain, checkGround, CLIMB } from './terrain.js';
 import { hold, off, ray as lipRay } from './lips.js';
-import { keepIn } from './slots.js';
+import { keepIn, lowRoof, slotFloor, slotRay } from './slots.js';
 import { floating, weight, floatOk } from './dash-float.js';
 import { land, leafTops, standing as onTop, walkOn } from './leaf-landing.js';
 import { lift, draw, crest } from './land-assist.js';
@@ -177,7 +177,7 @@ export function checkLevel(l) {
     every.forEach((x, i) => need(/^[\w-]{1,32}$/.test(x.id) && x.name && typeof x.name === 'string' && every.findIndex((y) => y.id === x.id) === i, `level ${i} needs a name and an id of its own`));
     for (const x of every.slice(1)) try { checkLevel(x); } catch (e) { throw new Error(`${x.name}: ${e.message}`); }
   }
-  need(l.boxes.length && l.boxes.length <= 3400, 'needs 1 to 3400 boxes');
+  need(l.boxes.length && l.boxes.length <= 4000, 'needs 1 to 4000 boxes');
   l.boxes.forEach((b, i) => need(vec(b.min) && vec(b.max) && num(b.c) && b.min.every((x, k) => x < b.max[k]), `box ${i} is malformed`));
   if (l.ground !== undefined) checkGround(l.ground);
   need(l.chasm === undefined || (num(l.chasm.y) && [...l.chasm.min, ...l.chasm.max].every(num)), 'chasm needs a height y and two corners');
@@ -245,6 +245,7 @@ export function checkLevel(l) {
   need(l.storm === undefined || ([...l.storm.min, ...l.storm.max, l.storm.from, l.storm.deep, l.storm.colour].every(num) && l.storm.deep > l.storm.from && l.spawns.every((s) => into(l.storm, s[0], s[2]) <= l.storm.from)), 'storm needs two corners, a colour and a from below its deep, and nobody starts in it');
   need(l.deathBog === undefined || ([...l.deathBog.min, ...l.deathBog.max, l.deathBog.y].every(num) && l.spawns.every((s) => !above(l.deathBog, s[0], s[2]))), 'deathBog needs two corners and a height, and nobody starts in it');
   need(l.crawls === undefined || (Array.isArray(l.crawls) && l.crawls.every((c) => Array.isArray(c) && c.length >= 4 && c.every(vec))), 'a crawl is a line of at least four places (crawl.js)');
+  need(l.slots === undefined || (Array.isArray(l.slots) && l.slots.every((s) => vec(s?.a) && vec(s.b) && s.wide > 0 && (s.high === undefined ? !s.bed : s.high > 0))), 'a slot needs the two ends a and b of its floor, a wide, and a high when it has a bed (slots.js)');
   checkSteps(l.steps, l.boxes, need, { inBox: hits, down: (p, b) => rayBox(p, [0, -1, 0], b.min, b.max) });
   need(l.spawns.length, 'needs a spawn point');
   l.spawns.forEach((s, i) => {
@@ -260,7 +261,7 @@ const hits = (p, b, h = HEIGHT, w = HALF) =>
   p[0] + w > b.min[0] && p[0] - w < b.max[0] &&
   p[1] + h > b.min[1] && p[1] < b.max[1] &&
   p[2] + w > b.min[2] && p[2] - w < b.max[2];
-export const blocked = (p, h, w) => around(p, w).some((b) => hits(p, b, h, w));
+export const blocked = (p, h = HEIGHT, w) => around(p, w).some((b) => hits(p, b, h, w)) || (slots.length > 0 && lowRoof(slots, p, h));
 
 // If a changed level put a box where someone stands, move them to the nearest free spot.
 export function unstick(p, h, w) {
@@ -298,6 +299,7 @@ function footing(p, half = HALF) {
       p[0] + half > b.min[0] && p[0] - half < b.max[0] && p[2] + half > b.min[2] && p[2] - half < b.max[2]) top = y;
   }
   if (ground?.over(p[0], p[2]) && !ground.steep(p[0], p[2])) { const y = ground.height(p[0], p[2]); if (y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top)) top = y; }
+  if (slots.length) { const y = slotFloor(slots, p); if (y !== null && y <= p[1] + 0.01 && y >= p[1] - STEP && (top === null || y > top)) top = y; }
   return top;
 }
 // The conveyor belt under someone's feet, or null. A level's `belts` are { min, max, v: [east, south] }: the top of the
@@ -374,7 +376,7 @@ export const wingBack = (w, out) => (w.bow ?? 0) * (out / w.wing) ** 2; // how f
 // How far it goes along d: further when aimed down (`strike`), and with the speed power-up (`swift`).
 export const dashFar = (w, d, swift) => w.range * (1 + (w.strike ? w.strike.more * Math.max(0, Math.min(1, (Math.asin(Math.max(0, Math.min(1, -d[1]))) * 180 / Math.PI - w.strike.from) / (w.strike.full - w.strike.from))) : 0)) * (swift ? w.swift ?? 1 : 1);
 export const dashDamage = (w, k, far = w.range) => Math.round(w.least + (w.damage - w.least) * Math.min(1, k * far / w.full)); // `full`: metres after which it does all of its damage
-const stood = (e, p = e.p) => blocked([p[0], p[1] - 0.05, p[2]], tall(e), e.half) || !!(ground?.over(p[0], p[2]) && p[1] - ground.height(p[0], p[2]) < 0.05); // something underfoot
+const stood = (e, p = e.p) => blocked([p[0], p[1] - 0.05, p[2]], tall(e), e.half) || !!(ground?.over(p[0], p[2]) && p[1] - ground.height(p[0], p[2]) < 0.05) || (slots.length > 0 && p[1] - (slotFloor(slots, p) ?? -Infinity) < 0.05); // something underfoot
 export function dash(e, w, d) {
   const flat = Math.hypot(d[0], d[2]);
   if (stood(e) && d[1] < 0 && flat > 0) d = [d[0] / flat, 0, d[2] / flat]; // standing on it, aiming down goes along the floor
@@ -403,7 +405,7 @@ function rush(e, dt) {
       }
       if (a === 1 && d[1] < 0) land(); else if (Math.abs(d[a]) > 0.5) stop = a;
     }
-    if (slots.length) keepIn(slots, e.p, [0, 0, 0], HALF);
+    if (slots.length) keepIn(slots, e.p, [0, 0, 0], HALF, tall(e));
     if (ground) { e.v = [0, 0, 0]; onto(e, from); e.ground = false; if (d[1] < 0 && ground.over(e.p[0], e.p[2]) && e.p[1] - ground.height(e.p[0], e.p[2]) < 0.05) land(); } // up and over sloped ground
     q.left = Math.max(0, q.left - t / n);
   }
@@ -491,7 +493,7 @@ export function move(e, input, dt) {
         slide(e, 1, -STEP);
       } else { e.p = flat; e.v[a] = 0; }
     }
-    if (slots.length) keepIn(slots, e.p, e.v, half);
+    if (slots.length && keepIn(slots, e.p, e.v, half, tall(e))) e.ground = true;
     if (lips.length && e.v[1] <= 0) hold(lips, e, half, from);
     if (helps && ground) crest(e, keys, feet);
     if (ground) onto(e, from);
@@ -511,6 +513,7 @@ export function move(e, input, dt) {
     const down = e.v[1] <= 0, high = e.p[1];
     if (slide(e, 1, e.v[1] * t)) { e.ground = down; e.v[1] = 0; }
     else if (e.v[1]) e.ground = false; // no fall speed: landed earlier in this same step
+    if (slots.length && keepIn(slots, e.p, e.v, half, tall(e))) e.ground = true;
     if (leafy && down) { land(leafy, e, high, (p) => !blocked(p, tall(e))); if (helps) leafLift(leafy, e, keys, feet); }
     if (ground) onto(e, from);
   }
@@ -567,7 +570,7 @@ export function entered(o, d, min, max) {
 // How far a ray goes before it meets the level, at most 500 m. Goes square by square and stops at the first hit. A box marked `rail`
 // is a thin rail: it stops people, but shots, looks and whatever flies go through.
 export function rayWorld(o, d) {
-  let far = ground ? Math.min(500, ground.ray(o, d)) : 500; if (lips.length) far = lipRay(lips, o, d, far, rayBox); if (braces.length) far = braceRay(braces, o, d, far, rayBox);
+  let far = ground ? Math.min(500, ground.ray(o, d)) : 500; if (lips.length) far = lipRay(lips, o, d, far, rayBox); if (braces.length) far = braceRay(braces, o, d, far, rayBox); if (slots.length) far = slotRay(slots, o, d, far);
   let x = Math.floor(o[0] / CELL) - gx, z = Math.floor(o[2] / CELL) - gz;
   if (!(x >= 0 && z >= 0 && x < gw && z < gd)) { for (const b of boxes) if (!b.rail) far = Math.min(far, rayBox(o, d, b.min, b.max)); return far; }
   const sx = d[0] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1, flat = (v) => Math.abs(v) < 1e-9;

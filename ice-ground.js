@@ -64,8 +64,8 @@ export function height(list, shapes, x, z) {
 
 // Roofs that close a dug way. Where a canyon runs over it its floor lies on top, at 0, and everywhere else solid ice. The ceiling follows the floor
 // down, `head` metres above it, in steps of a metre, and begins where there is room for it: a ramp is open to the sky until then.
-// `cut`: round ways left open, for a pane or a hole. `over`: the open ways above it, `high`: the ways on top of the ice; both as digs.
-export function lid(list, { head = 3.5, cut = [], over = [], high = [] } = {}) {
+// `cut`: round ways left open, for a pane or a hole. `through`: round ways left open in the ice from 0 up, and not in the floor under it, for a tunnel that runs over this one. `over`: the open ways above it, `high`: the ways on top of the ice; both as digs.
+export function lid(list, { head = 3.5, cut = [], through = [], over = [], high = [] } = {}) {
   const roofs = [], sky = over.map((d) => ({ pts: d.pts, half: d.half + 2.2 })), trod = high.map((d) => ({ pts: d.pts, half: d.half + 1 }));
   const steps = new Map(); // ceiling height: the parts of the ways under it
   for (const { pts, half } of digs(list)) for (let i = 1; i < pts.length; i++) {
@@ -80,7 +80,7 @@ export function lid(list, { head = 3.5, cut = [], over = [], high = [] } = {}) {
   }
   // the ice over them, in one piece where its underside is hidden by a canyon's floor, or its front on the canyon would have a slit at every step
   for (const [from, adds] of ice) {
-    const add = adds.flat(), less = [...rest.get(from), ...sky];
+    const add = adds.flat(), less = [...rest.get(from), ...through, ...sky];
     roofs.push({ add, cut: less, y0: from, y1: TOP, row: 1, cell: 1.25, hide: high.length ? (from ? undefined : 'under') : from ? 'top' : 'both' }, { add, cut: [...less, ...trod], y0: TOP, y1: CAP, row: 1, cell: 2, hide: 'under' });
   }
   return roofs;

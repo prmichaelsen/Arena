@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { below } from './ice-arch.js';
 import { burrow, inBurrow } from './ice-burrow.js';
+import { inShaft, shaft } from './ice-shaft.js';
 import { archEdges, boxEdges, hangers, hull } from './ice-hang.js';
 import { doors, grip, ribs, trunks, vein } from './ice-nest.js';
 import { apart } from './apart.js';
@@ -47,7 +48,7 @@ function lights(S) {
 // for landscape() in land.js: where a roof is over the ground, GUESS, and null anywhere else. What light there really is, ice() works out from `later`
 export function shelter(S) {
   const later = [], within = inside(S), under = (x, y, z, k) => {
-    const roof = covered(S.LAND.roofs, x, Math.min(y, 1), z); if (!roof && !below(S.LAND.arches, x, y, z) && !inBurrow(S.LAND.burrows, x, z)) return null;
+    const roof = covered(S.LAND.roofs, x, Math.min(y, 1), z); if (!roof && !below(S.LAND.arches, x, y, z) && !inBurrow(S.LAND.burrows, x, z) && !inShaft(S.LAND.shafts, x, z)) return null;
     if (roof) y = Math.min(y, roof.y0 - 0.5); // a wall is one triangle high, so its upper end is lit as it is under the roof, or daylight would run down it
     later.push([k, x, y, z]); return GUESS.clone().multiplyScalar(smooth(y, DARK, DARK + 20)); // nobody sees the bottom of a chasm
   };
@@ -158,6 +159,7 @@ export function ice(world, S, land, later = []) {
   for (const b of L.blocks ?? []) rock(block(b));
   for (const q of S.lips) rock(lip(q));
   for (const b of L.burrows ?? []) rock(burrow(b));
+  for (const s of L.shafts ?? []) { const { inner, outer } = shaft(s); rock(inner); rock(outer, same); }
   for (const d of L.domes ?? []) rock(dome(d), far, false);
   for (const t of L.tubes ?? []) hull(t, { ice: (s) => { rock(s); edges.push(...boxEdges({ min: [t.x - 3.55, t.y - 1.3, t.from], max: [t.x + 3.55, t.y, t.to] })); }, hoop: (s, east) => (east > 0.3 ? limb(s) : rock(s)) });
   for (const b of S.boxes) {

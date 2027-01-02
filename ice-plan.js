@@ -50,9 +50,12 @@ export const ways = [
   ['labyrinth', 4, [[6, 27, -10], [6, 39, -10], [-20, 33, -10], [-46, 40, -10], [-34, 57, -10], [-2, 49, -10], [26, 58, -10], [34, 37, -10], [6, 39, -10]], 'under'],
   ['labyrinth', 4, [[-20, 33, -10], [-34, 57, -10], [-18, 70, -10], [12, 72, -10], [26, 58, -10], [46, 51, -10], [34, 37, -10]], 'under'],
   ['labyrinth', 4, [[6, 39, -10], [-2, 49, -10], [12, 72, -10]], 'under'],
-  // 1.3 m high: crouched only
+  // 1.3 m high: crouched only. The first and the last point lie in the rooms it joins, or in front of its mouths, the two between them at the walls
   ['crouch tunnel 1', 1.2, [[-40, 1, 0], [-36.2, 7, 0], [-21.3, 30.9, -10], [-20, 33, -10]], 'crouch'], // level up to the walls of the rooms it joins
   ['crouch tunnel 2', 1.2, [[44, 0, 0], [47.2, -6.4, 0], [59, -30, 0], [64, -40, 0]], 'crouch'],
+  // from the canyons up to the nearest bridges; the first and the last point are in front of the mouths
+  ['crouch tunnel 3', 1.2, [[5.7, 49.1, 0], [4.2, 48.1, 0], [-13.45, 36.6, 12], [-15, 35.6, 12]], 'crouch'],
+  ['crouch tunnel 4', 1.2, [[5.2, -59.5, 0], [4, -61.1, 0], [-8.75, -78, 12], [-9.95, -79.6, 12]], 'crouch'],
   // the cave in the north canyon's wall, and the passage from it to the ledge over the cavern
   ['perch', 2.8, [[1, -31, 0], [-3, -30.1, -0.4], [-7, -29.5, -0.4], [-10.2, -28.35, -0.4], [-14.3, -26.8, -0.4], [-17.8, -23.5, -0.4], [-17.8, -19.5, -0.4]], 'cave'],
 ];

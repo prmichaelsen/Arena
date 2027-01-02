@@ -24,7 +24,7 @@ import { KINDS as CREATURES } from './creature-kinds.js';
 import { wear, pickup, footTrail } from './powers.js';
 import { stands } from './stands.js';
 import { belts } from './belts.js';
-import { views, stand, under as sighted, shot, FOOT, SEAT, NEAR } from './third.js';
+import { views, stand, within, ease, under as sighted, shot, FOOT, SEAT, NEAR } from './third.js';
 import { crateLook, wreck } from './crates.js';
 import { cranes } from './crane.js';
 import { LAYER, over as layer } from './over.js'; // `over` here is whether the match has ended
@@ -133,6 +133,7 @@ import { feedLine, put, scoreLine, teamBoard, teamsOn, teamWins } from './teams.
 import { panes } from './thin-ice.js';
 import { melt } from './ice-melt.js';
 import { kerbs } from './lip-look.js';
+import { slopes } from './slope-look.js';
 
 // Runs the game in the page. main.js calls start() again with a newer copy of this file
 // whenever it changes, passing on whatever the last copy's stop() returned.
@@ -310,7 +311,7 @@ export function start(keep) {
     storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone() || light), null) : null;
     pit = S.deathBog ? gfx.piece('death bog', () => bogLook(world, S, clockU, gfx.phone()), null) : null;
     vein?.dispose(); { const has = keep.level.vein ? keep.level : keep.level.showVein; vein = has ? veinLook(scene, has, S.rayWorld, { plain: light, show: has !== keep.level, opened: (n) => calls.play('nest', null, n.p) }) : null; } // the firefight's; `showVein`: one to look at, in the Sandbox
-    gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
+    gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('slopes', () => slopes(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
     hides = null; forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
     if (light) setShadows = keepShadows; else { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
     techniques();
@@ -826,12 +827,12 @@ export function start(keep) {
     return o.map((x, i) => x + d[i] * far);
   }
   // ---------- third person (third.js) ----------
-  let camBy = local.getItem('arena-camera') === 'third' ? 'third' : 'first', eyeAt = [0, -1e9, 0], room = 0; // eyeAt: my eye, smoothed over stairs; room: how far back the camera is
+  let camBy = local.getItem('arena-camera') === 'third' ? 'third' : 'first', eyeAt = [0, -1e9, 0], room = 0, back = 0, apart = true; // eyeAt: my eye, smoothed over stairs; room: how far back the camera is, and `back` too, but for what a low tunnel makes of it; apart: whether it is far enough off to draw me
   const third = () => views(camBy, { zooming, watching, driving: !!wheel });
   // the camera keeps out of vehicles as well as walls, but for the one I sit in
   const hull = (o, d) => { let far = Infinity; for (const c of cars.cars.values()) if (c.id !== ride?.id) far = Math.min(far, VH.rayCar(o, d, c)); return far; };
   const behindBy = () => (me.rung ? { ...FOOT, back: 1.25 } : S.SIZE === 1 ? FOOT : { side: FOOT.side * S.SIZE, up: FOOT.up * S.SIZE, back: FOOT.back * S.SIZE }); // as far off as the figure is big; on a ladder inside the mast, or every beam on the way up would push it in and let it out again
-  const stood = (eye) => stand(eye, yaw, pitch, ride ? SEAT : behindBy(), (o, d) => Math.min(S.rayWorld(o, d), hull(o, d)));
+  const stood = (eye) => { const s = stand(eye, yaw, pitch, ride ? SEAT : behindBy(), (o, d) => Math.min(S.rayWorld(o, d), hull(o, d))); return { ...(ride || me.rung ? { ...s, k: 0, hold: s.room } : within(s, eye, me.p, duck, yaw)), open: s.room }; };
   // Where a shot of mine starts and which way it goes. In third person that is at the point under the crosshair, so `d` is not quite the way I look.
   function aimed() {
     const o = [me.p[0], me.p[1] + S.eyeUp(me), me.p[2]]; if (!third()) return { o, d: S.dir(yaw, pitch) };
@@ -1716,7 +1717,7 @@ export function start(keep) {
       if (!w.mesh) continue;
       const mine = id === myId && !wheel; // me in third person: drawn from what this page knows, not from what the server says
       const s = mine ? [{ p: [me.p[0], eyeAt[1] - S.eyeUp(me, lerp(S.EYE, S.LOW_EYE, duck)), me.p[2]], yaw, pitch, low: +!!me.low }] : w.snaps;
-      w.mesh.visible = mine ? third() && alive && camera.position.distanceTo(V(eyeAt)) > NEAR * S.SIZE : !w.dead && s.length > 0;
+      w.mesh.visible = mine ? third() && alive && apart : !w.dead && s.length > 0;
       if (!w.mesh.visible && !(w.board && s.length)) continue; // a board that is down lies there
       let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
       const a = s[i], b = s[i + 1] || a, k = b === a ? 0 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
@@ -1850,8 +1851,8 @@ export function start(keep) {
       const near = Math.hypot(eyeAt[0] - me.p[0], eyeAt[2] - me.p[2]) < 2;
       eyeAt = [me.p[0], near && me.ground && Math.abs(target - y) < 1.2 ? lerp(roof ? Math.min(y, target) : y, target, 1 - Math.exp(-25 * dt)) : target, me.p[2]];
       if (behind) { // over the shoulder: at once closer when something is behind me, and gently back
-        const s = stood(eyeAt); room = s.room < room ? s.room : lerp(room, s.room, 1 - Math.exp(-7 * dt));
-        camera.position.set(...s.from.map((x, i) => x - s.d[i] * room));
+        const s = stood(eyeAt); ({ room: back, back: room } = ease(back, s, s.open, dt));
+        camera.position.set(...s.from.map((x, i) => x - s.d[i] * room)); const off = camera.position.distanceTo(V(eyeAt)) / S.SIZE; apart = s.k > 0 ? off > (apart ? NEAR - 0.1 : NEAR + 0.05) : off > NEAR; // in a low tunnel not to and fro at the very limit
       } else camera.position.set(...eyeAt);
       camera.rotation.set(pitch, yaw, alive || behind ? 0 : 0.5);
     }

@@ -19,6 +19,7 @@
 // @scry.entry.end
 // Finds what a level draws and people can walk through: places on a drawn surface where somebody can stand so that the surface goes through their middle.
 import * as S from '../public/shared.js';
+import { slotFloor } from '../public/slots.js';
 
 const EVERY = 0.5, FOOT = 0.5, LEAP = 3.1, HEAD = 0.25; // metres: between two looks at a surface; what is lower than this over the floor is stepped over; how high somebody's feet get in a jump; what only brushes the top of a head does not count
 const TIDY = 1e-3, CELL = 1;
@@ -27,6 +28,7 @@ const TIDY = 1e-3, CELL = 1;
 export function floorUnder([x, y, z], half = S.HALF) {
   let top = S.ground?.over(x, z) ? S.ground.height(x, z) : -Infinity; if (top > y) return NaN; // inside the ground
   for (const b of S.around([x, y, z])) if (b.max[1] <= y && b.max[1] > top && x + half > b.min[0] && x - half < b.max[0] && z + half > b.min[2] && z - half < b.max[2]) top = b.max[1];
+  const slope = slotFloor(S.slots, [x, y, z]); if (slope !== null && slope <= y && slope > top) top = slope; // a tunnel's own floor
   return top;
 }
 // Where people get to on foot, by jumps and by lifts from the starts, a little generously: has(x, y, z) for a floor at that place. Nobody has a jetpack here, nor jumps by rocket.

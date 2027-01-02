@@ -12,6 +12,7 @@ import { PACE } from './sunder-belts.js';
 import { treeWalks } from './tree-walks.js';
 import { musicFloor } from './public/music.js';
 import { HOLE, PENS, creatureYard } from './creature-yard.js';
+import * as CLIMB from './sandbox-climb.js';
 // The other levels. The first one, Orbit, is in level.js with the guns and the rules.
 // Each needs an id, a name, a line about it, boxes, pads, items and spawns. `rules` changes
 // only what it names, so a level can have its own gravity.
@@ -124,7 +125,9 @@ export function more({ rules, weapons = {} }) {
     boxes.push(...creatureYard({ B, WALL: CYAN, LINE: ORANGE }));
     // the ice level's crouch tunnel, on the level: 14 m long, 1.2 m wide and 1.3 m high, beside the stairs to the orange deck. Bots crouch through it (crawl.js)
     boxes.push(B(35.7, 0, 0, 1.4, 1.3, 14, CYAN), B(38.3, 0, 0, 1.4, 1.3, 14, CYAN), B(37, 1.3, 0, 4, 1, 14, CYAN));
-    const crawls = [[[37, 0, 8.4], [37, 0, 6.8], [37, 0, -6.8], [37, 0, -8.4]], HOLE];
+    const crawls = [[[37, 0, 8.4], [37, 0, 6.8], [37, 0, -6.8], [37, 0, -8.4]], CLIMB.crawl, HOLE];
+    boxes.push(...CLIMB.boxes(ORANGE)); // and one that climbs, as the two up to the bridges there: to the orange deck, on the left of its stairs
+    const slots = [{ a: [37, 0, 6.6], b: [37, 0, -6.6], wide: 1.2, high: 1.3, ends: [0.4, 0.4] }, ...CLIMB.slots];
     // a basin of meltwater, as on the ice level's firing ledge: 6 by 4 m and knee-deep. Who stands in it jumps low (ice-perch.js)
     const basin = { x: -13, z: -25, w: 6, d: 4, y: 0.33 }, { x: bx, z: bz, w: bw, d: bd } = basin; boxes.push(B(bx + bw / 2, 0, bz - 0.2, bw + 0.8, 0.35, 0.4, CYAN), B(bx + bw / 2, 0, bz + bd + 0.2, bw + 0.8, 0.35, 0.4, CYAN), B(bx - 0.2, 0, bz + bd / 2, 0.4, 0.35, bd, CYAN), B(bx + bw + 0.2, 0, bz + bd / 2, 0.4, 0.35, bd, CYAN));
     const bogs = [0, 1, 2, 3].flatMap((i) => [0, 1, 2].map((j) => ({ x: bx + 0.9 + i * 1.4, z: bz + 0.9 + j * 1.1, r: 1.28, y: basin.y }))), melt = [{ y: basin.y - 0.03, end: [bx, bz, bx + bw, bz + bd] }];
@@ -134,7 +137,7 @@ export function more({ rules, weapons = {} }) {
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
     // the firefight's vein and a nest, to look at: beside the creatures' yard, just behind its gate. They grow, open and shrink by themselves
     const showVein = { nests: [{ name: 'Sandbox', p: [-43.4, 0, 61], wide: 5, high: 6, stages: ['larva'] }], vein: [[-43.4, 0, 58.5], [-43.4, 0, 46], [-44.4, 0, 31]] };
-    return { id: 'sandbox', showVein, lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-3.jpg', about: 'Sandbox', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane], ladders: [craneLadder(crane)], braces: [craneBraces(crane)],
+    return { id: 'sandbox', showVein, lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-3.jpg', about: 'Sandbox', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, slots, switches, cranes: [crane], ladders: [craneLadder(crane)], braces: [craneBraces(crane)],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row

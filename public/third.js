@@ -2,6 +2,7 @@
 // game: nothing here is sent, and the server does not know who uses it. A shot still starts at the shooter's eye and is
 // judged by the server as ever (sim.js), so all that changes is the way it is sent: at the point under the crosshair.
 import * as S from './shared.js';
+import { lowTunnel } from './slots.js';
 
 // metres from the eye: to the right, up, and back along the line of sight. In a passenger's seat it has to clear the vehicle.
 export const FOOT = { side: 0.62, up: 0.28, back: 2.7 }, SEAT = { side: 0, up: 1.3, back: 6 };
@@ -30,6 +31,20 @@ export function stand(eye, yaw, pitch, { side, up, back } = FOOT, ray = S.rayWor
   const room = clear(from, d.map((x) => -x), back, right, top, ray);
   return { from, d, room, at: along(from, d, -room) };
 }
+
+// In a crouch tunnel there is no room for that: a wall, the roof or the sloped floor is behind you however you look, and the camera jumped by up to 3 m from one picture to the next.
+// There it stays in the tunnel's own smooth outline, behind the head while you look along the tunnel and close to it while you look across, so it moves only as fast as you turn.
+// Over the last metres in front of a mouth it goes over from the one to the other.
+//   feet: where you stand. low: how far down you are, 0 to 1. Returns what stand() does, and k: how much of that is the tunnel's, and hold: how far back it stands by that alone
+export const TIGHT = { side: 0.3, up: 0.2, back: 1.7 };
+export function within(s, eye, feet, low, yaw) {
+  const t = low > 0.01 && S.slots.length ? lowTunnel(S.slots, feet) : null; if (!t) return { ...s, k: 0, hold: s.room };
+  const k = t.k * low, { d } = s, hold = TIGHT.back * t.in(d) ** 2, at = t.keep([eye[0] + Math.cos(yaw) * TIGHT.side, eye[1] + TIGHT.up, eye[2] - Math.sin(yaw) * TIGHT.side].map((v, i) => v - d[i] * hold));
+  const from = s.from.map((v, i) => v + (at[i] + d[i] * hold - v) * k), room = s.room + (hold - s.room) * k; return { ...s, from, room, at: along(from, d, -room), k, hold };
+}
+// how far back the camera is now: at once closer when something is behind you, and gently back. `was`: how far it was, leaving the tunnel out.
+// By a low tunnel's mouth, whose edges come and go behind you as you move, it is not at once but quickly
+export function ease(was, s, open, dt) { const soft = Math.min(1, s.k * 3), room = was + (open - was) * (open < was ? 1 - soft * Math.exp(-12 * dt) : 1 - Math.exp(-7 * dt)); return { room, back: room + (s.hold - room) * s.k }; }
 
 // How far along the line of sight the thing under the crosshair is. others: [{ p: feet, low }]; reach: how near a shot
 // may pass someone and still hit (level.js `wide`, and projectile assist). Aimed that near to someone, what counts is
