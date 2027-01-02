@@ -369,7 +369,7 @@ export function start(keep) {
   buildWorld();
 
   // view weapon
-  const gun = holder(guns, 0.62); gun.position.set(0.28, -0.23, -0.42);
+  const gun = holder(guns, 0.62, false, true); gun.position.set(0.28, -0.23, -0.42);
   const charged = ownCharge(gun, () => people.get(myId)?.mesh?.userData); // how full my gun is, also on the one in my soldier's hands
   if (!watching) camera.add(gun);
   const arms = ownArms(guns); gun.add(arms); // my hands on it, in my team's colour (own-arms.js)

@@ -6,14 +6,16 @@ import { DASH_GUN } from './dash-gun.js';
 import { launcher } from './launcher.js';
 import { backOf } from './on-back.js';
 import { TRIGGER } from './pulse-gun.js';
+import { WORN } from './worn-strips.js';
 
 // How each gun looks: a Meshy model (assets/gun-<id>.glb) with bright strips in the gun's own
 // colour, so you can tell what anyone is holding. A gun with no entry here, such as one added
 // during a match, gets a plain shape with the same strips.
 // The models are about 1 long and point along -x. long: metres in a fighter's hands;
 // grip: where the hand goes (x, y); strips: [x, y, z, length, height, width]; hoop: [x, y, z, radius].
+// worn: its strips where anyone sees the whole gun and not only you your own in first person, if they lie elsewhere (worn-strips.js).
 const both = (x, y, z, l, h) => [[x, y, z, l, h, 0.014], [x, y, -z, l, h, 0.014]];
-const MODELS = {
+export const MODELS = {
   rocket: { long: 1.3, grip: [0.03, -0.03], strips: [...both(-0.35, 0.04, 0.069, 0.22, 0.024), ...both(-0.12, 0.045, 0.054, 0.16, 0.02), [-0.35, 0.112, 0, 0.2, 0.014, 0.024]] },
   rail: { long: 1.35, grip: [0.18, -0.01], strips: [...both(-0.29, 0.088, 0.03, 0.36, 0.02), ...both(0.02, 0.09, 0.06, 0.2, 0.02), [-0.29, 0.124, 0, 0.36, 0.014, 0.02]] },
   shotgun: { long: 1.0, grip: [0.15, 0], strips: [...both(-0.31, 0.085, 0.066, 0.32, 0.024), [-0.29, 0.13, 0, 0.36, 0.016, 0.022]] },
@@ -23,6 +25,7 @@ const MODELS = {
   sniper: { long: 1.7, grip: [0.27, -0.045], strips: [...both(-0.06, 0.015, 0.033, 0.18, 0.012), ...both(0.17, 0.006, 0.038, 0.13, 0.011), ...both(0.01, 0.068, 0.033, 0.11, 0.012), [-0.27, 0.028, 0, 0.22, 0.008, 0.01]] },
 };
 for (const id in MODELS) MODELS[id].as = MODELS[id].file = `${id}-2`; // these seven were remade with more detail, in the same place and size (agent/design/design.arena-gun-remakes)
+for (const id in WORN) MODELS[id].worn = WORN[id];
 MODELS.gravity.as = MODELS.gravity.file = 'gravity-3'; // its brass turned purple
 MODELS.rocket.lift = 1.6; MODELS.gravity.lift = 1.5; MODELS.sniper.lift = 1.48; // orange, violet and red are dark colours to the bloom: see vivid()
 // The plasma gun's model carries its own light map (`shine`), so the plasma in its chamber shines and the metal does not.
@@ -79,15 +82,20 @@ export function chargeAt(spent, whole) {
   return spent < drain ? 1 - Math.max(0, spent) / drain : (spent - drain) / (whole - drain);
 }
 
+// The light strips of a gun as one shape, in the model's own space. own: as you see them on your own gun in first person.
+export function lights(id, own = false) {
+  const m = MODELS[id], { strips, worn, hoop } = m && !m.built ? m : PLAIN;
+  return meter(mergeGeometries([...(own ? strips : worn ?? strips).map((b) => box(...b)), ...(m?.glow?.() ?? []), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]), m?.fill);
+}
 const box = (x, y, z, l, h, w) => new THREE.BoxGeometry(l, h, w).translate(x, y, z);
 function parts(store, id) {
   const m = MODELS[id], k = m ? m.as ?? id : 'plain', s = store[k] ??= {};
   if (!s.sweep) { // renamed whenever its contents change, as an open page keeps the old ones
-    const { strips, hoop } = m && !m.built ? m : PLAIN;
-    s.sweep = meter(mergeGeometries([...strips.map((b) => box(...b)), ...(m?.glow?.() ?? []), ...(hoop ? [new THREE.TorusGeometry(hoop[3], 0.012, 8, 32).translate(hoop[0], hoop[1], hoop[2])] : [])]), m?.fill);
+    s.sweep = lights(id, true);
     s.shape ??= mergeGeometries([new THREE.CylinderGeometry(0.045, 0.055, 0.55, 12).rotateZ(Math.PI / 2).translate(-0.2, 0.03, 0), box(0.2, 0.01, 0, 0.4, 0.15, 0.11), box(0.14, -0.13, 0, 0.07, 0.16, 0.05)].map((g) => g.toNonIndexed()));
   }
-  if (m?.built && !s.fetched) { s.fetched = s.ready = true; const made = m.built(); s.shape = made.shape; s.sweep = meter(made.strips); }
+  s.worn ??= m?.worn ? lights(id) : s.sweep;
+  if (m?.built && !s.fetched) { s.fetched = s.ready = true; const made = m.built(); s.shape = made.shape; s.worn = s.sweep = meter(made.strips); }
   if (m && !m.built && !s.fetched) { // renamed from `asked`, so a page whose models were lost to the plain shape gets them back
     s.fetched = true; s.ready = false; s.map = null;
     new GLTFLoader().load(m.src ?? `/assets/gun-${m.file ?? id}.glb`, (gltf) => gltf.scene.traverse((x) => { if (x.isMesh && s.ready) s.far = x.geometry; else if (x.isMesh) { s.map = x.material.map; s.light = m.shine ? x.material.emissiveMap : null; s.shape = m.fit?.(x.geometry) ?? x.geometry; s.ready = true; } }),
@@ -107,8 +115,8 @@ export const fetchGuns = (store) => { for (const id in MODELS) parts(store, id);
 
 // Something that holds a gun. show(id, colour) may be called every frame: it only changes
 // anything when the gun does, or when its model arrives. charge(0 to 1) sets how full its strips are. The hand is at 0,0,0 and it points along -z.
-// onMap: it lies there to be picked up, so a gun worn on the back shows as its machine and not its trigger.
-export function holder(store, scale = 1, onMap = false) {
+// onMap: it lies there to be picked up, so a gun worn on the back shows as its machine and not its trigger. own: it is the one in front of you in first person.
+export function holder(store, scale = 1, onMap = false, own = false) {
   const g = new THREE.Group(), turned = new THREE.Group(); turned.rotation.y = -Math.PI / 2; g.add(turned);
   const metal = new THREE.MeshLambertMaterial(), { m: lit, charge, rainbow, turn } = meterMaterial();
   // A model may hold a second mesh with fewer triangles (`far`), drawn once the gun is FAR metres off.
@@ -133,7 +141,7 @@ export function holder(store, scale = 1, onMap = false) {
     if (key === now) return;
     now = key;
     const { long, grip } = MODELS[id] || PLAIN;
-    near.geometry = s.shape; far.geometry = s.far ?? s.shape; strips.geometry = s.sweep; lit.color.copy(vivid(id, colour)); rainbow.value = +!!MODELS[id]?.rainbow;
+    near.geometry = s.shape; far.geometry = s.far ?? s.shape; strips.geometry = own ? s.sweep : s.worn; lit.color.copy(vivid(id, colour)); rainbow.value = +!!MODELS[id]?.rainbow;
     metal.map = s.map || null; metal.emissiveMap = s.light || metal.map; if (s.map) metal.color.setScalar(MODELS[id].day ?? 2.4); else metal.color.set(MODELS[id]?.tint ?? 0x8a93ad); // the pictures are dark, but for one with a `day` of its own
     metal.emissive.set(s.map ? 0xffffff : 0x000000); metal.emissiveIntensity = s.light ? MODELS[id].shine : 1.1; metal.vertexColors = !!s.shape.attributes.color; metal.needsUpdate = true;
     const launch = s.ready && MODELS[id]?.launch; if (launch && !beams) turned.add(beams = launcher()); if (beams) { beams.visible = !!launch; if (launch) beams.fit(launch); }
