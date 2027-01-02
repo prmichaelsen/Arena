@@ -788,7 +788,8 @@ export function start(keep) {
     if (mine) {
       const K = VH.KINDS[mine.kind], left = Math.max(0, Math.ceil(10 * mine.hp / K.hp)); text = `${K.name}  ${'\u25ae'.repeat(left)}${'\u25af'.repeat(10 - left)}`;
       el.classList.toggle('ending', left <= 3);
-      if (now - rideAt < 9000) more = wheel ? `${touching ? 'Stick' : byPad() ? 'Left stick' : 'W A S D'} drives the way you look · ${byPad() ? 'jump button' : touching ? 'JUMP' : 'Space'} ${K.hover ? 'boosts' : 'is the handbrake'} · ${rideKey()} gets out` : `Shoot as usual · ${rideKey()} gets out`;
+      if (wheel && K.hover && (wheel.boosting || wheel.fuel < 1)) more = `BOOST ${Math.round(100 * wheel.fuel)}%`; // also while the keys are still explained
+      else if (now - rideAt < 9000) more = wheel ? `${touching ? 'Stick' : byPad() ? 'Left stick' : 'W A S D'} drives the way you look · ${byPad() ? 'jump button' : touching ? 'JUMP' : 'Space'} ${K.hover ? 'boosts' : 'is the handbrake'} · ${rideKey()} gets out` : `Shoot as usual · ${rideKey()} gets out`;
       else if (wheel && K.hover) more = `BOOST ${Math.round(100 * (wheel.fuel ?? 1))}%`;
     } else {
       el.classList.remove('ending'); const climbs = rungHint(!ride && alive && !over && !!me.rung, now, byPad() ? 'the jump button' : touching ? $('touch').querySelector('[data-do=jump]').textContent : 'Space');
@@ -843,7 +844,7 @@ export function start(keep) {
   function shootCar(now) {
     const K = drives(), w = VH.GUNS[K.gun], k = me.haste ? 0.5 : 1; if (now < ready || !S.carGuns) return;
     if (w.burst) { if (S.charge(w, bars[K.gun], now, k).dry) return; bars[K.gun] = S.drain(w, bars[K.gun], now, k); }
-    ready = now + w.reload * k; reloadStart = now; report();
+    ready = VH.again(ready, now, w.reload * k); reloadStart = now; report();
     const seat = VH.seat(wheel, 0), o = [seat[0], seat[1] + S.eyeUp({ p: seat, low: true }), seat[2]], at = crosshair(), far = Math.hypot(...at.map((x, i) => x - o[i])); if (w.drop) at[1] += w.drop * (far / w.speed) ** 2 / 2;
     tell({ t: 'fire', w: K.gun, d: at.map((x, i) => (x - o[i]) / far), seen: serverNow() - DELAY });
     sfx.shot(w);

@@ -6,7 +6,7 @@ import { DISCS, HALF, MODEL, NOZZLES } from './public/bike-body.js';
 import { PODS } from './public/bike-gun.js';
 
 const K = V.KINDS.bike; // the look changed nothing in how it drives, what hits it or where its rider sits
-assert.deepEqual({ ...K, name: 0 }, { name: 0, gun: 'bolts', hp: 160, half: 0.8, tall: 1.4, long: 1.5, wide: 0.5, high: 0.95, seats: [[0, 0.42, 0.35]], hover: true, top: 27, back: 27, pull: 34, boost: 42, turn: 6, ram: [12, 4.5], eye: [6, 2.2], fixed: 0.2 });
+assert.deepEqual({ ...K, name: 0 }, { name: 0, gun: 'bolts', hp: 160, half: 0.8, tall: 1.4, long: 1.5, wide: 0.5, high: 0.95, seats: [[0, 0.42, 0.35]], hover: true, top: 27, back: 27, pull: 34, boost: 48, turn: 6, ram: [12, 4.5], eye: [6, 2.2], fixed: 0.2 });
 
 const file = fs.readFileSync(new URL(`./assets/${MODEL}.glb`, import.meta.url)), j = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12))), bin = file.subarray(28 + file.readUInt32LE(12));
 const part = Object.fromEntries(j.nodes.map((n) => [n.name, j.meshes[n.mesh].primitives[0]])), points = (p) => { const a = j.accessors[p.attributes.POSITION], v = j.bufferViews[a.bufferView]; return Array.from({ length: a.count }, (_, i) => [0, 1, 2].map((k) => bin.readInt16LE(v.byteOffset + i * 8 + k * 2) / 32767 * HALF)); };

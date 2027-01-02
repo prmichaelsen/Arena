@@ -17,11 +17,18 @@ assert.throws(() => S.checkLevel({ ...flat, vehicles: [{ kind: 'tank', p: [0, 0,
     const c = { kind, p: [-100, 0.05, 0], v: [0, 0, 0], yaw: 0 }, go = (input, sec) => { let hard = 0; for (let i = 0; i < sec * 125; i++) hard = Math.max(hard, V.drive(c, input, 1 / 125)); return hard; }, speed = () => Math.hypot(c.v[0], c.v[2]);
     const east = { f: 1, s: 0, jump: false, yaw: -Math.PI / 2 };
     go(east, 2.5); assert(speed() > top - 2.5 && c.v[0] > top - 3, `${kind} is slow: ${c.v}`); assert(Math.abs(c.yaw + Math.PI / 2) < 0.1, `${kind} points at ${c.yaw}`);
-    if (kind === 'bike') { go({ ...east, jump: true }, 0.8); assert(speed() > 38, `no boost: ${speed()}`); }
+    if (kind === 'bike') { go({ ...east, jump: true }, 0.8); assert(speed() > 44 && speed() < 48.1, `no boost: ${speed()}`); }
     go({ f: 0, s: 0, jump: false, yaw: 0 }, 6); assert(speed() < 0.5, `${kind} rolls on at ${speed()}`);
     Object.assign(c, { p: [20, 0.05, 0], v: [0, 0, 0], yaw: -Math.PI / 2 }); const hard = go(east, 3); assert(c.p[0] < 40 && hard > 10, `${kind} went through a wall, or did not feel it: ${c.p}, ${hard}`);
     go({ ...east, f: -1 }, 1); assert(c.p[0] < 37, `${kind} cannot back away: ${c.p}`);
   }
+}
+{ // the bike's boost: 5.2 s of it, filling from whatever is left as soon as it is let go, and never locked until it is full
+  const input = (jump) => ({ f: 1, s: 0, jump, yaw: 0 }), c = { kind: 'bike', p: [-100, 0.05, 0], v: [0, 0, 0], yaw: 0 };
+  const go = (jump, sec) => { let on = 0; for (let i = 0; i < Math.round(sec * 125); i++) { c.p = [-100, 0.05, 0]; V.drive(c, input(jump), 1 / 125); on += c.boosting / 125; } return on; }, near = (a, b, what) => assert(Math.abs(a - b) < 0.03, `${what}: ${a}, not ${b}`);
+  near(go(true, 2.6), 2.6, 'boosts'); near(c.fuel, 0.5, 'left after half of it'); go(false, 0.5); near(c.fuel, 0.6, 'fills from there, at once'); near(go(true, 1), 1, 'boosts on a part of a tank'); near(c.fuel, 0.6 - 1 / 5.2, 'left');
+  c.fuel = 1; near(go(true, 5.5), 5.2, 'a full boost lasts'); go(false, 0.1); assert(c.fuel < 0.1); near(go(true, 0.08), 0.08, 'let go and pressed again, it boosts at once');
+  c.fuel = 1; go(true, 5.3); near(go(true, 2.8), 1.04, 'still held when empty, it comes back by itself after a second');
 }
 function game(over = {}, set = { driving: true }) { // driving: the host's Vehicles setting
   const sent = [], st = { bots: 0, ...set }, sim = create(st, { ...flat, ...over }, { cast: (m) => sent.push(m), send: (id, m) => sent.push({ ...m, to: id }) });

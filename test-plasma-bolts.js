@@ -1,4 +1,4 @@
-// The hover bike's gun, PLASMA BOLTS: its new look changed nothing in how it fights, and what the look needs is there.
+// The hover bike's gun, PLASMA BOLTS: how it fights, and that what its look needs is there.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
@@ -8,7 +8,10 @@ import { LONG, MODEL, MUZZLE, PODS } from './public/bike-gun.js';
 
 const { name, colour, dart, ...rules } = V.GUNS.bolts;
 assert.equal(name, 'PLASMA BOLTS'); assert(dart, 'its shots have a look of their own');
-assert.deepEqual(rules, { kind: 'rocket', bolt: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true }, 'as it was when it was called BIKE BOLTS');
+assert.deepEqual(rules, { kind: 'rocket', bolt: true, sound: 'plasma', reload: 87, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true }, 'as it was when it was called BIKE BOLTS, but for the reload');
+// The reload was 130 ms until 2027-01-02: whoever plays asked for 1.5 times as many shots. Frames come 17 ms apart, and the pace must hold all the same.
+for (const [fps, was] of [[60, 130], [144, 130], [30, 130]]) { let ready = 0, shots = 0; for (let i = 1; i <= 60 * fps; i++) { const now = 5000 + i * 1000 / fps; if (now >= ready) { shots++; ready = V.again(ready, now, rules.reload); } } const faster = shots / 60 / (1000 / was); assert(faster > 1.45 && faster < 1.55, `${faster} times as fast at ${fps} frames a second`); }
+assert.equal(V.again(1000, 1500, 87), 1587, 'a rest is not made up for with quicker shots');
 const [r, g, b] = [colour >> 16, colour >> 8 & 255, colour & 255]; assert(r > 200 && b > 200 && g < 60, 'magenta');
 assert.equal(REACH, rules.radius, 'the splash opens as wide as it hurts');
 

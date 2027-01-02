@@ -1,3 +1,17 @@
+// @scry.entry
+// id: code.arena-objective-marks~ccc8a01c
+// kind: code
+// status: active
+// weight: 0.5
+// tags: ["topic:arena", "arena", "topic:objective-marks", "objective-marks", "topic:match-modes", "match-modes"]
+// summary: >
+//   Shows ArenaCraft's match modes on the page: the circles, the relic, the bomb and the flags in the level, the mark over each with its distance, and the line of text under the score. tintOf() says what colour a mark has: its team's, red for a fight, white for nobody. Also: objective.js, objectives(), status, pointsLine, FIGHT, FREE, held zone colour, how strong the ring's wall is from inside and outside.
+// applies: >
+//   adding a match mode, changing the marks or the line under the score, changing the colour of a held circle
+// seeded_questions:
+//   - "What decides the colour of a held zone in ArenaCraft?"
+//   - "arena objective marks line under the score code"
+// @scry.entry.end
 // What the page shows of a match mode (rules in ../modes.js): circles on the ground, the relic, a mark over each of them that can be
 // seen through walls and points the way from the edge of the screen (way-arrows.js), and the line of text under the score.
 // The server says in every snapshot what there is, as `gm`: { left: ms of the match, pts: [[id, points]], marks: [...] and so on }.
@@ -111,7 +125,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
           o.group.visible = m.k === 'flag' || (!!p && !own);
           if (m.k === 'flag') o.group.userData.show(m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, eye: camera.position });
           if (p && m.k === 'zone') { o.group.userData.lay(p, m.r); for (const x of o.group.userData.mats) { x.color.set(hue); if (hue === FREE) x.color.multiplyScalar(0.5); if (m.off) x.color.multiplyScalar(0.3); } } // white glares
-          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.024 * m.r) : 0.4; o.group.userData.take(m, now, near, hue); } // from inside it must not hide the fight
+          if (p && m.k === 'zone') { const c = camera.position, near = Math.hypot(c.x - p[0], c.z - p[2]) < m.r + 0.6 && Math.abs(c.y - p[1]) < 5; o.inside = near; o.group.userData.wall.material.opacity = near ? Math.min(0.3, 0.036 * m.r) : 0.6; o.group.userData.take(m, now, near, hue); } // from inside it must not hide the fight
           if (m.k === 'bomb') bombPose(o.group, m, p, { yaw: m.by ? facing(m.by) : 0, own, third: third(), now, blink });
           if (p && m.k === 'relic') { const { stone, hoops } = o.group.userData; o.group.position.set(p[0], p[1] + (m.by ? 2.95 * S.SIZE : 1.1) + Math.sin(now / 500) * 0.12, p[2]); stone.rotation.y = now / 900; hoops[0].rotation.set(now / 1100, now / 700, 0); hoops[1].rotation.set(now / 1500, 1 - now / 900, 0.6); }
           if (light !== 1) for (const x of o.group.userData.mats) x.color.multiplyScalar(light); // the hill is about to move

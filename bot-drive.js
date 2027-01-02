@@ -17,7 +17,7 @@
 // time, so that people still find some. It drives round the track, shooting, and at anyone on foot just ahead; it gets
 // out after a while, or when the vehicle is nearly done for.
 import * as S from './public/shared.js';
-import { KINDS, ahead } from './public/vehicles.js';
+import { KINDS, again, ahead } from './public/vehicles.js';
 
 const DRIVERS = 2;
 const sub = (a, b) => a.map((x, i) => x - b[i]), len = (a) => Math.hypot(...a), unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
@@ -58,8 +58,8 @@ export function botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, 
       const way = back ? go + Math.PI : go; Object.assign(a.wheel, { f: Math.cos(way - aim), s: -Math.sin(way - aim), yaw: aim }); b.yaw = c.yaw;
       if (Math.abs(wrap(aim - c.yaw)) > K.fixed) return; // not round yet
     } else b.yaw = aim; // the buggy's gun turns on its roof
-    if (now - a.since < skill.react || now < (a.shoot || 0) || now < b.ready) return;
-    a.shoot = now + w.reload + (w.bolt ? (Math.random() < 0.08 ? 900 : 0) : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]));
+    if (now - a.since < skill.react || now < (a.shoot || 0) || now < b.ready - (w.bolt ? 20 : 0)) return; // its bolts keep their pace from shot to shot, which the gun's own clock does not know
+    a.shoot = (w.bolt ? again(a.shoot || 0, now, w.reload) : now + w.reload) + (w.bolt ? (Math.random() < 0.08 ? 900 : 0) : skill.rest[0] + Math.random() * (skill.rest[1] - skill.rest[0]));
     const miss = () => (Math.random() - 0.5) * 0.13 * skill.miss, most = K.fixed ?? Infinity;
     fire(b, cars.gunOf(b)[0], S.dir(c.yaw + Math.max(-most, Math.min(most, wrap(aim + miss() - c.yaw))), b.pitch + miss()));
   }
