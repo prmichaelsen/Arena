@@ -67,6 +67,7 @@ import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
+import { sideShots } from './side-shots.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
@@ -782,6 +783,8 @@ export function start(keep) {
   const edges = edgeMarks($('edges')), hitsFrom = hitMarks(edges, () => ({ p: me.p, yaw })); // marks at the edge of the screen, and the red ones among them
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
   let { streak = 0, lastKill = 0, bloodDrawn = false } = was;
+  // gunfire beside me, marked at that edge of the screen, in a room that has it on (side-shots.js)
+  const shotHeard = sideShots(edges, () => (alive && !watching && keep.level.dials?.sideshots ? { me: me.p, yaw, half: Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) } : null));
   const on = {
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
@@ -855,10 +858,10 @@ export function start(keep) {
     spawn(m) { getOut(); edges.clear(); charging = null; me.p = m.p; me.v = [0, 0, 0]; delete me.dash; me.ground = me.flung = me.low = false; yaw = m.yaw; pitch = 0; epoch = m.e; alive = true; ready = 0; slowEnd = 0; standUp(); ammo = {}; bars = {}; powered(); me.fuel = 1; for (const k in cool) delete cool[k]; if (!usable(weapon)) swap(starter()); },
     push(m) { if (ride) return; if (me.dash) { me.dash.shove = m.v.map((x, i) => x + (me.dash.shove?.[i] ?? 0)); return; } // felt once the dash is over
       me.v = me.v.map((x, i) => x + m.v[i]); me.ground = me.flung = false; },
-    rocket(m) { launch(m); if (m.by !== myId) { if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
+    rocket(m) { launch(m); if (m.by !== myId) { shotHeard(m.w, m.p); if (m.w === 'rocket') sfx.launch(m.p); else sfx.rocket(m.p, m.s); } },
     boom(m) { if (m.k !== undefined) return crateBlast(m); const r = flying.get(m.id); if (r) { land(r); flying.delete(m.id); } if (gunFor(r?.w)?.bolt) splash(m.p, m.c, gunFor(r.w).dart); else if (r?.size) implode(m.p, m.c, m.r, m.s); else boom(m.p, m.c, m.r, m.s); },
     rail(m) {
-      let a = m.a;
+      let a = m.a; if (m.by !== myId && !m.n) shotHeard(m.w, a); // one of a shotgun's pellets is enough
       const w = gunFor(m.w) ?? { kind: 'beam' };
       const roof = VH.GUNS[m.w] && cars.tip(m.by, m.n)?.toArray(); // from a vehicle's gun
       const near = m.by === myId && !third() && !roof; // my own, seen from right behind the gun
@@ -870,7 +873,7 @@ export function start(keep) {
       if (w.reach) return railShot(a, m.b, m.c, near ? 0.006 : 0.035, m.way);
       (w.burst ? tracer : w.grid ? volleyShot : w.pellets > 1 ? beam : w.wide ? sniperShot : railShot)(a, m.b, m.c, near ? 0.006 : 0.035, m.hit, m.a);
     },
-    pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) sfx.pulse(m.p); },
+    pulse(m) { pulse(m.by === myId ? me.p : m.p, m.c, m.r); if (m.by !== myId) { shotHeard('pulse', m.p); sfx.pulse(m.p); } },
     // what happens in a match mode, for everyone to hear of
     hill() { announce('Hill moved'); }, // King of the Hill's circle is somewhere else now
     relic(m) { if (m.what === 'take') { sfx.speed(); if (m.by === myId) big('You have the relic', 2000); else note(`${nameOf(m.by)} has the relic`); } else if (m.what === 'drop') note(`${nameOf(m.by)} dropped the relic`); else note('The relic is back somewhere else'); },
@@ -887,8 +890,8 @@ export function start(keep) {
     },
     titan(m) { sfx.speed(); if (m.by === myId) big('You are the Titan', 2600); else note(`${nameOf(m.by)} is the Titan`); },
     outbreak(m) { if (m.what === 'turned') { if (m.who !== myId) note(`${nameOf(m.by)} infected ${nameOf(m.who)}`); } else if (m.what === 'end') big(m.left ? `${m.left} survived` : 'Everyone is infected', 3500); else setTimeout(() => { if (!signal.aborted) big(sick() ? 'You start infected' : 'Survive', 2600); }, 700); },
-    dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); },
-    cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) beams.fire(m.by, w, m.d, m.k, hum); },
+    dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); shotHeard(m.w, m.p); },
+    cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) { beams.fire(m.by, w, m.d, m.k, hum); if (m.by !== myId) shotHeard(m.w, beamFrom(m.by)?.at.toArray()); } },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
       const now = performance.now(), mark = $('mark').style;
       if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; sfx.hit(); }
