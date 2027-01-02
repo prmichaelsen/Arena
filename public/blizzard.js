@@ -62,8 +62,8 @@ function curtains(S, clockU, colour, layers) {
         if (any(lessThan(at.xz, room.xy)) || any(greaterThan(at.xz, room.zw))) discard;
         float size = ${Math.min(1, s.high / 30, s.inward ? 1 : (s.deep - s.from) / 20).toFixed(3)}, t = mod(clockU, 600.0), y = (w.y * high + t * 2.0) / size + w.z * 57.0, along = w.x - t * (13.0 + 6.0 * w.z) / w.w, wide = max(4.0, floor(w.w / size / 34.0)), less = wide * 4.0; // a whole number of squares round the map, so that there is no seam
         float big = soft(vec2(along * wide, y / 13.0), wide), fine = soft(vec2(along * less, y / 3.1), less), snow = big * 0.55 + fine * 0.45;
-        float top = 1.0 - smoothstep(0.25 + 0.5 * big, 0.55 + 0.45 * big, w.y); // it is torn at the top. Just over the ground it is densest, or the far end of the ice would show as a line, and it fades out where it meets the ground
-        gl_FragColor = vec4(c * (0.86 + 0.28 * snow), clamp((top * (0.20 + 0.50 * w.z + 1.1 * (snow - 0.4)) * (1.35 - 0.7 * w.y) + 1.1 * (1.0 - smoothstep(0.1, 0.3, w.y))) * much, 0.0, 0.92) * smoothstep(0.025, 0.1, w.y) * left * smoothstep(close * 0.15, close, distance(at, cameraPosition)));
+        float top = 1.0 - smoothstep(0.25 + 0.5 * big, 0.55 + 0.45 * big, w.y); // it is torn at the top. Outside a map it is densest just over the ground, or the far end of the ice would show as a line, and it fades out where it meets the ground
+        gl_FragColor = vec4(c * (0.86 + 0.28 * snow), clamp((top * (0.20 + 0.50 * w.z + 1.1 * (snow - 0.4)) * (1.35 - 0.7 * w.y) ${s.inward ? '' : '+ 1.1 * (1.0 - smoothstep(0.1, 0.3, w.y))'}) * much, 0.0, 0.92)${s.inward ? '' : ' * smoothstep(0.025, 0.1, w.y)'} * left * smoothstep(close * 0.15, close, distance(at, cameraPosition)));
       }` }));
   m.frustumCulled = false; m.renderOrder = 0.5; return m;
 }
@@ -102,14 +102,14 @@ export function blizzard(world, S, land, clockU, few) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
       const { x, z } = camera.position, k = above ? 0 : thick(s, x, z), m = above ? 0 : into(s, x, z); blow(Math.max(k, above || s.inward ? k : THREE.MathUtils.smoothstep(m, s.from * 0.3, s.deep) * 0.6), now, sound);
       blown.x += WIND[0] * dt; blown.y += WIND[1] * dt; blown.z += WIND[2] * dt; snow.visible = sky.visible = over.visible = k > 0; over.material.uniforms.much.value = Math.min(1, k * 3) * (0.5 + 0.5 * k);
-      const see = (far) => { if (Math.abs(camera.far - far) > 0.1) { camera.far = far; camera.updateProjectionMatrix(); } }, left = walls.material.uniforms.left.value = 1 - THREE.MathUtils.smoothstep(k, 0.5, 0.85); walls.visible = left > 0;
+      const see = (far) => { if (Math.abs(camera.far - far) > 0.1) { camera.far = far; camera.updateProjectionMatrix(); } }, left = walls.material.uniforms.left.value = 1 - THREE.MathUtils.smoothstep(k, 0.3, 0.6); walls.visible = left > 0;
       if (!k) { if (usual) { scene.fog.color.copy(usual.colour); setFog(scene, usual, false, false); see(usual.end); usual = null; } return; }
       usual ??= { end: camera.far, near: scene.fog.near, far: scene.fog.far, colour: scene.fog.color.clone() };
       // it closes in quickly at first and then more slowly, as the same few metres matter more the less one sees
       const far = usual.far * (s.blind / usual.far) ** (k ** 0.6), near = Math.min(usual.near, far * 0.25) * (1 - k); scene.fog.color.lerpColors(usual.colour, colour, Math.min(1, k * 5));
       setFog(scene, { near, far }, true, false); veil(scene, space);
-      const shut = k > 0.5, end = shut ? far + 8 : usual.end; see(end); // once all behind the fog has its colour, the level and the sky need not be drawn
-      sky.position.copy(camera.position); sky.scale.setScalar(shut ? (far + 4) / 500 : 1); sky.material.opacity = Math.min(1, k * 2.2);
+      const shut = k > 0.2, end = shut ? far + 8 : usual.end; see(end); // once all behind the fog has its colour, the level and the sky need not be drawn
+      sky.position.copy(camera.position); sky.scale.setScalar(shut ? (far + 4) / 500 : 1); sky.material.opacity = Math.min(1, k * 5);
       snow.geometry.instanceCount = Math.ceil(MANY * Math.min(1, 0.25 + k)); snow.material.uniforms.much.value = Math.min(0.9, 0.3 + k); snow.material.uniforms.blown.value.copy(blown);
     },
     quiet() { wind?.from.stop(); wind?.g.disconnect(); wind = null; },

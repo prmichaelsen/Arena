@@ -529,20 +529,22 @@ on 2027-01-02: "let's do 10 damage per blizzard hit", and "the blizzard should s
 
 `test-blizzard.js` checks all of this but the look.
 
-What a frame of it costs, measured on dev on 2027-01-02 on our server without a graphics card,
-at 1200 x 720, each view 21 times with and without the blizzard and the ice outside:
+What a frame of it costs, measured on 2027-01-02 on our server without a graphics card, each view
+11 times with and without the blizzard and the ice outside. Desktop is 1200 x 720. Tablet is 1340 x
+800 with a touch screen, where the game draws fewer curtains and flakes and a plainer drift.
 
-| view                                 | without | with   |
-|--------------------------------------|---------|--------|
-| middle of the map, north canyon      | 341 ms  | 376 ms |
-| southern ledge, looking out          | 216 ms  | 238 ms |
-| edge of the map, looking out         | 177 ms  | 248 ms |
-| 57 m out, looking out                | 152 ms  | 247 ms |
-| 80 m out, where it hurts             | 114 ms  | 216 ms |
+| view                                 | desktop without | desktop with | tablet without | tablet with |
+|--------------------------------------|-----------------|--------------|----------------|-------------|
+| middle of the map, north canyon      | 344 ms          | 367 ms       | 349 ms         | 361 ms      |
+| southern ledge, looking out          | 236 ms          | 264 ms       | 321 ms         | 337 ms      |
+| edge of the map, looking out         | 158 ms          | 214 ms       | 225 ms         | 316 ms      |
+| 18 m out, looking out                | 137 ms          | 264 ms       | 211 ms         | 322 ms      |
+| 18 m out, looking back at the map    | 228 ms          | 360 ms       | 191 ms         | 264 ms      |
+| 30 m out, where it hurts             | 126 ms          | 259 ms       | 178 ms         | 258 ms      |
 
 So nobody outside waits longer for a frame than somebody in the canyon. The server's speed
-changes while it measures: the middle was 291 and 303 ms an hour earlier. Nobody has
-measured it on a real graphics card or a phone.
+changes while it measures, so only the two numbers of one view and screen compare well. Nobody
+has measured it on a real graphics card or a real tablet.
 
 ## Names
 
