@@ -6,14 +6,16 @@
 // tags: ["topic:arenacraft", "arenacraft", "topic:firefight", "firefight", "topic:level-design", "level-design", "test-level"]
 // summary: >
 //   The level `firefight-yard`, on which ArenaCraft's firefight is tried and tested: the ice level's canyons, clefts, approaches and big bridge at their true places
-//   and widths, all at height 0, with walls of 12 m, no roofs and no labyrinth. Nobody can choose it. Also: level-firefight-yard.js, stand-in, hidden level,
+//   and widths, all at height 0, with walls of 12 m, no roofs and no labyrinth. It is a `trial` level: on dev people can choose it and it starts in the firefight, and the public game does not
+//   have it (trial-levels.js). Also: level-firefight-yard.js, stand-in, hidden level,
 //   nests, vein, test level.
 // applies: >
 //   trying a change to the firefight's waves, needing a level with nests that does not change
 // seeded_questions:
 //   - "Which level is the firefight tested on?"
+//   - "Who can choose the Firefight test yard?"
 // @scry.entry.end
-// A plain stand-in for the ice level (ice-plan.js), so that the firefight can be balanced and tested without it. `hidden`: nobody can choose it.
+// A plain stand-in for the ice level (ice-plan.js), so that the firefight can be balanced and tested without it. `hidden` and `trial`: it can be chosen on dev only (trial-levels.js).
 import { E, W, ways } from './ice-plan.js';
 
 const OPEN = ['north canyon', 'south canyon', 'west cleft', 'east cleft', 'west approach', 'east approach', 'big bridge'], HALL = 13, HIGH = 12;
@@ -37,7 +39,7 @@ export function firefightYard() {
   }
   const hp = (n, x, z) => ({ p: at(x, z), hp: n, wait: n > 50 ? 30000 : 15000 }), gun = (k, x, z) => ({ p: at(x, z), gun: k, wait: 20000 }), all = ['larva', 'small', 'sprinter', 'crab'];
   return {
-    id: 'firefight-yard', name: 'Firefight Yard', about: 'The ice level\'s ways, flat and plain, to try the firefight on.', hidden: true, sky: 0x5f86a0, boxes,
+    id: 'firefight-yard', name: 'Firefight test yard', about: 'For trying out Firefight: the ice level\'s ways, flat and plain.', hidden: true, trial: 'firefight', sky: 0x5f86a0, boxes,
     land: { floor: 0xabc0ce, wall: 0x6f9db8 }, ground: { x: X, z: Z, step: STEP, w: WIDE, d: DEEP, h: made }, pads: [], ways: use.map(([, , pts]) => pts.map(([x, z]) => at(x, z))),
     spawns: [[-98, 4], [-98, 16], [-92, 10], [-104, 10], [-86, 8], [-96, 0], [-100, 20], [-90, 4]].map(([x, z]) => at(x, z)),
     items: [hp(50, -60, -40), hp(50, -66, 66), hp(50, 0, -42), hp(50, -2, 68), hp(100, 6, 0), hp(50, 60, 4), hp(50, -50, 2), gun('shotgun', -40, 1), gun('grenade', -70, -40), gun('pulse', -34, 42), gun('sniper', -88, -36),

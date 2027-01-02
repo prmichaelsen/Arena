@@ -53,7 +53,7 @@ export function create(st, level, { send, cast }) {
     const k = Math.max(1, Math.ceil(Math.max(g.w, g.d) / 48)), w = Math.ceil(g.w / k), d = Math.ceil(g.d / k);
     return { x: g.x, z: g.z, step: g.step * k, w, d, h: Array.from({ length: w * d }, (_, i) => Math.round(g.h[Math.floor(i / w) * k * g.w + (i % w) * k])) };
   };
-  const menu = levels.filter((l) => !l.hidden).map(({ id, name, about, card, boxes, ground, land, wood }) => (card ? { id, name, about, card } : { id, name, about, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
+  const menu = levels.filter((l) => !l.hidden).map(({ id, name, about, card, trial, boxes, ground, land, wood }) => (card ? { id, name, about, card, trial } : { id, name, about, trial, ...(ground ? { relief: { ...relief(ground), c: land?.wall ?? wood?.plan } } : {}),
     plan: boxes.filter((b) => !b.roof && !b.edge).sort((a, b) => a.max[1] - b.max[1]).map((b) => [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], b.c].map((x) => Math.round(x * 10) / 10)) }));
   const bare = () => levels.find((l) => l.id === st.level) || levels[0], playing = () => ({ ...outfit(tuned(bare(), st.dials), st.kit), menu, ...(st.tutorial ? { tutorial: true } : {}) }); // with the room's dials (dials.js), and the guns and pickups of the kit (kits.js)
   let now_ = playing(); st.level = now_.id; S.setLevel(now_); if (!plays(st.mode, now_)) st.mode = 'deathmatch';
@@ -912,6 +912,7 @@ export function create(st, level, { send, cast }) {
     st.level = id; st.botsHere = 0; st.next = null; st.overUntil = 0; st.vote = null; st.rockets = []; st.itemAt = [];
     now_ = playing(); S.setLevel(now_); crates.reset(); cars.reset(); goals = places(); if (!plays(st.mode, now_)) st.mode = 'deathmatch'; // the mode cannot be played here
     if (now_.noBots) for (const p of all()) if (p.bot) dismiss(p);
+    if (now_.trial) st.mode = now_.trial; // a test level starts in the mode it is there to try (trial-levels.js)
     for (const p of all()) if (!person(p)) dismiss(p);
     cast({ t: 'level', level: { ...now_, skill: st.skill, bots: botCount(), mode: st.mode, kit: st.kit, dials: st.dials } });
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.row = 0; p.dead = true; }

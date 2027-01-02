@@ -45,6 +45,10 @@ It needs SSH access to the server, as an `arena-public` entry in `~/.ssh/config`
 - Caddy serves HTTPS and shows `deploy/offline.html` while the game is down. `deploy/offline-worker.js` is a Cloudflare Worker that does the same when the whole server is unreachable.
 - To cap the bill, the game stops for the rest of the month after 900 GB of outgoing traffic (`deploy/guard.sh`).
 
+## Test levels
+
+Off unless you turn it on, and never on the public copy. `ARENA_TRIALS=on npm start` also offers the levels that are only there to try something (`trial-levels.js`), marked TEST in the Levels menu. There is one, the Firefight test yard, and choosing it starts the Firefight mode.
+
 ## Recording matches
 
 Off unless you turn it on, and off on the public copy. `ARENA_RECORD` names the folder to record into:

@@ -57,6 +57,7 @@ import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
 import { roomMenu } from './join-room.js';
 import { isTutorial, tutorialMenu } from './tutorial-room.js';
 import { firefightMenu } from './firefight-room.js';
+import { testMark } from './safe-start.js';
 import { SOUNDS } from './sounds.js';
 import { files as hitFiles, hitSounds } from './hit-sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
@@ -1119,7 +1120,7 @@ export function start(keep) {
       b.type = 'button'; b.dataset.level = m.id; b.setAttribute('aria-pressed', m.id === chosen);
       let top = c; if (m.card) { top = new Image(); top.alt = ''; top.src = `/assets/${m.card}`; } else drawPlan(m, c);
       about.textContent = m.about; tag.textContent = m.id === l.id ? 'Playing now' : m.id === wish ? 'Chosen' : '';
-      b.append(top, tag, m.name, about);
+      b.append(top, tag, m.name, ...testMark(m), about);
       b.onclick = () => {
         if (keep.connected() && joined) { tell({ t: 'choose', id: m.id }); return; }
         wishFor(m); drawLevels(l);

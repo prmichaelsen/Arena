@@ -24,6 +24,7 @@ import { HOLE, PENS, creatureYard } from './creature-yard.js';
 // `shows`: models that stand there to be looked at (public/stands.js).
 // `unfinished`: a level that is still being built: the vote between matches leaves it out (next-vote.js).
 // `hidden`: a level nobody can choose: not in the menu, nor the vote, and choose() in sim.js refuses it. A tutorial room opens on the tutorial's (public/tutorial-room.js); the other is for trying the firefight on (level-firefight-yard.js).
+// `trial`: a test level, and the match mode it is there to try. Only a server started for it has such a level, and there people can choose it (trial-levels.js).
 // `steps`: what the tutorial goes through: [{ id, name, start }] (level-training.js, public/steps.js).
 // `pens`: marked places where the creature's stages walk about (creatures.js, public/creature-kinds.js).
 // `nests` and `vein`: where creatures come out in a firefight, and the line of what they feed (public/firefight.js).

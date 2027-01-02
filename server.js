@@ -141,7 +141,7 @@ async function load() {
     fs.renameSync(part, dir); made.add(String(v));
     const get = (f) => import(pathToFileURL(path.join(dir, f)).href);
     const mod = await get('sim.js');
-    const level = JSON.parse(JSON.stringify((await get('level.js')).default));
+    const level = JSON.parse(JSON.stringify((await get('trial-levels.js')).forThis((await get('level.js')).default))); // without the test levels, unless this server is for trying them
     mod.checkLevel(level);
     // a change to the level alone leaves the browser's code as it is
     return { v, codeV: cur?.code === code ? cur.codeV : v, code, levelHash, mod, level };

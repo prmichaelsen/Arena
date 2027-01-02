@@ -36,13 +36,18 @@ export function tell(text, doc = document) {
   if (!p) { p = doc.createElement('p'); p.id = 'fault'; p.setAttribute('role', 'status'); doc.querySelector('#menu h1').after(p); }
   if (p.textContent !== text) p.textContent = text;
 }
+// A test level's card says so (trial-levels.js): what goes behind its name, nothing for the others.
+export function testMark(m, doc = document) {
+  if (!m.trial) return [];
+  const e = doc.createElement('b'); e.className = 'test'; e.textContent = 'TEST'; return [' ', e];
+}
 // The level cards while there is no game to draw them. They cannot be pressed yet.
 export function cards(level, doc = document) {
   const box = doc.getElementById('levels'); if (!box || box.children.length) return;
   box.replaceChildren(...(level?.menu || []).map((m) => {
     const b = doc.createElement('button'), about = doc.createElement('small'); b.type = 'button'; b.disabled = true; about.textContent = m.about;
     if (m.card) { const i = doc.createElement('img'); i.alt = ''; i.src = `/assets/${m.card}`; b.append(i); }
-    b.append(m.name, about); return b;
+    b.append(m.name, ...testMark(m, doc), about); return b;
   }));
 }
 
