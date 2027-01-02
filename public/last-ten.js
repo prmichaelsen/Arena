@@ -14,7 +14,7 @@
 //   - "Which ArenaCraft modes have a clock that pulses in the last ten seconds?"
 //   - "match timer last ten seconds slam"
 // @scry.entry.end
-export const FROM = 10, HOLD = 700, OUT = 250; // the first number that lands; ms that 0:00 stays where the line would change at once; ms: with less than this left, a clock that is gone has run out
+export const FROM = 10, HOLD = 700, OUT = 500; // the first number that lands; ms that 0:00 stays where the line would change at once; ms: with less than this left, a clock that is gone has run out
 
 // The clock in the line under the score: the round's where a mode is played in rounds, else the match's. null: that line has none.
 // The hill's "it moves in 0:05" is neither. Its match has its clock in the line above, as Relic, Titan and Outbreak have.
@@ -35,8 +35,8 @@ export function counter() {
   };
 }
 
-// The transform leaves the rest of the line where it is. Once a second is well below the three flashes a second that can be a danger to some people.
-const CSS = `.lastten { display: inline-block; font-weight: 800; color: #fff; transform: scale(1.25); animation: lastten .95s linear } .lastten.zero { color: #ff3030; animation-name: lastzero }
+// The transform leaves the rest of the line where it is. The number grows to the right, away from the words before it; a phone held upright has the edge of the screen there. Once a second is well below the three flashes a second that can be a danger to some people.
+const CSS = `.lastten { display: inline-block; font-weight: 800; color: #fff; transform: scale(1.25); transform-origin: 25% 50%; animation: lastten .95s linear } .touch .lastten { transform-origin: 80% 50% } .lastten.zero { color: #ff3030; animation-name: lastzero }
 .fuse.soon { overflow: visible } .fuse.soon text.lastten { --slam: 1.9; fill: currentColor; transform-box: fill-box; transform-origin: center; transform: none }
 @keyframes lastten { 0% { color: #ff3030; transform: scale(var(--slam, 2.6)) } 14% { transform: scale(.95) } 24% { transform: scale(1.35) } 34% { transform: scale(1.25) } 45% { color: #ff3030 } 75%, 100% { color: #fff } }
 @keyframes lastzero { 0% { transform: scale(var(--slam, 2.6)) } 14% { transform: scale(.95) } 24% { transform: scale(1.35) } 34% { transform: scale(1.25) } }
