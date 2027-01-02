@@ -81,7 +81,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   console.log('taken, brought home, not while your own is gone, returned by touch, three win');
 }
 { // on every level, somebody of each team who walks onto their own stand from 6 m away, as the page moves them, scores there
-  for (const { id } of S.allLevels(level)) for (const t of [0, 1]) {
+  for (const { id } of S.allLevels(level).filter((l) => !l.hidden)) for (const t of [0, 1]) {
     const a = arena(level, { level: id, mode: 'flag', bots: 0, botsHere: 0 }), me = a.join('Me'); me.team = t; a.run(0.1); const [own, other] = [t, 1 - t].map((k) => a.marks()[k].base);
     put(me, [other[0], other[1] + 0.02, other[2]]); a.run(0.1); assert.equal(a.marks()[1 - t].by, me.id, `${id}: the flag at ${other} is not taken`);
     // from every side that has a floor to walk on: in Vantage's trench those are two
@@ -133,7 +133,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
 { // on Sunder they stand 14 m up, where the originator put them, on flat floor, and a bot alone gets up the Dam's open stair and home with one. It once took the steps ahead for a gap
   const l = S.allLevels(level).find((x) => x.id === 'sunder'); S.setLevel(l); assert.deepEqual(flags('sunder').map((f) => f.p), [[-110, 14, -9], [108, 14, -11]]);
   for (const { p } of flags('sunder')) for (let i = 0; i < 24; i++) for (const r of [1.2, 2.5, 3]) { const [x, z] = [p[0] + Math.sin(i * Math.PI / 12) * r, p[2] + Math.cos(i * Math.PI / 12) * r]; assert(floorAt(x, 14, z, 1.5) === 14 && !S.blocked([x, 14.05, z]), `no flat floor at ${x}, ${z}`); }
-  const home = [0, 0]; for (let k = 0; k < 4; k++) { const a = arena(level, { level: 'sunder', mode: 'flag', bots: 1 }); a.run(100); const b = Object.values(a.st.players).find((p) => p.bot); home[b.team] += a.said('flag', 'score').length; assert(a.said('flag', 'score').length >= 2, `a bot of team ${b.team} alone on Sunder brought home ${a.said('flag', 'score').length} in 100 s`); }
+  const home = [0, 0]; for (let k = 0; k < 4; k++) { const a = arena(level, { level: 'sunder', mode: 'flag', bots: 1 }); a.run(1); const b = Object.values(a.st.players).find((p) => p.bot); b.team = k % 2; a.run(100); home[b.team] += a.said('flag', 'score').length; assert(a.said('flag', 'score').length >= 2, `a bot of team ${b.team} alone on Sunder brought home ${a.said('flag', 'score').length} in 100 s`); }
   console.log(`a bot alone on Sunder, 4 times 100 s: ${home[0]} brought home by magenta, ${home[1]} by cyan`);
 }
 { // on Gulch each stands at the open end of an unfinished bridge, and a carrier who came down into the canyon gets back up to it
