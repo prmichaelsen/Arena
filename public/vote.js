@@ -26,7 +26,7 @@ const CSS = `
 #vote > div { display: grid; gap: 12px; width: min(1180px, 100%); max-height: 100%; padding: 18px; background: #0a0d1ff2; border: 1px solid #00e5ff }
 #vote header { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap } #vote h2 { margin: 0; font-size: 26px; color: #00e5ff } #vote header span { font-size: 18px } #vote header b { margin-left: auto; font-size: 26px; font-variant-numeric: tabular-nums }
 /* the last countdown: dark on yellow and yellow on dark by turns, once a second, so that it can be read all the time */
-#vote.last header { margin: -6px -8px; padding: 6px 8px; color: #05060d; background: #ffc21f; animation: votelast 1s step-end infinite } #vote.last h2 { color: inherit } #vote.last header span { display: none } #vote.last [data-time] i { background: #ffc21f }
+#vote.last header { margin: -6px -8px; padding: 6px 8px; color: #05060d; background: #ffc21f; animation: votelast 1s step-end infinite } #vote.last header { flex-wrap: nowrap } #vote.last h2 { color: inherit; min-width: 0 } #vote.last header span { display: none } #vote.last [data-time] i { background: #ffc21f }
 @keyframes votelast { 50% { color: #ffc21f; background: #05060d } } @media (prefers-reduced-motion: reduce) { #vote.last header { animation: none } }
 #vote [data-time] { height: 4px; background: #fff2 } #vote [data-time] i { display: block; height: 100%; background: #00e5ff }
 #vote [data-cards] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px }
@@ -45,6 +45,7 @@ const CSS = `
 .touch #vote { padding-top: calc(68px + env(safe-area-inset-top)) } .touch #vote kbd { display: none } .touch #vote button em:not(.kit) { position: absolute; left: 0; top: 0; padding: 2px 8px; background: #05060dd0 }
 @media (max-height: 420px) { #vote { padding-bottom: max(8px, env(safe-area-inset-bottom)) } #vote > div { padding: 8px; gap: 6px } #vote [data-cards] { gap: 6px } #vote button { min-height: 0; padding: 4px 8px } #vote button b, #vote button { font-size: 16px } }
 @media (max-width: 700px) and (orientation: portrait) { #vote [data-cards] { grid-template-columns: repeat(2, minmax(0, 1fr)) } #vote button b, #vote button { font-size: 16px } }
+@media (max-width: 480px) { #vote.last h2 { font-size: 17px; line-height: 1.15 } #vote.last header { margin-bottom: -1px } }
 @media (max-width: 360px), (max-height: 340px) { #vote > div { gap: 5px } #vote button b, #vote button { font-size: 14px; line-height: 1.15 } #vote button em.kit { font-size: 12px } #vote button em:not(.kit) { padding: 0 6px } }
 /* the match just played, with weapons of its own: four lines on a small card, so all of them smaller and none in the corner */
 .touch #vote button:has(.kit + em), .touch #vote button:has(.kit + em) :is(b, em) { font-size: 13px; line-height: 1.1 } .touch #vote button .kit + em { position: relative; padding: 0; background: none }
