@@ -98,7 +98,7 @@
   nav { display: grid; gap: 10px; align-content: start } nav button { text-align: left } nav a { padding: 8px 20px }
   nav button[data-tab], nav #wide, #make-room, #tutorial, #firefight, #others { background: #0a0d1f; color: #fff } #tutorial-note { font-size: 14px; color: #ffc21f; opacity: 1 } nav button[data-tab][aria-current] { box-shadow: inset 6px 0 #ff2bd6 } nav #go { font-size: 26px }
   section { min-height: 410px; background: #0a0d1fe0; border: 1px solid #00e5ff66; padding: 20px } section:not([hidden]) { display: grid; gap: 16px; align-content: start }
-  :is(#frame, #chooser) .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
+  :is(#frame, #private, #chooser) .picked { outline: 4px solid #ff2bd6; outline-offset: 2px } /* where a controller is in the menu */
   :is(#pad-learn, #set-music) { flex: none; font-size: 16px; padding: 8px 14px } :is(#pad-learn, #set-music):disabled { opacity: .4 } #set-music { flex: 0 1 auto; min-height: 44px; background: #05060d; color: #fff; border: 1px solid #00e5ff88 } @media (max-width: 480px) { section label:has(#set-music) { flex-wrap: wrap } } @media (max-width: 360px) { #padview { display: none } }
   /* the menu that a box in the level opens when shot (chooser.js) */
   #chooser { position: fixed; inset: 0; display: grid; place-items: center; overflow: auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #05060d99 } #chooser[hidden] { display: none }

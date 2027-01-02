@@ -18,13 +18,31 @@
 //   - "arena menu gamepad outline spots steer"
 // @scry.entry.end
 
+// The nearest of `all` from `e` that way, where being out of line counts double. Up and down from one setting to another, each is as
+// wide as its row: a tick box at the end of a row is out of line with the sliders above and below it, and was passed over.
+export function nearest(e, way, all) {
+  const tall = way === 'up' || way === 'down', sign = way === 'down' || way === 'right' ? 1 : -1, row = (x) => tall && x.closest('section label');
+  let best = null, least = Infinity;
+  for (const x of all) {
+    if (x === e) continue;
+    const both = row(e) && row(x), r = (both || x).getBoundingClientRect(), a = (both ? row(e) : e).getBoundingClientRect(), [lo, hi, from, to] = tall ? [r.top, r.bottom, a.top, a.bottom] : [r.left, r.right, a.left, a.right];
+    const gap = sign > 0 ? lo - to : from - hi; if (gap < -4) continue;
+    const off = tall ? Math.max(0, r.left - a.right, a.left - r.right) : Math.max(0, r.top - a.bottom, a.top - r.bottom);
+    const far = gap + off * 2 + (tall ? Math.abs(r.left - a.left) : Math.abs(r.top - a.top)) / 100;
+    if (far < least) { least = far; best = x; }
+  }
+  return best;
+}
+
 // hand: the controller (pad.js). choice: the menu of a box in the level (chooser.js), open while picking() says so. poll: the vote (vote.js).
 // locked() says whether somebody is playing, and play() is what Fight and Resume do from a controller.
 export function menuPad($, { hand, choice, poll, picking, locked, play }) {
   // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
-  // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name and the room code are left out, as typing needs a keyboard.
+  // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name, the room code and a private room's
+  // link are left out, as typing and selecting need a keyboard or a mouse.
   let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
-  const spots = () => [...$(picking() ? 'chooser' : 'frame').querySelectorAll('button, a, select, input, summary')].filter((e) => !e.matches('#name, .join *') && !e.disabled && e.getClientRects().length);
+  const inside = (id) => [...$(id).querySelectorAll('button, a, select, input, summary')].filter((e) => !e.matches('#name, .join *, #room-link') && !e.disabled && e.getClientRects().length);
+  const inBar = (e) => $('private').contains(e); // the bar of a private room, which stands above the rest of the menu: up from Fight leads into it, and down from it back to Fight
   function here() {
     if (spot && !spot.isConnected) spot = spot.dataset.level ? $('levels').querySelector(`[data-level="${spot.dataset.level}"]`) : null; // the cards were redrawn
     if (!spot || !spot.getClientRects().length) spot = picking() ? choice.here() : $('go');
@@ -47,19 +65,9 @@ export function menuPad($, { hand, choice, poll, picking, locked, play }) {
     if (!outlined) { outline(true); return; } // the first push only shows where you are
     if (side && e.tagName === 'SELECT') { const i = e.selectedIndex + side; if (e.options[i]) { e.selectedIndex = i; tells(e, 'change'); } return; }
     if (side && e.type === 'range') { const v = e.value, n = fresh ? 1 : Math.max(1, Math.round((e.max - e.min) / e.step / 20)); if (side > 0) e.stepUp(n); else e.stepDown(n); if (e.value !== v) tells(e, 'input', 'change'); return; }
-    // the nearest control that way, where being out of line counts double
-    const a = e.getBoundingClientRect(), tall = !side, sign = side || (way === 'down' ? 1 : -1);
-    let best = null, least = Infinity;
-    for (const x of spots()) {
-      if (x === e) continue;
-      const r = x.getBoundingClientRect(), [lo, hi, from, to] = tall ? [r.top, r.bottom, a.top, a.bottom] : [r.left, r.right, a.left, a.right];
-      const gap = sign > 0 ? lo - to : from - hi; if (gap < -4) continue;
-      const off = tall ? Math.max(0, r.left - a.right, a.left - r.right) : Math.max(0, r.top - a.bottom, a.top - r.bottom);
-      const far = gap + off * 2 + (tall ? Math.abs(r.left - a.left) : Math.abs(r.top - a.top)) / 100;
-      if (far < least) { least = far; best = x; }
-    }
-    if (!best && way === 'up' && !picking()) best = $('go'); // above the top setting is the way out
-    if (best) { spot = best; outline(true); best.scrollIntoView({ block: 'nearest' }); }
+    let to = nearest(e, way, inside(picking() ? 'chooser' : inBar(e) ? 'private' : 'frame'));
+    if (!to && !picking() && way === (inBar(e) ? 'down' : 'up')) to = (e === $('go') && nearest(e, way, inside('private'))) || $('go'); // above the top setting is the way out
+    if (to) { spot = to; outline(true); to.scrollIntoView({ block: 'nearest' }); }
   }
   function frame(now) {
     const way = Math.max(Math.abs(hand.f), Math.abs(hand.s)) < 0.5 ? '' : Math.abs(hand.f) >= Math.abs(hand.s) ? (hand.f > 0 ? 'up' : 'down') : hand.s > 0 ? 'right' : 'left';

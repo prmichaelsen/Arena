@@ -69,6 +69,7 @@ import { files as hitFiles, hitSounds } from './hit-sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
 import { menuPad } from './menu-pad.js';
+import { copyLink } from './copy-link.js';
 import { chooser, switchLook, struck } from './chooser.js';
 import { LOUD, MODELS, STOP, TRACKS, UNDER_FIRE, track, under, musicPlayer } from './music.js';
 import { called, matchMusic } from './match-music.js';
@@ -1174,7 +1175,7 @@ export function start(keep) {
   if (roomIn(location.pathname) && keep.room && !isTutorial(keep.room)) { // nobody is invited to a tutorial
     $('room-code').textContent = inCapitals(keep.room); $('room-code').classList.toggle('short', isShort(keep.room)); $('room-link').value = `${location.origin}${pathOf(keep.room)}`;
     $('private').hidden = false; $('make-room').hidden = true;
-    $('copy-link').onclick = () => navigator.clipboard.writeText($('room-link').value).then(() => { $('copy-link').textContent = 'Copied'; }, () => $('room-link').select());
+    copyLink($('copy-link'), $('room-link'), document, signal);
     $('private').querySelector('a').onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); enter(null); };
   }
   roomMenu($, enter, roomIn(location.pathname));
