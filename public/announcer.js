@@ -22,6 +22,7 @@ import { TEAMS } from './modes.js';
 import { ADVANCE_LINES, FATES, RELIC_LINES, TITAN } from './news.js';
 import { COUNTS, MULTI, STREAKS, pieces, streakCaller, streakLine } from './streaks.js';
 import { lineFile, teamWins } from './teams.js';
+import { CAPTURED, LOST } from './territory-voice.js';
 
 // The announcer's lines, recorded in assets/voice/ and named after their words (tools/tts.sh). A person's "<name> wins"
 // is made by the server while they play, so it is fetched as soon as the name is known.
@@ -36,7 +37,7 @@ export const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, ...OUT
 export const LATER = [...Object.keys(STREAKS).slice(1).flatMap((n) => BOTS.map((b) => streakLine(b, n))), ...COUNTS], SOON = MULTI.slice(0, 3);
 
 // Fetched only when the mode is played.
-export const MODE_LINES = { bomb: BOMB_LINES, advance: ADVANCE_LINES, relic: RELIC_LINES, titan: [TITAN], outbreak: [...COUNT_LINES, ...TALLY_LINES] };
+export const MODE_LINES = { bomb: BOMB_LINES, territories: [CAPTURED, LOST], advance: ADVANCE_LINES, relic: RELIC_LINES, titan: [TITAN], outbreak: [...COUNT_LINES, ...TALLY_LINES] };
 
 // What is written large in the middle of the screen and not said, and why. test-announcer.js reads every call of big in the page's code and fails when one is
 // neither here nor said. Each key is a piece of the call as it stands in the code; the first two come from streaks.js and news.js.

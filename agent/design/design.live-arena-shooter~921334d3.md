@@ -16,7 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
-  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why),
+  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   vote between matches (30 s, last countdown of 5 s),
   Weapons setting that goes with any mode (Shotty Snipers, Instagib, which was Railgun Insta-kill, kits.js, weapons modifier), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
@@ -725,6 +725,16 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   takes one by being in it for 3 s with no enemy there. Every circle scores a
   point a second for the team that holds it. First to 500, or the most after
   8 minutes.
+- **Who hears that a circle was taken** (the originator, 2027-01-02). In
+  Territories the announcer says "Territory captured" to the team that takes one
+  and "Territory lost" to the team that held it, with the same words large on the
+  screen. A team that sees the enemy take a circle that was nobody's hears
+  nothing. When several change hands at once each of the two is said once, 2 s
+  apart. In Advance the same words say where to go next: "Territory captured: on
+  to B", "Territory lost: fall back to B". The code is in
+  `public/territory-voice.js` and `public/news.js`, the test is
+  `test-territory-voice.js`. The circle of King of the Hill has no such line: it
+  belongs to one person, not a team, and changes hands whenever somebody steps in.
 - **Bomb.** One team attacks. There is one bomb. It lies where the attackers
   start, and the first of them to touch it carries it, on their back for all to
   see. Only the carrier plants it, by standing on site A or B for 4 s; it goes

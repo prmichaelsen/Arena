@@ -109,6 +109,7 @@ import { QUICK, STREAKS, killNews, multiKill, streakLine } from './streaks.js';
 import { advanceNews, deathNews, relicNews, titanNews } from './news.js';
 import { caller, flagNews } from './flag.js';
 import { tellOutbreak } from './outbreak-voice.js';
+import { territoryCaller, territoryLine } from './territory-voice.js';
 import { countdown } from './outbreak-countdown.js';
 import { bombMarks, bombNews } from './bomb.js';
 import { survivorMarks } from './survivors.js';
@@ -457,6 +458,7 @@ export function start(keep) {
   };
   function announce(text) { big(text); voice.kill(text); }
   function tellEvent({ big: text, ms, note: small, line }) { if (small) note(small); if (text) big(text, ms); if (line) voice.turn(line); } // news.js
+  const territoryCalls = territoryCaller({ after: inGame, tell: (n) => { if (!over) tellEvent(n); } });
 
   // ---------- effects ----------
   const effects = [];
@@ -944,6 +946,7 @@ export function start(keep) {
       const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, true); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
       if (m.what === 'round') setTimeout(tell, 700); else tell();
     },
+    territory(m) { territoryCalls(territoryLine(m, people.get(myId)?.side)); }, // a circle of Territories changed hands (territory-voice.js)
     advance(m) {
       const tell = () => { if (!signal.aborted) tellEvent(advanceNews(m, { side: people.get(myId)?.side, teams: TEAMS })); };
       if (m.what === 'taken') sfx.speed(); if (m.what === 'half') setTimeout(tell, 700); else tell();

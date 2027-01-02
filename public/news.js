@@ -5,7 +5,7 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:announcer", "announcer", "topic:advance", "advance"]
 // summary: >
-//   What ArenaCraft's page writes and says when you die, and in Advance, Relic and Titan: each event gives { big, ms, note, line }, so that the text and the announcer's line stand side by side. The Bomb's are in bomb.js, the flag's in flag.js, Outbreak's in outbreak-voice.js, kills in streaks.js. Also: news.js, deathNews, advanceNews, relicNews, titanNews, FATES, ADVANCE_LINES, RELIC_LINES, lost in space, caught by the bomb.
+//   What ArenaCraft's page writes and says when you die, and in Advance, Relic and Titan: each event gives { big, ms, note, line }, so that the text and the announcer's line stand side by side. The Bomb's are in bomb.js, the flag's in flag.js, Outbreak's in outbreak-voice.js, kills in streaks.js. Also: news.js, deathNews, advanceNews, relicNews, titanNews, FATES, ADVANCE_LINES, RELIC_LINES, Territory captured and Territory lost in Advance (on to B, fall back to C; Territories itself is in territory-voice.js), lost in space, caught by the bomb.
 // applies: >
 //   changing the text of an event in a match mode, adding an event that the announcer says
 // seeded_questions:
@@ -15,23 +15,24 @@
 // `big`: large in the middle of the screen; `note`: in the kill feed; `line`: what the announcer says, recorded in assets/voice/ and listed in announcer.js.
 import { SUNK } from './death-bog.js';
 import { COLD } from './storm.js';
+import { CAPTURED, LOST } from './territory-voice.js';
 
 // How I died. What only the level or I did is said; who got me is only written, as a recording cannot say the name.
-const LOST = 'Lost in space', FROZE = 'You froze in the blizzard', SANK = 'You sank in the death bog', OWN = 'You blew yourself up', BOMBED = 'Caught by the bomb';
-export const FATES = [LOST, FROZE, SANK, OWN, BOMBED];
+const SPACE = 'Lost in space', FROZE = 'You froze in the blizzard', SANK = 'You sank in the death bog', OWN = 'You blew yourself up', BOMBED = 'Caught by the bomb';
+export const FATES = [SPACE, FROZE, SANK, OWN, BOMBED];
 export function deathNews({ w, by }, { me, name }) {
-  const own = by === me, line = w === 'VOID' ? LOST : w === COLD ? FROZE : w === SUNK ? SANK : w === 'BOMB' ? BOMBED : own ? OWN : null;
+  const own = by === me, line = w === 'VOID' ? SPACE : w === COLD ? FROZE : w === SUNK ? SANK : w === 'BOMB' ? BOMBED : own ? OWN : null;
   return { big: w === 'VOID' && !own ? `${name(by)} knocked you into space` : line ?? `Fragged by ${name(by)}`, ms: 1700, line };
 }
 
 // Advance. `side`: my team, or undefined for someone who watches and hears nothing of the sides.
-const SWAP = 'The teams swap', start = (ours) => (ours ? 'You attack: take A' : 'You defend A'), taken = (on, ours) => (on > 1 ? `${'ABC'[on]} is taken` : `${'ABC'[on]} is taken: ${ours ? 'on to' : 'fall back to'} ${'ABC'[on + 1]}`);
-export const ADVANCE_LINES = [start(true), start(false), taken(0, true), taken(0, false), taken(1, true), taken(1, false), taken(2), SWAP];
+const SWAP = 'The teams swap', start = (ours) => (ours ? 'You attack: take A' : 'You defend A'), had = (ours) => (ours ? CAPTURED : LOST), taken = (on, ours) => (on > 1 ? had(ours) : `${had(ours)}: ${ours ? 'on to' : 'fall back to'} ${'ABC'[on + 1]}`);
+export const ADVANCE_LINES = [start(true), start(false), taken(0, true), taken(0, false), taken(1, true), taken(1, false), taken(2, true), taken(2, false), SWAP];
 export function advanceNews(m, { side, teams }) {
   const ours = side === m.attack, both = (text, ms) => ({ big: text, ms, line: text });
   if (m.what === 'half') return side === undefined ? {} : both(start(ours), 2600);
-  if (m.what === 'taken') return both(taken(m.on, ours), 2600);
-  return { big: `${teams[m.attack].name} took ${m.on} of 3. ${SWAP}`, ms: 4500, line: SWAP };
+  if (m.what === 'taken') return side === undefined ? { big: `${'ABC'[m.on]} is taken`, ms: 2600 } : both(taken(m.on, ours), 2600);
+  return { big: `${m.on > 2 && side !== undefined ? `${had(ours)}:` : `${teams[m.attack].name} took`} ${m.on} of 3. ${SWAP}`, ms: 4500, line: SWAP };
 }
 
 // Who has the relic, or is the Titan, changes with every other kill and is marked in the world: to the others that is a line in the feed, and only the one it happens to hears it.
