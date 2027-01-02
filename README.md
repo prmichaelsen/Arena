@@ -28,6 +28,8 @@ Opening the page puts you in a public room. A public room fills to 24 people bef
 "Make a private room" gives a code of 4 letters, never one in use, and its link, `/r/<code>`: everyone who opens the link, or types the code under "Join a room", plays together, apart from the public game.
 Going into a private room or back out of it, also with the browser's Back and Forward, does not load the page again, so full screen stays on
 (`keep.enter(code)` in `public/main.js`; `public/rooms.js` says what an address looks like and what goes along).
+Whoever is let into a private room, a firefight or a tutorial is out of the public game at once, and nothing of it is heard any more. Each browser tab is a player of its own: a paused
+public game in another tab of the same browser is left too (`public/other-tabs.js`), and a tab in the background makes no sound (`public/way-out.js`).
 `/?watch` shows the busiest public room; `/r/<code>?watch` (or `/?watch=<code>`) shows that room.
 
 Each room has its own bots, scores, level and bot settings. A room with nobody in it is removed after 2 minutes, and its link makes it again.

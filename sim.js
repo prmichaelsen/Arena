@@ -971,10 +971,13 @@ export function create(st, level, { send, cast }) {
       if (resumed) send(id, { t: 'resume', p: p.p, v: p.v, yaw: p.yaw, pitch: p.pitch, e: p.epoch, dead: p.dead, low: !!p.low });
       else spawn(p);
     },
+    // They went to another room: nobody holds their place.
+    leave(id) { const p = st.players[id]; if (p) { if (p.car) cars.leave(p); delete st.players[id]; cast({ t: 'left', id }); } },
     away(id) { const p = st.players[id]; if (p) { if (p.car) cars.leave(p); p.away = Date.now() + GRACE; p.charging = null; } },
     message(id, m) {
       const me = st.players[id];
       if (!me) return;
+      if (m.t === 'leave') return api.leave(id);
       // Pausing takes a player out of the arena; coming back puts them where they were.
       if (m.t === 'pause') {
         const now = Date.now();
@@ -1013,6 +1016,6 @@ export function create(st, level, { send, cast }) {
       }
     },
   };
-  for (const k of ['tick', 'join', 'enter', 'away', 'message']) api[k] = mine(api[k]);
+  for (const k of ['tick', 'join', 'enter', 'away', 'leave', 'message']) api[k] = mine(api[k]);
   return api;
 }

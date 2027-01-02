@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:private-rooms", "private-rooms", "topic:full-screen", "full-screen"]
 // summary: >
 //   Runs the real main.js against a stand-in for the browser and checks that going into a private room, back out of it, and Back and
-//   Forward never load the page, join the right room, and hear nothing more from the one that was left. Also: test-room-switch.js,
+//   Forward never load the page, join the right room, and hear nothing more from the one that was left, and that a paused public game is left when another tab goes into a room. Also: test-room-switch.js,
 //   popstate, pushState, keep.enter, fake browser, module hook.
 // applies: >
 //   changing main.js, the connection, rooms.js or what a room's address looks like
@@ -49,7 +49,7 @@ Object.assign(globalThis, {
   },
   play(keep, v) {
     const g = { v, keep, room: keep.room, level: keep.level.id, was: keep.data, on: keep.connected(), ui: ui.innerHTML, got: [], note() {}, frame() {}, message: (m) => g.got.push(m.t),
-      stop() { g.stopped = true; return { people: [1] }; }, leave() { g.stopped = true; return { wide: true }; }, dispose() { g.disposed = true; } };
+      stop() { g.stopped = true; return { people: [1] }; }, leave() { g.stopped = true; return { wide: true }; }, dispose() { g.disposed = true; }, playing: () => !g.paused };
     games.push(g); ui.innerHTML = `written in by ${games.length}`; return g;
   },
 });
@@ -88,6 +88,14 @@ offline = true; keep.enter('dark'); await wait(); assert.equal(now().room, 'dark
 // a newer version of the game is fetched on the way
 version = 2; await go(-1); await wait(); assert.equal(now().v, 2); assert.equal(now().room, null); assert.equal(now().level, 'level of public'); assert.deepEqual(now().was, { wide: true });
 assert(games.slice(0, -3).every((g) => g.disposed), 'what was replaced is cleared away');
+// another tab of this browser goes into a room: a paused public game here is left, and Fight joins it again. One that is being played is not
+const other = new BroadcastChannel('arena-rooms'), told = []; other.onmessage = ({ data }) => told.push(data); other.unref?.();
+line().open(); line().say({ t: 'hi', v: 2 }); await wait(); n = games.length; other.postMessage('in a room'); await wait(50); assert.equal(games.length, n, 'it is being played');
+now().paused = true; const was = line(), rested = now(); other.postMessage('in a room'); await wait(50);
+assert.deepEqual(was.sent.at(-1), { t: 'leave' }); assert(was.closed && rested.stopped); assert(!keep.connected()); assert.deepEqual(now().got, ['elsewhere'], 'and the menu says so'); assert.equal(now().room, null);
+n = sockets.length; await wait(500); assert.equal(sockets.length, n, 'no coming back by itself'); keep.connect('Ann'); assert.equal(line().open().room, null); line().say({ t: 'hi', v: 2 }); await wait(50); assert.deepEqual(told, [], 'pressing Fight asks nobody');
+line().drop(1006); await wait(500); line().open(); line().say({ t: 'hi', v: 2 }); await wait(50); assert.deepEqual(told, ['anyone in a room?'], 'coming back by itself does');
+keep.enter('abcd'); await wait(); line().open(); line().say({ t: 'hi', v: 2 }); await wait(50); assert.deepEqual(told.splice(1), ['in a room'], 'and a room is told to the other tabs');
 assert.equal(loads, 0, 'the page was never loaded again');
 console.log('changing rooms ok');
 process.exit(0);

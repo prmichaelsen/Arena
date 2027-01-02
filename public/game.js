@@ -56,6 +56,7 @@ import { leafScreen } from './leaf-screen.js';
 import { controller } from './pad.js';
 import { ballot } from './vote.js';
 import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
+import { loudness, shut } from './way-out.js';
 import { roomMenu } from './join-room.js';
 import { isTutorial, tutorialMenu } from './tutorial-room.js';
 import { course } from './course.js';
@@ -374,7 +375,10 @@ export function start(keep) {
   // ---------- sound: synthesised, apart from the recordings in sounds.js ----------
   const saved = (k, or) => { const x = parseFloat(local.getItem(`arena-${k}`)); return Number.isFinite(x) ? x : or; };
   let { ac = null, muted = saved('muted', 0) > 0, noiseBuf = null } = was, volume = saved('volume', 100), master = null;
-  function openMaster() { master = ac.createGain(); master.gain.value = volume / 100; master.connect(ac.destination); }
+  function openMaster() { master = ac.createGain(); turnUp(); master.connect(ac.destination); }
+  const unheard = () => document.hidden && !watching; // the page is behind another tab, so its player is paused
+  const turnUp = () => { if (master) master.gain.value = loudness(volume, unheard()); };
+  document.addEventListener('visibilitychange', () => { turnUp(); if (unheard()) voice.hush(); }, { signal });
   if (ac) openMaster();
   function startAudio() {
     if (ac) return; ac = new AudioContext(); openMaster();
@@ -408,7 +412,7 @@ export function start(keep) {
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
   const out = () => !watching && !!people.get(myId)?.paused; // what happens in the match is not announced on a page whose player is paused: in a second tab it would be told from the other team's side as well
-  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => out() || tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const voice = announcer({ sound: () => (muted || unheard() ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => out() || tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
   const flags = flagVoice({ voice, out, side: () => people.get(myId)?.side, name: (id) => nameOf(id), note });
   const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side, myId) }); // the countdown before the next round
@@ -886,7 +890,7 @@ export function start(keep) {
     step(m) { lessons.said(m); }, // the tutorial's targets (course.js)
     hi(m) {
       charging = null; if (!m.resumed) { alive = false; for (const id of [...people.keys()]) drop(id); clearFlying(); }
-      myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause(); song.join(m.resumed);
+      tutorial.say(''); myId = m.id; joined = greet = true; over = false; clock = null; lostAt = 0; big('', 1); on.level(m, true); tellPause(); song.join(m.resumed);
       if (wish) { tell({ t: 'choose', id: wish }); wish = null; }
       if (skillWish) { tell({ t: 'skill', id: skillWish }); skillWish = null; }
       if (botsWish !== null) { tell({ t: 'bots', n: botsWish }); botsWish = null; }
@@ -898,7 +902,7 @@ export function start(keep) {
     },
     // The connection dropped. Keep playing; main.js is already reconnecting.
     lost() { lostAt ||= performance.now(); },
-    elsewhere() { joined = alive = false; showTune(); big('You opened the game in another tab', 1e9); },
+    elsewhere(m) { if (m.room) { tutorial.say('You went to a room in another tab, so you have left the public game. Press Fight to join it again.'); return; } joined = alive = false; showTune(); big('You opened the game in another tab', 1e9); },
     full(m) { if (m.why) tutorial.turnedAway(m.why); else big('The arena is full', 1e9); },
     level(m, quiet) {
       showSkill(m.level.skill); showBots(m.level.bots); showAssist(m.level.assist); showDriving(m.level.driving); showMode(m.level.mode); const rearmed = m.level.kit !== kit; showKit(m.level.kit); dials.show(m.level.dials);
@@ -1305,7 +1309,7 @@ export function start(keep) {
     for (const [id, v] of [['set-index-size', tips.size], ['set-index-height', tips.height]]) { $(id).value = v; $(id).nextElementSibling.textContent = `${v}%`; }
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
-  $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); if (master) master.gain.value = volume / 100; showSettings(); };
+  $('set-volume').oninput = (e) => { volume = +e.target.value; store('volume', volume); turnUp(); showSettings(); };
   $('set-crouch').onchange = (e) => { crouchBy = e.target.value; store('crouch', crouchBy); showSettings(); };
   $('set-scope').onchange = (e) => { scopeBy = e.target.value; store('scope', scopeBy); showSettings(); };
   // The view, from Settings, V, the camera button or a controller's SWITCH VIEW. The camera starts at the eye and draws back from there.
@@ -1971,7 +1975,8 @@ export function start(keep) {
         flying: [...flying.values()].map(({ mesh, trail, smoke, v, p, ...r }) => ({ ...r, v: v.toArray(), p: mesh.position.toArray() })) };
     },
     // The same for going to another room: only what is the player's own goes along (rooms.js).
-    leave() { return personal(this.stop()); },
+    leave() { const own = personal(this.stop()); voice.hush(); shut(ac, master); return own; },
+    playing: () => joined && locked(),
     dispose() { typing.remove(); dispose(scene); behind.dispose(); composer.dispose(); bloom.dispose(); },
   };
 }

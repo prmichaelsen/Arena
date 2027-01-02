@@ -84,6 +84,13 @@ function find(code, key, watch) {
   return busiest(!watch) || start(freshCode(), false);
 }
 
+// Whoever is let into a private room, a firefight or a tutorial is no longer in the public game, whichever way they came.
+function leavePublic(key) {
+  for (const r of rooms.values()) if (!r.private) for (const p of people(r)) if (p.key === key) {
+    const line = r.conns.get(p.id); r.conns.delete(p.id); guard(() => r.sim.leave(p.id)); line?.close(4000, 'went to another room');
+  }
+}
+
 // ---------- "<name> wins" for people, in the announcer's voice ----------
 // The announcer's other lines are recorded in assets/voice/. A person's is made once, in the background,
 // by tools/tts.sh, and kept. Where that cannot run, browsers say the general line instead.
@@ -297,7 +304,7 @@ wss.on('connection', (ws) => {
     if (m.watch) { room = there; room.watchers.add(ws); post(ws, JSON.stringify({ ...hi, id: 0 })); guard(() => room.sim.roster()); return; }
     const got = guard(() => there.sim.join(m.name, m.key));
     if (!got) return post(ws, '{"t":"full"}');
-    room = there; id = got.id;
+    room = there; id = got.id; if (room.private) leavePublic(m.key);
     const older = room.conns.get(id); room.conns.set(id, ws);
     older?.close(4000, 'opened elsewhere');
     post(ws, JSON.stringify({ ...hi, id, resumed: got.resumed }));

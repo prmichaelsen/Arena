@@ -5,6 +5,7 @@
 import { roomIn, pathOf } from './rooms.js';
 import { SAYS, cards, opener, tell } from './safe-start.js';
 import { arrive, missing } from './arrive.js';
+import { otherTabs } from './other-tabs.js';
 const query = new URLSearchParams(location.search);
 // the room in the link, /r/<code>; without one the server picks a public room. ?watch=<code> watches that room.
 const room = roomIn(location.pathname) || query.get('watch') || null;
@@ -19,7 +20,9 @@ let page = [ui.innerHTML, style.textContent]; // as this version has them before
 keep.tell = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
 keep.connected = () => !!ws;
 let joining = false; // they have pressed Fight, so the next room is joined too
-keep.connect = (name) => {
+// This browser's other tabs: the public game in one of them ends when another goes into a room (other-tabs.js).
+const tabs = otherTabs({ place: () => (ws && !keep.watching ? keep.room ?? 'public' : null), playing: () => game?.playing?.() ?? true, leave: () => { joining = false; keep.tell({ t: 'leave' }); change(null); attempt(() => game.message({ t: 'elsewhere', room: true })); } });
+keep.connect = (name, again = false) => { // again: by itself, after the line dropped
   const mine = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`); // whatever an earlier one still says is from a room we left
   let full = false; joining = true;
   ws.onopen = () => ws === mine && keep.tell({ t: 'join', name, key, watch: keep.watching, room: keep.room });
@@ -30,13 +33,14 @@ keep.connect = (name) => {
     if (m.t === 'full') full = true;
     if (m.t === 'hi' || m.t === 'code') swap(m.v);
     if (m.t !== 'code') attempt(() => game.message(m));
+    if (m.t === 'hi') tabs.joined(again);
   };
   ws.onclose = (e) => {
     if (ws !== mine) return;
     if (full) { ws = null; return; }
     if (e.code === 4000) return attempt(() => game.message({ t: 'elsewhere' }));
     attempt(() => game.message({ t: 'lost' }));
-    setTimeout(() => { if (ws === mine) keep.connect(name); }, 400);
+    setTimeout(() => { if (ws === mine) keep.connect(name, true); }, 400);
   };
 };
 function setUi(html, css) {
@@ -72,17 +76,20 @@ function back(e) {
 let bound = room; // the room last asked for
 keep.enter = (to) => { if (to === bound) return; history.pushState(null, '', pathOf(to)); move(to); };
 addEventListener('popstate', () => { const to = roomIn(location.pathname); if (!keep.watching && to !== bound) move(to); });
+function change(to) {
+  const left = ws; ws = null; left?.close(); // the server takes whoever is let into a private room out of the public game
+  keep.room = to; keep.data = game.leave(); // from here on nothing of the game that is left can be heard
+  old?.dispose(); old = game; oldMod = mod; oldUi = oldPage = page; swappedAt = performance.now();
+  setUi(...page); if (joining) keep.connect(document.getElementById('name').value); // first, so that the menu says Resume
+  game = mod.start(keep);
+}
 async function move(to) {
   bound = to;
   const next = await fetch(`/boot?room=${to || ''}`).then((r) => r.json()).catch(() => null); // without an answer, the level comes when the server lets us in
   if (bound !== to) return; // asked for yet another meanwhile
   try {
     if (next) { keep.level = next.level; if (next.v !== v) { await swap(next.v); if (bound !== to) return; keep.level = next.level; } }
-    const left = ws; ws = null; left?.close();
-    keep.room = to; keep.data = game.leave();
-    old?.dispose(); old = game; oldMod = mod; oldUi = oldPage = page; swappedAt = performance.now();
-    setUi(...page); if (joining) keep.connect(document.getElementById('name').value); // first, so that the menu says Resume
-    game = mod.start(keep);
+    change(to);
   } catch (e) { console.error('could not change rooms in place', e); location.reload(); } // the address is the new room's already
 }
 // Until the game has started, the menu says what it is waiting for, and Fight does not send the form, which would load the page again.

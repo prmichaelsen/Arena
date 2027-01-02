@@ -53,7 +53,7 @@ export function tutorialMenu($, { enter, keep, release }) {
   const show = () => { button.hidden = (own && !away) || notYet(globalThis.location?.hostname); others.hidden = !own; };
   show();
   return {
-    get away() { return away; },
+    get away() { return away; }, say,
     others: (pad = false) => go(null, pad),
     // the server does not let us in: `why` is 'taken' or 'full'
     turnedAway(why) { away = true; release(); show(); $('go').textContent = 'Fight'; $('paused').style.display = 'none'; /* the menu had said Resume: nobody is in a game here */ say(AWAY[why] ?? AWAY.full); },
