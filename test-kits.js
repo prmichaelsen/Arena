@@ -21,6 +21,8 @@ import * as S from './public/shared.js';
 import { KITS, outfit } from './public/kits.js';
 import { MODES } from './public/modes.js';
 import { GUNS } from './public/vehicles.js';
+import { COLD } from './public/storm.js';
+import { SUNK } from './public/death-bog.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -96,7 +98,7 @@ const hp = (it) => !it.gun && !it.power;
 }
 { // every mode is played with every set, on a small level and a big one, and in the Sandbox
   for (const mode of Object.keys(MODES)) for (const [id, k] of given) for (const at of ['pocket', 'gulch', 'sandbox']) {
-    const a = arena(level, { level: at, mode, kit: id, bots: 6, botsHere: 6 }); a.run(25); for (let i = 0; i < 3 && !a.log.some((m) => m.t === 'rail'); i++) a.run(25); /* on a big map they may take longer to meet */ const names = [...k.guns.map((g) => level.weapons[g].name), 'VOID', 'BOMB', ...(mode === 'outbreak' ? [level.weapons.dash.name] : []), 'CRATE'];
+    const a = arena(level, { level: at, mode, kit: id, bots: 6, botsHere: 6 }); a.run(25); for (let i = 0; i < 3 && !a.log.some((m) => m.t === 'rail'); i++) a.run(25); /* on a big map they may take longer to meet */ const names = [...k.guns.map((g) => level.weapons[g].name), 'VOID', 'BOMB', COLD, SUNK, ...(mode === 'outbreak' ? [level.weapons.dash.name] : []), 'CRATE'];
     for (const m of a.log) if (m.t === 'kill') assert(names.includes(m.w), `${mode}, ${id}, ${at}: killed by ${m.w}`);
     assert(a.log.some((m) => m.t === 'rail' && m.w === k.guns.at(-1)) || a.log.some((m) => m.t === 'rail'), `${mode}, ${id}, ${at}: nobody shot`); assert.equal(a.log.findLast((m) => m.t === 's').items.length, S.items.length);
   }
