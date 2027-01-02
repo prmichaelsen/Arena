@@ -5,12 +5,13 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:capture-the-flag", "capture-the-flag", "topic:tests", "tests"]
 // summary: >
-//   Checks Capture the Flag: rules, a place for both flags on every level, bots, texts. Also: test-flag.js, CTF, flag dropped in a vehicle, no way between the flags.
+//   Checks Capture the Flag: rules, a place for both flags on every level, that somebody who walks onto either stand with the enemy's flag scores, the room setting that lets a flag count while your own is away, bots, texts. Also: test-flag.js, CTF, flaghome, own flag must be home to score, Sunder's stands, flag dropped in a vehicle, no way between the flags.
 // applies: >
 //   changing Capture the Flag, adding a level
 // seeded_questions:
 //   - "What does test-flag.js check?"
 //   - "ctf test"
+//   - "Is it tested that a flag counts at the stand of every level?"
 // @scry.entry.end
 // Capture the Flag: taking, dropping, returning and scoring, places for the flags on every level (the Sandbox too), that bots play it,
 // and what the page says. `node test-flag.js`. Drives sim.js directly, without a server.
@@ -79,6 +80,32 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   a.run((SHOW + VOTE) / 1000 + 0.2); assert.deepEqual(st.score, [0, 0]); assert(a.marks().every((m) => m.home), 'a new match starts with both at home');
   console.log('taken, brought home, not while your own is gone, returned by touch, three win');
 }
+{ // on every level, somebody of each team who walks onto their own stand from 6 m away, as the page moves them, scores there
+  for (const { id } of S.allLevels(level)) for (const t of [0, 1]) {
+    const a = arena(level, { level: id, mode: 'flag', bots: 0, botsHere: 0 }), me = a.join('Me'); me.team = t; a.run(0.1); const [own, other] = [t, 1 - t].map((k) => a.marks()[k].base);
+    put(me, [other[0], other[1] + 0.02, other[2]]); a.run(0.1); assert.equal(a.marks()[1 - t].by, me.id, `${id}: the flag at ${other} is not taken`);
+    // from every side that has a floor to walk on: in Vantage's trench those are two
+    const from = Array.from({ length: 12 }, (_, i) => [own[0] + Math.sin(i * Math.PI / 6) * 6, own[2] + Math.cos(i * Math.PI / 6) * 6]).map(([x, z]) => [x, floorAt(x, own[1], z, 1.5), z]).filter((p) => p[1] !== null && !S.blocked([p[0], p[1] + 0.05, p[2]]));
+    let there = 0; for (const p of from) { const e = { p: [p[0], p[1] + 0.02, p[2]], v: [0, 0, 0], ground: true }; for (let i = 0; i < 200 && Math.hypot(e.p[0] - own[0], e.p[2] - own[2]) > 0.5; i++) S.move(e, { f: 1, s: 0, jump: false, yaw: Math.atan2(e.p[0] - own[0], e.p[2] - own[2]) }, DT); if (Math.hypot(e.p[0] - own[0], e.p[2] - own[2]) < 1 && Math.abs(e.p[1] - own[1]) < 0.3) { there++; if (there === 1) { put(me, e.p); a.run(0.1); } } }
+    assert(there >= 2, `${id}: only ${there} of ${from.length} ways onto the stand at ${own}`); assert.equal(a.st.score[t], 1, `${id}: bringing the flag to ${own} does not count`);
+  }
+  console.log('on every level both stands can be walked onto, and a flag counts there');
+}
+{ // the room setting: with it off a flag counts while your own is carried off, and while it lies somewhere; the host can turn it back on in the middle of a match
+  const a = two(), { me, foe, st, base } = a, both = () => { put(me, base[1]); put(foe, base[0]); a.run(0.1); assert.deepEqual(a.marks().map((m) => m.by), [foe.id, me.id]); put(foe, FAR); }, set = (v) => { const host = a.game.level.host === me.name ? me : foe; a.game.message(host.id, { t: 'dials', set: { flaghome: v } }); assert.equal(st.dials.flaghome, v); };
+  const gm = () => a.log.findLast((m) => m.t === 's').gm; a.run(0.1); assert.equal(st.dials.flaghome, 1, 'on at first'); assert(!gm().free);
+  both(); put(me, base[0]); a.run(0.5); assert.deepEqual(st.score, [0, 0], 'on: it does not count'); set(0); a.run(0.1); assert(gm().free); assert.deepEqual(st.score, [1, 0], 'off: it does'); assert.equal(a.marks()[0].by, foe.id, 'and they still have mine');
+  put(me, base[1]); a.run(0.1); shot(a, me, foe); a.run(0.1); assert(a.marks()[0].left > 0); put(me, base[0]); a.run(0.1); assert.deepEqual(st.score, [2, 0], 'also while mine lies somewhere');
+  put(foe, MID); put(me, a.marks()[0].p); a.run(0.1); assert(a.marks()[0].home); set(1); both(); put(me, base[0]); a.run(0.5); assert.deepEqual(st.score, [2, 0], 'on again');
+  // a bot that carries a flag waits beside its stand for its own, or with the setting off goes onto it
+  for (const [v, want] of [[1, false], [0, true]]) {
+    const b = arena(flat, { mode: 'flag', bots: 4, dials: { flaghome: v } }), man = b.join('Man'); b.run(1); const bot = Object.values(b.st.players).find((p) => p.bot && p.team !== man.team), its = b.marks().map((m) => m.base);
+    put(bot, [0, 0.01, 0]); Object.assign(b.st.m.flags[man.team], { by: bot.id, home: false }); Object.assign(b.st.m.flags[bot.team], { by: man.id, home: false });
+    for (const p of Object.values(b.st.players)) if (p !== bot && p !== man) p.paused = now; let n = 0; for (; n < 40 && !b.st.score[bot.team]; n++) { man.hp = bot.hp = 100; put(man, [85, 0.01, 85]); b.run(0.5); }
+    assert.equal(b.st.score[bot.team] > 0, want, `setting ${v}: the bot ${want ? 'did not bring it home' : 'scored'}`); assert(Math.hypot(bot.p[0] - its[bot.team][0], bot.p[2] - its[bot.team][2]) < 90);
+  }
+  console.log('with "Own flag must be home to score" off a flag counts while your own is away, and bots go straight home');
+}
 { // how else it is dropped
   const a = two(), { me, foe, st, base } = a, grab = () => { put(me, base[1]); put(foe, FAR); a.run(0.1); assert.equal(a.marks()[1].by, me.id); };
   grab(); put(me, MID); a.run(0.1); shot(a, foe, me); a.run(0.1); put(foe, FAR); const at = a.marks()[1].p; a.run(LIE / 1000 - 1); assert.deepEqual(a.marks()[1].p, at); a.run(1.5); assert(a.marks()[1].home, 'left lying it goes home by itself'); assert.equal(a.said('flag', 'back').length, 1);
@@ -103,6 +130,12 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   for (const { id } of S.allLevels(level).filter((l) => !l.hidden)) { const a = arena(level, { level: id, mode: 'flag', botsHere: 6 }); a.run(100); if (!a.said('flag', 'take').length) a.run(100); /* Gulch's flags are a long way up: one seed in six took none in 100 s */ took += a.said('flag', 'take').length; home += a.said('flag', 'score').length; assert(a.said('flag', 'take').length, `no flag was taken on ${id}`); }
   assert(home >= 8, `bots brought home ${home}`); console.log(`bots on every level, 100 s each: ${took} flags taken, ${home} brought home`);
 }
+{ // on Sunder they stand 14 m up, where the originator put them, on flat floor, and a bot alone gets up the Dam's open stair and home with one. It once took the steps ahead for a gap
+  const l = S.allLevels(level).find((x) => x.id === 'sunder'); S.setLevel(l); assert.deepEqual(flags('sunder').map((f) => f.p), [[-110, 14, -9], [108, 14, -11]]);
+  for (const { p } of flags('sunder')) for (let i = 0; i < 24; i++) for (const r of [1.2, 2.5, 3]) { const [x, z] = [p[0] + Math.sin(i * Math.PI / 12) * r, p[2] + Math.cos(i * Math.PI / 12) * r]; assert(floorAt(x, 14, z, 1.5) === 14 && !S.blocked([x, 14.05, z]), `no flat floor at ${x}, ${z}`); }
+  const home = [0, 0]; for (let k = 0; k < 4; k++) { const a = arena(level, { level: 'sunder', mode: 'flag', bots: 1 }); a.run(100); const b = Object.values(a.st.players).find((p) => p.bot); home[b.team] += a.said('flag', 'score').length; assert(a.said('flag', 'score').length >= 2, `a bot of team ${b.team} alone on Sunder brought home ${a.said('flag', 'score').length} in 100 s`); }
+  console.log(`a bot alone on Sunder, 4 times 100 s: ${home[0]} brought home by magenta, ${home[1]} by cyan`);
+}
 { // on Gulch each stands at the open end of an unfinished bridge, and a carrier who came down into the canyon gets back up to it
   const l = S.allLevels(level).find((x) => x.id === 'gulch'); S.setLevel(l); const g = graph(l);
   for (const { p } of flags('gulch')) {
@@ -117,6 +150,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
 { // what the page says: one small line, never anything in the middle of the screen
   const who = (id) => `P${id}`, gm = (...marks) => ({ left: 61000, marks: marks.map((m, team) => ({ ...m, team })) }), at = { home: true }, say = (g, mine, side) => status('flag', g, who, mine, side);
   assert.equal(say(gm(at, { by: 7 }), 7, 0), 'Bring it home: your magenta ring  ·  1:01'); assert.equal(say(gm({ by: 9 }, { by: 7 }), 7, 0), 'It counts once your own flag is home. Now: P9 has it  ·  1:01');
+  assert.equal(say({ ...gm({ by: 9 }, { by: 7 }), free: true }, 7, 0), 'Bring it home: your magenta ring  ·  1:01', 'nothing about your own flag when it does not matter');
   assert.equal(say(gm(at, { left: 11200 }), 1, 1), 'Your flag: dropped, home in 12 s  ·  Enemy flag: home  ·  1:01'); assert.match(say(gm(at, { by: 7 }), 0, undefined), /^Magenta flag: home  ·  Cyan flag: P7 has it/);
   assert.equal(say({ ...gm(at, at), hint: true }, 1, 1), 'You are Cyan. Take the magenta flag and bring it home, to your own cyan flag  ·  1:01'); assert(MODES.flag.teams);
   const page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8'), told = page.match(/    flag\(m\) \{.*/)[0]; assert(!told.includes('big('), 'nothing large on the screen'); for (const t of FLAG_LINES) assert(LINES.includes(t), t);

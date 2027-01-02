@@ -5,11 +5,12 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:capture-the-flag", "capture-the-flag", "topic:levels", "levels"]
 // summary: >
-//   Where both flags of Capture the Flag stand on every ArenaCraft level, magenta's first. Also: CTF bases, flag spots, matched halves, turned, mirrored, Sunder, Gulch, Mirewood, Sandbox.
+//   Where both flags of Capture the Flag stand on every ArenaCraft level, magenta's first. On Sunder they stand 14 m up: on the Dam's ledge and on the deck of the pink tower. Also: CTF bases, flag spots, flag stands, matched halves, turned, mirrored, Sunder, Gulch, Mirewood, Sandbox.
 // applies: >
 //   adding a level, moving a flag
 // seeded_questions:
 //   - "Where are the flags on Vantage?"
+//   - "Which team has the pink tower on Sunder in Capture the Flag?"
 //   - "How do I give a new level its two flags?"
 //   - "ctf flag spots level"
 // @scry.entry.end
@@ -27,7 +28,7 @@ const FLAGS = {
   pocket: both([-14, 0, 14]),
   vantage3: both([-6.5, -3, -44]), // in the trench, but not under its bridge: the trench's sides slope, and people would hit their heads
   sirocco: both([-161.3, -0.75, 0]), // inside each bunker, where the corridors of its lower floor cross, at the originator's word
-  sunder: [[-93, 0, -9], [48, 0, -54]],
+  sunder: [[-110, 14, -9], [108, 14, -11]], // magenta's on the ledge along the Dam in the west, cyan's on the wide deck of the pink tower in the east, at the originator's word
   gulch: [[-58, 11, 37], [18, 11, -46]], // on the two unfinished bridges, at the end toward the middle, at the originator's word
   mirewood: [[-45, 0, -24], [54, 0, 12]],
   ice: [[-98, 6.5, 10], [101, 0.5, -10]], // magenta's in the west base, cyan's in the east base

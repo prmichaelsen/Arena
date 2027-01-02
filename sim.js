@@ -608,7 +608,9 @@ export function create(st, level, { send, cast }) {
     if (speed > 3 && drop(x + b.v[0] * 0.2, y, z + b.v[2] * 0.2) > 8 && (b.v[0] * dx + b.v[2] * dz) < speed * 0.7) { steer(-b.v[0], -b.v[2]); input.jump = false; return; }
     const reach = top * 2 * S.JUMP / S.GRAVITY; // how far a running jump goes
     const k = run / 10; // the faster they run, the earlier they must look
-    let edge = 0; for (let d = 0.3; d <= 2.4 * k; d += 0.3) if (floor(d) > 8) { edge = d; break; }
+    // Up a flight of steps with nothing under it, the steps ahead are above this height, and looking down from here misses them: then follow the steps
+    const climbs = (d) => { let up = y; for (let e = 0.3; e < d + 0.01; e += 0.3) { const fall = S.rayWorld([x + dx * e, up + S.STEP + 0.05, z + dz * e], [0, -1, 0]) - S.STEP - 0.05; if (fall > 8) return false; up -= fall; } return true; };
+    let edge = 0; for (let d = 0.3; d <= 2.4 * k; d += 0.3) if (floor(d) > 8 && !climbs(d)) { edge = d; break; }
     // on a route, an edge beyond the next point does not matter: they turn there
     if (edge && a.to && edge > a.to) { input.jump = false; return; }
     if (!edge) {

@@ -55,12 +55,12 @@ export function flagModel(team, ring) {
 }
 
 const secs = (ms) => `${Math.max(1, Math.ceil(ms / 1000))} s`;
-// The line under the score, the only text there is of it. `side`: my team, or undefined for someone who watches. gm.hint: I have just come in, or a match has begun.
+// The line under the score, the only text there is of it. `side`: my team, or undefined for someone who watches. gm.hint: I have just come in, or a match has begun. gm.free: it counts without our own flag too (the room setting flaghome).
 export function flagStatus(gm, who, mine, side) {
   const at = (m) => (m.home ? 'home' : m.by ? `${who(m.by)} has it` : `dropped, home in ${secs(m.left)}`);
   if (side === undefined) return gm.marks.map((m) => `${TEAMS[m.team].name} flag: ${at(m)}`).join('  ·  ');
   const ours = gm.marks[side], theirs = gm.marks[1 - side], colour = (t) => TEAMS[t].name.toLowerCase();
-  if (theirs.by === mine) return ours.home ? `Bring it home: your ${colour(side)} ring` : `It counts once your own flag is home. Now: ${at(ours)}`;
+  if (theirs.by === mine) return ours.home || gm.free ? `Bring it home: your ${colour(side)} ring` : `It counts once your own flag is home. Now: ${at(ours)}`;
   if (gm.hint) return `You are ${TEAMS[side].name}. Take the ${colour(1 - side)} flag and bring it home, to your own ${colour(side)} flag`;
   return `Your flag: ${at(ours)}  ·  Enemy flag: ${at(theirs)}`;
 }

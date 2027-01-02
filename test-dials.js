@@ -80,6 +80,11 @@ function rocket(d, off, self) {
   console.table(table); const [n, wide, hard, both] = table;
   assert(n.direct >= 95 && n['at 5 m'] === 0 && wide['at 5 m'] > 0, 'the radius'); assert(hard['at 0.5 m'] >= 100 && hard['at 1.5 m'] >= 100 && hard.direct >= 100, 'at their feet it kills'); assert(hard['at 3 m'] < 60 && hard['at 3 m'] > 0, 'and it fades');
   for (const x of [wide, hard, both]) assert(x['rocket jump'] <= 20, `a rocket jump costs ${x['rocket jump']}`); assert(both['at 3 m'] >= 100); }
+{ // "Own flag must be home to score": on at first, a tick box among the room's settings, and it changes nothing of the level
+  const d = DIALS.flaghome; assert.deepEqual([d.name, d.min, d.max, d.normal, d.words, !!d.more], ['Own flag must be home to score', 0, 1, 1, ['off', 'on'], false]);
+  assert.deepEqual(tuned(flat, { ...normal(), flaghome: 0 }), { ...flat, rules: { ...flat.rules, size: 1 } });
+  const r = room(), a = r.join('Ann'), b = r.join('Bob'); r.g.message(b.id, { t: 'dials', set: { flaghome: 0 } }); assert.equal(r.st.dials.flaghome, 1, 'only the host'); r.g.message(a.id, { t: 'dials', set: { flaghome: 0 } }); assert.equal(r.st.dials.flaghome, 0); assert.deepEqual(r.said('dials')[0].which, ['flaghome']);
+}
 { // the menu is made from the list, and the page asks for both of its places
   const html = fs.readFileSync(new URL('public/index.html', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('public/game.js', import.meta.url), 'utf8');
   // a name the page imports from here and then gives to something of its own would be that instead

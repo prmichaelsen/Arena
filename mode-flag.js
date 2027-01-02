@@ -5,16 +5,17 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:capture-the-flag", "capture-the-flag", "topic:bots", "bots"]
 // summary: >
-//   The rules of ArenaCraft's Capture the Flag and what its bots do: take, carry, drop, return, score; guards, attackers who go round by the side, escorts. Also: CTF, flag carrier, guards, LIE 30 s, own flag must be home, vehicle drops the flag, round, outward, homeward.
+//   The rules of ArenaCraft's Capture the Flag and what its bots do: take, carry, drop, return, score; guards, attackers who go round by the side, escorts. Also: CTF, flag carrier, guards, LIE 30 s, own flag must be home to score (a room setting, flaghome in dials.js, on at first; off, a flag counts while the own one is away), vehicle drops the flag, round, outward, homeward.
 // applies: >
 //   changing the rules of Capture the Flag, changing how bots attack or defend a flag
 // seeded_questions:
 //   - "When does a flag count in ArenaCraft's Capture the Flag?"
+//   - "Can you score while your own flag is taken?"
 //   - "How many bots guard the flag?"
 //   - "ctf bots attack defend carrier"
 // @scry.entry.end
 // Capture the Flag: each team has a flag on a stand at its base (flag-places.js). Whoever touches the other team's flag carries it, and
-// brings it to their own stand while their own flag is on it: that is a point. A carrier who dies drops it where they are, as does one
+// brings it to their own stand while their own flag is on it: that is a point. With the room setting `flaghome` off it counts without their own flag too. A carrier who dies drops it where they are, as does one
 // who gets into a vehicle. A dropped flag goes home when someone of its own team touches it, or by itself after LIE ms.
 import { FLAG_HOME } from './public/modes.js';
 
@@ -24,6 +25,7 @@ const GUARD = 9, ESCORT = 7, ERRAND = 25; // metres: how far a guard strays from
 export function flag(st, { S, here, fighters, spots, gain, cast }) {
   const m = st.m, stands = () => spots('flags'), base = (t) => stands()[t].p, flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   const touches = (p, at, r) => here(p) && !p.car && flat(p.p, at) < r && Math.abs(p.p[1] - at[1]) < 2.2;
+  const counts = (t) => m.flags[t].home || st.dials?.flaghome === 0; // whether team t scores by coming home now
   const say = (what, team, by = 0) => cast({ t: 'flag', what, team, by }); // team: whose flag it is
   const home = (t) => { m.flags[t] = { p: [...base(t)], by: 0, home: true, left: 0 }; };
   function drop(t, now) { // where whoever had it was last
@@ -54,8 +56,8 @@ export function flag(st, { S, here, fighters, spots, gain, cast }) {
         if (h && here(h) && !h.car && h.team === 1 - t) f.p = [...h.p]; else { if (h) f.p = [...h.p]; drop(t, now); }
       });
       for (const t of [0, 1]) {
-        const f = m.flags[t], own = m.flags[1 - t]; // f: carried by the team whose flag is `own`
-        if (f.by && own.home && touches(st.players[f.by], base(1 - t), FLAG_HOME)) { const by = f.by; gain(1 - t, 1); home(t); say('score', t, by); continue; }
+        const f = m.flags[t]; // carried by the other team
+        if (f.by && counts(1 - t) && touches(st.players[f.by], base(1 - t), FLAG_HOME)) { const by = f.by; gain(1 - t, 1); home(t); say('score', t, by); continue; }
         if (f.by) continue;
         const by = all.filter((p) => touches(p, f.p, REACH) && !(f.home && p.team === t)).sort((a, b) => flat(a.p, f.p) - flat(b.p, f.p))[0];
         if (by && by.team === t) { home(t); say('return', t, by.id); }
@@ -65,10 +67,10 @@ export function flag(st, { S, here, fighters, spots, gain, cast }) {
     },
     // everyone comes back near their own flag, unless an enemy is there
     near: (p) => ({ p: base(p.team), k: 0.15 }),
-    view: (now) => ({ marks: m.flags.map((f, t) => ({ k: 'flag', team: t, base: base(t), home: f.home || undefined, ...(f.by ? { by: f.by } : { p: f.p.map((x) => Math.round(x * 100) / 100) }), left: f.left ? Math.max(0, f.left - now) : undefined })) }),
+    view: (now) => ({ free: st.dials?.flaghome === 0 || undefined, marks: m.flags.map((f, t) => ({ k: 'flag', team: t, base: base(t), home: f.home || undefined, ...(f.by ? { by: f.by } : { p: f.p.map((x) => Math.round(x * 100) / 100) }), left: f.left ? Math.max(0, f.left - now) : undefined })) }),
     goal(b, now) {
       const mine = m.flags[b.team], theirs = m.flags[1 - b.team], at = base(b.team), lies = !mine.by && !mine.home, get = (p) => ({ p, r: 0.4, push: true });
-      if (theirs.by === b.id) return mine.home ? { ...(round(b, 'homeward', at, now) ?? get(at)), carry: true } : lies && flat(mine.p, b.p) < ERRAND ? get(mine.p) : { p: at, r: GUARD, push: true, carry: true }; // home, or there to wait until its own flag is back
+      if (theirs.by === b.id) return counts(b.team) ? { ...(round(b, 'homeward', at, now) ?? get(at)), carry: true } : lies && flat(mine.p, b.p) < ERRAND ? get(mine.p) : { p: at, r: GUARD, push: true, carry: true }; // home, or there to wait until its own flag is back
       if (guards(b)) return mine.home ? { p: at, r: GUARD } : lies ? get(mine.p) : { p: mine.p, r: 3, push: true };
       if (lies && flat(mine.p, b.p) < ERRAND) return get(mine.p);
       if (!theirs.by) return round(b, 'outward', theirs.p, now) ?? get(theirs.p);

@@ -27,6 +27,7 @@ summary: >
   the assault rifle's crosshair that widens with its spread (rifle-sight.js, reticle, three gaps, accuracy),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
+  Own flag must be home to score (flaghome in dials.js, a room setting of Capture the Flag, on by default),
   Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
   practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about), practice boards (boards.js, board.js, board-look.js, pop-up target, moving target on a rail, target practice),
   the side of the joystick on a phone or tablet (touch-sides.js, Joystick side, left by default, swap sides).
@@ -735,6 +736,10 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   While you carry the enemy's flag the ring beats, and a house with HOME and the
   distance points to it, also when it is behind you. The match starts with a
   small line that says where to bring the flag.
+- **Own flag must be home to score** (Room settings, on at first) is the rule
+  above. The host can turn it off: then a flag counts whenever it is brought
+  home, also while your own is carried off or lies somewhere, and bots go
+  straight home with it (the originator, 2027-01-02).
 - **Everyone sees both flags**, through walls and with the distance, as with the
   relic. The small line under the score says who has them. Each cloth has its
   team's mark, for people who cannot tell the two colours apart. Nothing about
@@ -755,7 +760,9 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   Sirocco have two matched halves, and the flags match too. Sunder, Gulch,
   Mirewood and the Sandbox do not, so one team may have it a little easier there.
   On Sirocco they stand inside the bunkers, where the corridors of the lower
-  floor cross, at the originator's word.
+  floor cross, at the originator's word. On Sunder they stand 14 m up, also at
+  the originator's word: magenta's on the ledge along the Dam in the west, and cyan's on
+  the wide deck of the pink tower in the east.
 
 ## Players, bots and the big screen
 
