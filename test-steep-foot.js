@@ -18,6 +18,7 @@
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import level from './level.js';
+import { graph, route } from './paths.js';
 import { create } from './sim.js';
 
 let now = 1e12; Date.now = () => now;
@@ -29,10 +30,18 @@ const both = () => { for (let i = 0; i < 1200 && (st.overUntil || Object.values(
 const put = (b, p) => { b.p = [...p]; b.v = [0, 0, 0]; b.hp = 100; b.ground = true; Object.assign(b.ai, { path: null, goal: null, next: 0, last: null, held: null, duty: null, foe: 0 }); };
 
 { // the foot of a wall: by the east base, and at both ends of the big bridge. The other bot is kept out of sight, or they would fight there
-  for (const p of [[113.98, 2.6, -5.08], [113.98, 3.19, -4.89], [114.39, 2.97, -6.84], [111.75, 2.36, -1.38], [111.88, 2.36, -1.54], [-41.73, 2.96, 8.38], [-41.2, 2.3, 8.1], [60.3, 3.2, -6.1]]) {
+  for (const p of [[113.98, 2.6, -5.08], [113.98, 3.19, -4.89], [114.39, 2.97, -6.84], [111.75, 2.36, -1.38], [111.88, 2.36, -1.54], [-41.73, 2.96, 8.38], [-41.2, 2.3, 8.1], [60.3, 3.2, -6.1], [-12.4, -0.04, -66.12]]) {
     const [b, other] = both(); put(b, p); let t = 0;
     for (; t < 5 && Math.hypot(b.p[0] - p[0], b.p[2] - p[2]) < 3; t += 1 / 60) { other.p = [-106, 8.05, -14]; tick(); b.hp = 100; assert(!b.dead, `died at ${p}`); }
     assert(t < 5, `a bot at the steep foot ${p} is still there after 5 s, at ${b.p}`);
+  }
+  // beside the foot of the east base's ramp they hop a centimetre for ever, on ways up that ramp
+  const ramp = [105.4, 2.66, 3.2], map = graph(S.allLevels(level).find((l) => l.id === 'ice'));
+  for (let n = 0; n < 24; n++) {
+    const [b, other] = both(), p = [102.487 + Math.random() * 0.033, 0.52, 4.98 + Math.random() * 0.05], goal = [[4, 12.1, 85], [-18, 12, 82], [37.5, 12.1, 85]][n % 3]; tick(n % 15); put(b, p);
+    Object.assign(b.ai, { goal, path: [ramp, ...route(map, ramp, goal)], goalEnd: now + 30000 }); let t = 0;
+    for (; t < 3 && Math.hypot(b.p[0] - p[0], b.p[2] - p[2]) < 3; t += 1 / 60) { other.p = [-106, 8.05, -14]; tick(); b.hp = 100; }
+    assert(t < 3, `a bot beside the ramp, at ${p}, is still there after 3 s, at ${b.p}`);
   }
   console.log('bots get away from the steep foot of a wall');
 }

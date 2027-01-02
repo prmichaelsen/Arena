@@ -619,7 +619,7 @@ export function create(st, level, { send, cast }) {
       // a few steps from its perch with nothing between: it walks straight back. It may have stood still a moment, but it is not stuck
       const back = camps && !home && b.ground && len(sub(a.perch, b.p)) < 14 && walkable(b.p, a.perch);
       if (given && !home && !a.there) shake(b, now);
-      const stuck = !a.crawl && !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
+      const stuck = !a.crawl && !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && (b.ground || (S.ground && drop(...b.p) < 0.3)); // wedged at a steep foot they hop a centimetre, and may be off the ground each time they think
       if (a.crawl && !a.goal) a.crawl = null; // its goal was taken away in a low tunnel: it picks another one now, and crawl() goes the way that leads
       a.last = [...b.p]; a.stood = false;
       const round = stuck && a.going && detour(b, now, () => routes(!!a.duty || given)); // something in its way: it goes round that, to the same goal as before
