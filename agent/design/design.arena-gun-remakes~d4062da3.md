@@ -14,10 +14,10 @@ summary: >
   gun-gravity-2.glb, meshy.py, pack.py, far.mjs, match.py, LOD, level of
   detail, frame time, before and after pictures, retexture, remodel, glow,
   bloom, vivid, lift, strips do not glow, purple gravity gun, strips that
-  float beside a gun in third person (worn-strips.js).
+  float beside a gun in first or third person, around(mid).
 rationale: >
   The next model that needs more detail can follow the same steps, and a
-  change to a gun has to know that its strips and grip were kept.
+  change to a gun has to know that its grip was kept.
 applies: >
   remaking a model of the game with more detail, changing how a gun
   looks, adding a coarser mesh for far away, comparing two models in the
@@ -28,7 +28,7 @@ seeded_questions:
   - "Why does a gun file hold two meshes?"
   - "gun remakes meshy pipeline"
   - "Why does a gun's strip not glow?"
-  - "Why did a gun's strips float beside it in third person?"
+  - "Why did a gun's strips float beside it?"
 @scry.entry.end -->
 
 # The seven older guns, remade
@@ -36,13 +36,13 @@ seeded_questions:
 Gravity gun, railgun, rocket launcher, shotgun, grenade launcher, assault
 rifle and sniper came from an early batch: 4,000 to 5,000 triangles and a
 soft picture. Each now has 14,000 triangles and a sharper picture, with
-the same design. Hand, muzzle, size and light strips are where they were.
+the same design. Hand, muzzle and size are where they were.
 
-Since 2027-01-02 the strips of the sniper, the assault rifle and the
-gravity gun have places of their own wherever the whole gun is seen: in a
-soldier's hands, in third person and on the map (`public/worn-strips.js`).
-The middle of these models is not at z = 0, so strips mirrored there stood
-up to 5 cm off the sniper's right side. First person keeps the old places.
+The middle of the sniper, the assault rifle and the gravity gun is not at
+z = 0, so strips mirrored there stood up to 5 cm off the sniper's right
+side. Since 2027-01-02 they are laid around the gun's own middle
+(`around()` in `public/guns.js`), in the same places in first person, in a
+soldier's hands and on the map.
 `test-worn-strips.js` measures the strips of every gun against its model;
 run it after giving a gun a new model.
 

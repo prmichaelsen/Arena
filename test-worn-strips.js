@@ -1,4 +1,25 @@
-// The bright strips of every gun lie on its metal where the whole gun is seen: in a soldier's hands, in third person and on the map.
+// @scry.entry
+// id: code.arena-worn-strips~5eb25f9c
+// kind: code
+// status: active
+// weight: 0.5
+// tags: ["topic:arena", "arena", "topic:guns", "guns", "topic:reload-strips", "reload-strips", "topic:testing", "testing"]
+// summary: >
+//   Measures whether the bright reload strips of ArenaCraft's guns lie on the metal of the model, near and far. Each gun has one set of places for
+//   every view: first person, third person, other players' hands and the map (MODELS in guns.js). The middle of the sniper, the assault rifle and the
+//   gravity gun is not at z = 0, so their strips are laid around the gun's own middle with around(mid). Until 2027-01-02 they were mirrored at z = 0
+//   and the sniper's right one hung beside the gun. Also: test-worn-strips.js, worn-strips.js (gone), glowing strips float, strips stick out,
+//   floating strips, gun not symmetric, reload strips first person, reload strips third person, SHOW=1.
+// rationale: >
+//   In first person mostly the left side and the top of a gun are seen, so nobody saw for long that its right side was wrong.
+// applies: >
+//   moving a gun's strips, giving a gun a new model, strips that float beside a gun, adding a gun with strips
+// seeded_questions:
+//   - "Why did the reload strips float off the gun?"
+//   - "How do I check that a new gun's strips lie on its metal?"
+//   - "arena gun strips places around mid"
+// @scry.entry.end
+// The bright strips of every gun lie on its metal. They have the same places in first person, in a soldier's hands and on the map.
 // Measured against the real models, near and far, in cm as the gun is held. `node test-worn-strips.js`.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -43,14 +64,13 @@ function hangs(strip, off, long) {
 const bad = []; let strips = 0;
 for (const [id, m] of Object.entries(MODELS)) {
   if (id === 'cone') continue; // the Range Beam's lights are a cage that stands on its own rings, with a spike in the mouth: test-cone-gun.js
-  const all = pieces(lights(id, m.view === id || id.endsWith('-fist')));
+  const all = pieces(lights(id));
   meshes(m, id).forEach((g, far) => { const off = near(g); for (const s of all) { const h = hangs(s, off, m.long); strips++; if (process.env.SHOW) console.log(id, far ? 'far' : 'near', h); if (h.part > 0.2) bad.push(`${id}${far ? ' from afar' : ''}: the strip at ${h.at} hangs in the air for ${Math.round(h.part * 100)}% of it, up to ${(h.far * 100).toFixed(1)} cm off`); } });
 }
 assert.deepEqual(bad, []); assert(strips > 60, `only ${strips} strips were measured`);
 
-// the meter still runs over the whole gun, from 0 at the back to 1 at the front, and your own gun in first person is not touched
+// the meter still runs over the whole gun, from 0 at the back to 1 at the front
 for (const id of ['sniper', 'rifle', 'gravity']) {
   const a = [...lights(id).attributes.along.array]; assert.deepEqual([Math.min(...a), Math.max(...a)], [0, 1], id);
-  const own = lights(id, true).attributes.position, [x, y, z, l, h, w] = MODELS[id].strips[0]; assert.deepEqual([0, 1, 2].map((k) => +own.array[k].toFixed(4)), [x + l / 2, y + h / 2, z + w / 2].map((v) => +v.toFixed(4)), `${id} in first person`);
 }
 console.log('worn strips ok');
