@@ -22,7 +22,7 @@
   body:not(.in) #dash { display: none } #dash > .hud { position: static }
   #hp { min-width: 150px; min-height: 62px; text-align: right; font-size: 60px; line-height: 62px }
   #gun { min-width: 290px; font-size: 32px }
-  #gun.none { width: 290px; white-space: normal; font-size: 22px; line-height: 1.2 } #gun.none #reload { display: none } .touch #gun.none { width: 150px; font-size: 15px } /* a vehicle that has no gun in this match: the reason, on two lines */
+  #gun.none { width: 290px; white-space: normal; font-size: 22px; line-height: 1.2 } #gun.none #reload { display: none } .touch #gun.none { width: 150px; font-size: 15px } @media (max-width: 340px) { .touch #gun.none { width: 104px; font-size: 13px } } /* a vehicle that has no gun in this match: the reason, clear of JUMP on a narrow phone */
   #reload { height: 6px; margin-top: 4px; background: #fff3 } #reload i { display: block; height: 100%; background: var(--fill, #00e5ff) }
   /* the states that go over the gun's own colour (public/reloadbar.js): empty and filling up again, and Overdrive */
   #reload.dry i { background: repeating-linear-gradient(115deg, var(--fill) 0 7px, #5a0c0c 7px 13px); animation: dry .5s ease-in-out infinite alternate } @keyframes dry { to { filter: brightness(1.35) } } #reload.boost { box-shadow: 0 0 12px 4px #ffc21fd0 }
