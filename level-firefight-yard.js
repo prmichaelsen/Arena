@@ -31,7 +31,7 @@ export function firefightYard() {
     const x = X + (k % WIDE) * STEP, z = Z + Math.floor(k / WIDE) * STEP, into = Math.min(off(x, z, [W, W]) - HALL, off(x, z, [E, E]) - HALL, ...use.map(([, wide, pts]) => off(x, z, pts) - wide / 2 - 0.6));
     return Math.round(Math.max(0, Math.min(HIGH, into * 8)) * 100) / 100;
   });
-  const boxes = [{ min: [-130, -2, -100], max: [130, -1, 100], c: 0x2a4a6e }]; // the ground lies on it
+  const boxes = [{ min: [-130, -2, -100], max: [130, -1, 100], c: 0x2a4a6e, edge: true }]; // the ground lies on it, and the menu's plan shows the ground (`edge`)
   for (const [name, , pts] of use) if (name.endsWith('canyon')) for (let i = 1; i < pts.length - 1; i++) for (const k of [0, 1]) { // cover: two blocks on each leg of a canyon
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1] ?? pts[i], l = Math.hypot(bx - ax, bz - az), t = 0.3 + k * 0.4, s = (i + k) % 2 ? 4 : -4, x = ax + (bx - ax) * t - (bz - az) / l * s, z = az + (bz - az) * t + (bx - ax) / l * s, q = 1.3 + 0.4 * ((i + k) % 3);
     if (NESTS.some(([u, v]) => Math.hypot(x - u, z - v) < 10)) continue; // nothing stands before a nest
