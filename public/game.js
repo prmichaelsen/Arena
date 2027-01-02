@@ -105,6 +105,7 @@ import { mapPosition } from './map-position.js';
 import { compass, split } from './compass.js';
 import { teamCorner } from './team-name.js';
 import { cardOf, lowerThird } from './lower-third.js';
+import { plainBoard, scorePanel } from './score-panel.js';
 import { radar } from './radar.js';
 import { goalClock, lastTen } from './last-ten.js';
 import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
@@ -1647,20 +1648,11 @@ export function start(keep) {
   const ranking = () => [...people.values()].filter((w) => !w.dummy && !w.flyer && !w.wander && !w.beast && !w.board && (!w.paused || w.id === myId)).sort((a, b) => pointsOf(b.id) - pointsOf(a.id) || b.frags - a.frags || a.deaths - b.deaths);
   const pointsOf = (id) => gm?.pts?.find(([k]) => k === id)?.[1] ?? 0; // in a mode that has points
   const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
-  function drawBoard() {
-    const show = keys.Tab || hand.scores || over || watching;
-    $('board').style.display = show && joined ? 'block' : 'none';
-    if (!show) return;
-    if (watching && !over) Object.assign($('board').style, { left: '24px', top: '24px', transform: 'none', minWidth: '320px' });
-    else Object.assign($('board').style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', minWidth: '420px' });
-    if (over && fireEnd) return $('board').replaceChildren(fireBoard(document, fireEnd, ranking().map((w) => ({ id: w.id, name: w.name + tagOf(w), colour: `#${new THREE.Color(w.c).getHexString()}`, deaths: w.deaths })), myId));
-    if (score) return $('board').replaceChildren(teamBoard(ranking().map((w) => ({ ...w, name: w.name + tagOf(w) })), score));
-    const table = document.createElement('table');
-    const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = document.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };
-    row(['Fighter', ...(gm?.pts ? ['Points'] : []), 'Frags', 'Deaths'], 'th');
-    for (const w of ranking()) row([w.name + tagOf(w), ...(gm?.pts ? [pointsOf(w.id)] : []), w.frags, w.deaths], 'td', `#${new THREE.Color(w.c).getHexString()}`);
-    $('board').replaceChildren(table);
-  }
+  const hex = (c) => `#${new THREE.Color(c).getHexString()}`;
+  const panel = scorePanel($('board'), { open: () => joined && (keys.Tab || hand.scores || over || watching), corner: () => watching && !over, fill() {
+    const rows = ranking().map((w) => ({ ...w, name: w.name + tagOf(w), colour: hex(w.c), points: pointsOf(w.id) }));
+    return over && fireEnd ? fireBoard(document, fireEnd, rows, myId) : score ? teamBoard(rows, score) : plainBoard(document, rows, !!gm?.pts);
+  } });
   if (watching) {
     for (const id of ['cross', 'hp', 'gun', 'speed']) $(id).style.display = 'none';
     if (!keep.connected()) keep.connect('');
@@ -1672,7 +1664,6 @@ export function start(keep) {
   const scoreClock = lastTen($('score')), roundClock = lastTen($('goalline')); // the last ten seconds of a match or a round
   const hud = setInterval(() => {
     if (lostAt && performance.now() - lostAt > 1500) big('Reconnecting…', 1000);
-    drawBoard();
     if (watching) return;
     drawLesson(); if (!locked()) drawPad();
     $('hp').textContent = alive ? `+${Math.max(0, hp)}` : ''; $('hp').style.color = hp < 35 ? '#ff5050' : hp > 100 ? '#6fb0ff' : '#fff';
@@ -1800,7 +1791,7 @@ export function start(keep) {
   const up = new THREE.Vector3(0, 1, 0);
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now; muzzles.frame(dt); darts.frame(dt);
-    readPad(dt);
+    readPad(dt); panel.frame(now);
     if (ride && !wheel) { const c = cars.cars.get(ride.id); if (c) { me.p = cars.sit(c, ride.seat, new THREE.Vector3()).toArray(); me.v = [...c.v]; me.low = true; me.ground = false; } }
     if (light && perf.mode.news && alive && locked()) { perf.mode.news = false; big('Performance mode is on', 2500); note('This device draws slowly, so Performance mode is on. Settings turns it off.'); }
     if (!light && pace.tick(now, keepId, !watching && joined && alive && !over && locked() && !document.hidden, S.look === 'ice' && !world.userData.lit)) { perf.byItself(); keep.restart?.(); }
