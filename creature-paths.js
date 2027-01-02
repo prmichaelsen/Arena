@@ -92,8 +92,8 @@ export function mapFor(g) {
     const k = to.map((v) => Math.round(v)).join(); if (!s.ends.has(k)) { if (s.ends.size > 400) s.ends.clear(); s.ends.set(k, near(to).find(([, i]) => seat(s, i) && walk(seat(s, i), to, s.body, s.body.half + (s.body.reach ?? 1)))?.[1] ?? null); }
     return s.ends.get(k);
   }
-  // The shortest way: { path: the places it goes by, all: whether it leads to `to` or only as near as this body can get }. `shut`: links to stay out of, as key()s
-  function way(from, to, body, shut) {
+  // The shortest way: { path: the places it goes by, all: whether it leads to `to` or only as near as this body can get }.
+  function way(from, to, body) {
     const s = of(body), a = begin(s, from), goal = end(s, to); if (a === undefined) return null;
     const cost = new Map([[a, 0]]), came = new Map(), done = new Set(), heap = [[flat(g.nodes[a], to), a]]; let best = a, left = Infinity;
     const push = (e) => { let i = heap.push(e) - 1; while (i) { const up = (i - 1) >> 1; if (heap[up][0] <= e[0]) break; heap[i] = heap[up]; i = up; } heap[i] = e; };
@@ -103,7 +103,7 @@ export function mapFor(g) {
       const off = flat(g.nodes[i], to) + 2 * Math.abs(g.nodes[i][1] - to[1]); if (off < left) { left = off; best = i; }
       if (i === goal) break;
       for (const j of g.links[i]) {
-        if (done.has(j) || shut?.has(key(i, j)) || !along(s, i, j)) continue;
+        if (done.has(j) || !along(s, i, j)) continue;
         const c = cost.get(i) + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[i][k])) * wade(g, i, j); if (c < (cost.get(j) ?? Infinity)) { cost.set(j, c); came.set(j, i); push([c + flat(g.nodes[j], to), j]); }
       }
     }
@@ -111,5 +111,5 @@ export function mapFor(g) {
     while (came.has(i)) { path.unshift(...along(s, came.get(i), i)); i = came.get(i); }
     path.unshift(seat(s, i)); return { path, all };
   }
-  return { way, room, along: (i, j, body) => along(of(body), i, j), seat: (i, body) => seat(of(body), i), key };
+  return { way, room, along: (i, j, body) => along(of(body), i, j), seat: (i, body) => seat(of(body), i) };
 }

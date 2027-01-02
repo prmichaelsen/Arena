@@ -104,7 +104,7 @@ export function creatureMind(ctx) {
   }
   function plan(p, k, to, now) {
     const a = p.ai, map = ctx.map(); if (!map) return; if (ctx.step() !== step) { step = ctx.step(); spent = 0; } if (spent >= ROUTES) { a.plan = now; return; }
-    spent++; a.plan = now + REPLAN + Math.random() * 300; const got = ctx.still(() => map.way(p.p, to, bodyOf(k), a.shut)); a.path = got?.path ?? null; a.all = !!got?.all;
+    spent++; a.plan = now + REPLAN + Math.random() * 300; const got = ctx.still(() => map.way(p.p, to, bodyOf(k))); a.path = got?.path ?? null; a.all = !!got?.all;
   }
   // the next place to go on its way
   function next(p, k, now) {

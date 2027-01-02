@@ -24,7 +24,7 @@ import * as THREE from 'three';
 
 export const STRIDE = 1.1, GROUNDED = 0.6, LIFT = 0.42, PHASES = 24; // for the crab's size: metres a foot goes back while it stands, the share of a cycle it stands, how high it is lifted, steps of a cycle worked out beforehand
 export const CYCLE = STRIDE / GROUNDED; // metres walked in a whole cycle
-const RAISED = { arm_upper: -1.1, arm_blade: -0.5, head: -0.25, neck: -0.2, tail: -0.08 }; // how far each part bends back for a strike, in radians; a larva without scythes still rears its head
+const RAISED = { arm_upper: -1.1, arm_blade: -0.5, head: 0.3, neck: 0.3, tail: -0.08 }; // how far each part bends back for a strike, in radians; a larva without scythes still rears its head
 const DOWN = 0.62; // how far a dead one's body sinks between its legs
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
 
