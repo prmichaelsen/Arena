@@ -153,6 +153,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 | `public/shapes.js` | how the map's boxes are drawn, and the gates and spires around the arena. Picture only; collision is still the boxes in `level.js` | "Game updated" |
 | `public/guide.js` | the Guide in the menu: every gun and power-up, with figures worked out from the level's numbers. A new gun appears by itself, told by its `how`; a new power-up needs a line in `POWER_TEXT` | "Game updated" |
 | `public/pad.js` | game controllers: layouts, dead zone, and the button setup in Settings | "Game updated" |
+| `public/menu-pad.js` | how a controller moves through the menu: the outline, and what select does there | "Game updated" |
 | `public/third.js` | the third-person camera (Camera in Settings, or V): where it stands, how it keeps out of walls, and which way to shoot so that the shot lands under the crosshair | "Game updated" |
 | `public/soldier.js` | how the fighter model moves, aims and holds its gun | "Game updated" |
 | `public/dummy.js`, `public/ragdoll.js` | how a practice dummy looks, and how its limbs, body and head flop when it is knocked about. Each browser works that out for itself; `test-ragdoll.js` checks it. Where they stand is a level's `dummies`; how they fly is in `sim.js` | "Game updated" |

@@ -68,6 +68,7 @@ import { SOUNDS } from './sounds.js';
 import { files as hitFiles, hitSounds } from './hit-sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
+import { menuPad } from './menu-pad.js';
 import { chooser, switchLook, struck } from './chooser.js';
 import { LOUD, MODELS, STOP, TRACKS, UNDER_FIRE, track, under, musicPlayer } from './music.js';
 import { called, matchMusic } from './match-music.js';
@@ -1424,8 +1425,8 @@ export function start(keep) {
   };
   let fromMenu = null;
   const choice = chooser($('chooser'), signal, () => {
-    picking = false; spot = null; outline(false);
-    if (fromMenu) { const e = spot = $(fromMenu); fromMenu = null; changed(); e.focus({ preventScroll: true }); return; } // back to where it was opened
+    picking = false; steering.clear();
+    if (fromMenu) { const e = $(fromMenu); steering.at(e); fromMenu = null; changed(); e.focus({ preventScroll: true }); return; } // back to where it was opened
     if (!touching && !onPad) { loose = true; grab(); } // as Esc in the menu does: playing, whether or not the browser gives the mouse at once
     changed();
   });
@@ -1441,7 +1442,7 @@ export function start(keep) {
   function openChoice(what, from = null) {
     if (!menus[what] || picking) return;
     fromMenu = from;
-    const pad = onPad; picking = true; spot = null; choice.show(menus[what](), from ? 'Back to Settings' : undefined);
+    const pad = onPad; picking = true; steering.at(null); choice.show(menus[what](), from ? 'Back to Settings' : undefined);
     if (document.pointerLockElement) document.exitPointerLock();
     onPad = pad; changed();
   }
@@ -1464,12 +1465,12 @@ export function start(keep) {
   const hand = controller({
     press(what) {
       if (watching) return;
-      if (picking) { if (what === 'pause' || what === 'back') choice.close(); else if (what === 'select') choose(); return; }
+      if (picking) { if (what === 'pause' || what === 'back') choice.close(); else if (what === 'select') steering.choose(); return; }
       if (what === 'pause' && locked()) stopPlaying();
       else if (what === 'pause' && !locked()) padOn();
       else if (what === 'select' && poll.open) poll.choose();
-      else if (what === 'select') choose();
-      else if (what === 'back') spot = null; // back to the top button
+      else if (what === 'select') steering.choose();
+      else if (what === 'back') steering.at(null); // back to the top button
       else if (what === 'gun' && locked()) swap();
       else if (what === 'ride' && locked()) askRide();
       else if (what === 'view' && locked()) otherCamera();
@@ -1489,66 +1490,19 @@ export function start(keep) {
     $('pad-name').textContent = hand.prompt() || (!navigator.getGamepads ? 'This browser does not offer controllers on this address' : !hand.name ? 'None seen yet. Plug it in and press a button.' : hand.known ? hand.name : `${hand.name}. If the buttons are wrong, set them up.`);
     $('pad-learn').textContent = hand.prompt() ? 'Cancel' : 'Set up buttons'; $('pad-learn').disabled = !hand.name;
   }
-  // In the menu the left stick or the D-pad moves an outline, Cross presses what it is on, and Circle goes back to
-  // Fight. Left and right change a slider or a list: one push is one step, holding it goes faster. The name and the room code are left out, as typing needs a keyboard.
-  let spot = null, held1 = '', again = 0, outlined = false; // the outlined control, the way being pushed, when it repeats
-  const spots = () => [...$(picking ? 'chooser' : 'frame').querySelectorAll('button, a, select, input, summary')].filter((e) => !e.matches('#name, .join *') && !e.disabled && e.getClientRects().length);
-  function here() {
-    if (spot && !spot.isConnected) spot = spot.dataset.level ? $('levels').querySelector(`[data-level="${spot.dataset.level}"]`) : null; // the cards were redrawn
-    if (!spot || !spot.getClientRects().length) spot = picking ? choice.here() : $('go');
-    return spot;
-  }
-  function outline(on) {
-    outlined = on; const e = on ? here() : null;
-    for (const x of document.querySelectorAll('.picked')) if (x !== e) x.classList.remove('picked');
-    e?.classList.add('picked');
-  }
-  const tells = (e, ...kinds) => { for (const k of kinds) e.dispatchEvent(new Event(k, { bubbles: true })); };
-  function choose() {
-    const e = here(); outline(true);
-    if (e.id === 'go') padOn();
-    else if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; tells(e, 'change'); }
-    else if (e.type !== 'range') e.click();
-  }
-  function steer(way, fresh) {
-    const e = here(), side = way === 'left' ? -1 : way === 'right' ? 1 : 0;
-    if (!outlined) { outline(true); return; } // the first push only shows where you are
-    if (side && e.tagName === 'SELECT') { const i = e.selectedIndex + side; if (e.options[i]) { e.selectedIndex = i; tells(e, 'change'); } return; }
-    if (side && e.type === 'range') { const v = e.value, n = fresh ? 1 : Math.max(1, Math.round((e.max - e.min) / e.step / 20)); if (side > 0) e.stepUp(n); else e.stepDown(n); if (e.value !== v) tells(e, 'input', 'change'); return; }
-    // the nearest control that way, where being out of line counts double
-    const a = e.getBoundingClientRect(), tall = !side, sign = side || (way === 'down' ? 1 : -1);
-    let best = null, least = Infinity;
-    for (const x of spots()) {
-      if (x === e) continue;
-      const r = x.getBoundingClientRect(), [lo, hi, from, to] = tall ? [r.top, r.bottom, a.top, a.bottom] : [r.left, r.right, a.left, a.right];
-      const gap = sign > 0 ? lo - to : from - hi; if (gap < -4) continue;
-      const off = tall ? Math.max(0, r.left - a.right, a.left - r.right) : Math.max(0, r.top - a.bottom, a.top - r.bottom);
-      const far = gap + off * 2 + (tall ? Math.abs(r.left - a.left) : Math.abs(r.top - a.top)) / 100;
-      if (far < least) { least = far; best = x; }
-    }
-    if (!best && way === 'up' && !picking) best = $('go'); // above the top setting is the way out
-    if (best) { spot = best; outline(true); best.scrollIntoView({ block: 'nearest' }); }
-  }
-  function menuPad(now) {
-    const way = Math.max(Math.abs(hand.f), Math.abs(hand.s)) < 0.5 ? '' : Math.abs(hand.f) >= Math.abs(hand.s) ? (hand.f > 0 ? 'up' : 'down') : hand.s > 0 ? 'right' : 'left';
-    const fresh = way !== held1; held1 = way;
-    if (poll.open && way && (fresh || now > again)) { again = now + (fresh ? 400 : 200); poll.steer(way); }
-    if (locked()) { outline(false); return; } // a stick still pushed when the menu opens is not a move
-    if (way && (fresh || now > again)) { again = now + (fresh ? 400 : 130); steer(way, fresh); }
-    if (outlined) outline(true);
-  }
+  const steering = menuPad($, { hand, choice, poll, picking: () => picking, locked, play: () => padOn() }); // the outline a controller moves through the menu (menu-pad.js)
   const TURN = 3.4, TILT = 2.2; // radians a second with the stick pushed fully, at aim speed 1
   function readPad(dt) {
     if (watching) return;
     if (locked() && hand.prompt()) hand.learn(); // playing ends the button setup
-    hand.poll(); menuPad(performance.now()); if (!locked() || lessons.hold === 'view') return;
+    hand.poll(); steering.frame(performance.now()); if (!locked() || lessons.hold === 'view') return;
     const k = dt * sens / 0.0022 / zoom, bend = Math.hypot(hand.x, hand.y); // gentle near the middle, for fine aim
     yaw -= hand.x * bend * TURN * k; pitch = Math.max(-1.55, Math.min(1.55, pitch + hand.y * bend * TILT * k));
   }
   // Sound needs a click or key first. A phone counts a finger lifting, not one going down, and an iPhone calls sound it has stopped 'interrupted'.
   for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { signal, capture: true });
   addEventListener('pointerdown', () => { if (locked()) eyes.next(); }, { signal }); // out of a firefight: the next teammate's eyes
-  addEventListener('pointerdown', () => { spot = null; outline(false); }, { signal }); // a finger or the mouse took over
+  addEventListener('pointerdown', () => steering.clear(), { signal }); // a finger or the mouse took over
   function touchOff() { if (touching) { touching = false; changed(); } }
   $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', crouching());
   showMenu(); tellPause(); drawChat(); if (draft !== null) openChat(draft); // still typing when a new version arrived
