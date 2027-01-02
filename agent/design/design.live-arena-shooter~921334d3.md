@@ -30,6 +30,7 @@ summary: >
   Own flag must be home to score (flaghome in dials.js, a room setting of Capture the Flag, on by default),
   Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
   practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about), practice boards (boards.js, board.js, board-look.js, pop-up target, moving target on a rail, target practice),
+  hit sounds by family of weapon (hit-sounds.js, ballistic, energy, beam, explosive, impact, boop),
   the side of the joystick on a phone or tablet (touch-sides.js, Joystick side, left by default, swap sides).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
@@ -513,6 +514,18 @@ railgun and the gravity gun (a plasma shot, part synthesised, and one for the pu
 (the railgun layers a low metal bolt ring with a small explosion)
 (`public/sounds.js`, originals in `sounds/`); ElevenLabs versions are to be compared
 with them. No Quake maps, models or audio are used.
+
+What you hear when your shot hits somebody's body goes by family of weapon (`public/hit-sounds.js`, recordings
+in `assets/hits/`), as the originator picked on 2027-01-02 in questions 1608 to 1612. All five are synthesised.
+A hit on a vehicle counts too. A headshot and being hit yourself have sounds of their own.
+
+| family    | weapons                                                              | sound           |
+|-----------|----------------------------------------------------------------------|-----------------|
+| ballistic | assault rifle, shotgun, railgun, sniper, the buggy's launcher        | Armour crack    |
+| energy    | plasma gun, energy laser, the hover bike's bolts                     | Sizzle          |
+| beam      | Range Beam, at most four times a second                              | Relay           |
+| explosive | rocket, grenades, Seismic Pulse, crates, wrecks, the bomb            | Boom and debris |
+| impact    | Dash Beam, gravity gun, being run over, being knocked off the level  | Body slam       |
 
 ## Teams
 

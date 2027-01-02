@@ -5,6 +5,7 @@
 // { id, kind, home, p, v, yaw, hp, seats: [player id or 0], back: when a wreck returns, left: when its last rider got out, by: who hit it last }
 import * as S from './public/shared.js';
 import * as V from './public/vehicles.js';
+import { family } from './public/hit-sounds.js';
 
 export const BACK = 20000, ALONE = 30000, AWAY = 6; // ms before a wreck returns; ms an empty one stays where it was left, if further than AWAY metres from its place
 export const WRECK = { name: 'WRECK', damage: 95, radius: 6.5, push: 20, self: 1, colour: 0xff7a1f };
@@ -60,10 +61,10 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
     explode({ id: 0, by: by ?? 0, w: WRECK, car: c.id }, [c.p[0], c.p[1] + 0.6, c.p[2]]);
     Object.assign(c, { v: [0, 0, 0], mowed: {} });
   }
-  function strike(c, amount, by) {
+  function strike(c, amount, by, weapon) {
     if (!up(c) || amount < 1 || st.overUntil || friendly(c, by)) return;
     c.hp -= Math.round(amount); if (by) c.by = { id: by.id, at: Date.now() };
-    if (by && !c.seats.includes(by.id)) send(by.id, { t: 'hit', n: Math.round(amount), h: 0 });
+    if (by && !c.seats.includes(by.id)) send(by.id, { t: 'hit', n: Math.round(amount), h: 0, f: family(weapon) });
     if (c.hp <= 0) wreck(c, by?.id ?? (c.by && Date.now() - c.by.at < 8000 ? c.by.id : 0));
   }
   const friendly = (c, by) => c.seats.some((id) => mates(st.players[id], by)); // a teammate is in it
@@ -100,7 +101,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
         const d = V.offCar(at, c); if (!up(c) || c.id === r.car || d >= w.radius || friendly(c, st.players[r.by]) || S.paned(at, [c.p[0], c.p[1] + 0.3, c.p[2]], [c.p[0], c.p[1] + 1.2, c.p[2]])) continue;
         const power = 1 - d / w.radius, away = dirTo(at, [c.p[0], Math.max(c.p[1] + 0.5, at[1] + 0.4), c.p[2]]);
         jolt(c, away.map((x) => x * power * (w.push ?? 15) * (V.KINDS[c.kind].hover ? 0.6 : 0.35)));
-        strike(c, w.damage * power * (c.seats.includes(r.by) ? w.self ?? 0.4 : 1), st.players[r.by]);
+        strike(c, w.damage * power * (c.seats.includes(r.by) ? w.self ?? 0.4 : 1), st.players[r.by], w.name);
       }
     },
     // what the driver's browser says: { p, v, h: where it points, yaw, pitch: the aim }

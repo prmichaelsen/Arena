@@ -2,20 +2,21 @@
 <!-- @scry.entry
 id: design.arena-hit-sounds~66188ea5
 kind: design
-status: draft
+status: active
 weight: 0.7
 extras:
-  lifecycle: open
+  lifecycle: decided
 tags: ["topic:arena", "arena", "arenacraft", "topic:hit-sounds", "hit-sounds", "topic:sound", "sound", "topic:mocks", "mocks", "topic:replicate", "replicate"]
 summary: >
   The page to pick Arena's hit sounds from: what you hear when your shot lands
   on another player, one sound for each of five families of guns (ballistic,
   energy, beam, explosive, impact), with the present boop beside them and a
   button that plays each one inside a moment of a fight. Names the guns of
-  each family. Also: hit marker sound, hit confirm, boop, sfx.hit, Stable
+  each family. Picked on 2027-01-02 (questions 1608 to 1612): Armour crack,
+  Sizzle, Relay, Boom and debris, Body slam; public/hit-sounds.js plays them. Also: hit marker sound, hit confirm, boop, sfx.hit, Stable
   Audio 2.5, synthesised, synth.py, generate.py, list.js, play.js, mock page.
 rationale: >
-  The game plays one 70 ms square tone for every hit of every gun, and the
+  The game played one 70 ms square tone for every hit of every gun, and the
   originator asked for a better sound that differs by type of weapon.
 applies: >
   picking or changing Arena's hit sounds, adding a gun and choosing the family

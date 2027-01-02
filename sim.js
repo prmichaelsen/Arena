@@ -32,6 +32,7 @@ import { checkCreatures, creatures, kindOf } from './creatures.js';
 import { boards } from './boards.js';
 import { checkBoards } from './public/board.js';
 import { checkNests } from './public/firefight.js';
+import { family } from './public/hit-sounds.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
 export const checkLevel = (l) => { S.checkLevel(l); checkCreatures(l); for (const x of S.allLevels(l)) { checkBoards(x); checkNests(x); } };
 
@@ -121,20 +122,20 @@ export function create(st, level, { send, cast }) {
     if (KITS[st.kit].kills && person(p) && weapon === S.WEAPONS[KITS[st.kit].kills].name) amount = Math.max(amount, p.hp); // a Titan too
     if (p.dummy || p.wander) { // counts what it has taken, and that is all
       p.hp -= Math.round(amount); p.hitAt = Date.now();
-      if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
+      if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head, f: family(weapon) });
       return;
     }
-    if (p.flyer) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return; } // never harmed
-    if (p.board) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return targets.hurt(p, amount, by, weapon, head); }
+    if (p.flyer) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head, f: family(weapon) }); return; } // never harmed
+    if (p.board) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head, f: family(weapon) }); return targets.hurt(p, amount, by, weapon, head); }
     if (p.beast) { // no score for it, and nobody's death to the match
-      modes.ask('wounded', p, by, Math.min(p.hp, Math.round(amount))); p.hp -= Math.round(amount); if (by && by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
+      modes.ask('wounded', p, by, Math.min(p.hp, Math.round(amount))); p.hp -= Math.round(amount); if (by && by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head, f: family(weapon) });
       if (p.hp <= 0) beasts.die(p, by, weapon, head);
       return;
     }
     p.hp -= Math.round(amount);
     if (!by) by = p; // the shooter has left
     if (by !== p) p.shoved = { by: by.id, at: Date.now() };
-    if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
+    if (by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head, f: family(weapon) });
     send(p.id, { t: 'ouch', ...(st.dials.hitmarks && by !== p && from ? { from: round(from) } : {}) }); // public/edge-marks.js points there
     if (p.hp > 0) return;
     if (p.car) cars.drop(p);
@@ -357,7 +358,7 @@ export function create(st, level, { send, cast }) {
       hurt(e, w.damage * (1 + (w.ramp - 1) * k), p, w.name);
     }
     crates.sweep(o, aim, w.range, slope, p.id);
-    { const metal = cars.ray(o, aim, p.car?.id); if (metal.far < Math.min(w.range, S.rayWorld(o, aim))) cars.strike(metal.c, w.damage * (1 + (w.ramp - 1) * k), p); }
+    { const metal = cars.ray(o, aim, p.car?.id); if (metal.far < Math.min(w.range, S.rayWorld(o, aim))) cars.strike(metal.c, w.damage * (1 + (w.ramp - 1) * k), p, w.name); }
   }
   const slowed = (p, now) => (p.slow?.until > now ? p.slow.k : 1) * (p.sick ? RUN : 1); // for S.move; the infected run faster
   // The dash beam. `p.dash` holds a body of its own that dashes here as the player's does in their browser (S.dash), so the
@@ -501,7 +502,7 @@ export function create(st, level, { send, cast }) {
         }, (a, b) => cars.ray(a, b, p.car?.id)), last = legs.at(-1);
         cast({ t: 'rail', by: p.id, a: round(o), b: round(last.o.map((x, i) => x + last.d[i] * last.len)), c, n, w: weapon, ...(legs.length > 1 ? { way: legs.slice(1).map((x) => round(x.o)) } : {}) });
         for (const leg of legs) if (leg.wall && !leg.metal) crates.shot(leg.o, leg.d, leg.len, p.id);
-        for (const x of new Set(legs.map((leg) => leg.metal))) if (x) cars.strike(x, w.damage, p);
+        for (const x of new Set(legs.map((leg) => leg.metal))) if (x) cars.strike(x, w.damage, p, w.name);
         for (const x of hits) if (here(x.e)) { push(x.e, x.d.map((v) => v * (w.push ?? 6))); hurt(x.e, w.damage * (x.head ? w.crit ?? 2 : 1), p, w.name, x.head); }
         continue;
       }
@@ -525,7 +526,7 @@ export function create(st, level, { send, cast }) {
         ...(way.length > 1 ? { way: way.slice(1, went).map((x) => round(x.o)) } : {}) }); // `way`: the corners of a bent shot
       if (far === wall) crates.shot(leg.o, leg.d, far, p.id);
       const damage = w.charge ? S.chargedDamage(w, held) : w.damage, shove = (w.push ?? 6) * (w.charge ? damage / w.damage : 1);
-      if (metal) cars.strike(metal, damage, p);
+      if (metal) cars.strike(metal, damage, p, w.name);
       if (victim) { push(victim, leg.d.map((x) => x * shove)); hurt(victim, damage * (head ? w.crit ?? 2 : 1), p, w.name, head); }
     }
   }

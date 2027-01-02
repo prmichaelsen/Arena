@@ -55,6 +55,7 @@ import { inCapitals, isShort, pathOf, personal, roomIn } from './rooms.js';
 import { roomMenu } from './join-room.js';
 import { isTutorial, tutorialMenu } from './tutorial-room.js';
 import { SOUNDS } from './sounds.js';
+import { files as hitFiles, hitSounds } from './hit-sounds.js';
 import { JETS, JET, jetSounds, jetLoud } from './jetsound.js';
 import { loadBomb } from './bomb-model.js';
 import { chooser, switchLook, struck } from './chooser.js';
@@ -358,7 +359,7 @@ export function start(keep) {
     if (ac) return; ac = new AudioContext(); openMaster();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    loadClips(); loadLaunches(); loadVoice(); voice.mode(mode); loadDash();
+    loadClips(); loadLaunches(); loadVoice(); voice.mode(mode); loadDash(); loadHits();
   }
   const clips = {};
   function loadClips() {
@@ -377,6 +378,11 @@ export function start(keep) {
     fetch('/assets/dash/comet.wav').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { clips.dash = c; }).catch((e) => console.error('dash sound not loaded', e));
   }
   if (ac) loadDash();
+  // what you hear when you hit somebody, one sound for each family of weapons (hit-sounds.js)
+  function loadHits() {
+    for (const [k, url] of hitFiles()) fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((c) => { clips[k] = c; }).catch((e) => console.error(`${k} not loaded`, e));
+  }
+  if (ac) loadHits();
   $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
@@ -821,6 +827,7 @@ export function start(keep) {
     tell({ t: 'fire', w: K.gun, d: at.map((x, i) => (x - o[i]) / far), seen: serverNow() - DELAY });
     sfx.shot(w);
   }
+  const hitSound = hitSounds({ clip, tone: sfx.hit });
   let greet = false; // just joined: say which team I am on
   const edges = edgeMarks($('edges')), hitsFrom = hitMarks(edges, () => ({ p: me.p, yaw })); // marks at the edge of the screen, and the red ones among them
   let hitAt = 0, critAt = 0, ouchAt = 0; // a shotgun lands many pellets at once; one sound is enough
@@ -936,7 +943,7 @@ export function start(keep) {
     cone(m) { const w = S.WEAPONS[m.w]; if (w?.angle) { beams.fire(m.by, w, m.d, m.k, hum); if (m.by !== myId) shotHeard(m.w, beamFrom(m.by)?.at.toArray()); } },
     hit(m) { // a headshot marks bigger, in gold, with a higher ring
       const now = performance.now(), mark = $('mark').style;
-      if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; sfx.hit(); }
+      if (m.h) { if (now - critAt > 40) sfx.crit(); critAt = hitAt = now; } else if (now - hitAt > 40) { hitAt = now; hitSound(m.f, now); }
       const crit = now - critAt < 40; mark.color = crit ? '#ffd21f' : ''; mark.fontSize = crit ? '72px' : ''; mark.opacity = 1;
     },
     beamed(m) { me.slowed = m.k * (sick() ? RUN : 1); slowEnd = performance.now() + m.ms; }, // caught in a Range Beam
