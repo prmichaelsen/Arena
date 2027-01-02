@@ -959,8 +959,16 @@ a red bar that has to be jumped, is a second yard where they attack.
   crab takes no tunnel 4 m wide. It bends its tail down under a roof of 5 m, and
   then it is 4 m high. Only larvae use the crouch tunnels; the leaper would fit,
   but those are kept for the larvae.
-- **A raised blade comes before every bite,** for 0.15 s (larva) to 0.5 s (crab).
+- **A raised blade comes before every bite,** for 0.15 s (larva) to 0.75 s (crab).
   Whoever walks away in that time is not bitten.
+- **The crab scuttles, and sprints in bursts.** It goes at 6 m/s. At somebody it
+  sees who is more than 12 m from it, body to body, it sprints at 12 m/s for 2.5 s at
+  most, until it is 8 m from him or loses sight of him, and then not again for 4 s. In
+  the Sandbox's first yard, where it is after nobody, it walks at 1.9 m/s. The other
+  stages have one speed (`sprint` in a stage's file).
+- **The crab strikes on the way.** When it comes straight at somebody its blade goes up
+  6.5 m from him and it scuttles on until the blade comes down, but not into him. One
+  that stands strikes from where it stands, as the other stages do (`bite.coming`).
 - **Leaps.** All but the larva leap at somebody they see, every 4 s at most, and
   only where there is floor to come down on.
 - **The larva has no eyes.** It notices people within 9 m, also behind a wall, and
@@ -982,7 +990,7 @@ a red bar that has to be jumped, is a second yard where they attack.
 - **Their kills count for nobody.** The death counts for the person who died.
 
 `creature-mind.js` has what they do, `creature-paths.js` their ways, and
-`test-creature-hunt.js` tests both. `creature-solid.js` keeps them out of walls and
+`test-creature-hunt.js` tests both. `test-crab-pace.js` tests how fast the crab goes. `creature-solid.js` keeps them out of walls and
 roofs, tested by `test-creature-solid.js`, and `test-creature-give-up.js` tests whom
 they leave alone.
 

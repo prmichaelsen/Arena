@@ -6,8 +6,8 @@
 // tags: ["topic:arenacraft", "arenacraft", "topic:creature", "creature", "firefight", "creature-ai", "hunter", "feeder"]
 // summary: >
 //   What ArenaCraft's creatures do in a match: hunters go for the nearest person, feeders go to a place and stay there until somebody comes within 9 m. Whoever they cannot get to they leave alone for a while (creature-give-up.js). They
-//   find their way for their size, raise a blade before they bite, leap at whoever they see, keep off edges and out of each other. Also: creature-mind.js, hunt,
-//   feed, job, bite, leap, wind-up, raised blade, blind larva, feels within 9 m, stuck, separation, monster AI, edge guard, WARY, gives up somebody on a ledge, spare, idle, aim.
+//   find their way for their size, raise a blade before they bite, which a crab does on the way, sprint in bursts where their file says so, leap at whoever they see, keep off edges and out of each other. Also: creature-mind.js, hunt,
+//   feed, job, bite, leap, wind-up, raised blade, blind larva, feels within 9 m, stuck, separation, monster AI, edge guard, WARY, gives up somebody on a ledge, spare, idle, aim, sprint, burst, pace, strike on the move, coming, scuttle.
 // rationale: >
 //   Bots fight like people, from afar and with guns; a creature only has to get there and bite, so it has a small file of its own.
 // applies: >
@@ -16,6 +16,7 @@
 //   - "How does a creature in ArenaCraft choose whom to attack?"
 //   - "How does a match mode send a creature to feed somewhere?"
 //   - "Why does the larva not run straight at a person it could see?"
+//   - "When does the scythe crab sprint, and when does its blade go up on the way?"
 //   - "creature stuck edge leap bite arenacraft"
 // @scry.entry.end
 // What a creature does that is not only walking about in a pen (creatures.js). Its notes are in p.ai, and its job in p.job, which a match mode sets:
@@ -87,7 +88,7 @@ export function creatureMind(ctx) {
     }
   }
   // round whoever is in front of it, a little, and round a jump pad, which would throw it somewhere
-  function round(p, k, dx, dz) {
+  function round(p, k, dx, dz, pace = k.run) {
     const l = Math.hypot(dx, dz) || 1; let x = dx / l, z = dz / l; const u = x, w = z;
     for (const o of ctx.beasts()) {
       if (o === p || !ctx.here(o) || Math.abs(o.p[1] - p.p[1]) > 2 || o.half < k.body.half * 0.3) continue; const ox = o.p[0] - p.p[0], oz = o.p[2] - p.p[2], d = Math.hypot(ox, oz), room = k.body.half + o.half + 0.8;
@@ -95,7 +96,7 @@ export function creatureMind(ctx) {
       if (d < room - 0.7 && o.half > k.body.half * 0.6) { const on = (x * ox + z * oz) / d; if (on > 0) { x -= on * ox / d; z -= on * oz / d; } } // it does not press on into one that is about its size: a smaller one is pushed aside
     }
     for (const q of S.pads) {
-      const ox = q.p[0] - p.p[0], oz = q.p[2] - p.p[2], d = Math.hypot(ox, oz), keep = (q.shelf || 1.5) + 0.3 + k.run * 0.1; if (d > keep || d < 0.01 || Math.abs(q.p[1] - p.p[1]) > 2) continue;
+      const ox = q.p[0] - p.p[0], oz = q.p[2] - p.p[2], d = Math.hypot(ox, oz), keep = (q.shelf || 1.5) + 0.3 + pace * 0.1; if (d > keep || d < 0.01 || Math.abs(q.p[1] - p.p[1]) > 2) continue;
       const on = (x * ox + z * oz) / d; if (on <= 0) continue; const side = ox * w - oz * u > 0 ? 1 : -1; x += -on * ox / d - oz / d * side * -on; z += -on * oz / d + ox / d * side * -on;
     }
     return Math.hypot(x, z) > 0.15 ? [x, z] : [0, 0];
@@ -123,7 +124,9 @@ export function creatureMind(ctx) {
   function route(p, k, to) { const map = ctx.map(); if (!map) return undefined; if (ctx.step() !== step) { step = ctx.step(); spent = 0; } if (spent >= ROUTES) return undefined; spent++; return ctx.still(() => map.way(p.p, to, bodyOf(k))); }
   // prey: whom the way is to, if he may be given up
   function plan(p, k, to, now, prey) {
-    const a = p.ai, got = route(p, k, to); if (got === undefined) { a.plan = now; return; } a.plan = now + REPLAN + Math.random() * 300; a.path = got?.path ?? null; a.all = !!got?.all;
+    const a = p.ai, got = route(p, k, to); if (got === undefined) { a.plan = now; return; } a.plan = now + REPLAN + Math.random() * 300; const on = a.path?.[0]; a.path = got?.path ?? null; a.all = !!got?.all;
+    // a way begins at the place nearest to it, which may be the one it has just left: then it goes on, or on a long stretch a slow one would turn back at every new way and never get there
+    if (on && a.path?.length > 1 && (Math.hypot(...a.path[1].map((v, i) => v - on[i])) < 3 || walk(p.p, a.path[1], bodyOf(k)))) a.path.shift();
     if (prey && tried(a, prey, a.all || inReach(p, k, prey), now)) { a.path = null; a.plan = a.look = 0; } // somebody else, or the vein, from the next step on
   }
   // the next place to go on its way
@@ -150,6 +153,20 @@ export function creatureMind(ctx) {
     a.leapt = now; a.air = t; /* s in the air */ a.path = null; p.v = v; p.ground = false; p.flung = true; return true;
   }
 
+  // How fast it goes now: its run, or in a sprint the speed of that (creature-kinds.js). a.dash: when the sprint is over at the latest, or 0; a.dashed: when the last one was over.
+  // goes: whether it goes somewhere in this step. It is asked in every step, so that a sprint ends also while it leaps or strikes
+  function paceOf(p, k, prey, now, goes) {
+    const a = p.ai, f = k.sprint; if (!f) return k.run; const far = prey && a.sees ? edge(p, k, prey) : -Infinity;
+    if (a.dash && (now >= a.dash || far < f.near)) { a.dashed = now; a.dash = 0; }
+    if (!a.dash && goes && far > f.from && now - (a.dashed ?? -Infinity) >= f.rest) a.dash = now + f.lasts;
+    return a.dash ? f.run : k.run;
+  }
+  // Does its blade go up while it runs on? It goes straight at somebody, and is near enough
+  function coming(p, k, q) {
+    const c = k.bite?.coming, d = flat(q.p, p.p) || 1; if (!c || p.ai.way !== 'prey' || edge(p, k, q) >= c.from) return false;
+    return (p.v[0] * (q.p[0] - p.p[0]) + p.v[2] * (q.p[2] - p.p[2])) / d > c.over && level_(p, k, q) && inView(p, k, q);
+  }
+
   // One step of a creature that hunts or feeds. yard(at), for one of a level's wild pens: whether a place is where it hunts, and only who is there counts; home: where it goes
   // back to when nobody is there, or null when it is at home. Returns false when it has nothing to do then, for its pen to walk it about
   return function act(p, dt, now, yard, home) {
@@ -166,12 +183,13 @@ export function creatureMind(ctx) {
       if (!a.goal && yard) return false;
     }
     const q = a.prey !== undefined ? ctx.who(a.prey) : null, prey = q && ctx.here(q) ? q : null; if (!prey && !job && yard && !home) return false;
-    // its bite: the blade goes up, and comes down a moment later on whoever is still in reach
+    paceOf(p, k, prey, now, false);
+    // its bite: the blade goes up, and comes down a moment later on whoever is still in reach. One that was coming goes on meanwhile (a.on), but not into him
     if (p.up) {
-      if (prey) face(p, prey.p, dt); go(p, k, 0, 0, dt, now); if (now < p.up) return true;
+      const on = a.on && prey && edge(p, k, prey) > k.run * BRAKE + 0.2; if (prey) face(p, prey.p, dt); go(p, k, ...(on ? round(p, k, prey.p[0] - p.p[0], prey.p[2] - p.p[2]) : [0, 0]), dt, now); if (now < p.up) return true;
       p.up = 0; a.bite = now + k.bite.every; if (prey && inReach(p, k, prey)) ctx.hurt(prey, k.bite.damage, p, 'BITE'); return true;
     }
-    if (prey && p.ground && now >= (a.bite ?? 0) && inReach(p, k, prey)) { p.up = now + k.bite.raise; go(p, k, 0, 0, dt, now); return true; }
+    if (prey && p.ground && now >= (a.bite ?? 0)) { const on = coming(p, k, prey); if (on || inReach(p, k, prey)) { a.on = on; p.up = now + k.bite.raise; go(p, k, ...(on ? [prey.p[0] - p.p[0], prey.p[2] - p.p[2]] : [0, 0]), dt, now); return true; } }
     if (prey && !k.blind && a.sees && leapAt(p, k, prey, now, yard)) { face(p, prey.p, 1); S.move(p, { f: 0, s: 0, jump: false, yaw: p.yaw }, dt); return true; }
     const aim = a.aim !== undefined ? ctx.who(a.aim) : null; if (aim && ctx.here(aim) && leapAt(p, k, aim, now, yard)) { again(a, aim); a.look = 0; face(p, aim.p, 1); S.move(p, { f: 0, s: 0, jump: false, yaw: p.yaw }, dt); return true; } // it may get to him that way
     if (!p.ground || !k.run || !a.goal) { go(p, k, 0, 0, dt, now); return true; }
@@ -182,7 +200,7 @@ export function creatureMind(ctx) {
     else if (a.way === 'job') to = a.goal;
     else { if (now >= (a.plan ?? 0)) plan(p, k, a.goal, now, yard ? null : prey); to = next(p, k, now); }
     const wants = !!to; if (wants && a.aside && now < a.aside.until) { face(p, to, dt); go(p, k, ...a.aside.to, dt, now); loose(p, k, now, wants); return true; }
-    if (to) { face(p, to, dt); go(p, k, ...round(p, k, to[0] - p.p[0], to[2] - p.p[2]), dt, now); } else { if (prey) face(p, prey.p, dt); go(p, k, 0, 0, dt, now); }
+    const pace = paceOf(p, k, prey, now, wants); if (to) { face(p, to, dt); go(p, k, ...round(p, k, to[0] - p.p[0], to[2] - p.p[2], pace), dt, now, pace); } else { if (prey) face(p, prey.p, dt); go(p, k, 0, 0, dt, now); }
     loose(p, k, now, wants); return true;
   };
 }

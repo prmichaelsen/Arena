@@ -16,7 +16,7 @@
 //   - "How is it tested that creatures find their way in ArenaCraft?"
 //   - "How wide are the ways of the ice level for a creature?"
 // @scry.entry.end
-// `node test-creature-hunt.js`, about a minute. SEED=n for other dice, `say` to have the crossing of each level printed in full.
+// `node test-creature-hunt.js`, about a minute. How fast the crab goes is in test-crab-pace.js. SEED=n for other dice, `say` to have the crossing of each level printed in full.
 import assert from 'node:assert/strict';
 import level from './level.js';
 import * as S from './public/shared.js';
@@ -80,7 +80,7 @@ for (const [id, from, to] of [['sunder', [-92, 0, -36], [128, 0, 83.5]], ['gulch
   const g = room({ level: id }); g.at = [...to]; S.setLevel(of(id));
   const list = Array.from({ length: 24 }, (_, i) => { const k = stages[i % 4], { half, tall } = KINDS[k].body, r = 1.5 + i * 0.35, a = i * 2.4; return g.put(k, S.unstick([from[0] + Math.cos(a) * r, from[1] + 0.3, from[2] + Math.sin(a) * r], tall, half)); });
   const there = new Map(), last = new Map(), still = new Map(); let t = 0;
-  g.run(100, (s) => { t = s; for (const p of list) { if (there.has(p) || !g.st.players[p.id]) continue; if (reached(g, p) && Math.abs(p.p[1] - to[1]) < p.tall + 1) { there.set(p, s); if (there.size < 18) delete g.st.players[p.id]; continue; } /* out of the others' way, but for the last ones */ const q = last.get(p); if (!q || flat(q.p, p.p) > 1) last.set(p, { p: [...p.p], s }); else still.set(p, Math.max(still.get(p) ?? 0, s - q.s)); } if (there.size === 24) g.stop = true; });
+  g.run(100, (s) => { t = s; for (const p of list) { if (there.has(p) || !g.st.players[p.id]) continue; if (reached(g, p) && Math.abs(p.p[1] - to[1]) < p.tall + 1) { there.set(p, s); if (there.size < 18 || (p.beast === 'crab' && list.filter((o) => o !== p && o.beast === 'crab' && there.has(o) && g.st.players[o.id]).length >= 2)) delete g.st.players[p.id]; continue; } /* out of the others' way, but for the last ones, and of those two crabs: no more than two or three fit round him on Sunder */ const q = last.get(p); if (!q || flat(q.p, p.p) > 1) last.set(p, { p: [...p.p], s }); else still.set(p, Math.max(still.get(p) ?? 0, s - q.s)); } if (there.size === 24) g.stop = true; });
   const fell = list.filter((p) => !g.st.players[p.id] && !there.has(p)), longest = Math.max(...still.values());
   console.log(`${id}, ${Math.round(flat(from, to))} m: ${there.size} of 24 there after ${t.toFixed(0)} s, ${fell.length} fell, the longest stood still for ${longest.toFixed(1)} s`);
   if (process.argv[2] === 'say') for (const k of stages) console.log(`  ${k}: ${list.filter((p) => p.beast === k).map((p) => there.get(p)?.toFixed(0) ?? `at ${p.p.map(Math.round)}`).join(', ')}`);
@@ -102,7 +102,7 @@ for (const [id, from, to] of [['sunder', [-92, 0, -36], [128, 0, 83.5]], ['gulch
 { // leaps: those with legs, at somebody they see, as far as their file says and every 4 s at most; not the larva, and not where there is no floor to come down on
   for (const k of stages) {
     const { leap } = KINDS[k], g = room({}, plain()), p = g.put(k, [0, 0, 50]); let first = null, count = 0, was = true, t0 = -9; g.at = [0, 0, -40];
-    g.run(12, (t) => { if (was && !p.ground && p.v[1] > 2) { count++; first ??= flat(p.p, g.me.p) - p.half - S.HALF; assert(t - t0 > 3.9, `${k} leaps again after ${t - t0} s`); t0 = t; } was = p.ground; if (reached(g, p)) g.at = [0, 0, g.at[2] > 0 ? -40 : 40]; });
+    g.run(24, (t) => { if (was && !p.ground && p.v[1] > 2) { count++; first ??= flat(p.p, g.me.p) - p.half - S.HALF; assert(t - t0 > 3.9, `${k} leaps again after ${t - t0} s`); t0 = t; } was = p.ground; if (reached(g, p)) g.at = [0, 0, g.at[2] > 0 ? -40 : 40]; });
     if (!leap) assert.equal(count, 0, `${k} leaps`); else assert(count >= 1 && first <= leap.far && first > 3, `${k} leaps ${count} times, first from ${first} m`);
     assert(Math.abs(p.p[0]) < 30 && p.p[1] > -0.1);
   }
@@ -116,9 +116,9 @@ for (const [id, from, to] of [['sunder', [-92, 0, -36], [128, 0, 83.5]], ['gulch
 
 { // feeders go to their place and stay, and turn on who comes within 9 m. A larva has no eyes: it notices that through a wall, and keeps to its way while somebody further off stands in plain sight
   for (const k of stages) {
-    const g = room({}, plain()), p = g.put(k, [-20, 0, 40], { job: { at: [0, 0, 0] } }); g.at = [20, 0, 0]; g.run(12); const stays = () => flat(p.p, [0, 0, 0]) < p.half + 5; assert(stays(), `the ${k} is not at its place but at ${p.p}`); g.run(5, () => assert(stays())); assert.equal(bites(g), 0);
-    g.at = [p.p[0] + WARY - 1, 0, p.p[2]]; g.run(6); assert(bites(g) > 0, `the ${k} lets somebody stand ${WARY - 1} m from it`); g.at = [0, 0, 40]; g.run(8); assert(stays(), `the ${k} does not go back`);
-    p.job.at = [0, 0, -30]; g.run(8); assert(flat(p.p, p.job.at) < p.half + 5, 'its place may move');
+    const g = room({}, plain()), p = g.put(k, [-20, 0, 40], { job: { at: [0, 0, 0] } }); g.at = [20, 0, 0]; g.run(24); const stays = () => flat(p.p, [0, 0, 0]) < p.half + 5; assert(stays(), `the ${k} is not at its place but at ${p.p}`); g.run(5, () => assert(stays())); assert.equal(bites(g), 0);
+    g.at = [p.p[0] + WARY - 1, 0, p.p[2]]; g.run(6); assert(bites(g) > 0, `the ${k} lets somebody stand ${WARY - 1} m from it`); g.at = [0, 0, 40]; g.run(16); assert(stays(), `the ${k} does not go back`);
+    p.job.at = [0, 0, -30]; g.run(16); assert(flat(p.p, p.job.at) < p.half + 5, 'its place may move');
   }
   const side = [B(-8, 0, -1, 8, 5, 1)], g = room({}, plain(...side)), p = g.put('larva', [0, 0, 4], { job: { at: [0, 0, 3] } }); g.at = [0, 0, -40]; g.run(3); assert(flat(p.p, [0, 0, 3]) < 4); g.at = [p.p[0], 0, p.p[2] - 8]; assert(g.at[2] < -1.5); g.run(0.5); assert.equal(p.ai.prey, g.me.id, 'it does not notice somebody 8 m off behind a wall'); g.run(6); assert(bites(g) > 0);
   // a map whose way goes round by the side, over an open floor: the larva goes round, and everybody else straight on

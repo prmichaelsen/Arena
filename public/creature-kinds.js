@@ -6,7 +6,7 @@
 // tags: ["topic:arenacraft", "arenacraft", "topic:creature", "creature", "firefight", "life-stages"]
 // summary: >
 //   The list of the creature's stages in ArenaCraft, what the numbers in a stage's file mean, and the check that refuses a file with a missing or senseless one:
-//   health, speed, bite, leap, share of a push, body, size to a shot, head, model and what it grows into. Also: creature-larva.js, creature-small.js,
+//   health, speed, sprint, bite, strike on the move, leap, share of a push, body, size to a shot, head, model and what it grows into. Also: creature-larva.js, creature-small.js,
 //   creature-sprinter.js, creature-crab.js, add a stage, pupa, hit box, headshot, checkKinds, checkPens.
 // rationale: >
 //   The server and the page have to agree on a creature's size, so both read it here.
@@ -18,8 +18,12 @@
 //   - "creature stage file numbers check"
 // @scry.entry.end
 // A stage of the creature is a file of numbers, creature-<stage>.js, and one line here. The server and the page read the same ones.
-//   hp; run: m/s at its fastest; stroll: m/s when it has nothing to do (under 2 the grip of the ground holds it where it is); push: the share of a push that moves it, 0 to 1.
-//   bite: { damage, every: ms, raise: ms its blade is up before it strikes, reach: metres }, or null. leap: { far: metres, every: ms }, or null.
+//   hp; run: m/s when it is out for somebody or on its way to feed; stroll: m/s when it has nothing to do (under 1.9 the grip of the ground holds it where it is); push: the share of a push that moves it, 0 to 1.
+//   sprint: { run: m/s, from: metres, near: metres, lasts: ms, rest: ms }, for a stage that is faster at times: at somebody it sees who is more than `from` away, body to body,
+//     until it is `near` him, does not see him any more or has sprinted for `lasts`, and again after `rest` at the earliest. Without it a stage never sprints.
+//   bite: { damage, every: ms, raise: ms its blade is up before it strikes, reach: metres }, or null. In it, coming: { from: metres, over: m/s }, for a stage that strikes without
+//     stopping: when it goes straight at somebody faster than `over`, its blade goes up `from` metres from him and it runs on until the blade comes down. Without it a stage stops to bite.
+//   leap: { far: metres, every: ms }, or null.
 //   blind: true for one that does not see: it notices who is within 9 m, also behind a wall (creature-mind.js). roof: the lowest roof it goes under, where that is more than its height.
 //   stoop: its height under a low roof, with its tail bent down, where that is less.
 //   body: what walls, roofs and gaps stop: half its width, and its height. shot: what a shot meets: the same two, and its head, a ball of radius r
@@ -44,8 +48,10 @@ export function checkKinds(kinds = KINDS) {
     need(within(k.hp, 1, 10000), 'hp must be 1 to 10000');
     need(within(k.run, 0, 40), 'run must be 0 to 40 m/s'); need(within(k.stroll, 0, k.run), 'stroll must be 0 to its run');
     need(within(k.push, 0, 1), 'push must be 0 to 1');
-    const { bite: b, leap: l, body, shot: s, grows: g, model: m } = k;
+    const { bite: b, leap: l, body, shot: s, grows: g, model: m, sprint: f } = k;
+    need(f === undefined || (f && within(f.run, k.run, 40) && within(f.near, 0, 45) && within(f.from, f.near, 45) && within(f.lasts, 100, 60000) && within(f.rest, 0, 60000)), 'sprint must be left out, or have a run no slower than its own, a near and a from no smaller than that, up to 45 m, and a lasts of at least 100 ms and a rest');
     need(b === null || (b && within(b.damage, 1, 1000) && within(b.every, 100, 60000) && within(b.raise, 0, b.every) && within(b.reach, 0.1, 20)), 'bite must be null, or have a damage, an every of at least 100 ms, a raise no longer than that, and a reach up to 20 m');
+    need(!b || b.coming === undefined || (b.coming && within(b.coming.from, b.reach, 20) && within(b.coming.over, 0, k.run)), 'bite.coming must be left out, or have a from no shorter than its reach and an over no faster than its run');
     need(l === null || (l && within(l.far, 1, 60) && within(l.every, 100, 60000)), 'leap must be null, or go 1 to 60 m at most every 100 ms');
     need(within(body?.half, 0.1, 5) && within(body.tall, 0.2, 12), 'body needs a half of 0.1 to 5 m and a tall of 0.2 to 12 m');
     need(k.blind === undefined || typeof k.blind === 'boolean', 'blind must be true or left out'); need(k.roof === undefined || within(k.roof, body.tall, 12), 'roof must be at least its height'); need(k.stoop === undefined || within(k.stoop, s?.tall, body.tall), 'stoop must be between what a shot meets and its height');
