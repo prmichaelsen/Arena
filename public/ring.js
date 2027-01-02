@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import * as S from './shared.js';
 import { TEAMS } from './modes.js';
 import { fillable, follow, show, start } from './point-fill.js';
-import { beaconOver } from './beacon.js';
+import { beaconOver } from './level-beam.js';
 
 const TALL = 60; // metres: the beam, unless the level has one of its own there
 export const FREE = 0xf4f7ff; // the colour of what nobody holds
@@ -47,7 +47,7 @@ export function ring() {
   { const { uv } = beam.geometry.attributes; beam.geometry.setAttribute('along', new THREE.Float32BufferAttribute(Array.from({ length: uv.count }, (_, i) => uv.getY(i)), 1)); } // from the ground up
   // while a team takes the circle (point-fill.js)
   const parts = [fillable(wall.material, { strong: 0.5, lift: 0.12 }), fillable(line.material, { strong: 1 }), fillable(beam.material, { strong: 0.26, lift: 0.5, edge: 0.01 })], state = start();
-  let laid = '', then = 0, tall = TALL, over = null; // over: the level's own beam above this circle (beacon.js)
+  let laid = '', then = 0, tall = TALL, over = null; // over: the level's own beam above this circle (level-beam.js)
   g.add(wall, beam, line);
   g.userData = { mats: [wall.material, beam.material, line.material], wall, beam, lay(p, r) {
     if (laid === `${p} ${r}` && (!over || over.there())) return; laid = `${p} ${r}`;

@@ -94,7 +94,7 @@ import { pickupBar } from './pickup-bar.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
-import { beacon } from './beacon.js';
+import { beacon } from './level-beam.js';
 import { levelOf } from './gone-levels.js';
 import { DRAW, POWERS, announcer } from './announcer.js';
 import { QUICK, STREAKS, killNews, multiKill, streakLine } from './streaks.js';

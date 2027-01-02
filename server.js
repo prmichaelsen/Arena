@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { roomCodes } from './room-codes.js';
 import { MAX_TUTORIALS, isTutorial, opening, tutorialCode } from './public/tutorial-room.js';
+import { named, written } from './plain-names.js';
 
 const PORT = +(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1'; // set HOST=0.0.0.0 to open it to the network
@@ -102,9 +103,11 @@ function record(name) {
 
 // ---------- versions ----------
 // Every version is a frozen copy in .hot/<v>/, so the browser and the server always run
-// matching files even while the originals are half way through being edited.
+// matching files even while the originals are half way through being edited. It is written whole beside its place and then
+// moved there, and never touched again, so an address /v/<v>/... has one content for ever, as browsers are told to keep it.
 let cur = null, prev = null, lastV = 0;
 const made = new Set(); // the copies this process wrote: it clears away only those, as another server started in this folder has its own
+const KEEP = 8; // the newest copies stay: a page may still be fetching one when two updates follow each other quickly
 // level.js can hold several levels; the game says which one is on. A room that does not exist yet shows the first.
 const unopened = (tutorial) => (cur.blank ??= {})[tutorial] ??= cur.mod.create(tutorial ? opening() : {}, cur.level, { send() {}, cast() {} });
 const playing = (room, code) => (room?.sim ?? unopened(isTutorial(code))).level;
@@ -115,24 +118,33 @@ const sourceFiles = () => [
   ...fs.readdirSync(path.join(here, 'public')).filter((f) => /\.(js|html|css)$/.test(f)).map((f) => `public/${f}`)];
 const hash = (x) => createHash('sha1').update(x).digest('hex');
 
+// the files as they are once nobody is writing them: a merge puts them down one after the other
+async function settled() {
+  const read = () => sourceFiles().map((f) => [f, fs.readFileSync(path.join(here, f))]), same = (a, b) => a.length === b.length && a.every(([f, x], i) => f === b[i][0] && x.equals(b[i][1]));
+  let files = read();
+  for (let i = 0; i < 25; i++) { await new Promise((r) => setTimeout(r, 200)); const now = read(); if (same(files, now)) break; files = now; }
+  return files;
+}
 async function load() {
-  const files = sourceFiles().map((f) => [f, fs.readFileSync(path.join(here, f))]);
+  const files = await settled();
   const code = hash(files.filter(([f]) => !isLevel(f)).map(([f, b]) => f + hash(b)).join());
   const levelHash = hash(files.filter(([f]) => isLevel(f)).map(([f, b]) => f + hash(b)).join());
   if (cur && cur.code === code && cur.levelHash === levelHash) return null;
-  const v = lastV = Math.max(Date.now(), lastV + 1), dir = path.join(HOT, String(v));
-  fs.mkdirSync(path.join(dir, 'public'), { recursive: true }); made.add(String(v));
-  for (const [f, b] of files) fs.writeFileSync(path.join(dir, f), b);
+  let v = Math.max(Date.now(), lastV + 1); while (fs.existsSync(path.join(HOT, String(v))) || fs.existsSync(path.join(HOT, `${v}.part`))) v++; // another server here may have had the same moment
+  lastV = v; const dir = path.join(HOT, String(v)), part = `${dir}.part`;
   try {
+    fs.mkdirSync(path.join(part, 'public'), { recursive: true });
+    for (const [f, b] of files) fs.writeFileSync(path.join(part, f), b);
     // the browser files never run here, so at least make sure they parse
-    if (cur?.code !== code) for (const [f] of files) if (f.startsWith('public/') && f.endsWith('.js')) await promisify(execFile)(process.execPath, ['--check', path.join(dir, f)]);
+    if (cur?.code !== code) for (const [f] of files) if (f.startsWith('public/') && f.endsWith('.js')) await promisify(execFile)(process.execPath, ['--check', path.join(part, f)]);
+    fs.renameSync(part, dir); made.add(String(v));
     const get = (f) => import(pathToFileURL(path.join(dir, f)).href);
     const mod = await get('sim.js');
     const level = JSON.parse(JSON.stringify((await get('level.js')).default));
     mod.checkLevel(level);
     // a change to the level alone leaves the browser's code as it is
     return { v, codeV: cur?.code === code ? cur.codeV : v, code, levelHash, mod, level };
-  } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
+  } catch (e) { fs.rmSync(part, { recursive: true, force: true }); if (made.delete(String(v))) fs.rmSync(dir, { recursive: true, force: true }); throw e; }
 }
 function use(next) {
   // try every room on copies first: it throws before anything is replaced
@@ -150,8 +162,8 @@ function use(next) {
     if (old.codeV !== cur.codeV) room.net.cast({ t: 'code', v: cur.codeV, level: playing(room) });
     else if (old.levelHash !== cur.levelHash) room.net.cast({ t: 'level', level: playing(room) });
   }
-  const stale = (d) => made.has(d) || Date.now() - d > 7 * 86400000; // or left behind long ago by one that is gone
-  for (const d of fs.readdirSync(HOT)) if (/^\d+$/.test(d) && stale(d) && ![cur.v, cur.codeV, prev.v, prev.codeV].includes(+d)) { fs.rmSync(path.join(HOT, d), { recursive: true, force: true }); made.delete(d); }
+  const mine = [...made].slice(0, -KEEP), stale = (d) => mine.includes(d) || Date.now() - parseInt(d) > 7 * 86400000; // or left behind long ago by one that is gone
+  for (const d of fs.readdirSync(HOT)) if (/^\d+(\.part)?$/.test(d) && stale(d) && ![cur.v, cur.codeV, prev.v, prev.codeV].includes(+d)) { fs.rmSync(path.join(HOT, d), { recursive: true, force: true }); made.delete(d); }
 }
 function report(ok, text) {
   console.log(`${new Date().toISOString()} ${ok ? 'live' : 'REFUSED'}: ${text}`);
@@ -250,14 +262,15 @@ const server = http.createServer(async (req, res) => {
     }
     if (replays && /^\/replay(\/|$)/.test(url)) return replays(req, res);
     if (url === '/' || /^\/r\/[a-z0-9]{4,16}\/?$/i.test(url)) url = '/index.html';
-    const frozen = url.match(/^\/v\/(\d+)(\/.*)$/);
+    const frozen = url.match(/^\/v\/(\d+)(-\d+)?(\/.*)$/), again = frozen?.[2]; // with -<k>, under plain names: public/arrive.js asks so after a first try that failed
     const [root, rest] = url.startsWith('/three/') ? [path.join(here, 'node_modules/three/'), url.slice(7)]
       : url.startsWith('/assets/') ? [path.join(here, 'assets/'), url.slice(8)]
-      : frozen ? [path.join(HOT, frozen[1], 'public/'), frozen[2].slice(1)]
+      : frozen ? [path.join(HOT, frozen[1], 'public/'), again ? named(frozen[3].slice(1)) : frozen[3].slice(1)]
         : [path.join(HOT, String(cur.codeV), 'public/'), url.slice(1)];
     const file = path.resolve(root, rest);
     if (!file.startsWith(root)) throw new Error('outside root');
-    const body = await fs.promises.readFile(file);
+    let body = await fs.promises.readFile(file);
+    if (again && file.endsWith('.js')) body = written(body.toString());
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': url.startsWith('/assets/') ? 'max-age=86400' : frozen ? 'max-age=31536000, immutable' : 'no-cache' });
     res.end(body);
   } catch { res.writeHead(404, { 'cache-control': 'no-store' }); res.end('not found'); } // a file asked for just before it landed would otherwise stay away for the minutes a cache keeps this answer

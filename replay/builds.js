@@ -59,11 +59,13 @@ export function builds(root) {
     // one of its page files, or something in assets/, with what it asks of assets/ sent here as well
     async file(commit, name) {
       if (!/^([\w-][\w.-]*\/)*[\w-][\w. -]*$/.test(name)) return null;
-      const data = await blob(name.startsWith('assets/') ? `${commit}:${name}` : `${commit}:public/${name}`);
+      const data = await blob(name.startsWith('assets/') ? `${commit}:${name}` : `${commit}:public/${name === 'beam-then.js' ? 'beacon.js' : name}`); // see below
       if (!data || !/\.(js|html|css)$/.test(name)) return data;
       let text = data.toString().replace(/(["'`(])\/assets\//g, `$1/replay/build/${commit}/assets/`);
       // Before 2 January 2027 the game did not ask a replay where its camera is. Recordings of then are gone after three days, and this line can go too.
       if (name === 'game.js' && !text.includes('keep.view')) text = text.replace(/if \(watching \|\| !joined\) \{(?=\s*const a = now \/ 9000)/, 'if (keep.view?.(camera)) {} else if (watching || !joined) {');
+      // Until then a file was called beacon.js, which ad blockers refuse, and the replay with it. This can go at the same time.
+      text = text.replaceAll("'./beacon.js'", "'./beam-then.js'");
       return Buffer.from(text);
     },
     stop() { cat?.kill(); },

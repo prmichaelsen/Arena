@@ -4,6 +4,7 @@
 // It also goes from room to room without loading the page again, as that would end full screen and let go of the mouse.
 import { roomIn, pathOf } from './rooms.js';
 import { SAYS, cards, opener, tell } from './safe-start.js';
+import { arrive, missing } from './arrive.js';
 const query = new URLSearchParams(location.search);
 // the room in the link, /r/<code>; without one the server picks a public room. ?watch=<code> watches that room.
 const room = roomIn(location.pathname) || query.get('watch') || null;
@@ -50,7 +51,7 @@ async function swap(to) {
   while (wanted !== v) {
     const next = wanted;
     try {
-      const [m, text] = await Promise.all([import(`/v/${next}/game.js`), fetch(`/v/${next}/index.html`).then((r) => { if (!r.ok) throw new Error('page missing'); return r.text(); })]);
+      const [m, text] = await Promise.all([arrive(next), fetch(`/v/${next}/index.html`).then((r) => { if (!r.ok) throw new Error('page missing'); return r.text(); })]);
       const doc = new DOMParser().parseFromString(text, 'text/html');
       old?.dispose(); old = game; oldMod = mod; oldUi = [ui.innerHTML, style.textContent]; oldPage = page;
       keep.data = game.stop(); mod = m; v = next; swappedAt = performance.now();
@@ -127,7 +128,8 @@ while (!boot) try {
   const r = await fetch(`/boot?room=${keep.room || ''}`); if (!r.ok) throw new Error(`the server answered ${r.status}`); boot = await r.json();
 } catch (e) { clearTimeout(slow); console.error('no answer from the server', e); tell(SAYS.files(e)); await new Promise((r) => setTimeout(r, 3000)); }
 v = wanted = boot.v; keep.level = boot.level;
-try { mod = await import(`/v/${v}/game.js`); } catch (e) { // a browser does not ask twice for a file that failed, so the page is loaded again
+try { mod = await arrive(v); } catch (e) { // a browser does not ask twice for a file that failed, so the page is loaded again
   clearTimeout(slow); console.error('the game did not load', e); cards(keep.level); tell(SAYS.files(e)); setTimeout(() => location.reload(), 5000);
+  missing(v).then((lost) => lost.length && tell(SAYS.files(e, lost)));
 }
 if (mod) { requestAnimationFrame(frame); await run(); }

@@ -21,6 +21,6 @@ try {
     await wait(300);
     for (const port of ports) { const v = await version(port); for (const p of ['/', `/v/${v}/game.js`]) assert.equal((await fetch(url(port, p))).status, 200, `${p} is gone from port ${port} after change ${round}`); }
   }
-  const left = fs.readdirSync(path.join(dir, '.hot')).filter((d) => /^\d+$/.test(d)); assert(left.length <= 4, `old copies pile up: ${left}`);
+  const left = fs.readdirSync(path.join(dir, '.hot')).filter((d) => /^\d+$/.test(d)); assert(left.length <= 8, `old copies pile up: ${left}`);
   console.log('two servers in one folder ok');
 } finally { for (const s of servers) s.kill(); await wait(300); fs.rmSync(dir, { recursive: true, force: true }); }

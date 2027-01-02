@@ -25,7 +25,7 @@ export const SAYS = {
   no3d: (reason) => `Your browser is not giving this page 3D drawing (WebGL), so the game cannot start yet. This page tries again every few seconds. If that does not help, close other tabs with games in them, then quit the browser and open it again. In Chrome, "Use graphics acceleration when available" has to be on, under Settings, System.${reason ? ` The browser says: ${reason}` : ''}`,
   plain: (e) => `Something failed while the game started, so it runs without its graphics effects and without your saved settings. Reload the page to try with them. What failed: ${why(e)}`,
   broken: (e) => `The game could not start, also not without its graphics effects. Reload the page to try again. What failed: ${why(e)}`,
-  files: (e) => `The game's files did not arrive. This page tries again in a few seconds. What failed: ${why(e)}`,
+  files: (e, lost = []) => `The game's files did not arrive. This page tries again in a few seconds. ${lost.length ? `Missing: ${lost.slice(0, 5).join(', ')}${lost.length > 5 ? ` and ${lost.length - 5} more` : ''}. If this stays, an ad blocker or another browser extension may be refusing them.` : `What failed: ${why(e)}`}`,
   lost: 'The browser has stopped the 3D picture, which happens when the graphics card restarts. If it does not come back, reload the page.',
 };
 

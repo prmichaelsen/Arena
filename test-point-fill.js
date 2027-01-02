@@ -20,7 +20,7 @@ import * as T from './mode-territories.js';
 import * as A from './mode-advance.js';
 import { fillable, follow, start } from './public/point-fill.js';
 import { ring } from './public/ring.js';
-import { beacon } from './public/beacon.js';
+import { beacon } from './public/level-beam.js';
 import { build } from './public/shapes.js';
 import * as S from './public/shared.js';
 import { TEAMS } from './public/modes.js';

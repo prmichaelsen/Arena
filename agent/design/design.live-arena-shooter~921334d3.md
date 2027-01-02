@@ -15,7 +15,7 @@ summary: >
   place of aim assist), walls stop shots but explosions go through them (splash through walls, question 1589), bots with a power-up, bots fly with the jetpack,
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
-  circles that fill while they are taken (capture progress, point-fill.js, ring.js, beacon.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
+  circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, what is not spoken and why),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   vote between matches (30 s, last countdown of 10 s),
@@ -701,7 +701,7 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   fought over, and goes back when it is left, as the rules have it. From inside,
   the beam is drawn only above 4 m. Sunder's own beam over B is that circle's
   beam and has its colour. The code is in `public/point-fill.js`, `public/ring.js`
-  and `public/beacon.js`, the test is `test-point-fill.js`.
+  and `public/level-beam.js`, the test is `test-point-fill.js`.
 - **Where people start in Advance.** A rule, asked for on 2026-12-31. Attackers
   never start near the circle they attack: 45 m off at least, on the smaller
   levels 28 m or more, and 22 m for B on Pocket, which is too small for more. Defenders start outside the circle they defend, 5 m

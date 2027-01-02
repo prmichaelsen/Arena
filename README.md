@@ -165,6 +165,7 @@ Whatever you add also goes into the Sandbox, in the same change: see [AGENTS.md]
 
 - `.hot/status.json` says whether the last save went live or was refused, and why. Check it after every edit.
 - A file that does not parse, or a level that fails `checkLevel`, is refused. A version that crashes within seconds is rolled back.
+- Name no file in `public/` or `assets/` after ads or tracking (`beacon.js`, `stats.js`, `banner.png`): ad blockers refuse such names, and the page lacks the whole game when one file is missing. `test-arrive.js` knows the common words. A page whose files did not arrive asks for them once more under plain names (`public/arrive.js`, `plain-names.js`), then loads itself again and says which are missing.
 - If a change needs several files, save them together (within 0.2 s), for example by moving finished copies into place.
 - `sim.js` must keep everything that matters in `st`, as plain data, and `game.js` must return it from `stop()`. Anything else is lost on a swap.
 - The human who has been in the game longest is the host. Only the host changes the match mode, the weapons, bot difficulty, number of bots, projectile assist (0 to 10, off at 0: a bigger hitbox for people's shots, never for bots') and Vehicles (hover bikes on Gulch, off at the start), for everyone.
