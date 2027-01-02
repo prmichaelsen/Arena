@@ -121,10 +121,10 @@ same triangles, in the browser and on the server.
 | | Buggy | Hover bike |
 |---|---|---|
 | Seats | driver and passenger | driver |
-| Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 42 with boost |
+| Top speed (running is 18 m/s) | 31 m/s | 27 m/s, 48 with boost |
 | Health | 320 | 160 |
-| Gun, fired by the driver | six railguns at once: instant beams, 18 damage each, a volley every second | Plasma Bolts: 11 damage each, about 7 a second, from a bar of 24 that refills in 4 s |
-| Space | handbrake, to slide round a corner | boost, 2.6 s of it, refills in 5 s |
+| Gun, fired by the driver | six railguns at once: instant beams, 18 damage each, a volley every second | Plasma Bolts: 11 damage each, about 11 a second, from a bar of 24 that refills in 4 s |
+| Space | handbrake, to slide round a corner | boost, 5.2 s of it, refills in 5 s |
 | On Gulch, with Vehicles on | none | 5 |
 
 - **The Vehicles setting** (Settings) is the host's, for everyone in the
@@ -135,6 +135,14 @@ same triangles, in the browser and on the server.
 - **Driving.** The keys or stick say which way to go, seen from the way the
   driver looks, and the vehicle turns itself that way. It is the same input
   as walking, so it works with keys, a controller and touch.
+- **The bike's boost** fills from whatever is left as soon as it is let go,
+  and works again at once on a part of a tank. Run empty with the button
+  still held, it comes back by itself after a second. Until 2027-01-02 it was
+  42 m/s for 2.6 s, and stayed off until the button was let go.
+- **Plasma Bolts fire every 87 ms** (130 until 2027-01-02). A frame is 17 ms,
+  so `again()` in `vehicles.js` takes the part of a frame by which one shot
+  was late off the wait for the next. A full bar lasts about 4 s of firing;
+  after that the shots come as the bar refills, 6 a second.
 - **The buggy's gun** (2026-12-31) is one block of six railguns, three across
   and two down. One press fires all six. The beams run side by side, 0.75 m
   apart across and 0.45 m up and down, and each does 18 damage. Until

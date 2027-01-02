@@ -13,7 +13,7 @@ export const KINDS = {
   buggy: { name: 'BUGGY', gun: 'buggyrail', hp: 320, half: 1.25, tall: 1.3, long: 2.1, wide: 1.25, high: 1.05, seats: [[-0.48, 0.5, 0.1], [0.48, 0.5, 0.1]],
     top: 31, back: 11, pull: 19, brake: 34, turn: 2.5, grip: 5.5, ram: [9, 6], eye: [8, 3.4] },
   bike: { name: 'HOVER BIKE', gun: 'bolts', hp: 160, half: 0.8, tall: 1.4, long: 1.5, wide: 0.5, high: 0.95, seats: [[0, 0.42, 0.35]], hover: true,
-    top: 27, back: 27, pull: 34, boost: 42, turn: 6, ram: [12, 4.5], eye: [6, 2.2], fixed: 0.2 },
+    top: 27, back: 27, pull: 34, boost: 48, turn: 6, ram: [12, 4.5], eye: [6, 2.2], fixed: 0.2 },
 };
 // Their guns, in the terms of level.js. Only the driver fires them, and they are never picked up.
 export const GUNS = {
@@ -21,7 +21,7 @@ export const GUNS = {
   // side by side, further apart than someone on foot is wide: one column or two hit them, 36 or 72 of their 100. All six, 108, hit only a vehicle.
   buggyrail: { name: 'BUGGY RAIL', kind: 'beam', reload: 1000, damage: 18, pellets: 6, grid: [3, 2, 0.75, 0.45], push: 1.5, colour: 0x00e5ff },
   // `dart`: its shots are drawn by bolts.js, and its gun by bike-gun.js
-  bolts: { name: 'PLASMA BOLTS', kind: 'rocket', bolt: true, dart: true, sound: 'plasma', reload: 130, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff1ae0 },
+  bolts: { name: 'PLASMA BOLTS', kind: 'rocket', bolt: true, dart: true, sound: 'plasma', reload: 87, speed: 75, damage: 11, radius: 1.1, push: 1, self: 0, burst: 24, refill: 4000, open: true, colour: 0xff1ae0 },
 };
 // where barrel n of a gun with a `grid` is, as metres [right, up] of the middle: from the top left, row by row
 export function barrel({ grid: [across, down, wide, high] }, n) { return [(n % across - (across - 1) / 2) * wide, ((down - 1) / 2 - Math.floor(n / across)) * high]; }
@@ -31,7 +31,11 @@ export function beside(w, n, d, mid) {
   const [x, y] = barrel(w, n), l = Math.hypot(d[0], d[2]) || 1, r = [-d[2] / l, 0, d[0] / l], u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]];
   const out = Math.hypot(x, y), way = r.map((v, i) => (v * x + u[i] * y) / out), far = Math.min(out, Math.max(0, S.rayWorld(mid, way) - 0.05)); return mid.map((v, i) => v + way[i] * far);
 }
-export const BOOST = 2.6, REFILL = 5; // seconds a full boost lasts, and takes to fill again
+export const BOOST = 5.2, REFILL = 5; // seconds a full boost lasts, and takes to fill again. It fills whenever the bike does not boost, from whatever is left
+const AGAIN = 0.2; // run empty with the button still held, it boosts again by itself at this much of a full one; let go and pressed, at once
+// When a gun that was ready at `ready` and fires at `now` is ready again. Shots go out only when a frame is drawn, so most are a little late.
+// That little is taken off the next wait: otherwise 87 ms would be 100 at 60 frames a second. Not after a rest, when there is nothing to make up.
+export const again = (ready, now, wait) => (now - ready < Math.min(wait, 34) ? ready : now) + wait;
 export const REACH = 3.6; // how near someone must be to get in, from the vehicle's middle
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -62,7 +66,7 @@ export function drive(c, input, dt, others = [], help = null) {
   c.boosting = false;
   if (K.hover) {
     // it slides over the ground: any direction at once, with the nose following where the driver looks
-    const boost = c.boosting = !!input?.jump && c.fuel > 0 && !c.dry; if (!input?.jump) c.dry = false;
+    if (!input?.jump || c.fuel >= AGAIN) c.dry = false; const boost = c.boosting = !!input?.jump && c.fuel > 0 && !c.dry;
     c.fuel = boost ? Math.max(0, c.fuel - dt / BOOST) : Math.min(1, c.fuel + dt / REFILL); if (c.fuel === 0) c.dry = true;
     if (boost && !len) { [dx, dz] = ahead(c.yaw); bend(); }
     const top = boost ? K.boost : K.top * push, pull = (input ? (boost ? K.pull * 1.4 : len ? K.pull : 16) : 9) * (c.ground ? 1 : 0.45) * dt;
