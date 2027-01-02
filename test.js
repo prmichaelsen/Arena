@@ -423,9 +423,11 @@ console.log('physics ok');
     { // hit by every gun: it shows, it pushes, and nobody dies
       const p = of('gun:rail');
       for (const w of Object.keys(S.WEAPONS)) {
+        const was = p.hp, n = hits.length; for (let i = 0; i < 4 && hits.length === n; i++) { // it walks, so a slow shot may miss it once
         p.p = [0, 0.01, -45]; p.v = [0, 0, 0]; pass(0.1); // away from the others, who might catch the shot
-        const was = p.hp, n = hits.length; me.p = [p.p[0], p.p[1] + 0.01, p.p[2] + 5]; me.dash = null; me.ready = 0; me.cool = {}; me.hold = w; if (S.WEAPONS[w].ammo) me.ammo[w] = 5;
-        sim.message(id, { t: 'fire', w, d: [0, (1 - S.EYE) / 5, -1] }); pass(0.4); assert(p.hp < was && hits.length > n && !p.dead, `${w} does nothing to ${p.name}`);
+        me.p = [p.p[0], p.p[1] + 0.01, p.p[2] + 5]; me.dash = null; me.ready = 0; me.cool = {}; me.hold = w; if (S.WEAPONS[w].ammo) me.ammo[w] = 5;
+        sim.message(id, { t: 'fire', w, d: [0, (1 - S.EYE) / 5, -1] }); pass(0.4); }
+        assert(p.hp < was && hits.length > n && !p.dead, `${w} does nothing to ${p.name}`);
       }
       if (st.cars?.list.length) { // run over at full speed: thrown and hurt, not killed
         me.p = [0, 0.01, 60]; pass(1); const c = st.cars.list[0], was = p.hp; p.p = [0, 0.01, -45]; p.v = [0, 0, 0]; c.p = [0, 0.05, -39]; c.v = [0, 0, -25]; pass(0.6); assert(p.hp < was && !p.dead, `run over, it lost ${was - p.hp}`);
