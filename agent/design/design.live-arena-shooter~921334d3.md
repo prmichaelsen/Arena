@@ -25,7 +25,7 @@ summary: >
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
-  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, creature-solid.js, scythe crab, larva, Firefight, Firefight test yard on dev only, trial-levels.js, ARENA_TRIALS; the Sandbox's second yard),
+  creatures that hunt, feed, bite and leap (creature-mind.js, creature-paths.js, creature-solid.js, creature-give-up.js, somebody on a ledge holds up no wave, scythe crab, larva, Firefight, Firefight test yard on dev only, trial-levels.js, ARENA_TRIALS; the Sandbox's second yard),
   the assault rifle's crosshair that widens with its spread (rifle-sight.js, reticle, three gaps, accuracy),
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
@@ -942,6 +942,13 @@ a red bar that has to be jumped, is a second yard where they attack.
 
 - **Hunters and feeders.** A hunter goes for the nearest person. A feeder goes to
   a place the mode gives it and stays, and turns on whoever comes within 9 m.
+- **Nobody holds up a firefight from a ledge.** When three ways in a row did not
+  lead to somebody, which takes about 4 s, a creature leaves them be for 10 s and
+  goes for the nearest person it can get to. When there is nobody like that, a
+  hunter goes to the vein's front and feeds it. Every 10 s it asks whether there
+  is a way to them now, without leaving the vein. Somebody in the air or in a
+  vehicle is given up after 10 s. It still leaps at whoever it sees within its
+  leap. In the Sandbox's yards nobody is given up (`creature-give-up.js`).
 - **They go only where they fit.** Ways are worked out for each stage's size. The
   crab takes no tunnel 4 m wide. It bends its tail down under a roof of 5 m, and
   then it is 4 m high. Only larvae use the crouch tunnels; the leaper would fit,
@@ -962,7 +969,8 @@ a red bar that has to be jumped, is a second yard where they attack.
 
 `creature-mind.js` has what they do, `creature-paths.js` their ways, and
 `test-creature-hunt.js` tests both. `creature-solid.js` keeps them out of walls and
-roofs, tested by `test-creature-solid.js`.
+roofs, tested by `test-creature-solid.js`, and `test-creature-give-up.js` tests whom
+they leave alone.
 
 ## Live updates
 

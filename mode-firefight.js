@@ -7,7 +7,7 @@
 // summary: >
 //   ArenaCraft's match mode `firefight`, on the server: everybody together against waves of creatures, which come out of a level's nests and feed a vein until it
 //   reaches what the defenders hold. Who comes out when and where, the vein's front, growth into the next stage, lives shared by the team, bots that fill a small
-//   team, and creatures that are cut off. Also: mode-firefight.js, feeders, hunters, no lives left, out until the wave ends, standin, helper bots, empty match,
+//   team, creatures that are cut off, and hunters that feed while they can get to nobody. Also: mode-firefight.js, feeders, hunters, no lives left, out until the wave ends, standin, helper bots, empty match,
 //   cut off creature goes back to its nest, won, lost by the vein, `firefight` messages.
 // rationale: >
 //   One file holds how the mode plays; its numbers are in public/firefight.js and what a creature does in creature-mind.js.
@@ -20,7 +20,7 @@
 //   - "arenacraft firefight mode server"
 // @scry.entry.end
 // Firefight: the people of the room, with bots beside them, against waves of creatures. A wave is an amount of health, shared out over the stages (public/firefight.js). Of
-// every two creatures one goes to the front of the vein and feeds it, and the other hunts. Won when the last wave is cleared; lost when the vein has reached the end of its
+// every two creatures one goes to the front of the vein and feeds it, and the other hunts; one that can get to nobody feeds too. Won when the last wave is cleared; lost when the vein has reached the end of its
 // line, or when everybody is down and the team has no lives left.
 //   st.m: wave (0 before the first), rest: when the pause ends, or 0 in a wave; front: metres; lives; left: the stages still to come out; down: who waits for the wave to end;
 //   did: { id: [creatures slain, health taken] }. st.fire: the room's own NUMBERS, those that are not normal.
@@ -95,7 +95,8 @@ export function firefight(st, { here, fighters, human, beasts, add, cast, level,
       if (!all.length) { if (m.wave) return end('empty'); m.rest = now + set.pause * 1000; return; } // it begins when somebody is there
       const at = front(), was = m.front, near = long * 0.75;
       for (const b of foes) {
-        if (b.job) { b.job.at = at; if (flat(b.p, at) < FEEDS && Math.abs(b.p[1] - at[1]) < 4) m.front += KINDS[b.beast].feeds / 60 * dt; }
+        (b.job ?? (b.spare ??= {})).at = at; // a hunter feeds too while there is nobody it can get to, so that somebody on a ledge does not hold up the match
+        if (b.job || b.ai.idle) { if (flat(b.p, at) < FEEDS && Math.abs(b.p[1] - at[1]) < 4) m.front += KINDS[b.beast].feeds / 60 * dt; }
         grow(b, at, dt);
       }
       free(foes, at, now); m.top = Math.max(m.top, m.front); if (was < near && m.front >= near) say('near');

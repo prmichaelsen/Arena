@@ -124,7 +124,7 @@ const quiet = (g) => { g.run(PAUSE + 0.1); for (const p of g.foes()) delete g.st
   for (const k of all) { const g = room({}), id = g.join('Ann'); g.hold.set(id, FAR); quiet(g); g.m.left = []; const p = proto(g, k); Object.assign(p, { p: [20, -4.95, 50], job: { at: [0, 0, 0] }, hp: KINDS[k].hp - 7 }); g.st.players[p.id] = p; g.run(8); assert(p.p[1] < -3 && !g.m.freed, `${k}: at ${p.p}`); g.run(8, () => { if (g.m.freed) g.stop = true; }); assert.equal(g.m.freed, 1, `the ${k} stays in the pit`); assert(flat(p.p, plain.nests[0].p) < 6 && p.p[1] > -0.5); assert.equal(p.hp, KINDS[k].hp - 7);
     g.run(5); assert.equal(g.m.wave, 1); g.kill(p, id); g.run(0.2); assert.equal(g.told('clear').length, 1, 'the wave does not end'); }
   // somebody who stands where no creature gets to is no such case
-  const g = room({}), id = g.join('Ann'); g.hold.set(id, [20, -4.95, 50]); quiet(g); const p = proto(g, 'small'); g.st.players[p.id] = p; g.run(25); assert.equal(p.ai.all, false, 'it should find no way to her'); assert.equal(g.m.freed, 0);
+  const g = room({}), id = g.join('Ann'); g.hold.set(id, [20, -4.95, 50]); quiet(g); const p = proto(g, 'small'); g.st.players[p.id] = p; g.run(25); assert(p.ai.idle && flat(p.p, along(plain.vein, g.m.front)) < 8, 'it should find no way to her and feed'); assert.equal(g.m.freed, 0);
   console.log('nothing holds up a wave');
 }
 { // one person who only runs round the level, or round the vein's front, loses it to the vein

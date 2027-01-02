@@ -5,9 +5,9 @@
 // weight: 0.6
 // tags: ["topic:arenacraft", "arenacraft", "topic:creature", "creature", "firefight", "creature-ai", "hunter", "feeder"]
 // summary: >
-//   What ArenaCraft's creatures do in a match: hunters go for the nearest person, feeders go to a place and stay there until somebody comes within 9 m. They
+//   What ArenaCraft's creatures do in a match: hunters go for the nearest person, feeders go to a place and stay there until somebody comes within 9 m. Whoever they cannot get to they leave alone for a while (creature-give-up.js). They
 //   find their way for their size, raise a blade before they bite, leap at whoever they see, keep off edges and out of each other. Also: creature-mind.js, hunt,
-//   feed, job, bite, leap, wind-up, raised blade, blind larva, feels within 9 m, stuck, separation, monster AI, edge guard, WARY.
+//   feed, job, bite, leap, wind-up, raised blade, blind larva, feels within 9 m, stuck, separation, monster AI, edge guard, WARY, gives up somebody on a ledge, spare, idle, aim.
 // rationale: >
 //   Bots fight like people, from afar and with guns; a creature only has to get there and bite, so it has a small file of its own.
 // applies: >
@@ -19,12 +19,14 @@
 //   - "creature stuck edge leap bite arenacraft"
 // @scry.entry.end
 // What a creature does that is not only walking about in a pen (creatures.js). Its notes are in p.ai, and its job in p.job, which a match mode sets:
-//   nothing            a hunter: it goes for the nearest person
+//   nothing            a hunter: it goes for the nearest person it can get to
 //   { at: [x, y, z] }  a feeder: it goes there and stays, and turns on whoever comes within WARY metres. `at` may move.
+// p.spare, { at }, is where a hunter feeds while there are people but none that it can get to (creature-give-up.js); p.ai.idle says that it is so.
 import * as S from './public/shared.js';
 import { kindOf } from './creatures.js';
 import { below, floorFor, walk } from './creature-paths.js';
 import { inside } from './creature-solid.js';
+import { again, aloft, due, leave, left, tried } from './creature-give-up.js';
 
 export const SIGHT = 45, FEEL = 9; // metres: from where they see somebody, and from where a blind one notices them, also behind a wall
 export const WARY = 9, CALM = 13;  // a feeder turns on who is this near, and lets go of who is this far both from itself and from its place: the way to them may lead it round a wall
@@ -98,16 +100,31 @@ export function creatureMind(ctx) {
     }
     return Math.hypot(x, z) > 0.15 ? [x, z] : [0, 0];
   }
-  // whom it is after: the nearest person, or for a feeder whoever comes too near. `yard`: only who is in there counts
-  function choose(p, k, yard) {
-    const a = p.ai, was = a.prey; let best = null, near = Infinity;
-    for (const q of ctx.people()) { if (!ctx.here(q) || (yard && !yard(q.p))) continue; const d = Math.hypot(...q.p.map((v, i) => v - p.p[i])); if (d < near) { near = d; best = q; } }
+  const inReach = (p, k, q) => !!k.bite && edge(p, k, q) < k.bite.reach && level_(p, k, q) && inView(p, k, q);
+  // Can it get to somebody it had given up? He is in reach of its blade, or close by with nothing between, or there is a way to him now
+  function canAgain(p, k, q, now) {
+    const a = p.ai, body = bodyOf(k); if (inReach(p, k, q) || (!aloft(q) && flat(p.p, q.p) < WARY && walk(p.p, q.p, body, body.half + body.reach))) return true;
+    if (!p.ground || !due(a, q, now)) return false; const got = route(p, k, q.p); if (got === undefined) return false; if (got?.all) return true; leave(a, q, now); return false;
+  }
+  // whom it is after: the nearest person it has not given up, or for a feeder whoever comes too near. `yard`: only who is in there counts, and nobody is given up
+  // idle: there are people, but none it can get to. aim: one it has given up but sees within its leap
+  function choose(p, k, yard, now) {
+    const a = p.ai, was = a.prey; let best = null, near = Infinity, cut = false, close = k.leap && !k.blind ? k.leap.far : -Infinity; a.aim = undefined;
+    for (const q of ctx.people()) {
+      if (!ctx.here(q) || (yard && !yard(q.p))) continue; const d = Math.hypot(...q.p.map((v, i) => v - p.p[i]));
+      if (left(a, q)) { if (!canAgain(p, k, q, now)) { cut = true; const e = edge(p, k, q); if (e <= close && inView(p, k, q)) { close = e; a.aim = q.id; } continue; } again(a, q); a.plan = 0; }
+      if (d < near) { near = d; best = q; }
+    }
+    a.idle = !best && cut;
     if (best && p.job && near > WARY && !(was === best.id && Math.min(near, Math.hypot(...best.p.map((v, i) => v - p.job.at[i]))) < CALM)) best = null;
     a.prey = best?.id; return best;
   }
-  function plan(p, k, to, now) {
-    const a = p.ai, map = ctx.map(); if (!map) return; if (ctx.step() !== step) { step = ctx.step(); spent = 0; } if (spent >= ROUTES) { a.plan = now; return; }
-    spent++; a.plan = now + REPLAN + Math.random() * 300; const got = ctx.still(() => map.way(p.p, to, bodyOf(k))); a.path = got?.path ?? null; a.all = !!got?.all;
+  // the way to somewhere, null when there is none, or undefined when it cannot be worked out in this step
+  function route(p, k, to) { const map = ctx.map(); if (!map) return undefined; if (ctx.step() !== step) { step = ctx.step(); spent = 0; } if (spent >= ROUTES) return undefined; spent++; return ctx.still(() => map.way(p.p, to, bodyOf(k))); }
+  // prey: whom the way is to, if he may be given up
+  function plan(p, k, to, now, prey) {
+    const a = p.ai, got = route(p, k, to); if (got === undefined) { a.plan = now; return; } a.plan = now + REPLAN + Math.random() * 300; a.path = got?.path ?? null; a.all = !!got?.all;
+    if (prey && tried(a, prey, a.all || inReach(p, k, prey), now)) { a.path = null; a.plan = a.look = 0; } // somebody else, or the vein, from the next step on
   }
   // the next place to go on its way
   function next(p, k, now) {
@@ -136,34 +153,34 @@ export function creatureMind(ctx) {
   // One step of a creature that hunts or feeds. yard(at), for one of a level's wild pens: whether a place is where it hunts, and only who is there counts; home: where it goes
   // back to when nobody is there, or null when it is at home. Returns false when it has nothing to do then, for its pen to walk it about
   return function act(p, dt, now, yard, home) {
-    const k = kindOf(p), a = p.ai, body = bodyOf(k); if (k.stoop) p.tall = S.blocked([p.p[0], p.p[1] + 0.02, p.p[2]], k.body.tall + 0.1, k.body.half + 0.4) ? k.stoop : k.body.tall; // its tail goes down under a low roof
+    const k = kindOf(p), a = p.ai, body = bodyOf(k); let job = p.job ?? (a.idle ? p.spare : undefined); if (k.stoop) p.tall = S.blocked([p.p[0], p.p[1] + 0.02, p.p[2]], k.body.tall + 0.1, k.body.half + 0.4) ? k.stoop : k.body.tall; // its tail goes down under a low roof
     apart(p, k, dt);
     if (now >= (a.look ?? 0)) { // a few times a second
-      a.look = now + THINK * (0.8 + Math.random() * 0.4); const q = choose(p, k, yard); a.way = null; a.sees = false;
+      a.look = now + THINK * (0.8 + Math.random() * 0.4); const q = choose(p, k, yard, now); a.way = null; a.sees = false; job = p.job ?? (a.idle ? p.spare : undefined);
       if (q) {
         const d = Math.hypot(...q.p.map((v, i) => v - p.p[i])); a.sees = d < (k.blind ? FEEL : SIGHT) && inView(p, k, q);
         const at = q.ground === false || q.car ? under(q.p) : q.p; if (at) a.goal = [...at];
         if (a.sees && a.goal && walk(p.p, a.goal, body, body.half + body.reach)) { a.way = 'prey'; a.path = null; }
-      } else if (p.job ?? home) { a.goal = p.job?.at ?? home; if (flat(a.goal, p.p) < 14 && walk(p.p, a.goal, body, body.half + AT)) { a.way = 'job'; a.path = null; } }
+      } else if (job ?? home) { a.goal = job?.at ?? home; if (flat(a.goal, p.p) < 14 && walk(p.p, a.goal, body, body.half + AT)) { a.way = 'job'; a.path = null; } }
       else a.goal = null;
       if (!a.goal && yard) return false;
     }
-    const q = a.prey !== undefined ? ctx.who(a.prey) : null, prey = q && ctx.here(q) ? q : null; if (!prey && !p.job && yard && !home) return false;
+    const q = a.prey !== undefined ? ctx.who(a.prey) : null, prey = q && ctx.here(q) ? q : null; if (!prey && !job && yard && !home) return false;
     // its bite: the blade goes up, and comes down a moment later on whoever is still in reach
-    const inReach = (q) => edge(p, k, q) < k.bite.reach && level_(p, k, q) && inView(p, k, q);
     if (p.up) {
       if (prey) face(p, prey.p, dt); go(p, k, 0, 0, dt, now); if (now < p.up) return true;
-      p.up = 0; a.bite = now + k.bite.every; if (prey && inReach(prey)) ctx.hurt(prey, k.bite.damage, p, 'BITE'); return true;
+      p.up = 0; a.bite = now + k.bite.every; if (prey && inReach(p, k, prey)) ctx.hurt(prey, k.bite.damage, p, 'BITE'); return true;
     }
-    if (prey && k.bite && p.ground && now >= (a.bite ?? 0) && inReach(prey)) { p.up = now + k.bite.raise; go(p, k, 0, 0, dt, now); return true; }
+    if (prey && p.ground && now >= (a.bite ?? 0) && inReach(p, k, prey)) { p.up = now + k.bite.raise; go(p, k, 0, 0, dt, now); return true; }
     if (prey && !k.blind && a.sees && leapAt(p, k, prey, now, yard)) { face(p, prey.p, 1); S.move(p, { f: 0, s: 0, jump: false, yaw: p.yaw }, dt); return true; }
+    const aim = a.aim !== undefined ? ctx.who(a.aim) : null; if (aim && ctx.here(aim) && leapAt(p, k, aim, now, yard)) { again(a, aim); a.look = 0; face(p, aim.p, 1); S.move(p, { f: 0, s: 0, jump: false, yaw: p.yaw }, dt); return true; } // it may get to him that way
     if (!p.ground || !k.run || !a.goal) { go(p, k, 0, 0, dt, now); return true; }
     // on its way: straight at it, or from place to place
     let to = null;
     if (a.way === 'prey' && prey) to = edge(p, k, prey) > (k.bite ? k.bite.reach * 0.6 : 0.5) ? prey.p : null;
-    else if (!prey && p.job && flat(p.job.at, p.p) < body.half + AT && Math.abs(p.job.at[1] - p.p[1]) < 2.5) to = null;
+    else if (!prey && job && flat(job.at, p.p) < body.half + AT && Math.abs(job.at[1] - p.p[1]) < 2.5) to = null;
     else if (a.way === 'job') to = a.goal;
-    else { if (now >= (a.plan ?? 0)) plan(p, k, a.goal, now); to = next(p, k, now); }
+    else { if (now >= (a.plan ?? 0)) plan(p, k, a.goal, now, yard ? null : prey); to = next(p, k, now); }
     const wants = !!to; if (wants && a.aside && now < a.aside.until) { face(p, to, dt); go(p, k, ...a.aside.to, dt, now); loose(p, k, now, wants); return true; }
     if (to) { face(p, to, dt); go(p, k, ...round(p, k, to[0] - p.p[0], to[2] - p.p[2]), dt, now); } else { if (prey) face(p, prey.p, dt); go(p, k, 0, 0, dt, now); }
     loose(p, k, now, wants); return true;
