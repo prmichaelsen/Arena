@@ -832,8 +832,8 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   Mirewood and the Sandbox do not, so one team may have it a little easier there.
   On Sirocco they stand inside the bunkers, where the corridors of the lower
   floor cross, at the originator's word. On Sunder they stand 14 m up, also at
-  the originator's word: magenta's on the ledge along the Dam in the west, and cyan's on
-  the wide deck of the pink tower in the east.
+  the originator's word: magenta's on the wide deck of the pink tower in the east, and
+  cyan's on the ledge along the Dam in the west, the orange side.
 
 ## Players, bots and the big screen
 

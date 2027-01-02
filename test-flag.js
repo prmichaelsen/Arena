@@ -131,7 +131,7 @@ const shot = (a, by, who) => { put(by, [who.p[0], 0.01, who.p[2] + 10]); who.hp 
   assert(home >= 8, `bots brought home ${home}`); console.log(`bots on every level, 100 s each: ${took} flags taken, ${home} brought home`);
 }
 { // on Sunder they stand 14 m up, where the originator put them, on flat floor, and a bot alone gets up the Dam's open stair and home with one. It once took the steps ahead for a gap
-  const l = S.allLevels(level).find((x) => x.id === 'sunder'); S.setLevel(l); assert.deepEqual(flags('sunder').map((f) => f.p), [[-110, 14, -9], [108, 14, -11]]);
+  const l = S.allLevels(level).find((x) => x.id === 'sunder'); S.setLevel(l); assert.deepEqual(flags('sunder').map((f) => f.p), [[108, 14, -11], [-110, 14, -9]]);
   for (const { p } of flags('sunder')) for (let i = 0; i < 24; i++) for (const r of [1.2, 2.5, 3]) { const [x, z] = [p[0] + Math.sin(i * Math.PI / 12) * r, p[2] + Math.cos(i * Math.PI / 12) * r]; assert(floorAt(x, 14, z, 1.5) === 14 && !S.blocked([x, 14.05, z]), `no flat floor at ${x}, ${z}`); }
   const home = [0, 0]; for (let k = 0; k < 4; k++) { const a = arena(level, { level: 'sunder', mode: 'flag', bots: 1 }); a.run(1); const b = Object.values(a.st.players).find((p) => p.bot); b.team = k % 2; a.run(100); for (const m of a.said('flag', 'score')) home[1 - m.team]++; assert(a.said('flag', 'score').length >= 2, `a bot alone on Sunder brought home ${a.said('flag', 'score').length} in 100 s`); }
   assert(home[0] > 1 && home[1] > 1, `magenta ${home[0]}, cyan ${home[1]}`);
