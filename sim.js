@@ -7,6 +7,7 @@ import { DRAIN, SUNK, drained } from './public/death-bog.js';
 import { lockOn, wayOf } from './public/bend.js';
 import { HEAD, headOf } from './public/head.js';
 import { graph, leap, route, walkable, onShelf, runsAt } from './paths.js';
+import { detour } from './detour.js';
 import { crawl } from './crawl.js';
 import { blastCrates } from './crates.js';
 import { motorPool } from './cars.js';
@@ -677,13 +678,15 @@ export function create(st, level, { send, cast }) {
       if (given && !home && !a.there) shake(b, now);
       const stuck = !a.crawl && !home && !back && !a.stood && a.last && len(sub(a.last, b.p)) < 0.5 && b.ground;
       a.last = [...b.p]; a.stood = false;
-      a.jump = stuck || (a.foe && !b.swift && Math.random() < (skill.jump ?? 0.15)); // with speed a jump goes 34 m, too far to dodge with
+      const round = stuck && a.going && detour(b, now, () => routes(!!a.duty || given)); // something in its way: it goes round that, to the same goal as before
+      a.jump = (stuck && !round) || (a.foe && !b.swift && Math.random() < (skill.jump ?? 0.15)); // with speed a jump goes 34 m, too far to dodge with
       // someone sniping has somewhere to be: its perch, or the nearest fighter
       let prey = null;
       if (camps && !home) prey = a.perch;
       if (rushes) { const e = st.players[a.foe] ?? all().filter((e) => e !== b && !prop(e) && here(e) && !mates(e, b)).sort((p, q) => len(sub(p.p, b.p)) - len(sub(q.p, b.p)))[0]; if (e && drop(...e.p) < 20) prey = [e.p[0], e.p[1] - drop(...e.p), e.p[2]]; }
       if (a.duty && !a.there) prey = a.duty.p;
-      if (a.duty && a.there) { // it is where it should be: it moves about there
+      if (round) a.jump = false;
+      else if (a.duty && a.there) { // it is where it should be: it moves about there
         a.path = null; const at = a.duty.p, turn = Math.random() * 2 * Math.PI, r = a.duty.r * 0.7 * Math.sqrt(Math.random());
         if (!a.goal || now > a.goalEnd || Math.hypot(a.goal[0] - b.p[0], a.goal[2] - b.p[2]) < 0.8) { a.goal = a.duty.hold ? elsewhere(b, a.duty.hold) : [at[0] + Math.sin(turn) * r, at[1], at[2] + Math.cos(turn) * r]; a.goalEnd = now + 1500; }
       } else if (a.crawl) a.jump = false; // in a low tunnel: first out at the far end
@@ -766,6 +769,7 @@ export function create(st, level, { send, cast }) {
       // input gives a direction, not a speed, so slow is letting go of the key above 40% of a run
       input.f = 0; input.s = foe && Math.hypot(b.v[0], b.v[2]) < S.SPEED * 0.4 ? a.strafe || 1 : 0; input.jump = false;
     }
+    a.going = !!on && want === step; // along its route
     a.to = !a.want && on ? Math.max(0.3, Math.hypot(step[0] - b.p[0], step[2] - b.p[2])) : 0;
     if (want) { // run there while still facing the enemy
       const dx = want[0] - b.p[0], dz = want[2] - b.p[2], s = Math.sin(b.yaw), c = Math.cos(b.yaw), l = Math.hypot(dx, dz) || 1;

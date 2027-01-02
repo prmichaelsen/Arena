@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import * as V from './public/vehicles.js';
 import { RAMPS, HALF_X, HALF_Z, inset } from './sirocco-ground.js';
-import { graph } from './paths.js';
+import { graph, route } from './paths.js';
 import { create } from './sim.js';
 import level from './level.js';
 
@@ -49,8 +49,12 @@ for (const pad of l.pads) { // each pad lands its rider where it is aimed
   for (let i = 0; i < 125 * 6; i++) { if (S.move(e, { f: 0, s: 0, jump: false, yaw: 0 }, 1 / 125) === 'pad') thrown = true; if (thrown && e.ground) break; }
   assert(thrown && Math.hypot(e.p[0] - pad.to[0], e.p[2] - pad.to[2]) < 3 && Math.abs(e.p[1] - pad.to[1]) < 2, `the pad at ${pad.p} lands at ${e.p}`);
 }
-{ // bots come to a point of their way up to 1.3 m beside it and at a run. Nothing may catch them there: in Capture the Flag they ran into a boulder's corner
-  // by the mesa's foot (22.8, 0.3, -11.9), turned back and came again, and did the same at the foot of a flank further north (2027-01-02)
+{ // boulders are cover that players count on: they stay where they are, also when bots stick at one. The bots have to get round them (below)
+  for (const [x, z, wide, deep] of [[19.6, -9.4, 5.1, 4.3], [156.9, -95.5, 3, 3.1], [93.4, -59.9, 2.5, 2.4], [48.8, -83, 3.8, 4], [59.6, 55.5, 5.9, 6.1]]) for (const s of [1, -1]) // the five pairs that stood elsewhere for two hours on 2027-01-02
+    assert(l.boxes.some((b) => [[x * s, wide, 0], [z * s, deep, 2]].every(([at, size, c]) => Math.abs((b.min[c] + b.max[c]) / 2 - at) < 0.1 && Math.abs(b.max[c] - b.min[c] - size) < 0.1)), `the boulder at ${x * s}, ${z * s} is not there`);
+}
+{ // bots come to a point of their way up to 1.3 m beside it and at a run. Nothing may hold them up at the foot of a slope: at one further north they
+  // ran into a corner, turned back and came again (2027-01-02)
   S.setLevel({ ...l, pads: [] });
   // where someone is held up on the way through `pts`, or null
   const run = (from, pts) => {
@@ -62,9 +66,6 @@ for (const pad of l.pads) { // each pad lands its rider where it is aimed
     }
     return e.p.map((v) => +v.toFixed(1));
   };
-  for (const s of [1, -1]) for (const [way, starts] of [[[30, 18, 6], [[42, -12], [32, 6], [28, 10], [20, 5], [33, 16]]], [[6, 18, 30], [[-6, -12], [-3, -1], [0, 0], [10, 3]]]]) for (const [x, z] of starts) { // past the boulder, along z = -12
-    const on = (x, z) => [x * s, G.height(x * s, z * s), z * s], held = run(on(x, z), way.map((x) => on(x, -12))); assert(!held, `from ${x * s}, ${z * s} past the boulder: held up at ${held}`);
-  }
   for (const [i, a] of g.nodes.entries()) for (const j of g.links[i]) { // up every slope, from nine places round its foot
     const b = g.nodes[j]; if (b[1] - a[1] < 2.5 || Math.abs(a[0]) > 118 || l.pads.some((q) => Math.hypot(q.p[0] - a[0], q.p[2] - a[2]) < 1.5)) continue; let n = 0, held = 0, where;
     for (const [x, z] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) { const p = [a[0] + x, G.height(a[0] + x, a[2] + z), a[2] + z]; if (Math.abs(p[1] - a[1]) > 1.2 || S.blocked([p[0], p[1] + 0.05, p[2]])) continue; n++; const h = run(p, [b]); if (h) { held++; where = h; } }
@@ -74,6 +75,28 @@ for (const pad of l.pads) { // each pad lands its rider where it is aimed
 }
 const real = Date.now; let now = 9e11; Date.now = () => now; // a time with clear air
 try {
+  { // Bots get past the boulder 0.5 m from the mesa's foot by themselves. They ran through that gap into its corner (22.8, 0.3, -11.9), took another goal, ran 14 m back
+    // and were sent in again, for up to 40 s in Capture the Flag (2027-01-02)
+    const st = { level: 'sirocco', bots: 1, driving: false }, sim = create(st, level, { cast() {}, send() {} }), tick = () => { now += 1000 / 60; sim.tick(1 / 60, now); };
+    for (let i = 0; i < 600 && !Object.keys(st.players).length; i++) tick();
+    const [bot] = Object.values(st.players), on = (x, z) => [x, G.height(x, z) + 0.02, z]; while (bot.dead) tick();
+    // from `from` to `to`, with the way it works out itself or with `path`: in how many seconds, and in how many of them it stood still
+    const go = (from, to, path) => {
+      Object.assign(bot, { p: [...from], v: [0, 0, 0], ammo: { shotgun: 9 }, ai: {} }); Object.assign(bot.ai, { goal: to, goalEnd: now + 30000, next: now + 250, last: null, path: path ?? route(g, from, to) });
+      let t = 0, still = 0; for (; Math.hypot(bot.p[0] - to[0], bot.p[2] - to[2]) > 2 && t < 20; t += 1 / 60) { tick(); if (t > 0.5 && bot.ground && Math.hypot(bot.v[0], bot.v[2]) < 2) still += 1 / 60; if (bot.ai.goal !== to) return { t, still, lost: bot.p.map((v) => +v.toFixed(1)) }; }
+      return { t, still };
+    };
+    let n = 0, slow = 0, still = 0;
+    for (const s of [1, -1]) for (const [one, two] of [[[[42, -12], [32, 6], [36, -8], [33, 0], [40, -5]], [[6, -12], [-3, -1], [0, 0], [4, -5]]]]) for (const a of one) for (const b of two) for (const [from, to] of [[a, b], [b, a]]) {
+      const r = go(on(from[0] * s, from[1] * s), on(to[0] * s, to[1] * s)); n++; slow = Math.max(slow, r.t); still += r.still;
+      assert(!r.lost && r.t < 8 && r.still < 0.7, `a bot from ${from.map((v) => v * s)} to ${to.map((v) => v * s)} past the boulder: ${JSON.stringify(r)}`);
+    }
+    for (const s of [1, -1]) for (const [x, z] of [[23, -11.6], [23.4, -11.2], [24, -10.5], [23, -9]]) { // sent at the gap, and already at the boulder: it goes round it, to where it was going
+      const to = on(6 * s, -12 * s), r = go(on(x * s, z * s), to, [on(18 * s, -12 * s), to]);
+      assert(!r.lost && r.t < 8, `a bot that has run into the boulder at ${x * s}, ${z * s}: ${JSON.stringify(r)}`);
+    }
+    console.log(`bots past the boulder: ${n} ways, the slowest in ${slow.toFixed(1)} s, held up for ${still.toFixed(1)} s in all`);
+  }
   { // someone gets into each vehicle and drives it out of the base and round the loop, whatever the host's Vehicles setting
     for (const [i, v] of l.vehicles.entries()) {
       const sent = [], st = { level: 'sirocco', bots: 0 }, sim = create(st, level, { cast() {}, send: (id, m) => sent.push(m) }), { id } = sim.join('Ann', 'Ann-0123456789abcdef'); sim.enter(id, false);

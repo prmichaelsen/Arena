@@ -18,9 +18,9 @@ const ATTACK = 4, DEFEND = 2; // seconds
 // Sunder's B, up on a platform with two walkways to it, is a long way for attackers.
 const OTHERS = { 'sunder B': [5, 3.2], 'moonshot A': [7.5, 4], 'moonshot C': [7.5, 4] };
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), down = (x, y, z) => S.rayWorld([x, y, z], [0, -1, 0]);
-// how far from s to p on foot, or Infinity
+// how far from s to p on foot, or Infinity: as people walk, while bots give a narrow gap a wide berth (`tight` in paths.js)
 export function onFoot(g, s, p) {
-  const from = [s[0], s[1] + 0.05, s[2]], way = route(g, from, p); if (!way || !walkable(from, way[1] ?? p)) return Infinity;
+  const from = [s[0], s[1] + 0.05, s[2]], way = route({ ...g, tight: new Set() }, from, p); if (!way || !walkable(from, way[1] ?? p)) return Infinity;
   return way.reduce((n, q, i) => n + Math.hypot(...q.map((v, k) => v - (i ? way[i - 1] : from)[k])), 0);
 }
 // room to stand and take a step to any side, and nothing there that does something to whoever starts on it

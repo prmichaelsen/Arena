@@ -57,6 +57,9 @@ when the ground or the circles of a level change.
 A `hidden` level, which nobody can choose, needs none of these. There are two: the tutorial's (`level-training.js`),
 and the plain one on which the firefight is tried (`level-firefight-yard.js`).
 
+When bots get stuck on a level, change the bots (`sim.js`, `paths.js`, `detour.js`), not the level. Cover, props and
+terrain are not moved or removed for them, unless the originator says so.
+
 A level with `nests` and a `vein` (`public/firefight.js`) has the match mode Firefight as well. `test-firefight.js` checks
 that each stage of the creature gets from its nest to the vein, and `node tools/firefight-bots.js <level>` plays whole
 matches on it. A new stage needs `feeds`, and a wave it comes in. The page draws the vein along the line and a ring with

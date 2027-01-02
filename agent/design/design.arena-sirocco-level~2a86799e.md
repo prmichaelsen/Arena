@@ -9,14 +9,15 @@ summary: >
   each base, a large human bunker set into the rock behind each, and clear
   air at all times. Has the layout, the bunker's floors and ways in and out,
   why the map is turned and not mirrored, what stands on each side and how
-  the sides serve the team modes. Also: bunker, trench, corridors, firing
+  the sides serve the team modes. Boulders are cover and stay where they are
+  when bots stick at one: the bots get changed. Also: bunker, trench, corridors, firing
   slits, gun deck, hatch, crow's nest, sniper, radar dish, crags, rock path,
   baked light, half hexagon front, wings, angled walls, prisms,
   sirocco-bunker.js, public/bunker.js, test-sirocco-bunker.js, sirocco-tunnel.js, bridge and tunnel into each base from the
   gullies, on foot only, land.drawn, Mirror Match, dunes, wadi, the Cut, mesas, gullies,
   side A, side B, sides, magenta base, cyan base, vehicles always on, no
   weather, sirocco-ground.js, level-sirocco.js, test-sirocco.js,
-  boulders, stuck bots, offWall, shut.
+  boulders, boulders as cover, stuck bots, detour.js, shut.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "sirocco", "desert", "topic:vehicles", "vehicles", "topic:fog", "fog", "topic:teams", "teams", "topic:bunker", "bunker"]
 rationale: >
   The ground is worked out from lists of shapes, and both halves come from
@@ -26,7 +27,8 @@ applies: >
   changing the Sirocco level, making a level with a side for each team,
   placing vehicles on a level, adding weather to a level, changing the
   bunkers at Sirocco's bases, building a room inside sloped ground,
-  moving a boulder on Sirocco, bots that stick on Sirocco, building a
+  moving or removing a boulder or other cover on Sirocco, bots that stick
+  on Sirocco, building a
   tunnel through sloped ground
 seeded_questions:
   - "How large is Sirocco, and what is where on it?"
@@ -39,6 +41,7 @@ seeded_questions:
   - "sirocco bunker base trench crow's nest"
   - "Why does nobody start inside Sirocco's bunkers?"
   - "Why did bots stick at a boulder on Sirocco?"
+  - "May a boulder on Sirocco be moved because bots stick at it?"
   - "Where does the tunnel into Sirocco's base come out, and why there?"
   - "How is a wall at an angle made in ArenaCraft, where boxes cannot turn?"
 extras:
@@ -295,9 +298,16 @@ rules, and those still go first. On their own, people start on both sides.
   into and driven off, the sides, the clear air, that nothing holds up a bot
   that comes running past the boulder or up a slope, and eight minutes of bots.
 - Boulders are strewn by fixed dice and keep off every way listed in `ways`.
-  Beside ground too steep to walk on, a boulder leaves a lane 3 m wide or leans
-  against the slope (`offWall`). In a gap of 1 m by the mesa's foot, at 22.8,
-  0.3, -11.9, bots ran into the boulder's corner, turned back and came again,
-  for up to 40 s in Capture the Flag (2027-01-02).
+- **When bots stick, the bots are changed, not the level.** No cover, prop or
+  terrain is moved or removed to suit them, unless the originator says so. In
+  the gap of 0.5 to 1 m between the mesa's foot and the boulder at 19.6, -9.4,
+  bots ran into the boulder's corner (22.8, 0.3, -11.9), turned back and came
+  again, for up to 40 s in Capture the Flag. On 2027-01-02 five pairs of
+  boulders were moved for that, and the originator had them put back: "The
+  boulders were fine where they were. In fact, it was actually a very nice bit
+  of cover." Now bots count a way on which they would run into something as
+  twice as long (`tight` in `paths.js`), and one that is held up goes round
+  what is in its way (`detour.js`). `test-sirocco.js` checks both, and that the
+  boulders stand where they did.
 - `shut` lists links between route points that bots do not take, because only
   a walker on the exact line gets up that slope.

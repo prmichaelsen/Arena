@@ -23,6 +23,14 @@ export function walkable(a, b, hop = 0, stairs = false) {
   return Math.abs(y - b[1]) < 1;
 }
 
+// Does somebody who is BESIDE metres to either side of a, as bots are when they turn to the next point, run into something on the way to b?
+const BESIDE = 1.2;
+export const floorAt = (x, y, z) => [x, y + 1.5 - S.rayWorld([x, y + 1.5, z], [0, -1, 0]), z];
+function catches(a, b) {
+  const l = flat(a, b) || 1, dx = (b[0] - a[0]) / l * BESIDE, dz = (b[2] - a[2]) / l * BESIDE;
+  return [1, -1].some((s) => { const p = floorAt(a[0] - dz * s, a[1], a[2] + dx * s); return Math.abs(p[1] - a[1]) < 1.2 && !S.blocked([p[0], p[1] + 0.05, p[2]]) && !walkable(p, b); });
+}
+
 // where a jump pad puts someone down, or null
 function landing(pad) {
   const e = { p: [pad.p[0], pad.p[1] + 0.05, pad.p[2]], v: [0, 0, 0], ground: false }, still = { f: 0, s: 0, jump: false, yaw: 0 };
@@ -74,10 +82,12 @@ export function graph(level) {
     for (let i = 0; i < n; i++) { const p = [(min[0] + max[0]) / 2, max[1], (min[2] + max[2]) / 2]; p[k] = min[k] + long * (i + 0.5) / n; node(p, 1); }
   }
   const hop = level.free ? S.SPEED * 2 * S.JUMP / S.GRAVITY * 0.55 : 0; // a bot at a run clears more than that (mindTheGap in sim.js)
-  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && !inside.has(i) && !inside.has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) link(i, j); }));
+  const auto = []; nodes.forEach((a, i) => nodes.forEach((b, j) => { if (i !== j && !links[i].has(j) && !inside.has(i) && !inside.has(j) && flat(a, b) < Math.max(24, hop + 9) && Math.abs(a[1] - b[1]) < (S.ground || level.free ? 14 : 3) && walkable(a, b, hop)) { link(i, j); auto.push([i, j]); } }));
+  // `tight`: links over sloped ground on which somebody who sets out a little beside their start runs into something, such as the corner of a boulder
+  const tight = new Set(); if (S.ground) for (const [i, j] of auto) if (catches(nodes[i], nodes[j])) tight.add(i * nodes.length + j);
   // `shut` of a level: [from, to], links that only a walker on the very line from one to the other gets along; bots come up to 1.3 m beside it
   for (const ends of level.shut ?? []) { const [i, j] = ends.map((p) => nodes.findIndex((q) => flat(p, q) < 1 && Math.abs(p[1] - q[1]) < 1)); links[i]?.delete(j); }
-  return { nodes, links, inside, crawls: level.crawls, slow: new Map(), low: level.low ?? -Infinity, pits: level.low !== undefined };
+  return { nodes, links, tight, inside, crawls: level.crawls, slow: new Map(), low: level.low ?? -Infinity, pits: level.low !== undefined };
 }
 
 // `hops` of a level: [from, to, jump], one way: down off an end, or with a jump over a gap. Should someone at p, whose next point is `next`, jump now?
@@ -89,9 +99,9 @@ export const onShelf = (at) => S.pads.some((q) => q.shelf && flat(q.p, at) < 1.1
 export const runsAt = (b, to) => !b.flung && b.v[0] * (to[0] - b.p[0]) + b.v[2] * (to[2] - b.p[2]) > 6 * flat(b.p, to);
 
 // The points nearest to p, nearest first, that can be walked to from it (or, with `back`, that lead to it).
-function join(g, p, back) {
+function join(g, p, back, not) {
   const line = inCrawl(g.crawls, p); // somebody in a low tunnel is at a point of that tunnel, and nobody else is
-  const all = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).filter(([, i]) => g.inside.get(i) === line).sort((a, b) => a[0] - b[0]), close = all.slice(0, g.pits ? 60 : 12);
+  const all = g.nodes.map((q, i) => [flat(p, q) + 3 * Math.abs(p[1] - q[1]), i]).filter(([, i]) => g.inside.get(i) === line && !not?.has(g.nodes[i])).sort((a, b) => a[0] - b[0]), close = all.slice(0, g.pits ? 60 : 12);
   if (line) return all[0][1];
   const first = (list, stairs) => list.find(([, i]) => (back ? walkable(g.nodes[i], p, 0, stairs) : walkable(p, g.nodes[i], 0, stairs)));
   // On sloped ground with buildings the nearest points may all be behind a wall: then from the middle of a flight of stairs, then further off. Without this a bot runs at the wall
@@ -119,9 +129,12 @@ const AGAINST = 30;
 // On a level with a `low`, a way over floors below that height counts as this many times longer: they go down there for something, not to pass through.
 const DOWN = 2;
 
-// The shortest way from one place to another as a list of points ending at `to`; null if there is none.
-export function route(g, from, to) {
-  const start = join(g, from), goal = join(g, to, true);
+// A `tight` link counts as this many times longer: bots go round the other side of a boulder, unless that is far.
+const TIGHT = 2;
+
+// The shortest way from one place to another as a list of points ending at `to`; null if there is none. `not`: points to keep away from.
+export function route(g, from, to, not) {
+  const start = join(g, from, false, not), goal = join(g, to, true);
   const cost = new Array(g.nodes.length).fill(Infinity), came = [], open = new Set([start]);
   const best = S.SPEED / (S.SPEED + Math.max(0, ...S.belts.map((b) => Math.hypot(...b.v)))), left = (i) => flat(g.nodes[i], g.nodes[goal]) * best; // never more than what is left really costs
   cost[start] = 0;
@@ -133,7 +146,8 @@ export function route(g, from, to) {
     }
     open.delete(at);
     for (const j of g.links[at]) {
-      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k])) * wade(g, at, j) * (Math.min(g.nodes[at][1], g.nodes[j][1]) < g.low ? DOWN : 1) / (g.inside.has(at) || g.inside.has(j) ? S.LOW_SPEED : 1);
+      if (not?.has(g.nodes[j]) && j !== goal) continue;
+      const c = cost[at] + Math.hypot(...g.nodes[j].map((v, k) => v - g.nodes[at][k])) * wade(g, at, j) * (g.tight.has(at * g.nodes.length + j) ? TIGHT : 1) * (Math.min(g.nodes[at][1], g.nodes[j][1]) < g.low ? DOWN : 1) / (g.inside.has(at) || g.inside.has(j) ? S.LOW_SPEED : 1);
       if (c < cost[j]) { cost[j] = c; came[j] = at; open.add(j); }
     }
   }
