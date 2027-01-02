@@ -75,6 +75,7 @@ import { swarms, RUSH, SWARM_LIFE } from './swarm.js';
 import { trails, TRAIL_LIFE } from './trail.js';
 import { cones } from './cone.js';
 import { wings } from './dash.js';
+import { dashMark } from './dash-mark.js';
 import { guide } from './guide.js';
 import { sniperShots, SNIPER_LIFE } from './sniper.js';
 import { muzzleFlashes } from './muzzle.js';
@@ -579,6 +580,7 @@ export function start(keep) {
     for (const at of own ? [b] : [a, b]) { const l = lights[lightAt++ % lights.length]; l.position.set(...at); l.color.set(0xffc8ff); l.intensity = 40 + 140 * k; }
   }
   const dashes = wings(scene); // the dash beam at work (dash.js)
+  const dashTo = dashMark(scene); // and where the next dash would end (dash-mark.js)
   // My own gun's muzzle: the one in front of me, or in third person the one in my soldier's hands.
   function muzzle() {
     const u = third() && people.get(myId)?.mesh?.userData, held = (u && (u.body?.held ?? u.held)) || gun;
@@ -1933,6 +1935,8 @@ export function start(keep) {
       if (id === myId) return !alive ? null : !third() ? { held: gun, k } : held ? { held, k, at: new THREE.Vector3(...me.p), up: lerp(1.08, 0.6, duck) } : null;
       return !held || w.dead || w.paused ? null : { held, at: w.mesh.position, up: lerp(1.08, 0.6, u.low || 0) };
     });
+    { const w = S.WEAPONS[weapon], set = w.kind === 'dash' && alive && !over && joined && !watching && !ride && !me.dash && usable(weapon) && now >= ready && now >= (cool[weapon] ?? 0); // the floor mark of the Dash Beam
+      dashTo.frame(dt, set ? { me, w, d: aimed().d, yaw, eye: camera.position.toArray() } : null); }
     for (const l of lights) l.intensity *= Math.exp(-8 * dt);
     blasts.frame(dt);
     itemMeshes.forEach((m, i) => { m.userData.gun?.show(S.items[i].gun, S.WEAPONS[S.items[i].gun]?.colour); m.rotation.y = now / 700; m.position.y = S.items[i].p[1] + 0.8 + Math.sin(now / 400 + i) * 0.12; });
