@@ -57,7 +57,7 @@ function wayOut(p, to, g, turn) {
 // `map`: gives the points and links of the level. Says whether it has somewhere new to go.
 export function detour(b, now, map) {
   const a = b.ai, next = a.path?.[0]; if (!S.ground || !next) return false;
-  const [x, y, z] = b.p, steep = [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].some(([i, j]) => S.ground.over(x + i, z + j) && S.ground.steep(x + i, z + j)) && y < S.ground.height(x, z) + WEDGED; // or right beside it
+  const [x, y, z] = b.p, steep = S.ground.over(x, z) && S.ground.steep(x, z) && y < S.ground.height(x, z) + WEDGED;
   const h = a.held, again = h && now - h.since < WITHIN && Math.hypot(...h.p.map((v, i) => v - b.p[i])) < PLACE; if (again) { if (++h.n > TRIES) return false; } else a.held = { p: [...b.p], since: now, n: 1 };
   const free = !steep && walkable(b.p, next); if (free && !again) return false; // the second time that is not believed, nor the point beside it: walkable() looks every 60 cm, which is too coarse for who is wedged
   const off = steep || again ? wayOut(b.p, a.goal, map(), a.held.n / 4) : null; if (off) { a.aside = off.aside; a.off = now + off.ms; } else if (free) return false;

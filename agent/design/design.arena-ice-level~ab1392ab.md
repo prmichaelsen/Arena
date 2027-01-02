@@ -21,7 +21,7 @@ summary: >
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, window back along the passage, sheet of thin ice, slanted pane, outside the map,
-  bots on the bridges, Overdrive on the lower bridge, power-up, guns, pickups, where the guns lie, Energy Laser on the crest, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright.
+  bots on the bridges, Overdrive on the lower bridge, power-up, guns, pickups, where the guns lie, Energy Laser on the crest, bots leave a nest, exits, endless ice, blizzard, map edge, 10 damage a second, Return to map, glare, white bridge, too bright, balance, share of wins, bots stand still, steep foot of a wall, wayOut.
 tags: ["topic:arena", "arena", "topic:level-design", "level-design", "ice-level", "ice", "topic:teams", "teams"]
 rationale: >
   The originator wants to see and accept the plan, the look and each rough
@@ -40,6 +40,8 @@ seeded_questions:
   - "How do players get onto the crow's nest ledges?"
   - "How do bots get off a crow's nest ledge, and why did they jump off the big bridge?"
   - "How are two unlike halves kept fair?"
+  - "Is Ice Caverns fair to both sides?"
+  - "Why did bots stand at the foot of a wall on the ice level?"
   - "Do bots go through the crouch tunnels?"
   - "Why must a crouch tunnel that climbs have a smooth floor?"
   - "Which pieces of the ice level are in the game?"
@@ -381,11 +383,22 @@ Running times in seconds, along the shortest way at 18 m/s:
   sky: a good view down both canyons, and little overhead cover. The east base
   is a hall at canyon level: nobody can shoot into it from above, and it sees
   less. Both have three ways in from below and a stair up.
-- **These are times along lines, not matches.** When the level is rough but
-  playable, lone bots are timed from both bases, and then bots play 20 matches
-  of Teams and 20 of Capture the Flag. We move walls until neither side wins
-  more than 55% of them. If that cannot be reached, we ask whether the teams
-  should change sides at half time.
+- **Neither side may win more than 55% of bot matches** in Teams or in Capture
+  the Flag. With the guns and all four crouch tunnels in, both are even, as the
+  table says, so the teams do not change sides at half time.
+
+Eight bots on Normal, 2027-01-02. "Before" is main with the guns and the two
+climbing tunnels; "after" has the bots that no longer stand still at a wall:
+
+| mode             |        | matches | west | east | drawn | east's share of those won |
+|------------------|--------|---------|------|------|-------|---------------------------|
+| Capture the Flag | before | 644     | 305  | 299  | 40    | 50%, give or take 4       |
+| Capture the Flag | after  | 635     | 300  | 309  | 26    | 51%, give or take 4       |
+| Teams            | before | 256     | 134  | 122  | 0     | 48%, give or take 6       |
+| Teams            | after  | 559     | 271  | 288  | 0     | 52%, give or take 4       |
+
+With the guns and without those two tunnels the east had won 55% of 397 matches
+in Capture the Flag.
 
 ## Match modes
 
@@ -429,6 +442,23 @@ before he said so and still show some.
 - The test watches bots alone for eight minutes. None may stand still for 8 s,
   each crouch tunnel has to be used at least once from end to end, no bot may get
   stuck in one or at its mouth, and falls into the cavern are counted.
+
+### Bots at the foot of a wall
+
+Until 2027-01-02 a bot that had slid to the steep foot of a wall, or onto the edge
+of a roof, could stand there for up to two minutes: no point of the routes can be
+walked to from there, so it ran at the wall behind which the nearest one lay.
+Places: beside the east base's ramp (102.5, 5), at both ends of the big bridge
+(-41, 8 and 60, -6), behind the east base (112, -1 and 114, -5) and at the
+labyrinth's chamber (-8, 46). Now it tries out with the game's own movement which
+of 16 directions leads away, and runs that way (`wayOut` in `detour.js`). Bots also
+stopped for up to 31 s a step short of the Gravity Gun, because they braked for the
+drop behind it; they run onto it now.
+
+Counted in the same 60 hours of Capture the Flag: a bot stood within 3 m for more
+than 6 s, with somewhere to go, 31 times before and once after.
+In Teams it was 51 times in 33 hours before, and 27 in 73 after. `test-steep-foot.js`
+checks these places.
 
 ### Bots in the crouch tunnels
 
@@ -503,17 +533,9 @@ that sniper as soon as the west, in about 14 s each. Before, it took the east 17
 cannot get up there and were to be able to use every gun. Nobody starts within 4.5 m of a
 gun.
 
-Eight bots on Normal played it on 2027-01-02:
-
-| mode             | matches | west | east | drawn | east's share of those won |
-|------------------|---------|------|------|-------|---------------------------|
-| Capture the Flag | 409     | 179  | 218  | 12    | 55%, give or take 5       |
-| Teams            | 311     | 148  | 163  | 0     | 52%, give or take 6       |
-
-Before the guns the east won 43% of 143 and 53% of 182. So with them the east is a little
-ahead in Capture the Flag, at the limit of 55% that "Fairness between the two sides" sets. Bots took every one of the
-19 guns; the sniper on the west crust hardly ever in Capture the Flag, where they keep to
-the flags.
+How even the two sides are with them is under "Fairness between the two sides".
+Bots took every one of the 19 guns; the sniper on the west crust hardly ever in
+Capture the Flag, where they keep to the flags.
 
 A gun is also a point of the bots' routes. The north canyon's Plasma Gun first lay at
 1, 0, -41, in a gap between two blocks of fallen ice, and bots stuck there for up to 47 s
