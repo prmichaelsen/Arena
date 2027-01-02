@@ -8,6 +8,8 @@ import { graph } from './paths.js';
 import { create } from './sim.js';
 import level from './level.js';
 
+// luck of our own, so that every run is the same: SEED=<n> tries another
+let seed = +(process.env.SEED ?? 1); Math.random = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
 S.checkLevel(level);
 const l = S.allLevels(level).find((x) => x.id === 'sirocco'); S.setLevel(l);
 const G = S.ground, SUNDER = 74750; // m², from the design of Sunder

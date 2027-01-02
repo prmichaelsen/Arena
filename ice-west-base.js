@@ -88,7 +88,7 @@ export function westBase({ on }) {
     [gate, on(-98, 13.6), on(-101.6, 10), on(-98, 6.4), gate],                                                      // round the flag
     [on(-98, 6.4), on(-100.3, 1.6), on(-103.4, -6), on(-106, -14), on(-105.3, -26), on(-104.9, -35)],                // up to the northern ledge, past the block
   ];
-  const spawns = [[-101, 14], [-94, 14], [-104, 8], [-95, 4], [-93, -10], [-92, -17.5, -56], [-90, -28], [-97, 27], [-94, 37, -119], [-78, 4], [-102.5, -15.5], [-104, 13]].map(([a, b, look]) => looking(on(a, b, 0.05), look));
+  const spawns = [[-101, 14], [-94, 14], [-104, 8], [-95, 4], [-93, -10], [-92, -17.5, -56], [-90, -28], [-97, 27], [-94, 37, -119], [-78, 4], [-103.5, -14], [-104, 13]].map(([a, b, look]) => looking(on(a, b, 0.05), look));
   const items = [{ p: on(-105.2, -28), hp: 100, wait: 30000 }, { p: on(-84, -32), hp: 50, wait: 15000 }, { p: on(-96, 32), hp: 50, wait: 15000 }, { p: on(-66, 4), hp: 50, wait: 15000 }];
   return { roofs: ROOFS, boxes, ways, spawns, items, land: { blocks: COVER } };
 }

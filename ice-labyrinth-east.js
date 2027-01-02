@@ -70,7 +70,7 @@ export function labyrinthEast({ on, lid }) {
     [flat(20, 49.4), flat(26.4, 43), flat(25.6, 38.5)], [flat(30, 44.6), flat(33.8, 42.6), flat(34.6, 38.5)],   // round the hole
   ];
   const hops = [flat(26.4, 43), flat(33.8, 42.6)].map((p) => [p, landing]);                                   // down the hole, and never up
-  const spawns = [[2.5, 57.2], [23, 63, -20], [6, 30.5], [42, 46]].map(([x, z, look]) => looking(on(x, z, 0.05), look));
+  const spawns = [[2.5, 57.2], [23, 63, -20], [12.5, 38, 83], [42, 46]].map(([x, z, look]) => looking(on(x, z, 0.05), look));
   const items = [{ p: on(12, 71.6), hp: 100, wait: 30000 }, { p: on(45.6, 50.4), hp: 50, wait: 15000 }, { p: on(33.6, 37.3), hp: 50, wait: 15000 }];
   return { roofs, boxes, ways, hops, spawns, items, land: { veins: [...veins(on), ...crown(spot)] } };
 }
