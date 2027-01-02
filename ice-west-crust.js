@@ -43,5 +43,5 @@ export function westCrust({ on }) {
   return { boxes: [...boxes, ...[DECK, RIDGE].flatMap((r) => slabs(r, 0x8ad3ea))], roofs: [DECK, RIDGE], land: { veins, tubes },
     ways: [[top(-20.5, -26.5), top(-28, -19.5), top(-35.5, -12), top(-36, 0), top(-35.5, 14), top(-27, 23.5), top(X, 33), up(37.5), up(44), up(59), up(74), top(X, 81), top(X, 85)], [up(37.5), up(37.2, X - 3)]],
     hops: [[up(37.2, X - 3), on(X - 9, 41.5)]],
-    items: [{ p: top(-36, 1), hp: 100, wait: 30000 }, { p: up(59), hp: 50, wait: 15000 }], spawns: [top(-29, -18.5, 0.05), top(-34, 15, 0.05), top(X, 82, 0.05)] };
+    items: [{ p: top(-36, 1), hp: 100, wait: 30000 }, { p: up(59), hp: 50, wait: 15000 }], spawns: [on(-29, -18.5, 0.05), top(-34, 15, 0.05), on(X, 82, 0.05)] };
 }
