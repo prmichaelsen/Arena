@@ -46,6 +46,12 @@ for (const dt of [1 / 125, 1 / 60, 1 / 20]) { // dropped on the wall: slides to 
   assert(Math.abs(S.rayWorld([-55, 9, 0], [0, -1, 0]) - 6) < 1e-6); assert(Math.abs(S.rayWorld([10, 9, 0], [0, -1, 0]) - 4) < 1e-6);
   assert(Math.abs(S.rayWorld([-20, 11, 20], [1, 0, 0]) - (60 + 1 / 3)) < 0.01, 'a level shot does not meet the wall');
 }
+{ // where a cliff falls off onto a box a little lower, people go down its face or jump, never through it (Sirocco's bunkers, 2027-01-02)
+  const fall = []; for (let j = 0; j < 21; j++) for (let i = 0; i < 41; i++) fall.push(i <= 20 ? 10 : 0); // 2 m from one point to the next: at x = 0 it starts to fall
+  const lip = { ...hill, ground: { x: -40, z: -20, step: 2, w: 41, d: 21, h: fall }, boxes: [{ min: [0, 0, -20], max: [20, 9.4, 20], c: 0 }], spawns: [[-20, 10, 0]] }; S.setLevel(lip);
+  for (const dt of [1 / 125, 1 / 60]) for (const yaw of [-1.57, -1.2, -0.7]) { let low = 0; const e = body([-6, 10.01, 0]); for (let i = 0; i < 1.2 / dt; i++) { S.move(e, { ...east, yaw }, dt); low = Math.min(low, e.p[1] - S.ground.height(e.p[0], e.p[2])); } assert(low > -0.02, `${-low} m inside the cliff`); assert(e.p[0] > 1 && Math.abs(e.p[1] - 9.4) < 0.05 && e.ground, `not down on the box: ${e.p}`); }
+  S.setLevel(hill);
+}
 for (const [bad, why] of [[{ ground: { ...hill.ground, h: [1] } }, /height for every point/], [{ spawns: [[30, 5, 0]] }, /under the ground/]]) assert.throws(() => S.checkLevel({ ...hill, ...bad }), why);
 S.setLevel(level); assert.equal(S.ground, null, 'the ground stayed after changing level');
 console.log(`terrain ok (slopes up to ${CLIMB} m per metre can be walked)`);

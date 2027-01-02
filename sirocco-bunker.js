@@ -157,6 +157,7 @@ export function bunker({ B, way, on, SIDE, prisms }) {
     way([-141, PAD, 0], [-145.75, PAD, 0], [-145.75, FLOOR, 11 * s], [-149, FLOOR, 11 * s]);
     way([-174.7, FLOOR, 0], [-174.7, FLOOR, 9.7 * s], [-174.7, FLOOR, 18.5 * s], [-162.2, UPPER, 18.2 * s], [-158.2, UPPER, 12 * s], [-155.3, UPPER, 7 * s], [-155.3, UPPER, 0]);
     way([-161.3, FLOOR, 0], [-161.3, FLOOR, 9.7 * s], [-167.5, FLOOR, 9.7 * s], [-174.7, FLOOR, 9.7 * s]);
+    way([-170, FLOOR, 14 * s], [-170, FLOOR, 10.6 * s], [-167.5, FLOOR, 9.7 * s]); way([-160, DECK, 15 * s], [-161.5, DECK, 12 * s], [-161.5, DECK, 8 * s], [-160, DECK, 5.6 * s]); // the ends of the gun deck, and out of the corner behind the crates by the stairs: a bot that saw no point of the routes from there jumped at the stairs' side
     way([-161.3, UPPER, 0], [-161.3, UPPER, 5.5 * s], [-165.5, UPPER, 9.5 * s], [-172, UPPER, 9 * s]); way([-158.2, UPPER, 12 * s], [-161, UPPER, 11.8 * s], [-165.5, UPPER, 11.4 * s], [-165.5, UPPER, 9.5 * s]);
   }
   way([-149, FLOOR, 0], [-155.5, FLOOR, 0], [-161.3, FLOOR, 0], [-168, FLOOR, 0], [-174.7, FLOOR, 0]);
