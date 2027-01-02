@@ -27,7 +27,7 @@ import { fetchModel } from './stands.js';
 
 const NEAR = 0.13; // drawn with all its shape from this share of half the screen's height on: a crab within about 32 m, a larva within 4 m
 const QUICK = 4; // steps a second at most: a small one that runs would only flicker
-const FALL = 0.45, LIE = 1.3, SINK = 0.9; // s a dead one takes to fall, lies there, and sinks into the ground
+const FALL = 0.45, LIE = 1.3, SINK = 0.9, RISE = 0.55; // s a dead one takes to fall, lies there, and sinks into the ground; one that comes out of a nest takes to rise
 const ball = new THREE.Sphere(), sight = new THREE.Frustum(), both = new THREE.Matrix4(), root = new THREE.Matrix4(), spot = new THREE.Vector3(), size = new THREE.Vector3(), face = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
 // The parts of a model file and where its feet are, for gait().
@@ -90,8 +90,9 @@ function crowd(scene, gltf) {
   };
 }
 
+// rises(p): whether one that appears at p comes up out of the ground there, as in the opening of a nest.
 // see(): once a frame for each creature that is about. die(): one was killed: it falls where it was last seen. frame(): draws them, once the camera stands.
-export function creatureLook(scene) {
+export function creatureLook(scene, { rises = () => false } = {}) {
   const crowds = new Map(), about = new Map(), fallen = []; let t = 0, over = false;
   function crowdOf(kind) {
     const { file } = KINDS[kind].model; if (!crowds.has(file)) { crowds.set(file, null); fetchModel(file).then((g) => { if (!over) crowds.set(file, crowd(scene, g)); }, (e) => console.warn(`no model ${file}`, e)); }
@@ -101,12 +102,12 @@ export function creatureLook(scene) {
     see(id, kind, p, yaw, hit, dt, up = 0) { // up: 1 while its blade is raised to bite
       if (!Object.hasOwn(KINDS, kind)) return; let c = about.get(id);
       const scale = KINDS[kind].model.scale, was = c?.p, far = was ? Math.hypot(p[0] - was[0], p[2] - was[2]) : 0, spun = c ? Math.atan2(Math.sin(yaw - c.yaw), Math.cos(yaw - c.yaw)) : 0;
-      if (!c || c.kind !== kind || far > 4) about.set(id, c = { kind, phase: Math.random(), go: 0, turn: 0, up: 0, t0: Math.random() * 60 }); // new, or put somewhere else
+      if (!c || c.kind !== kind || far > 4) about.set(id, c = { kind, phase: Math.random(), go: 0, turn: 0, up: 0, t0: Math.random() * 60, rise: (!c || far > 4) && rises(p) ? 0 : 1 }); // new, or put somewhere else. One that grows stays where it is
       else if (dt > 0) {
         const soft = 1 - Math.exp(-9 * dt), pace = (far + Math.abs(spun) * 1.2 * scale) / dt; // turning on the spot takes steps too
         c.phase = (c.phase + Math.min(QUICK * dt, pace * dt / (CYCLE * scale))) % 1; c.go += (Math.min(1, pace / (1.2 * scale)) - c.go) * soft; c.turn += (Math.max(-1, Math.min(1, spun / dt / 2.5)) - c.turn) * soft; c.up += (up - c.up) * (1 - Math.exp(-(up ? 16 : 30) * dt)); // it comes down quicker than it went up
       }
-      c.p = [...p]; c.yaw = yaw; c.hit = hit; c.seen = true;
+      c.rise = Math.min(1, c.rise + dt / RISE); c.sunk = (1 - c.rise) ** 2 * 3.6; c.p = [...p]; c.yaw = yaw; c.hit = hit; c.seen = true;
     },
     die(id) { const c = about.get(id); if (!c) return; about.delete(id); fallen.push({ ...c, hit: 0, age: 0 }); if (fallen.length > 24) fallen.shift(); },
     frame(dt, camera) {

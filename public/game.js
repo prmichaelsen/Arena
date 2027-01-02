@@ -89,6 +89,9 @@ import { grow } from './forest.js';
 import { walkLook } from './walks.js';
 import { MODES, RUN, SICK_GUN, TEAMS, plays } from './modes.js';
 import { ending, offer } from './firefight.js';
+import { fireBoard, fireMarks, fireNews, lifeLine, teammate } from './firefight-page.js';
+import { veinLook } from './firefight-vein.js';
+import { creatureSounds } from './creature-sounds.js';
 import { KITS, noVehicleGuns } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
@@ -228,7 +231,7 @@ export function start(keep) {
     if (skyArt.ready) cloud.material.map.needsUpdate = true; else { cloud.visible = false; const map = cloud.material.map; const was_ = art.changed; art.changed = (n) => { was_?.(n); if (n === 'nebula') { map.source = skyArt.source; map.needsUpdate = true; cloud.visible = true; } }; }
   }
   let hides = null; // whether the level's leaves hide a place from the camera (leaf-screen.js), made when auto fire first asks
-  let world = null, forest = null, walks = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {}, setShadows = () => {};
+  let world = null, vein = null, forest = null, walks = null, padRings = [], itemMeshes = [], turnStands = () => {}, lightCircle = null, crates, wrecked = 0, drawCranes = () => {}, setShadows = () => {};
   let dusk = null; // the sky of a level with sloped ground
   const SOFT = { far: 0.66, under: 0.56, post: 0.62 }; // brightness, on the bloom scale above, of the lights on the gates and spires, under the platforms and on the pillars
   const soft = (colour, level) => { const c = colour.clone().lerp(new THREE.Color(0xffffff), 0.12); return c.multiplyScalar(Math.min(level / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b), 1.7 / Math.max(c.r, c.g, c.b))); }; // the limit keeps violet and pink from going white
@@ -293,6 +296,7 @@ export function start(keep) {
     if (S.look === 'swoop') gfx.piece('towers', () => alien(world, S.bounds.max[0], clockU)); // curved towers, domes and ships outside the map, in place of the gates and spires
     storm = S.storm ? gfx.piece('blizzard', () => blizzard(world, S, ground, clockU, gfx.phone() || light), null) : null;
     pit = S.deathBog ? gfx.piece('death bog', () => bogLook(world, S, clockU, gfx.phone()), null) : null;
+    vein?.dispose(); { const has = keep.level.vein ? keep.level : keep.level.showVein; vein = has ? veinLook(scene, has, S.rayWorld, { plain: light, show: has !== keep.level, opened: (n) => calls.play('nest', null, n.p) }) : null; } // the firefight's; `showVein`: one to look at, in the Sandbox
     gfx.piece('panes', () => panes(world, S)); gfx.piece('lips', () => kerbs(world, S)); gfx.piece('meltwater', () => melt(world, S.melt, clockU));
     hides = null; forest = S.wood ? gfx.piece('forest', () => grow(S, S.wood, world, clockU), null) : null; walks = gfx.piece('walks', () => walkLook(S, world), null);
     if (light) setShadows = keepShadows; else { const set = gfx.piece('shadows', () => shade(renderer, sun, air, world, S), () => {}); setShadows = (on) => { set(on); techniques(['soft']); }; }
@@ -457,7 +461,7 @@ export function start(keep) {
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
   function announce(text) { big(text); voice.kill(text); }
-  function tellEvent({ big: text, ms, note: small, line }) { if (small) note(small); if (text) big(text, ms); if (line) voice.turn(line); } // news.js
+  function tellEvent({ big: text, ms, note: small, line, tell: words }) { if (small) note(small); if (text) big(text, ms); if (line) voice.turn(line); if (words) voice.tell(words); } // news.js
   const territoryCalls = territoryCaller({ after: inGame, tell: (n) => { if (!over) tellEvent(n); } });
 
   // ---------- effects ----------
@@ -619,7 +623,9 @@ export function start(keep) {
 
   // ---------- other fighters ----------
   const people = new Map(); // id -> {name, c, bot, mesh, hp, frags, deaths, dead, snaps}
-  const beasts = creatureLook(scene); signal.addEventListener('abort', () => beasts.dispose());
+  const beasts = creatureLook(scene, { rises: (p) => vein?.nestAt(p) }); signal.addEventListener('abort', () => beasts.dispose());
+  const calls = creatureSounds(() => (ac && master && !muted ? { ac, to: master, noise: noiseBuf } : null), () => ({ at: camera.position.toArray(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).toArray() }));
+  const eyes = teammate(); let fireEnd = null; signal.addEventListener('abort', () => vein?.dispose()); // whose eyes I see through while I am out of a firefight; how the last one ended
   const targets = boardLook(scene); signal.addEventListener('abort', () => targets.dispose()); // the practice boards
   const sizeOf = (w) => { if (w.board) return { plate: targets.plateOf(w.id) }; const k = w.beast && CREATURES[w.beast]?.shot; return k ? { h: k.tall, half: k.half } : {}; }; // for aiming at it
   function fighter(w) {
@@ -901,7 +907,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -951,6 +957,7 @@ export function start(keep) {
       const tell = () => { if (!signal.aborted) tellEvent(advanceNews(m, { side: people.get(myId)?.side, teams: TEAMS })); };
       if (m.what === 'taken') sfx.speed(); if (m.what === 'half') setTimeout(tell, 700); else tell();
     },
+    firefight(m) { const n = fireNews(m); if (n) inGame(() => { if (!over) tellEvent(n); }, n.wait); if (m.what === 'clear') sfx.speed(); }, // waves, nests, the vein and the team's lives (firefight-page.js)
     titan(m) { sfx.speed(); tellEvent(titanNews(m, { me: myId, name: nameOf })); },
     outbreak(m) { tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame, counting: tally.counting }); tally.news(m, myId); }, // outbreak-voice.js, outbreak-countdown.js
     dash(m) { const w = S.WEAPONS[m.w]; if (m.by === myId || w?.kind !== 'dash') return; dashes.start(m.by, w, m.d, m.side, m.ms); sfx.dash(m.p); shotHeard(m.w, m.p); },
@@ -984,7 +991,7 @@ export function start(keep) {
       burst([m.p[0], m.p[1] + (people.get(m.who)?.board?.h ?? 1) * 0.6, m.p[2]], 0xffc21f, 18, 6); if (m.by === myId) sfx.kill();
     },
     slain(m) { // a creature was killed: nobody's frag
-      const high = CREATURES[people.get(m.who)?.beast]?.shot.tall ?? 1; beasts.die(m.who); burst([m.p[0], m.p[1] + high / 2, m.p[2]], 0x8a2a4a, Math.min(40, 10 + high * 12), 4 + high * 2);
+      const high = CREATURES[people.get(m.who)?.beast]?.shot.tall ?? 1; beasts.die(m.who); if (people.get(m.who)) calls.play('die', people.get(m.who).beast, m.p); burst([m.p[0], m.p[1] + high / 2, m.p[2]], 0x8a2a4a, Math.min(40, 10 + high * 12), 4 + high * 2);
       const w = people.get(m.who); if (w) w.dead = true; if (m.by === myId) sfx.kill();
     },
     kill(m) {
@@ -1002,12 +1009,12 @@ export function start(keep) {
       }
       if (m.by !== m.who) bloodDrawn = true;
     },
-    over(m) { over = true; voice.clear(); flagCalls.clear(); won = m.fire ? ending(m.fire) : m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; big(won); voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
+    over(m) { over = true; voice.clear(); flagCalls.clear(); won = m.fire ? ending(m.fire) : m.team === -1 ? DRAW : m.team !== undefined ? teamWins(m.team) : m.id === myId ? 'You win' : `${m.name} wins`; fireEnd = m.fire ?? null; big(won); if (m.fire) voice.tell(won, m.fire.won ? 'You win' : undefined); else voice.say(won, 'We have a winner'); $('big').style.opacity = 1; },
     voted(m) { note(`${m.n ? m.tied ? 'A tie, drawn by lot' : 'The vote' : 'Nobody voted, so once more'}: ${MODES[m.mode]?.name} on ${m.name}${KITS[m.kit] ? `, ${KITS[m.kit].name}` : ''}`); },
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
+      over = false; fireEnd = null; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
@@ -1487,6 +1494,7 @@ export function start(keep) {
   }
   // Sound needs a click or key first. A phone counts a finger lifting, not one going down, and an iPhone calls sound it has stopped 'interrupted'.
   for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { signal, capture: true });
+  addEventListener('pointerdown', () => { if (locked()) eyes.next(); }, { signal }); // out of a firefight: the next teammate's eyes
   addEventListener('pointerdown', () => { spot = null; outline(false); }, { signal }); // a finger or the mouse took over
   function touchOff() { if (touching) { touching = false; changed(); } }
   $('touch').querySelector('[data-do=crouch]').setAttribute('aria-pressed', crouching());
@@ -1608,6 +1616,7 @@ export function start(keep) {
     if (!show) return;
     if (watching && !over) Object.assign($('board').style, { left: '24px', top: '24px', transform: 'none', minWidth: '320px' });
     else Object.assign($('board').style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)', minWidth: '420px' });
+    if (over && fireEnd) return $('board').replaceChildren(fireBoard(document, fireEnd, ranking().map((w) => ({ id: w.id, name: w.name + tagOf(w), colour: `#${new THREE.Color(w.c).getHexString()}`, deaths: w.deaths })), myId, won));
     if (score) return $('board').replaceChildren(teamBoard(ranking().map((w) => ({ ...w, name: w.name + tagOf(w) })), score));
     const table = document.createElement('table');
     const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = document.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };
@@ -1638,11 +1647,11 @@ export function start(keep) {
     const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : '', clock = gm?.pts && !score ? MODES[mode].own ? pointsLine(mode, gm, myId, nameOf) : clockText(gm.left) : ''; // the clock of a mode with points, or the wave
     myTeam(mine?.team);
     const ends = mine && bar.ends ? split({ mode, score, pts: gm?.pts, mine, top, name: nameOf, limit: S.FRAG_LIMIT }) : null, [first, second] = bar.lines(ends, text, clock, mode); // the scores beside the compass bar
-    if (ends) scoreClock(first, clock ? gm.left : null, over);
+    if (ends) scoreClock(first, clock ? gm.left ?? (gm.rest || null) : null, over);
     else if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
-    else if (mine && gm?.pts) scoreClock(pointsLine(mode, gm, myId, nameOf), gm.left, over);
+    else if (mine && gm?.pts) scoreClock(pointsLine(mode, gm, myId, nameOf), gm.left ?? (gm.rest || null), over);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
-    document.body.classList.toggle('goalled', !!roundClock(second, text ? goalClock(mode, gm) : null));
+    document.body.classList.toggle('goalled', !!(text && vein && mode === 'firefight' ? lifeLine($('goalline'), gm, myId, vein.long, eyes.id !== null && nameOf(eyes.id)) : roundClock(second, text ? goalClock(mode, gm) : null)));
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
     whereAmI(alive && keep.level.dials?.coords ? me.p : null);
@@ -1672,7 +1681,7 @@ export function start(keep) {
       const sp = Math.hypot(p[0] - w.mesh.position.x, p[2] - w.mesh.position.z) / Math.max(dt, 0.001);
       w.mesh.position.set(...p); w.mesh.scale.setScalar(goals.size(id) * S.SIZE); w.mesh.rotation.y = id === myId ? yaw : turn(a.yaw, b.yaw, k);
       if (w.board) { targets.see(id, w.board, p, w.mesh.rotation.y, lerp(a.pitch, b.pitch, k), w.hp, 0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180))); continue; }
-      if (w.beast) { w.mesh.scale.setScalar(1); beasts.see(id, w.beast, p, w.mesh.rotation.y, 0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)), dt, a.pitch); continue; }
+      if (w.beast) { w.mesh.scale.setScalar(1); beasts.see(id, w.beast, p, w.mesh.rotation.y, 0.92 * Math.max(0, Math.min(1, (280 - (performance.now() - (w.hurtAt ?? -1e9))) / 180)), dt, a.pitch); calls.see(id, w.beast, p, !!a.pitch, dt); continue; }
       const seated = cars.riding(id); if (seated) cars.sit(seated.c, seated.seat, w.mesh.position); // in a vehicle: they go where it does, and sit still in it
       w.pitch = lerp(a.pitch, b.pitch, k);
       // hurt: solid red for a tenth of a second, then fading out by 0.28 s; a new hit starts it again
@@ -1776,6 +1785,7 @@ export function start(keep) {
       if (now - sent > 30) { sent = now; report(); }
     } else unload();
     if (charging && S.WEAPONS[charging.w]?.charge) charging = S.chargeUp(S.WEAPONS[charging.w], charging, now, me.haste ? 0.5 : 1);
+    const lent = eyes.of(gm?.down?.includes(myId) && !alive && !over && joined && !watching ? [...people].filter(([id, w]) => id !== myId && !w.beast && !w.board && !w.dummy && !w.flyer && !w.wander && !w.dead && w.mesh && w.snaps.length > 1 && !cars.riding(id)) : null, now)?.[1];
     if (keep.view?.(camera)) { /* a replay has put it where it belongs (replay/page/) */ } else if (watching || !joined) {
       const a = now / 9000, [mx, my, mz] = S.LAND?.middle ?? [0, 0, 0]; const far = mx ? 62 : S.bounds.max[0] > 100 ? S.bounds.max[0] * 0.8 : Math.min(48, Math.max(30, S.bounds.max[0] * 1.3)); const roof = S.boxes.find((b) => b.roof);
       if (roof) camera.position.set(Math.cos(a) * (roof.max[0] - 5), roof.min[1] - 3, Math.sin(a) * (roof.max[2] - 5)); // closed in: circle inside
@@ -1787,6 +1797,8 @@ export function start(keep) {
       pivotY = Math.abs(pivotY - pivot[1]) > 4 ? pivot[1] : lerp(pivotY, pivot[1], 1 - Math.exp(-14 * dt)); pivot[1] = pivotY;
       const way = [-look[0] * back, -look[1] * back + (up - 1.7), -look[2] * back], far = Math.hypot(...way), d = way.map((x) => x / far), room = Math.max(1.2, Math.min(far, S.rayWorld(pivot, d) - 0.35));
       camera.position.set(...pivot.map((x, i) => x + d[i] * room)); camera.rotation.set(pitch, yaw, 0);
+    } else if (lent) { // out of a firefight until the wave ends: a teammate's eyes
+      const { mesh } = lent, p = mesh.position; camera.position.set(p.x, eyes.height(p.y + lerp(S.EYE, S.LOW_EYE, mesh.userData.low || 0) * S.SIZE, dt), p.z); camera.rotation.set(lent.pitch ?? 0, mesh.rotation.y, 0);
     } else {
       // smooth the camera over stairs
       duck = lerp(duck, me.low ? 1 : 0, 1 - Math.exp(-18 * dt));
@@ -1800,8 +1812,8 @@ export function start(keep) {
       camera.rotation.set(pitch, yaw, alive || behind ? 0 : 0.5);
     }
     document.body.classList.toggle('behind', camBy === 'third' && !wheel && joined);
-    kick *= Math.exp(-10 * dt); gun.visible = alive && !wheel && !third(); gun.show(inView(weapon), S.WEAPONS[weapon].colour);
-    arms.show(weapon, armColour(people.get(myId)?.team, TEAMS));
+    kick *= Math.exp(-10 * dt); const hold = S.WEAPONS[lent?.holds] ? lent.holds : weapon; gun.visible = lent ? true : alive && !wheel && !third(); gun.show(inView(hold), S.WEAPONS[hold].colour);
+    arms.show(hold, armColour(people.get(myId)?.team, TEAMS));
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
       gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
       if (charging) gun.charge(charging.k); }
@@ -1840,9 +1852,9 @@ export function start(keep) {
 
     cars.frame(serverNow() - DELAY, dt, now, wheel && { id: ride.id, car: wheel, yaw, pitch }, (id) => { const w = people.get(id); return w?.mesh ? [w.mesh.rotation.y, w.pitch ?? 0] : null; });
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
-    drawPeople(dt); names.frame(now); targets.frame(); beasts.frame(dt, camera); throwDust(dt, now);
+    drawPeople(dt); if (lent) lent.mesh.visible = false; names.frame(now); targets.frame(); beasts.frame(dt, camera); calls.frame(dt); vein?.frame(mode === 'firefight' ? gm : null, dt, now); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
-    bar.frame(joined && !watching && keep.level.dials?.compass ? { yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
+    bar.frame(joined && !watching && keep.level.dials?.compass ? { yaw: lent ? lent.mesh.rotation.y : yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];

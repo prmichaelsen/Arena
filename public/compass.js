@@ -41,7 +41,7 @@ export function split({ mode, score, pts, mine, top, name, limit }) {
   const best = pts.filter(([id]) => id !== mine.id).sort((a, b) => b[1] - a[1])[0];
   return { left: { name: 'You', n: pts.find(([id]) => id === mine.id)?.[1] ?? 0 }, right: best ? { name: name(best[0]), n: best[1] } : null, rest };
 }
-export const pointed = (mode) => !!MODES[mode]?.to && mode !== 'outbreak'; // whether it has objectives to show below the letters
+export const pointed = (mode) => (!!MODES[mode]?.to && mode !== 'outbreak') || mode === 'firefight'; // whether it has objectives to show below the letters
 
 // Upright there is no room for the scores beside the bar: they stay in the corner, and the bar goes under the radar, or where that would be.
 const UPRIGHT = '(max-width: 600px) and (min-height: 401px)';

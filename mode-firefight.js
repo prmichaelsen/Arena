@@ -119,6 +119,6 @@ export function firefight(st, { here, fighters, human, beasts, add, cast, level,
     // the starts on the vein's end of the level
     near() { const [a, z] = [vein[0], vein.at(-1)], own = S.spawns.filter((s) => flat(s, z) < flat(s, a)).sort((p, q) => flat(p, z) - flat(q, z)).slice(0, 8); return own.length ? { among: own } : null; },
     goal: () => ({ p: front(), r: 16 }), // bots keep to the vein's front, and choose whom they fight themselves
-    view: (now) => ({ wave: m.wave, of: WAVES.length, foes: m.left.length + mine().length, lives: m.lives, front: Math.round(m.front * 10) / 10, rest: m.rest ? Math.max(0, m.rest - now) : 0, down: Object.keys(m.down).map(Number) }),
+    view: (now) => ({ wave: m.wave, of: WAVES.length, foes: m.left.length + mine().length, coming: m.left.length, lives: m.lives, front: Math.round(m.front * 10) / 10, rest: m.rest ? Math.max(0, m.rest - now) : 0, down: Object.keys(m.down).map(Number) }),
   };
 }

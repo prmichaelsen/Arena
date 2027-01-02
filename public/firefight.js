@@ -87,10 +87,10 @@ export function checkNests(l, kinds = KINDS) {
 
 // ---------- what the page says of it ----------
 // gm: what view() of ../mode-firefight.js gives
-export const foesLine = (gm) => (gm.wave ? `Wave ${gm.wave} of ${gm.of}${gm.rest ? ' is over' : `  ·  ${gm.foes} left`}` : 'The creatures are coming');
-export function teamLine(gm, mine, clockText) {
+export const foesLine = (gm, clockText) => (gm.rest ? `Wave ${gm.wave + 1} of ${gm.of} in ${clockText(gm.rest)}` : gm.wave ? `Wave ${gm.wave} of ${gm.of}  ·  ${gm.foes} left` : 'The creatures are coming');
+export function teamLine(gm, mine) { // in words; lifeLine() in firefight-page.js draws it
   const wait = gm.down.includes(mine) ? 'You are out until the wave ends' : `${gm.lives ? gm.lives : 'No'} ${gm.lives === 1 ? 'life' : 'lives'} left for the team`;
-  return `${wait}  ·  the vein has grown ${Math.floor(gm.front)} m${gm.rest ? `  ·  wave ${gm.wave + 1} in ${clockText(gm.rest)}` : ''}`;
+  return `${wait}  ·  the vein has grown ${Math.floor(gm.front)} m`;
 }
 export const ending = ({ won, why }) => (won ? 'You held them off' : why === 'vein' ? 'The vein has reached your base' : 'Your team is out of lives');
 // The mode is on the menu's list only on a level that has what it needs. An open page takes over new code with the list as it is, so it is looked at each time

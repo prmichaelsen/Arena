@@ -13,6 +13,7 @@ import { beside, bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
 import { hillLight } from './hill-blink.js';
 import { foesLine, teamLine } from './firefight.js';
+import { ICONS as FIRE } from './firefight-page.js';
 import { FREE, ring } from './ring.js';
 import { TOP, inView, pointAt } from './survivors.js';
 import { aim, badge, edges, hudOf, seek, spread } from './way-arrows.js';
@@ -20,6 +21,7 @@ export { outline } from './ring.js';
 
 // Lucide's icons (ISC licence)
 const ICONS = {
+  vein: FIRE.vein, foe: FIRE.foe, // the firefight's
   zone: ['M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z', 'M5 21h14'], // crown
   relic: ['M10.5 3 8 9l4 13 4-13-2.5-6', 'M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z', 'M2 9h20'], // gem
   bomb: ['M20 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M14.35 4.65 16.3 2.7a2.41 2.41 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.95 1.95', 'm22 2-1.5 1.5'],
@@ -37,7 +39,7 @@ export function status(mode, gm, who, mine, side) {
   if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the hill' : m.by > 0 ? `${who(m.by)} holds the hill` : m.by < 0 ? 'The hill is contested' : 'Nobody holds the hill'}  ·  it moves in ${clockText(m.left)}`;
   if (mode === 'relic' && m) return m.by === mine ? 'You have the relic: stay alive' : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
   if (mode === 'titan') return !m ? 'The next Titan is about to be chosen' : m.by === mine ? 'You are the Titan: every frag is a point' : `${who(m.by)} is the Titan`;
-  if (mode === 'firefight') return teamLine(gm, mine, clockText);
+  if (mode === 'firefight') return teamLine(gm, mine);
   // the team modes; `side`: my team
   if (mode === 'flag') return m ? `${flagStatus(gm, who, mine, side)}  ·  ${clockText(gm.left)}` : '';
   if (mode === 'territories') { const n = (t) => gm.marks.filter((z) => z.team === t).length, taken = gm.marks.find((z) => z.take); return `${side === undefined ? `Magenta holds ${n(0)}, cyan ${n(1)}` : `You hold ${n(side)} of ${gm.marks.length}`}${taken ? `  ·  ${taken.name} is being taken: ${taken.take}%` : ''}  ·  ${clockText(gm.left)}`; }
@@ -52,13 +54,13 @@ export function status(mode, gm, who, mine, side) {
 }
 // The line at the top: my points and the best of the others.
 export function pointsLine(mode, gm, mine, who) {
-  if (mode === 'firefight') return foesLine(gm);
+  if (mode === 'firefight') return foesLine(gm, clockText);
   const mark = new Map(gm.pts), top = gm.pts.filter(([id]) => id !== mine).sort((a, b) => b[1] - a[1])[0];
   return `You ${mark.get(mine) ?? 0}${top ? `  ·  ${who(top[0])} ${top[1]}` : ''}  ·  first to ${MODES[mode].to}  ·  ${clockText(gm.left)}`;
 }
 
 // What colour a mark has. A circle that someone holds has the colour of their character, also when that is you; red is a fight, white nobody.
-export const tintOf = (m, colourOf) => (m.team !== undefined ? TEAMS[m.team]?.colour ?? (m.team === -2 ? FIGHT : FREE) : m.k === 'bomb' ? 0xff8a3d : m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
+export const tintOf = (m, colourOf) => (m.team !== undefined ? TEAMS[m.team]?.colour ?? (m.team === -2 ? FIGHT : FREE) : m.k === 'bomb' ? 0xff8a3d : m.k === 'foe' ? FIGHT : m.k === 'vein' ? 0xffa83c : m.k === 'relic' ? GOLD : m.k === 'titan' ? 0xff8a3d : m.by < 0 ? FIGHT : m.by > 0 ? colourOf(m.by) : FREE);
 
 // `layer`: the element the marks go in. at(id): where someone is now, as [x, y, z] of their feet, or null.
 export function objectives(scene, layer, { at, colourOf, mine, camera, facing = () => 0, third = () => false }) {
@@ -115,7 +117,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         }
         const t = o.tag.style; if (!p || own || o.inside || m.quiet) { t.display = 'none'; o.to = null; return; }
         // over it on the screen, or at its edge with an arrow
-        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
+        v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'foe' ? 1.4 : m.k === 'vein' ? 2.6 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse);
         if (m.k !== 'human') { o.to = Object.assign(seek([v.x, v.y, v.z], 1 / camera.projectionMatrix.elements[5], edge, o.to), { key, o, m, p, far, css, light }); list.push(o.to); return; }
         const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge

@@ -98,14 +98,16 @@ export function announcer({ ac, sound, after, quiet = () => false, now = () => p
   let killed = 0; const mine = lastWord({ ...timed, say: (text) => { if (now() - killed < STALE) say(text); } }), turn = inTurn({ ...timed, say: sayHere, ready: has, now });
   const streaks = streakCaller({ has, say: (text) => { say(text); firm = true; }, hold: (ms) => { hush(); saidAt = now() + ms; firm = true; }, sound, after, speech, Words });
   const global = lastWord({ ...timed, say: (s) => { if (sound() && !quiet()) streaks.call(s); } });
+  const told = lastWord({ ...timed, say: ([text, instead]) => { if (sound()) streaks.tell(text, instead); } });
   return {
+    tell: (text, instead) => told.say([text, instead]), // in the browser's own voice, where nothing is recorded, once nobody is speaking
     say, sayHere, hush, busy, win, has,
     next: lastWord({ ...timed, say: sayHere }), // once the line being said is over; a newer one takes its place
     turn: (line) => { if (!quiet()) turn.say(line); }, // once those before it are over
     kill: (line) => { if (/ kill$/.test(line) && !SOON.includes(line)) for (const t of COUNTS) loadLine(t); if (quiet()) return; if (firm && busy() > 0) { killed = now(); mine.say(line); } else { mine.clear(); say(line); } }, // at once, but never into a streak
     aside: (line) => { if (!quiet() && busy() <= 0) say(line); }, // only if nobody is speaking: these are worth little a second later
     streak(name, n) { const after_ = Object.keys(STREAKS).find((k) => +k > n); if (after_ && BOTS.includes(name)) loadLine(streakLine(name, after_)); global.say({ name, n }); }, // to everybody, once the line being said is over
-    clear() { mine.clear(); turn.clear(); global.clear(); }, // a match is over, and what waits belongs to it
+    clear() { mine.clear(); turn.clear(); global.clear(); told.clear(); }, // a match is over, and what waits belongs to it
     mode: (id) => { for (const t of MODE_LINES[id] ?? []) loadLine(t); },
     load: (names) => { for (const t of LINES) loadLine(t); names.forEach(win); },
     again: () => asked.clear(),

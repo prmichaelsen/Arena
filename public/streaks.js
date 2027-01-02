@@ -53,7 +53,14 @@ export function streakCaller({ has, say, hold, sound, after, speech, Words }) {
   let now_ = null; // the name being said. Also keeps Chrome from forgetting it half way
   try { speech?.getVoices(); } catch { /* asked early, as some browsers only then begin to look for them */ }
   const hush = () => { const u = now_; now_ = null; if (u) try { speech.cancel(); } catch { /* it was not speaking */ } };
-  return { hush, call({ name, n }) {
+  // `text` in the browser's own voice, where nothing is recorded; `instead`: the recording for a browser without one
+  function tell(text, instead) {
+    try {
+      const v = speech && Words && voiceFor(speech.getVoices()), s = sound(); if (!s) return; if (!v) { if (instead) say(instead); return; }
+      const u = new Words(text), done = () => { if (now_ === u) hold(0); }; Object.assign(u, { voice: v, lang: v.lang, volume: s.volume ?? 1, rate: 1.05, pitch: 0.8, onend: done, onerror: done }); hold(LONGEST); now_ = u; speech.speak(u);
+    } catch (e) { console.warn('a line was not said', e); now_ = null; }
+  }
+  return { hush, tell, call({ name, n }) {
     const { is, alone } = STREAKS[n], whole = streakLine(name, n), plain = () => say(alone);
     if (has(whole)) return say(whole);
     try {
