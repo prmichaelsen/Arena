@@ -818,9 +818,9 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   has no ring inside, dots are white and red, of one size and with soft edges
   (`public/radar.js`, `test-radar.js`). The kill feed goes under it.
 - **Show map coordinates** (Room settings, off at first) puts where you stand at the
-  top of the screen, in metres: X runs east, Y south (`z` in the level files) and Z is
-  how high your feet are (`y` there). A place somebody reads out goes into a level
-  file as `[X, Z, Y]`. North is the smaller Y on every level. The compass bar
+  top of the screen, in metres: X runs east, Y is how high your feet
+  are and Z runs south, the game's own axes. A place somebody reads out goes into a
+  level file as `[X, Y, Z]`. North is the smaller Z on every level. The compass bar
   is above it. `public/map-position.js`, test `test-map-position.js`.
 - **Compass bar** (Room settings, on at first) is the whole circle as one strip at
   the top of the screen. It slides as you turn. N, E, S and W are letters, and large

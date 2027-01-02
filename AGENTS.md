@@ -8,7 +8,7 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, nests and vein for a firefight, hidden levels, say a place in the screen's letters (Z is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, nests and vein for a firefight, hidden levels, say a place in the game's own axes (Y is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
@@ -82,10 +82,11 @@ into `SILENT` there with the reason. `test-announcer.js` checks it.
 Add a check to the tests that the Sandbox has it. `test.js` does this for
 guns and `test-vehicles.js` for vehicles.
 
-## Say a place in the screen's letters
+## Say a place in the game's own axes
 
-With **Show map coordinates** on, the screen says X to the east, Y to the south and Z
-for the height. A level file has `[x, y, z]` with y for the height and z to the south.
-When you tell a person where something is, use the screen's letters: the file's
-`[12, 2, -30]` is "X 12, Y -30, Z 2". `place()` and `readout()` in
-`public/map-position.js` turn one into the other.
+X runs east, Y is the height and Z runs south: in the level files, in the match log and
+on the screen, with **Show map coordinates** on. So when you tell a person where
+something is, the file's `[12, 2, -30]` is "X 12, Y 2, Z -30", and a place somebody
+reads out goes into a level file as it is. On dev.arena.us.org the screen had Y and Z
+the other way round on 2 January 2027 from 10:06Z to 11:10Z: a place said before then has the
+height as Z.
