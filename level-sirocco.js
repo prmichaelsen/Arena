@@ -6,7 +6,6 @@ import { hash, near } from './canyon-ground.js';
 import { HALF_X, HALF_Z, EDGE_X, STEP, BASE, RAMPS, TOWERS, WADI, height } from './sirocco-ground.js';
 import { bunker, ROOMS, FLOOR, PAD, NEST } from './sirocco-bunker.js';
 import { hollow, tunnel } from './sirocco-tunnel.js';
-import { CLIMB } from './public/terrain.js';
 
 export function sirocco(rules) {
   const X = -HALF_X, Z = -HALF_Z, step = STEP, w = HALF_X * 2 / step + 1, d = HALF_Z * 2 / step + 1, h = [];
@@ -90,20 +89,12 @@ export function sirocco(rules) {
   // ---------- boulders, strewn by a fixed throw of the dice wherever nobody walks, drives, starts or lands ----------
   const keep = [...ways.map((l) => [l.map((p) => [p[0], p[2]]), 7]), ...RAMPS.map((r) => [[r[0], r[1]], 9])];
   const spots = [...items, ...pads].map((i) => i.p).concat(spawns, pads.map((p) => p.to)), stones = [];
-  // A boulder beside a slope too steep to walk on leaves a lane of LANE metres there, or it leans against the slope. In a narrower gap bots that came
-  // running ran into the boulder's corner, turned back and came again, for up to 40 s (the one by the foot of the mesa, 2027-01-02)
-  const LANE = 3, steep = (x, z) => Math.hypot(at(x + 0.05, z) - at(x - 0.05, z), at(x, z + 0.05) - at(x, z - 0.05)) > CLIMB * 0.1;
-  const offWall = (x, z, wide, deep) => {
-    const gap = (x, z) => { let best = [Infinity]; for (const [dx, dz, half, side] of [[1, 0, wide / 2, deep], [-1, 0, wide / 2, deep], [0, 1, deep / 2, wide], [0, -1, deep / 2, wide]]) for (let t = -0.5; t <= 0.5; t += 0.1) for (let d = 0.1; d < LANE; d += 0.1) if (steep(x + dx * (half + d) + dz * t * side, z + dz * (half + d) + dx * t * side)) { if (d < best[0]) best = [d, dx, dz]; break; } return best; };
-    for (let i = 0, [nx, nz] = [x, z]; i < 12; i++) { const [d, dx, dz] = gap(nx, nz); if (d === Infinity) return [nx, nz]; if (d < 0.2) break; nx -= dx * 0.5; nz -= dz * 0.5; }
-    return [x, z];
-  };
   for (let i = 0; stones.length < 38 && i < 4000; i++) {
     const x = -160 + hash(i, 7) * 160, z = -114 + hash(i, 19) * 228, size = 2.4 + hash(i, 31) ** 2 * 3.6, clear = size / 2 + 3;
     if (Math.hypot(x, z) < 14 || Math.hypot(x - bx, z) < BASE.r + 6 || Math.abs(at(x + 2, z) - at(x - 2, z)) + Math.abs(at(x, z + 2) - at(x, z - 2)) > 2.2) continue; // on fairly level ground
     if (keep.some(([l, far]) => near(l, x, z) < far) || spots.some((p) => Math.hypot(p[0] - x, p[2] - z) < clear + 1.5) || stones.some((s) => Math.hypot(s[0] - x, s[1] - z) < 13) || TOWERS.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 3)) continue;
-    stones.push([x, z]); const tall = size * (0.55 + hash(i, 43) * 0.35), deep = size * (0.8 + hash(i, 57) * 0.4), [sx, sz] = offWall(x, z, size, deep);
-    B(Math.round(sx * 10) / 10, at(sx, sz) - 1.2, Math.round(sz * 10) / 10, size, tall + 1.2, deep, SAND, STONE);
+    stones.push([x, z]); const tall = size * (0.55 + hash(i, 43) * 0.35);
+    B(Math.round(x * 10) / 10, at(x, z) - 1.2, Math.round(z * 10) / 10, size, tall + 1.2, size * (0.8 + hash(i, 57) * 0.4), SAND, STONE);
   }
 
   // the bridge and the tunnel into each base: last, so that the boulders lie where they did before there was one
