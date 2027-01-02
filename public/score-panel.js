@@ -9,7 +9,8 @@
 //   the board is there in the first picture after TAB or the controller's SCORES is pressed, and gone in the first one after it is let go. While it is open
 //   its numbers are written again every 100 ms. It also opens by itself when you die and closes when you are back: fell() says from the server's messages
 //   whether you lie there. The large text ("Fragged by ...") then stands above the board instead of behind it, which is lift().
-//   Also: score-panel.js, scorePanel(), plainBoard(), fell(), lift, TAB, score button, scoreboard opens late, hud tick, EVERY, board on death, respawn wait.
+//   The points of King of the Hill have one decimal, also at the end of the match.
+//   Also: score-panel.js, scorePanel(), plainBoard(), points column, 7.6, fell(), lift, TAB, score button, scoreboard opens late, hud tick, EVERY, board on death, respawn wait.
 // rationale: >
 //   Until 2027-01-02 the 100 ms timer of the other texts opened it, so it came up to 100 ms after the press, and the originator noticed.
 // applies: >
@@ -45,7 +46,7 @@ export function scorePanel(node, { open, corner, fill, down = () => false, lift 
   } };
 }
 
-// Everybody for themselves. `rows`: ranked, as { name, frags, deaths, colour, points }; points only in a mode that has them.
+// Everybody for themselves. `rows`: ranked, as { name, frags, deaths, colour, points }; points only in a mode that has them, as they are to be written: pointsText() in modes.js.
 export function plainBoard(doc, rows, points) {
   const table = doc.createElement('table');
   const row = (cells, tag, colour) => { const r = table.insertRow(); for (const c of cells) { const d = doc.createElement(tag); d.textContent = c; if (colour) d.style.color = colour; r.append(d); } };

@@ -7,7 +7,7 @@
 // summary: >
 //   ArenaCraft's compass bar: the whole circle as one strip at the top of the screen that slides as you turn. N, E, S and W are letters, north-east and
 //   the like are large ticks, and the objectives of the match mode stand below them where they are, also when they are behind you. The scores are its two
-//   ends, so the line with the score goes. Nothing is behind it. A room setting of the host, "Compass bar", on unless turned off (compass in dials.js).
+//   ends, in King of the Hill with one decimal (7.6), so the line with the score goes. Nothing is behind it. A room setting of the host, "Compass bar", on unless turned off (compass in dials.js).
 //   Also has the places of what stands under it. Also: compass.js, heading bar, Halo compass, #compass, compass strip, bearing(), split(), score at the
 //   top, --under, --lines, upright phone.
 // rationale: >
@@ -19,8 +19,9 @@
 //   - "Where did the score line go when the compass bar is on?"
 //   - "Why is there no bar with scores at its ends on an upright phone?"
 //   - "arena compass bar heading room setting"
+//   - "Which scores have a decimal at the ends of the compass bar?"
 // @scry.entry.end
-import { MODES, TEAMS, limitOf } from './modes.js';
+import { MODES, TEAMS, limitOf, pointsText } from './modes.js';
 import { css, markSvg } from './teams.js';
 
 const around = (d) => ((d % 360) + 360) % 360;
@@ -39,7 +40,7 @@ export function split({ mode, score, pts, mine, top, name, limit }) {
   if (score) { const [a, b] = mine.team === 1 ? [1, 0] : [0, 1], end = (t) => ({ team: t, name: TEAMS[t].name.toUpperCase(), n: score[t] }); return { left: end(a), right: end(b), rest }; }
   if (!pts) return { left: { name: 'You', n: mine.frags }, right: top ? { name: top.name, n: top.frags } : null, rest };
   const best = pts.filter(([id]) => id !== mine.id).sort((a, b) => b[1] - a[1])[0];
-  return { left: { name: 'You', n: pts.find(([id]) => id === mine.id)?.[1] ?? 0 }, right: best ? { name: name(best[0]), n: best[1] } : null, rest };
+  return { left: { name: 'You', n: pointsText(mode, pts.find(([id]) => id === mine.id)?.[1] ?? 0) }, right: best ? { name: name(best[0]), n: pointsText(mode, best[1]) } : null, rest };
 }
 export const pointed = (mode) => (!!MODES[mode]?.to && mode !== 'outbreak') || mode === 'firefight'; // whether it has objectives to show below the letters
 
@@ -56,7 +57,7 @@ body.compass { --bar: 12px; --line: 22px; --under: calc(var(--bar) + 40px) } bod
 #compass .notch { position: absolute; left: 50%; top: -3px; width: 16px; height: 9px; margin-left: -8px; overflow: visible } #compass .notch path { fill: #fff; stroke: #000b; stroke-width: 2; paint-order: stroke }
 #compass .to { position: absolute; left: 0; top: calc(var(--high) + 2px); width: 100%; height: var(--mark); will-change: transform } #compass .to > * { position: absolute; left: calc(var(--mark) / -2); top: 0; width: var(--mark); height: var(--mark); overflow: visible } #compass .to.off { opacity: .5 }
 #compass .to path { fill: none; stroke: #000c; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round } #compass .to .face path { fill: currentColor; fill-opacity: .5; stroke: currentColor; stroke-width: 2.4 } #compass .to b { text-align: center; font-size: calc(var(--mark) * .9); line-height: var(--mark); font-weight: 800; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 4px #000 }
-#compass .end { height: var(--high); line-height: var(--high); padding: 0 14px; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px #000, 0 2px 6px #000 } #compass .left { text-align: right } #compass .end b { font-weight: 800; font-size: 1.15em } #compass .end svg { filter: drop-shadow(0 0 2px #000) }
+#compass .end { height: var(--high); line-height: var(--high); padding: 0 14px; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px #000, 0 2px 6px #000 } #compass .left { text-align: right } #compass .end b { font-weight: 800; font-size: 1.15em; font-variant-numeric: tabular-nums } #compass .end svg { filter: drop-shadow(0 0 2px #000) }
 .compass.compass-ends #score { top: var(--under); font-size: 16px; color: #ffd98a } .compass.compass-ends #goalline { top: calc(var(--under) + var(--above) * var(--line)) } .compass.compass-ends #feed { top: calc(var(--under) + var(--lines) * var(--line)) }
 .compass #where { top: calc(var(--under) + var(--lines) * var(--line)) } .compass #ride.seated { top: calc(var(--under) + var(--lines) * var(--line) + 6px) } .compass #where:not(:empty) ~ #ride.seated { top: calc(var(--under) + (var(--lines) + 1) * var(--line) + 6px) }
 @media (max-width: 1200px) { .compass.compass-ends #where:not(:empty) ~ #feed { top: calc(var(--under) + (var(--lines) + 1) * var(--line)) } body.compass:not(.touch) { --high-up: calc(var(--under) + max(1, var(--lines)) * var(--line) + 4px) } }

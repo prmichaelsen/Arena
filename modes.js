@@ -35,7 +35,8 @@ export function matchModes(st, ctx) { // ctx: { fighters, human, here, cast, res
   let play = null, of = null, where = {}, whereOf = null;
   const spots = (use = '') => { if (whereOf !== S.boxes) { whereOf = S.boxes; where = {}; } return where[use] ??= use === 'hills' ? hills(st.level) : use === 'flags' ? flags(st.level) : places(st.level, use); };
   const gain = (team, n) => { st.score[team] += n; };
-  const points = (p) => Math.floor(st.m?.pts?.[p.id] ?? 0);
+  // whole points, but in a mode that shows tenths to the thousandth: then its real total decides who is ahead, and the page puts them in the same order
+  const points = (p) => { const n = st.m?.pts?.[p.id] ?? 0; return MODES[st.mode]?.tenths ? Math.floor(n * 1000) / 1000 : Math.floor(n); };
   const add = (p, n) => { st.m.pts[p.id] = (st.m.pts[p.id] ?? 0) + n; };
   const make = () => { of = st.m; play = PLAY[st.mode]?.(st, { S, ...ctx, spots, add, gain }) ?? null; };
   const now_ = () => { if (of !== st.m) make(); return st.m ? play : null; };

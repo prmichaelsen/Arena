@@ -97,7 +97,7 @@ import { soften } from './soft.js';
 import { dust } from './dust.js';
 import { grow } from './forest.js';
 import { walkLook } from './walks.js';
-import { MODES, RUN, SICK_GUN, TEAMS, plays } from './modes.js';
+import { MODES, RUN, SICK_GUN, TEAMS, plays, pointsText } from './modes.js';
 import { ending, offer } from './firefight.js';
 import { OUT, fireBoard, fireMarks, fireNews, lifeLine, teammate } from './firefight-page.js';
 import { veinLook } from './firefight-vein.js';
@@ -1665,7 +1665,7 @@ export function start(keep) {
   const tagOf = (w) => (w.bot ? ' (bot)' : w.paused ? ' (paused)' : '');
   const hex = (c) => `#${new THREE.Color(c).getHexString()}`;
   const panel = scorePanel($('board'), { open: () => joined && (keys.Tab || hand.scores || over || watching || (fallen && locked())), corner: () => (over ? '' : watching ? '24px' : eyes.id !== null && !keys.Tab && !hand.scores ? 'min(150px, 22vh)' : ''), down: () => fallen && !over, lift(top) { document.body.classList.toggle('fallen', top !== null); document.body.style.setProperty('--board', `${top}px`); }, fill() {
-    const rows = ranking().map((w) => ({ ...w, name: w.name + tagOf(w), colour: hex(w.c), points: pointsOf(w.id) }));
+    const rows = ranking().map((w) => ({ ...w, name: w.name + tagOf(w), colour: hex(w.c), points: pointsText(mode, pointsOf(w.id)) }));
     return over && fireEnd ? fireBoard(document, fireEnd, rows, myId) : score ? teamBoard(rows, score) : plainBoard(document, rows, !!gm?.pts);
   } });
   if (watching) {

@@ -5,7 +5,7 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:objective-marks", "objective-marks", "topic:match-modes", "match-modes"]
 // summary: >
-//   Shows ArenaCraft's match modes on the page: the circles, the relic, the bomb and the flags in the level, the mark over each with its distance, and the line of text under the score. The circles of Territories and Advance have marks in the form of the flags' (place-mark.js). tintOf() says what colour a mark has: its team's, red for a fight, white for nobody. Also: objective.js, objectives(), status, pointsLine, FIGHT, FREE, held zone colour, how strong the ring's wall is from inside and outside.
+//   Shows ArenaCraft's match modes on the page: the circles, the relic, the bomb and the flags in the level, the mark over each with its distance, and the line of text under the score. The circles of Territories and Advance have marks in the form of the flags' (place-mark.js). tintOf() says what colour a mark has: its team's, red for a fight, white for nobody. Also: objective.js, objectives(), status, pointsLine (King of the Hill's points with one decimal), FIGHT, FREE, held zone colour, how strong the ring's wall is from inside and outside.
 // applies: >
 //   adding a match mode, changing the marks or the line under the score, changing the colour of a held circle
 // seeded_questions:
@@ -21,7 +21,7 @@
 //   off: not its turn; or { k: 'human', by, near }: a survivor, as the infected see them: survivors.js; or { k: 'flag', team, base, p or by, home, left }: flag.js
 import * as S from './shared.js';
 import * as THREE from 'three';
-import { BIG, MODES, TEAMS } from './modes.js';
+import { BIG, MODES, TEAMS, pointsText } from './modes.js';
 import { bombModel } from './bomb-model.js';
 import { beside, bombFace, bombPose, bombStatus } from './bomb.js';
 import { flagModel, flagStatus } from './flag.js';
@@ -73,7 +73,7 @@ export function status(mode, gm, who, mine, side) {
 export function pointsLine(mode, gm, mine, who) {
   if (mode === 'firefight') return foesLine(gm, clockText);
   const mark = new Map(gm.pts), top = gm.pts.filter(([id]) => id !== mine).sort((a, b) => b[1] - a[1])[0];
-  return `You ${mark.get(mine) ?? 0}${top ? `  ·  ${who(top[0])} ${top[1]}` : ''}  ·  first to ${MODES[mode].to}  ·  ${clockText(gm.left)}`;
+  return `You ${pointsText(mode, mark.get(mine) ?? 0)}${top ? `  ·  ${who(top[0])} ${pointsText(mode, top[1])}` : ''}  ·  first to ${MODES[mode].to}  ·  ${clockText(gm.left)}`;
 }
 
 // What colour a mark has. A circle that someone holds has the colour of their character, also when that is you; red is a fight, white nobody.
