@@ -27,7 +27,7 @@ let now = 1e12; Date.now = () => now;
 function arena(st, people = 1) {
   const game = create(st, level, { send() {}, cast() {} }), ids = [];
   const join = () => { const { id } = game.join(`P${ids.length}`, `key-of-person-${ids.length}`); game.enter(id, false); ids.push(id); };
-  const settle = () => { for (let i = 0; i < 60 * 8; i++) { now += 1000 / 60; game.tick(1 / 60, now); } return Object.values(st.players).filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander).length; };
+  const settle = () => { for (let i = 0; i < 60 * 8; i++) { now += 1000 / 60; game.tick(1 / 60, now); } return Object.values(st.players).filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander && !p.board).length; };
   for (let i = 0; i < people; i++) join();
   return { game, ids, join, settle };
 }

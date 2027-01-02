@@ -419,7 +419,7 @@ console.log('physics ok');
     assert(high > 1.2 && flames > 60, `the jetpack hops: ${high} m, ${flames} ticks of flames`); assert(near / (SECS * 60 * all.length) < 0.02, `they walk through each other: ${near}`);
     const shots = (m) => ['rail', 'rocket', 'cone', 'pulse', 'dash'].includes(m.t);
     assert(!heard.some(shots), 'a wanderer fired'); assert.equal(heard.filter((m) => m.t === 'item').length, items, 'a wanderer took something'); assert(!all.some((p) => p.charging), 'a wanderer is charging');
-    assert.equal(Object.values(st.players).filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander).length, 0, 'they stand in for bots');
+    assert.equal(Object.values(st.players).filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander && !p.board).length, 0, 'they stand in for bots');
     { // hit by every gun: it shows, it pushes, and nobody dies
       const p = of('gun:rail');
       for (const w of Object.keys(S.WEAPONS)) {
@@ -435,7 +435,7 @@ console.log('physics ok');
     assert(!heard.some((m) => m.t === 'kill') && me.frags === 0 && all.every((p) => !p.frags && !p.deaths), 'a wanderer died or scored');
     // bots asked for on this level do not count them, shoot at them on purpose or lose their number to them
     sim.message(id, { t: 'bots', n: 3 }); me.p = [0, 0.01, 60]; pass(10, () => { for (const b of Object.values(st.players)) if (b.ai.foe) assert(!st.players[b.ai.foe]?.wander, 'a bot aims at a wanderer'); });
-    assert.equal(Object.values(st.players).filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander).length, 3, 'three bots'); assert.equal(every().length, all.length);
+    assert.equal(Object.values(st.players).filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander && !p.board).length, 3, 'three bots'); assert.equal(every().length, all.length);
     for (const x of S.allLevels(level)) if (x.id !== 'sandbox') assert(!x.wanderers, `${x.name} has wanderers`);
     now += 2000; sim.message(id, { t: 'choose', id: 'foundry' }); if (st.next) pass(6); pass(1); assert.equal(st.level, 'foundry'); assert.equal(every().length, 0, 'wanderers on another level');
     console.log(`wanderers ok: ${all.length} of them, the jetpack up to ${high.toFixed(1)} m`);
@@ -633,7 +633,7 @@ try { // bots fight each other
     console.log(`${l.name}: ${ks.length} kills, ${off} fell`); assert(ks.length >= 2, `bots are too passive on ${l.name}`); assert(off <= 4, `bots keep falling off ${l.name}`);
   }
   { // the sandbox: every gun that is picked up, no bots until a number is asked for, and that number stays there
-    const l = level.levels.find((x) => x.id === 'sandbox'), bots = () => w.log.filter((m) => m.t === 'who').at(-1)?.ps.filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander).length;
+    const l = level.levels.find((x) => x.id === 'sandbox'), bots = () => w.log.filter((m) => m.t === 'who').at(-1)?.ps.filter((p) => p.bot && !p.dummy && !p.flyer && !p.wander && !p.board).length;
     for (const [k, g] of Object.entries(level.weapons)) if (g.ammo) assert(l.items.some((i) => i.gun === k), `no ${k} in the sandbox`);
     w.log = []; w.say({ t: 'choose', id: l.id }); await until(() => w.log.some((m) => m.t === 'start'), l.name); await wait(3000);
     assert.equal(bots(), 0, 'bots in the sandbox'); assert.equal(w.log.find((m) => m.t === 'level').level.bots, 0, 'the menu is told there are none');

@@ -35,7 +35,7 @@ assert.equal(inCrawl(l.crawls, at(line, 6)), line); assert.equal(inCrawl(l.crawl
 for (const crouch of [false, true]) { const e = { p: [...A], v: [0, 0, 0], ground: true }; for (let i = 0; i < 250; i++) S.move(e, { f: 1, s: 0, jump: false, crouch, yaw: 0 }, 1 / 125); assert.equal(e.p[2] < B[2], crouch, `${crouch ? 'crouched' : 'standing'}: ${e.p}`); }
 
 const g = graph({ ...l, ways: [], free: true });
-const fighter = (p) => p.bot && !p.dummy && !p.flyer && !p.wander; while (!Object.values(st.players).some(fighter)) tick();
+const fighter = (p) => p.bot && !p.dummy && !p.flyer && !p.wander && !p.board; while (!Object.values(st.players).some(fighter)) tick();
 const bot = Object.values(st.players).find(fighter), dummy = Object.values(st.players).find((p) => p.dummy); let worst = 0, n = 0;
 for (const [from, to] of [[A, B], [B, A]]) for (const far of [0.3, 2, 6]) for (const side of [-3.5, -1.8, -0.5, 0, 0.5, 1.8, 2.4]) for (const foe of [false, true]) {
   const p = beyond(from, far), goal = beyond(to, 1.5); p[0] += side; if (S.blocked([p[0], 0.05, p[2]])) continue;

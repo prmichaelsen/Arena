@@ -73,12 +73,12 @@ const heard = (who, line, ...others) => assert.deepEqual(said(), four.map((p) =>
 }
 { // bots play it out: every number said is the number of survivors there are at that moment
   let left = null, turns = 0; const counts = [], all = { mode: 'outbreak', bots: 10 }; let until = 0;
-  const other = create(all, flat, { send() {}, cast(m) { if (m.t !== 'outbreak') return; if (m.what === 'turned') { turns++; left = Object.values(all.players).filter((p) => !p.dummy && !p.flyer && !p.wander && !p.sick && !p.away && !p.paused).length; assert.equal(m.left, left); }
+  const other = create(all, flat, { send() {}, cast(m) { if (m.t !== 'outbreak') return; if (m.what === 'turned') { turns++; left = Object.values(all.players).filter((p) => !p.dummy && !p.flyer && !p.wander && !p.board && !p.sick && !p.away && !p.paused).length; assert.equal(m.left, left); }
     tellOutbreak(m, { me: -1, side: () => 'well', name: String, note() {}, big() {}, say() {}, next, after: (f, ms) => due.push([now + ms, f]) }); } });
   const next = lastWord({ busy: () => until - now, say: (l) => { until = now + TALK; if (!l.includes('remaining')) return; counts.push(l); assert.equal(l, COUNT_LINES[left - 1], 'an old number'); }, after: (f, ms) => due.push([now + ms, f]) });
   const { id } = other.join('Me', 'key-me'); other.enter(id, false);
   for (let i = 0; i < 160 / DT; i++) { now += DT * 1000; other.tick(DT, now); const ready = due.filter(([t]) => t <= now); due = due.filter(([t]) => t > now); for (const [, f] of ready) f(); }
-  assert(turns > 8 && counts.length > 4, `${turns} turns, ${counts.length} counts`); const many = Object.values(all.players).filter((p) => !p.dummy && !p.flyer && !p.wander).length; assert.equal(many, 11); console.log(`${many} in a room: ${turns} turned, ${counts.length} counts said, each right when it was said: ${counts.slice(0, 6).join(', ')}`);
+  assert(turns > 8 && counts.length > 4, `${turns} turns, ${counts.length} counts`); const many = Object.values(all.players).filter((p) => !p.dummy && !p.flyer && !p.wander && !p.board).length; assert.equal(many, 11); console.log(`${many} in a room: ${turns} turned, ${counts.length} counts said, each right when it was said: ${counts.slice(0, 6).join(', ')}`);
 }
 assert.equal(countLine(0), null); assert.equal(countLine(1), 'One survivor remaining'); assert.equal(countLine(10), 'Ten survivors remaining'); assert.equal(countLine(11), null);
 { // the page: the recordings, the lines it loads, and the large text as it was
