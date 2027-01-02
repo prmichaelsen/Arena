@@ -26,6 +26,8 @@ export const PLACES = { jump: [20, 20, 84], crouch: [116, 16], gun: [20, 118], s
 export const UPRIGHT = { crouch: [20, 200], gun: [20, 114], ride: [20, 286], view: [100, 210, 48] }; // what stands elsewhere on a narrow screen
 const NARROW = '(max-width: 600px) and (min-height: 401px)'; // a small phone on its side is as narrow, but too low for a column of four buttons
 
+const BESIDE = PLACES.crouch[0] + 68 + 8; // how far the lowest row of buttons reaches in, and a gap
+
 const at = (places) => Object.entries(places).map(([what, [x, y, size]]) => `#touch [data-do=${what}] { --x: ${x}px; --y: ${y}px${size ? `; width: ${size}px; height: ${size}px` : ''} }`).join('\n');
 const stand = (places) => { const all = `#touch :is(${Object.keys(places).map((w) => `[data-do=${w}]`).join(', ')})`; return `${all} { top: auto; bottom: calc(var(--y) + env(safe-area-inset-bottom)); left: calc(var(--x) + env(safe-area-inset-left)) }
 .stick-left ${all} { left: auto; right: calc(var(--x) + env(safe-area-inset-right)) }`; };
@@ -37,7 +39,10 @@ ${stand(PLACES)}
 @media ${NARROW} { ${at(UPRIGHT)}
 ${stand(UPRIGHT)} }
 .stick-left.touch :is(#how, #pick) { right: auto; left: clamp(8px, env(safe-area-inset-left), 18px); text-align: left }
-.stick-left.touch.behind #dash { left: min(60%, 100% - 300px) }
+@media (min-width: 601px) { /* health and gun: in the middle, or beside your own soldier, but never under CROUCH, however long the name of the gun is */
+.touch #dash, .touch.behind #dash { --mid: 50vw; left: 0 } .touch.behind #dash { --mid: 60vw }
+.stick-left.touch #dash { transform: translateX(min(var(--mid) - 50%, 100vw - ${BESIDE}px - env(safe-area-inset-right) - 100%)) }
+.stick-right.touch #dash { transform: translateX(max(var(--mid) - 50%, ${BESIDE}px + env(safe-area-inset-left))) } }
 @media (max-width: 600px) { .stick-left.touch :is(#dash, #pick, #ride:not(.seated)) { right: auto; left: calc(16px + env(safe-area-inset-left)); text-align: left } }`;
 
 // store: local.js. doc: the page. The choice is kept on the device; without one the joystick is on the left, as in Fortnite and Call of Duty Mobile.

@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { touchPad } from './public/touch.js';
-import { PLACES, UPRIGHT, touchSides } from './public/touch-sides.js';
+import { CSS, PLACES, UPRIGHT, touchSides } from './public/touch-sides.js';
 
 const html = fs.readFileSync(new URL('./public/index.html', import.meta.url), 'utf8'), game = fs.readFileSync(new URL('./public/game.js', import.meta.url), 'utf8');
 function page(kept = {}) { // as much of a page as touchSides() needs, with the words of index.html that name a side
@@ -60,6 +60,8 @@ for (const [kept, stick, aim] of [[{}, 'left', 'right'], [{ 'arena-joystick': 'l
   const bare = html.replace(/<style>[\s\S]*?<\/style>|<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ''); assert(!/\b(tap|hold|drag)( on)?( the)? (left|right)\b/i.test(bare)); assert(!/'[^'\n]*\b(tap|hold|drag)( on)?( the)? (left|right) (side|half)/i.test(game));
   assert(!/#touch \[data-do=(jump|crouch|gun|scope|ride|view)\] \{ (left|right)/.test(html), 'the places are in touch-sides.js');
 }
+// the page has a side on a computer too, where nothing may move: a rule for a side is about #touch or a page that is being touched
+for (const rule of CSS.split('}')) if (/\.stick-(left|right)/.test(rule)) assert(/\.stick-(left|right)(\.touch| #touch)/.test(rule), rule);
 // every button is there, clear of the others, on the screen and on its own half
 for (const [name, w, h] of [['phone on its side', 844, 390], ['small phone on its side', 568, 320], ['phone', 390, 844], ['small phone', 320, 568], ['tablet', 1180, 820]]) {
   const all = Object.entries(w <= 600 && h > 400 ? { ...PLACES, ...UPRIGHT } : PLACES).map(([what, [x, y, size = 68]]) => ({ what, x, y, size }));
