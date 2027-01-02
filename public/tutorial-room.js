@@ -53,7 +53,7 @@ export function tutorialMenu($, { enter, keep, release }) {
     get away() { return away; },
     others: (pad = false) => go(null, pad),
     // the server does not let us in: `why` is 'taken' or 'full'
-    turnedAway(why) { away = true; release(); show(); $('go').textContent = 'Fight'; $('paused').style.display = 'none'; /* the menu had said Resume: nobody is in a game here */ say(AWAY[why] ?? AWAY.full); },
+    turnedAway(why) { away = true; release(); show(); say(AWAY[why] ?? AWAY.full); },
     // what led here, if one of the buttons did: { room, pad }. Once only
     started() { const g = keep.go; if (!g || g.room !== keep.room) return null; keep.go = null; return g; },
   };
