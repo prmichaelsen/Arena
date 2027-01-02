@@ -48,6 +48,7 @@ seeded_questions:
   - "What does Vehicle Assist do at each step of its scale?"
   - "Can crouching keep people from walking off a ledge in Arena?"
   - "How do private rooms and matchmaking work in Arena?"
+  - "Does a private room take me out of the public game?"
   - "What happened to the levels Vantage V2 and Vantage V3?"
   - "Where is the public copy of Arena hosted?"
   - "How does the arena game work?"
@@ -1122,6 +1123,10 @@ someone who joins late knows.
 - Each room has its own players, bots, scores, level and bot settings.
 - Opening the page joins a public room. One room fills to 24 before another
   is opened.
+- Whoever goes into a private room, a firefight or a tutorial is out of the
+  public game at once: no place is kept for them, and nothing of it is heard.
+  A paused public game in another tab of the same browser is left as well. A
+  tab in the background makes no sound.
 - A private room is a code of 4 letters, or its link, `/r/<code>`. The server
   picks one that no open room has (`room-codes.js`). 24 letters, without I and
   O, give 331,776 codes, so a stranger could guess one; the originator chose
