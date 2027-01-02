@@ -153,7 +153,9 @@ same triangles, in the browser and on the server.
   forward again at the rim, where it rises at 6 m/s at most, so it is not
   thrown into the sky. Let go of the boost on the way up and it slides back.
   It also lifts itself over an edge of up to 1.05 m and a boulder that
-  stands up to 1.6 m out of the ground. Still in the way: the outer walls,
+  stands up to 1.6 m out of the ground. The edge is measured from what is
+  under the bike, so that one in the air does not clear the posts and
+  railings that keep vehicles out of a place. Still in the way: the outer walls,
   the cliff under the east crag, boulders of 2 m and more, which are cover,
   the railings of the bridges (1.1 m, or a bike would leave a bridge at every
   touch) and the walls of the stations. It opens no place that a bike could

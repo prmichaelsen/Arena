@@ -64,7 +64,8 @@ const low = (b) => b.rock && b.max[1] - (S.ground?.height((b.min[0] + b.max[0]) 
 // Stopped at `before` on its way along axis `a`: lifted over what is in its way if that is low enough. Says whether it got over.
 export function hop(c, before, a, t) {
   const to = [...before]; to[a] += c.v[a] * t; let high = 0;
-  for (const b of S.around(to, c.half)) if ([0, 2].every((k) => to[k] + c.half > b.min[k] && to[k] - c.half < b.max[k]) && to[1] + c.tall > b.min[1] && to[1] < b.max[1]) { const over = b.max[1] - before[1]; if (over > HOP.edge && !(low(b) && over < HOP.rock + DIP)) return false; high = Math.max(high, over); }
+  const foot = Math.min(before[1], before[1] + 0.6 - S.rayWorld([before[0], before[1] + 0.6, before[2]], [0, -1, 0])); // an edge is measured from what is under the bike: in the air it would clear posts and railings that are there to stop it
+  for (const b of S.around(to, c.half)) if ([0, 2].every((k) => to[k] + c.half > b.min[k] && to[k] - c.half < b.max[k]) && to[1] + c.tall > b.min[1] && to[1] < b.max[1]) { const over = b.max[1] - before[1]; if (b.max[1] - foot > HOP.edge && !(low(b) && over < HOP.rock + DIP)) return false; high = Math.max(high, over); }
   const q = [before[0], before[1] + high + 0.01, before[2]]; if (S.blocked(q, c.tall, c.half)) return false;
   q[a] = to[a]; if (S.blocked(q, c.tall, c.half)) return false;
   c.p = q; return true;
