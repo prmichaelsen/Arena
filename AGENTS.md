@@ -65,6 +65,10 @@ ledge between two cliffs, give it a direction: a fourth number, `[x, y, z, degre
 leads into the level. Nothing turns anybody by a rule. A wall with a window or a firing slit
 in it is a wall too, however far one sees through it. `test-spawn-views.js` checks it.
 
+What is drawn outside a level's boxes stops nobody. A wide floor with no other floor below it, as over
+sloped ground, is drawn with a deep hull underneath. Where people can reach that hull, give it
+`hullSolids()` from `public/hull-plan.js`, as Mirewood's shrine has. `node test-shrine-hull.js list <level>` names such places.
+
 Not everybody in `st.players` plays. Dummies, flyers, wanderers and practice boards (`board`) are part of the level, and a
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a
 person in a browser and `person(p)` for whoever fights, people and bots, not `!p.bot`. On the page leave out

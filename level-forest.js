@@ -5,6 +5,7 @@
 // not, and is only for show: ferns, grass, bushes, reeds, leaves, vines and moss. The browser grows those itself (public/forest.js).
 import { terrain } from './public/terrain.js';
 import { treeWalks } from './tree-walks.js';
+import { hullSolids } from './public/hull-plan.js';
 import { EDGE, FAR, OUT, TREETOP, band, wallOf } from './forest-wall.js';
 
 export { EDGE }; // the forest is this far from the middle to each side. What stands there and what lies outside: forest-wall.js
@@ -68,15 +69,20 @@ export function forest(rules) {
   // ---------- the middle: an old shrine, half sunk, with a floor above it ----------
   {
     const g = 1.2, top = 5.2; // the clearing there is level at g (forest-floor.js)
-    metal(-8, 8, top - 0.8, top, -8, 8, CYAN);
+    metal(-8, 8, top - 0.8, top, -8, 8, CYAN); const roof = boxes.at(-1);
     for (const x of [-6.6, 6.6]) for (const z of [-6.6, 6.6]) metal(x - 0.7, x + 0.7, g - 1, top - 0.8, z - 0.7, z + 0.7, PALE);
     for (const s of [1, -1]) for (let i = 0; i < 5; i++) { // stairs, on the east side and the west
       const a = 8 + i * 1.2, b = a + 1.2, up = top - 0.8 * (i + 1) + 0.05;
       metal(s > 0 ? a : -b, s > 0 ? b : -a, g - 1, up, s > 0 ? -7 : 2, s > 0 ? -2 : 7, CYAN);
     }
     metal(-1.6, 1.6, top, top + 1.5, -1.6, 1.6, PALE); metal(-7, -4.4, top, top + 1.3, -6.6, -5.4, PALE); metal(4.4, 7, top, top + 1.3, 5.4, 6.6, PALE);
-    items.push({ p: [0, top, -4], hp: 100, wait: 30000 }); items.push({ p: [0, g, 0], gun: 'pulse', wait: 20000 });
+    // The ribbed hull that is drawn under the floor reaches down into the ground there, so it is solid as well. It fills the middle, so the gun that lay in it lies just north of
+    // the shrine, on the trail: 48 and 57 m from the flags, where it was 51 and 55
+    const joined = (p) => boxes.some((b) => p.every((v, i) => v > b.min[i] - 0.05 && v < b.max[i] + 0.05)); // the stairs, where the picture has no rib either
+    for (const h of hullSolids(roof, g - 0.5, (...p) => !joined(p))) { solid(h.min[0], h.max[0], h.min[1], h.max[1], h.min[2], h.max[2], CYAN); boxes.at(-1).slim = true; } // `slim`: nothing to walk on
+    items.push({ p: [0, top, -4], hp: 100, wait: 30000 }); items.push({ p: [1.2, g, -10], gun: 'pulse', wait: 20000 });
     ways.push([[14.6, g, -4.5], [10, 3.7, -4.5], [6, top, -4], [-3.8, top, -4], [-3.8, top, 4.5], [-10, 3.7, 4.5], [-14.6, g, 4.5]]);
+    for (const s of [1, -1]) ways.push([[7 * s, g, -4.4 * s], [7 * s, g, 0], [12 * s, g, 0]]); // out from behind each flight of stairs, where a pillar and the hull leave one way: without it a bot runs at the pillar
     keep(0, 0, 15.5);
   }
 

@@ -9,7 +9,7 @@ summary: >
   slow people, what is solid and what is only for show, and how the
   plants are drawn cheaply, and the wooden walkways 18 m up in the trees
   with their four ways up of two trick jumps each, hexagon platforms
-  and low floor lips up there, and the room setting
+  and low floor lips up there, the solid hull under the shrine, and the room setting
   Leaf Landing, which lets people jump up through the leaves and stand on
   them, with Land Assist at their edges. Also: leaf-assist.js,
   bot-leaves.js, leaf landing, leaf bunches, one-way platforms, crouch on
@@ -46,6 +46,8 @@ seeded_questions:
   - "Does Land Assist work on Mirewood's leaves, and what do bots do there?"
   - "What lies outside Mirewood, and can players get out?"
   - "mirewood edge wall rocket jump death bog"
+  - "Can people walk through the shrine in the middle of Mirewood?"
+  - "shrine hull solid hull-plan.js seismic pulse"
 extras:
   lifecycle: decided
 @scry.entry.end -->
@@ -70,7 +72,7 @@ colour of the nearest one.
 
 | landmark        | middle     | colour | what it is for                             |
 |-----------------|------------|--------|--------------------------------------------|
-| sunken shrine   | 0, 0       | cyan   | metal floor 4 m up, stairs on two sides    |
+| sunken shrine   | 0, 0       | cyan   | metal floor 4 m up, stairs on two sides, a solid hull under it |
 | great stump     | -42, -40   | gold   | round top 4.4 m up, roots climb three sides |
 | standing stones | 42, -38    | violet | ring of nine, cover all round an open middle |
 | broken ruin     | -40, 38    | orange | walls of different heights and no roof     |
@@ -83,6 +85,18 @@ the reason to wade in.
 
 `level-forest.js` places everything with a fixed seed, so the forest is
 the same each time. Its test walks every trail both ways.
+
+**The shrine's hull.** Under every wide floor with no floor below it the game draws a
+ribbed hull that narrows to a needle (`public/hull-plan.js`). The shrine's floor hangs
+so low that the hull fills the space under it, and until 2027-01-02 it was only a
+picture: people walked through it. The originator wanted it solid (question 1860). Now
+`hullSolids()` lays boxes of the same shape, at most 0.3 m off what is drawn. The
+outermost half metre of each rib, over people's heads, stays a picture, because a ledge
+there would be a way up without the stairs. People go round the shrine or over it. The
+Seismic Pulse lay inside the hull and now lies beside the shrine, at 1.2, -10 on the
+trail to the north. Two places where people start in Advance moved a few metres, and bots
+have a short way out from behind each flight of stairs. `test-shrine-hull.js` checks it,
+and `node test-shrine-hull.js list <level>` names what is drawn on a level and not solid.
 
 **King of the Hill.** Its circle is 6.25 m wide to each side here, half of
 what most levels have, because the originator found it too big. Its seven
@@ -148,8 +162,8 @@ Seen from the side, from the forest on the left to the outside on the right:
   back. Whoever is in it sees 9 m. The Sandbox has a pool of it behind the
   start, on the left.
 - **Bots** have no way that leads onto the wall, and none of them fires at its
-  own feet to jump. One that a blast throws up there walks off it again within
-  a second or two.
+  own feet to jump. One that a blast throws up there, in about one match of
+  twenty, walks off it again, mostly within two seconds and after 6.5 at the latest.
 
 `test-forest-edge.js` checks all of this with the game's own movement and
 rockets.
@@ -298,7 +312,7 @@ about up there.
 
 Solid, for people and shots: the ground, trunks, dead trunks in the water,
 fallen logs, boulders, standing stones, the stump with its roots, the
-giant, and the metal ruins. Logs are low enough to run over.
+giant, and the metal ruins with the hull under the shrine. Logs are low enough to run over.
 
 Only for show: ferns, grass, bushes, reeds, lily pads, leaves, boughs,
 vines, moss and mushrooms. They

@@ -6,6 +6,7 @@
 // further is below a platform's edge, where nobody walks.
 import * as THREE from 'three';
 import { works } from './works.js';
+import * as H from './hull-plan.js';
 
 const LIT = 'lit', DARK = 'dark', WALL = 'wall', FLOOR = 'floor', HUGE = 'huge', GLOW = 0x8fe4ff;
 const FAR = 'far', UNDER = 'under', HULL = 'hull', POST = 'post'; // softer: lights on the gates and spires, lights below a platform, the hull itself, lights on pillars
@@ -59,21 +60,19 @@ export function build(boxes, extra = [], reach = 0, around = true) {
       // is there a big surface below? then keep the hull so shallow that a jumping player's eyes stay out of it
       const below = Math.min(...boxes.filter((o) => o !== b && o.max[1] <= y0 && o.min[0] < x1 && o.max[0] > x0 && o.min[2] < z1 && o.max[2] > z0
         && (o.max[0] - o.min[0]) * (o.max[2] - o.min[2]) > 0.3 * w * d).map((o) => y0 - o.max[1]), Infinity);
-      const deep = below < Infinity ? 0.17 : Math.min(thin * 0.34, 13), cut = Math.min(0.7, thin * 0.1), rim = Math.min(0.14, h * 0.25);
+      const { deep: full, cut } = H.size(b), deep = below < Infinity ? 0.17 : full, rim = Math.min(0.14, h * 0.25);
       {
-        const small = below < Infinity, step = Math.min(thin * 0.07, 2);
+        const small = below < Infinity;
         const r = solid(small
           ? [[y0 - deep, thin * 0.3, cut * 2], [y0, 0.35, cut, DARK], [y0 + 0.12, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]
-          : [[y0 - deep * 2.1, thin * 0.49, thin * 0.005, HULL], [y0 - deep * 1.05, thin * 0.42, thin * 0.04, HULL], [y0 - deep, thin * 0.41, thin * 0.05, UNDER], [y0 - deep * 0.62, thin * 0.3, thin * 0.12, HULL], [y0 - deep * 0.56, thin * 0.24, thin * 0.12, DARK], [y0 - deep * 0.2, step * 1.5, cut * 2.4, HULL],
-            [y0 - deep * 0.13, step, cut * 2, UNDER], [y0 - deep * 0.09, step, cut * 2, DARK], [y0, 0.3, cut, DARK], [y0 + 0.15, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]);
+          : [...H.stages(b).map(([down, ...how]) => [y0 - down, ...how]), [y0 + 0.15, 0, cut], [y1 - rim, 0, cut], [y1, rim, cut]]);
         edge(r.at(-1)); edge(r[small ? 1 : 5], true);
         // ribs that grip the edge and run down the hull
-        const n = (len) => Math.max(1, Math.round(len / 7));
-        for (const side of sides) for (let i = 0, k = n(side.len); i < k; i++) {
-          const s = ((i + 0.5) / k - 0.5) * side.len, t = Math.min(0.45, thin * 0.05);
+        for (const side of sides) for (const s of H.ribsAlong(side.len)) {
+          const t = H.ribHalf(thin), [grip, foot] = H.ribLine(b);
           if (taken(side.at(s, 0.3, y1 - 0.4)) || taken(side.at(s, 0.3, y0 - 0.2))) continue;
-          const out = small ? 0.22 : 0.5, low = small ? y0 - deep * 0.8 : y0 - deep * 0.5;
-          const line = [[-0.05, y1 - 0.2], [out, y1 - 0.38], [out, y0 - Math.min(0.5, deep * 0.4)], [-(small ? 0.6 : thin * 0.2), low], [-(small ? 0.7 : thin * 0.22), y0]];
+          const out = small ? 0.22 : grip[0], low = y0 - (small ? deep * 0.8 : foot[1]);
+          const line = [[-0.05, y1 - 0.2], [out, y1 - 0.38], [out, y0 - Math.min(0.5, deep * 0.4)], [small ? -0.6 : foot[0], low], [-(small ? 0.7 : thin * 0.22), y0]];
           const a = line.map(([o, y]) => side.at(s - t, o, y)), c = line.map(([o, y]) => side.at(s + t, o, y));
           put(WALL, ...[...a].reverse()); put(WALL, ...c);
           for (let q = 0; q < 4; q++) put(q === 1 ? DARK : WALL, c[q], a[q], a[q + 1], c[q + 1]);
