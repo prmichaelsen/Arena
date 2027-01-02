@@ -14,6 +14,7 @@ import { flagModel, flagStatus } from './flag.js';
 import { hillLight } from './hill-blink.js';
 import { foesLine, teamLine } from './firefight.js';
 import { FREE, ring } from './ring.js';
+import { roleOf } from './round-break.js';
 import { TOP, inView, pointAt } from './survivors.js';
 import { aim, badge, edges, hudOf, seek, spread } from './way-arrows.js';
 export { outline } from './ring.js';
@@ -44,7 +45,7 @@ export function status(mode, gm, who, mine, side) {
   const ours = gm.attack === side, team = TEAMS[gm.attack]?.name;
   if (mode === 'bomb') return bombStatus(gm, who, mine, side, clockText);
   if (mode === 'advance') {
-    if (!gm.round) return 'The teams swap sides';
+    if (!gm.round) return !gm.go ? 'The teams swap sides' : side === undefined ? `${team} attacks` : roleOf(mode, gm, side);
     const done = gm.marks.find((z) => z.take)?.take; return `${side === undefined ? `${team} attacks ${gm.name}` : `${ours ? 'Attack: take' : 'Defend'} ${gm.name}`}${done ? `  ·  ${done}% taken` : ''}  ·  ${clockText(gm.round)}`;
   }
   if (mode === 'outbreak') return `${gm.round ? `${side === 'sick' ? 'You are infected: dash at the survivors' : 'Survive'}  ·  ` : ''}${gm.sick} infected  ·  ${gm.well} ${gm.well === 1 ? 'survivor' : 'survivors'}${gm.round ? `  ·  ${clockText(gm.round)}` : '  ·  next round'}`;

@@ -18,6 +18,7 @@ summary: >
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why, Territory captured, Territory lost, territory-voice.js),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
+  the break between rounds (round-break.js, Round won, Round lost, respawn, Next round, 3 2 1 Go, nobody is frozen, nothing counts),
   vote between matches (30 s, last countdown of 5 s),
   Weapons setting that goes with any mode (Shotty Snipers, Instagib, which was Railgun Insta-kill, kits.js, weapons modifier), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
@@ -50,6 +51,7 @@ seeded_questions:
   - "How does the arena game work?"
   - "What is the concept of the game project?"
   - "How long is the vote between matches, and when does it close?"
+  - "What happens between two rounds of Bomb, Outbreak or Advance?"
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
   - "What do the Sandbox's crash-test dummies do when they are hit?"
@@ -687,11 +689,11 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   Whoever turns hears the announcer say "Infected"; the large text is "You are
   infected". The others hear how many survivors are left, "Two survivors
   remaining", from ten down, and have a line in the feed. A count waits for the
-  line being said, and a newer count takes its place. At the start of a round each hears their
-  own side, "You start infected" or "Survive" (`public/outbreak-voice.js`, test
+  line being said, and a newer count takes its place. At the start of a match, and after the
+  "Go" of a later round, each hears their own side, "You start infected" or "Survive" (`public/outbreak-voice.js`, test
   `test-outbreak-voice.js`). With ten seconds left and a survivor alive, the
   announcer counts "Ten" to "One" with the clock on the screen, then says
-  "Survivors win this round", and "Next round" as the next one starts, 4 s later.
+  "Survivors win this round". Then comes the break between rounds, below.
   The count ends when the last survivor turns. While it runs no count of
   survivors and no "Double kill" is spoken; only your own "Infected" is, and the
   number gives way to it (`public/outbreak-countdown.js`, test
@@ -742,6 +744,18 @@ scoreboard are as in Teams; frags are counted and score nothing. The rules are i
   beside it for 3 s. Leaving or dying starts either over.
   No bomb planted in 90 s, or a bomb defused, is a round for the defenders. The
   teams swap after every round, and 4 rounds win.
+- **The break between rounds** (the originator, 2027-01-02), the same in Bomb,
+  Outbreak and Advance. Nobody is frozen. For 4 s everybody runs on and sees and
+  hears how the round ended: "Round won" or "Round lost" in Bomb, who has won in
+  Outbreak, how many circles were taken in Advance. Then everybody is put at a
+  start, and 4.5 s are counted: "Next round", 3, 2, 1, "Go", with what you are to
+  do under the numbers. Until "Go" nothing counts: no damage to people or
+  vehicles, no frags, no points, no bomb to pick up, and whoever falls off the
+  level is back at a start. A match without time for another round stays with the
+  result. The match clock runs on. The code is in `round-break.js` and
+  `public/round-break.js`, the test is `test-round-break.js`.
+  In Outbreak the infected use the countdown to run up to the survivors: with
+  bots, from about 50 m off to about 8 m (measured on four levels).
 - **A dropped bomb.** A carrier who dies, leaves, pauses or gets into a vehicle
   drops it where they are, or, over the edge, where they last stood. Any attacker
   picks it up by touching it. Defenders cannot. After 30 s on the ground it is

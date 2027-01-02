@@ -8,6 +8,7 @@ import { scoreLine } from './public/teams.js';
 import { places } from './mode-places.js';
 import * as T from './mode-territories.js';
 import * as A from './mode-advance.js';
+import { REST } from './round-break.js';
 import level from './level.js';
 import { create } from './sim.js';
 
@@ -56,12 +57,12 @@ for (const l of S.allLevels(level).filter((l) => !l.hidden)) { // every level ha
   put(de, line()[0].p); a.run(2); near(st.m.k, 4 / A.TAKE, 0.02, 'a defender in it stops them'); assert.equal(line()[0].team, -2); put(at, FAR); a.run(2); near(st.m.k, 4 / A.TAKE, 0.02, 'and what is done stays done');
   a.away(); put(at, line()[0].p); const until = st.m.until; a.run(4.2); assert.equal(st.m.on, 1, 'A has fallen'); assert.equal(st.m.until, until + A.MORE, 'which gives more time'); assert.equal(line()[1].off, undefined); assert.equal(line()[0].team, st.m.attack);
   for (const i of [1, 2]) { put(at, places('sandbox', 'line')[i].p); a.run(A.TAKE + 0.2); } assert.equal(st.score[at.team], 3); assert.equal(a.said('over').length, 0, 'the other team has its turn');
-  const first = st.m.attack; a.run(A.REST / 1000 + 0.2); assert.equal(st.m.attack, 1 - first); assert.equal(st.m.on, 0); [at, de] = [de, at]; a.away();
+  const first = st.m.attack; a.run(REST / 1000 + 0.2); assert.equal(st.m.attack, 1 - first); assert.equal(st.m.on, 0); [at, de] = [de, at]; a.away();
   // the second team is slower: it takes all three too, and loses
   a.run(20); for (const i of [0, 1, 2]) { put(at, places('sandbox', 'line')[i].p); a.run(A.TAKE + 0.2); } assert.deepEqual(a.said('over'), [{ t: 'over', team: first, name: TEAMS[first].name }], 'as many circles: the faster team wins');
   // more circles win, time ends a half, and with nothing done by either it is a draw
-  const b = two('advance'); b.away(); b.run(A.HALF / 1000 + 0.2); assert.equal(b.said('advance', 'end').length, 1); b.run(A.REST / 1000 + 0.2); const w = b.st.m.attack ? b.foe : b.me; b.away(); put(w, places('sandbox', 'line')[0].p); b.run(A.TAKE + 0.2); b.away(); b.run((A.HALF + A.MORE) / 1000); assert.equal(b.said('over')[0].team, w.team);
-  const c = two('advance'); for (let i = 0; i < 2; i++) { c.away(); c.run((A.HALF + A.REST) / 1000 + 0.3); } assert.equal(c.said('over')[0].team, -1);
+  const b = two('advance'); b.away(); b.run(A.HALF / 1000 + 0.2); assert.equal(b.said('advance', 'end').length, 1); b.run(REST / 1000 + 0.2); const w = b.st.m.attack ? b.foe : b.me; b.away(); put(w, places('sandbox', 'line')[0].p); b.run(A.TAKE + 0.2); b.away(); b.run((A.HALF + A.MORE) / 1000); assert.equal(b.said('over')[0].team, w.team);
+  const c = two('advance'); for (let i = 0; i < 2; i++) { c.away(); c.run((A.HALF + REST) / 1000 + 0.3); } assert.equal(c.said('over')[0].team, -1);
   // people come back on their own side of it
   const s = arena(level, { level: 'gulch', mode: 'advance', bots: 8 }); s.run(6); const l = places('gulch', 'line').map((z) => z.p), side = { 0: 0, 1: 0 };
   for (let i = 0; i < 20; i++) { s.st.m.until = now + 1e6; s.game.tick(DT, now += 17); const p = Object.values(s.st.players).find((q) => q.team === i % 2); s.log.length = 0; p.dead = true; p.respawn = 0; s.game.tick(DT, now += 17); side[p.team] += p.p[0] / 20; }

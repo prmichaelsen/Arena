@@ -5,7 +5,7 @@ import * as S from './public/shared.js';
 import { graph } from './paths.js';
 import { places } from './mode-places.js';
 import { inside } from './mode-hill.js';
-import { REST } from './mode-advance.js';
+import { REST } from './round-break.js';
 import { beside, farOff, reach, starts } from './advance-starts.js';
 import { SPOTS } from './advance-spots.js';
 import { onFoot, room } from './tools/advance-starts.js';

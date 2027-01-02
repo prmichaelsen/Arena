@@ -18,6 +18,7 @@ import { BOMB_LINES } from './bomb.js';
 import { FLAG_LINES } from './flag.js';
 import { TALLY_LINES } from './outbreak-countdown.js';
 import { COUNT_LINES, OUTBREAK_LINES, lastWord } from './outbreak-voice.js';
+import { BREAK_LINES } from './round-break.js';
 import { TEAMS } from './modes.js';
 import { ADVANCE_LINES, FATES, RELIC_LINES, TITAN } from './news.js';
 import { COUNTS, MULTI, STREAKS, pieces, streakCaller, streakLine } from './streaks.js';
@@ -37,7 +38,7 @@ export const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, ...OUT
 export const LATER = [...Object.keys(STREAKS).slice(1).flatMap((n) => BOTS.map((b) => streakLine(b, n))), ...COUNTS], SOON = MULTI.slice(0, 3);
 
 // Fetched only when the mode is played.
-export const MODE_LINES = { bomb: BOMB_LINES, territories: [CAPTURED, LOST], advance: ADVANCE_LINES, relic: RELIC_LINES, titan: [TITAN], outbreak: [...COUNT_LINES, ...TALLY_LINES] };
+export const MODE_LINES = { bomb: [...BOMB_LINES, ...BREAK_LINES], territories: [CAPTURED, LOST], advance: [...ADVANCE_LINES, ...BREAK_LINES], relic: RELIC_LINES, titan: [TITAN], outbreak: [...COUNT_LINES, ...TALLY_LINES, ...BREAK_LINES] };
 
 // What is written large in the middle of the screen and not said, and why. test-announcer.js reads every call of big in the page's code and fails when one is
 // neither here nor said. Each key is a piece of the call as it stands in the code; the first two come from streaks.js and news.js.
@@ -73,7 +74,7 @@ export function inTurn({ busy, say, after, ready = () => true, now = () => perfo
 }
 
 // `ac()`: the page's sound, or null until there is any. `sound()`: { ac, out, volume } to play into, or null while the sound is off. `after(f, ms)`: a timer.
-// `quiet()`: whether the last ten seconds of an Outbreak round are being counted, when only the numbers are said. `speech`: the browser's own voice, for people's names.
+// `quiet()`: whether the last ten seconds of an Outbreak round or the start of a round (round-break.js) are being counted, when only the numbers are said. `speech`: the browser's own voice, for people's names.
 export function announcer({ ac, sound, after, quiet = () => false, now = () => performance.now(), speech = globalThis.speechSynthesis, Words = globalThis.SpeechSynthesisUtterance }) {
   const voice = {}, asked = new Set(); // a line that is not there is asked for again at the next match
   let saying = null, saidAt = 0, firm = false; // saidAt: when the line being said is over; firm: it is a streak, which my own kills wait for

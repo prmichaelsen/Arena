@@ -2,16 +2,18 @@
 // it: only they can plant it, by standing on site A or B for PLANT seconds. Dying, leaving or getting into a vehicle drops it where they
 // are (over the edge: where they last stood), for any attacker to pick up; left lying for LIE ms it is back at the start, and it flashes before that. Planted, it goes off after FUSE ms unless a defender
 // stands by it for DEFUSE seconds. Leaving or dying starts either over. No bomb planted in ROUND ms and the defenders win the round.
-// After every round the teams swap. What the page shows of it is in public/bomb.js.
+// After every round there is a break (round-break.js), in which the teams swap. What the page shows of it is in public/bomb.js.
 import { inside } from './mode-hill.js';
-export const PLANT = 4, DEFUSE = 3, FUSE = 30000, ROUND = 90000, REST = 5000, REACH = 2.5, LIE = 30000, TOUCH = 1.8; // metres: how near a defender stands to defuse it, and how near is touching it
+import { breaks } from './round-break.js';
+export const PLANT = 4, DEFUSE = 3, FUSE = 30000, ROUND = 90000, REACH = 2.5, LIE = 30000, TOUCH = 1.8; // metres: how near a defender stands to defuse it, and how near is touching it
 const ESCORT = 7; // metres: how near the other bots of the team keep to whoever has it
 export const BOMB = { name: 'BOMB', damage: 400, radius: 14, push: 30, self: 1, colour: 0xffa030 };
 
 export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, explode }) {
   const m = st.m, sites = () => spots('sites'), team = (t) => fighters().filter((p) => p.team === t && here(p)), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-  function round(now, first) {
-    m.round = (m.round ?? 0) + 1; m.attack = first ? Math.floor(Math.random() * 2) : 1 - m.attack; Object.assign(m, { until: now + ROUND, rest: 0, gone: false, planted: -1, work: 0, who: 0, plan: Math.floor(Math.random() * 2) }); home();
+  const rest = breaks(m, { ready: (at) => round(at), stop });
+  function round(now, first) { // now: when it starts, which for all but the first is at the end of the break
+    m.round = (m.round ?? 0) + 1; m.attack = first ? Math.floor(Math.random() * 2) : 1 - m.attack; Object.assign(m, { until: now + ROUND, gone: false, planted: -1, work: 0, who: 0, plan: Math.floor(Math.random() * 2) }); home();
     if (!first) for (const p of fighters()) respawn(p);
     cast({ t: 'bomb', what: 'round', attack: m.attack, n: m.round });
   }
@@ -34,7 +36,7 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
   }
   // of the attackers' bots the two nearest to a bomb that nobody has go for it
   const fetches = (b) => team(m.attack).filter((p) => p.bot).sort((p, q) => flat(p.p, m.at) - flat(q.p, m.at)).slice(0, 2).includes(b);
-  function over(won, why, now) { gain(won, 1); m.rest = now + REST; m.work = 0; m.gone = why === 'boom'; cast({ t: 'bomb', what: why, won }); stop(); }
+  function over(won, why, now) { gain(won, 1); m.work = 0; m.gone = why === 'boom'; cast({ t: 'bomb', what: why, won }); rest.begin(now); }
   // someone goes on with planting or defusing: they alone, until they leave or die
   function works(dt, all, near, secs) {
     let p = st.players[m.who]; if (!p || !here(p) || !near(p)) { m.work = 0; p = all.find(near); m.who = p?.id ?? 0; }
@@ -43,7 +45,7 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
   return {
     begin(now) { m.round = 0; round(now, true); },
     tick(dt, now) {
-      if (m.rest) { if (now > m.rest) round(now); return; }
+      if (rest.tick(now)) return;
       if (m.planted < 0) {
         carry(now); const p = works(dt, team(m.attack), (p) => p.id === m.by && sites().some((z) => inside(p, z)), PLANT);
         if (p) { m.planted = sites().findIndex((z) => inside(p, z)); m.at = under(p.p) ?? [...p.p]; m.until = now + FUSE; m.by = m.left = m.work = 0; m.who = 0; cast({ t: 'bomb', what: 'planted', by: p.id, site: m.planted }); }
@@ -54,11 +56,11 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
       if (p) { cast({ t: 'bomb', what: 'defused', by: p.id }); m.planted = -1; over(1 - m.attack, 'safe', now); }
       else if (now >= m.until) { explode({ id: 0, by: 0, w: BOMB }, [m.at[0], m.at[1] + 0.6, m.at[2]]); over(m.attack, 'boom', now); }
     },
-    harm: (p, amount) => (m.rest ? 0 : amount),
+    harm: rest.harm, between: rest.on,
     // the attackers start far from the sites and the defenders by them
     near: (p) => ({ p: p.team === m.attack ? start() : mid(), k: 0.6 }),
-    view: (now) => ({ attack: m.attack, round: m.rest ? 0 : Math.max(0, m.until - now), planted: m.planted >= 0, work: Math.round(m.work * 100) || undefined,
-      marks: [...(m.at && !m.gone ? [{ k: 'bomb', ...(m.by ? { by: m.by } : { p: m.at.map((x) => Math.round(x * 100) / 100) }), left: m.left ? Math.max(0, m.left - now) : undefined, planted: m.planted >= 0 || undefined, take: (m.planted >= 0 && Math.round(m.work * 100)) || undefined, off: m.rest ? true : undefined }] : []), ...(m.planted >= 0 ? [] : sites().map((z, i) => ({ k: 'zone', name: 'AB'[i], p: z.p, r: z.r, team: 1 - m.attack, take: m.work && here(st.players[m.who] ?? { dead: true }) && inside(st.players[m.who], z) ? Math.round(m.work * 100) : undefined })))] }),
+    view: (now) => ({ attack: m.attack, round: m.rest ? 0 : Math.max(0, m.until - now), go: rest.go(now), planted: m.planted >= 0, work: Math.round(m.work * 100) || undefined,
+      marks: [...(m.at && !m.gone ? [{ k: 'bomb', ...(m.by ? { by: m.by } : { p: m.at.map((x) => Math.round(x * 100) / 100) }), left: m.left ? Math.max(0, m.left - now) : undefined, planted: m.planted >= 0 || undefined, take: (m.planted >= 0 && Math.round(m.work * 100)) || undefined, off: m.rest && !m.set ? true : undefined }] : []), ...(m.planted >= 0 ? [] : sites().map((z, i) => ({ k: 'zone', name: 'AB'[i], p: z.p, r: z.r, team: 1 - m.attack, take: m.work && here(st.players[m.who] ?? { dead: true }) && inside(st.players[m.who], z) ? Math.round(m.work * 100) : undefined })))] }),
     goal(b) {
       const mine = b.team === m.attack;
       if (m.planted >= 0) return mine ? { p: m.at, r: 9 } : { p: m.at, r: 1.4, push: true };

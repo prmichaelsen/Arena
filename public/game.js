@@ -102,6 +102,7 @@ import { pickupBar } from './pickup-bar.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { clockText, objectives, pointsLine, status } from './objective.js';
+import { roleOf, roundBreak } from './round-break.js';
 import { beacon } from './level-beam.js';
 import { levelOf } from './gone-levels.js';
 import { DRAW, POWERS, announcer } from './announcer.js';
@@ -388,9 +389,10 @@ export function start(keep) {
   $('set-dash-sound')?.closest('label').remove(); // the setting it was picked with, in a page that was open during that
   $('launchtag')?.remove(); // the sound trial's on-screen number, in a page that was open during it
   const inGame = (f, ms) => setTimeout(() => { if (!signal.aborted) f(); }, ms);
-  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
+  const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
   const flagCalls = caller((text) => { if (!voice.has(text)) return 0; say(text); return voice.has(text); });
+  const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side) }); // the countdown before the next round
   const tally = countdown({ say: sayHere, next, busy: voice.busy, hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
@@ -457,7 +459,7 @@ export function start(keep) {
     gun: () => { sound({ type: 'square', from: 300, to: 600, time: 0.1, vol: 0.12 }); sound({ from: 500, to: 1500, time: 0.3, vol: 0.2 }); },
   };
   function announce(text) { big(text); voice.kill(text); }
-  function tellEvent({ big: text, ms, note: small, line }) { if (small) note(small); if (text) big(text, ms); if (line) voice.turn(line); } // news.js
+  function tellEvent({ big: text, sub, ms, note: small, line }) { if (small) note(small); if (text) big(text, ms, false, sub); if (line) voice.turn(line); } // news.js
   const territoryCalls = territoryCaller({ after: inGame, tell: (n) => { if (!over) tellEvent(n); } });
 
   // ---------- effects ----------
@@ -888,7 +890,7 @@ export function start(keep) {
       for (const w of m.ps) if (!w.bot && !w.beast) voice.win(w.name);
       for (const w of m.ps) { // the teams were dealt, or someone changed sides: drawn anew in their new colour
         const old = people.get(w.id); if (old) old.board = w.board; if (!old || (old.c === w.c && old.team === w.team && old.side === w.side && old.beast === w.beast)) continue;
-        const turned = w.id === myId && old.side === 'well' && w.side === 'sick';
+        const turned = w.id === myId && old.side === 'well' && w.side === 'sick' && !gm?.go; // not as a new round is dealt
         old.c = w.c; old.beast = w.beast; old.name = w.name; old.team = w.team; old.side = w.side; if (w.id === myId) { unload(); swap(starter()); if (turned) big('You are infected', 2600); } if (old.mesh) { dispose(old.mesh); old.mesh = w.id === myId ? null : fighter(old); }
       }
       for (const w of m.ps) if (!people.has(w.id)) people.set(w.id, { ...w, snaps: [], hp: 0, frags: 0, deaths: 0, dead: true, mesh: w.id === myId ? null : fighter(w) });
@@ -901,7 +903,7 @@ export function start(keep) {
       const diff = m.now - Date.now(); clock = clock === null || diff > clock ? diff : clock + (diff - clock) * 0.01;
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
-      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm);
+      showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
@@ -943,13 +945,13 @@ export function start(keep) {
     relic(m) { if (m.what === 'take') sfx.speed(); tellEvent(relicNews(m, { me: myId, name: nameOf })); },
     flag(m) { const n = flagNews(m, { side: people.get(myId)?.side, name: nameOf }); note(n.note); if (n.line) flagCalls.say(n.line); }, // Capture the Flag (flag.js): the announcer tells it, nothing large on the screen
     bomb(m) { // the Bomb mode (bomb.js)
-      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, true); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
-      if (m.what === 'round') setTimeout(tell, 700); else tell();
+      const tell = () => { if (signal.aborted) return; const n = bombNews(m, { mine: myId, side: people.get(myId)?.side, name: nameOf, attack: gm?.attack }); if (n.note) note(n.note); if (n.big) big(n.big, n.ms, !n.sub, n.sub); if (n.sound) sfx.speed(); n.lines?.forEach(voice.turn); };
+      if (m.what !== 'round') tell(); else if (m.n === 1) setTimeout(tell, 700); // the later ones: round-break.js
     },
     territory(m) { territoryCalls(territoryLine(m, people.get(myId)?.side)); }, // a circle of Territories changed hands (territory-voice.js)
     advance(m) {
       const tell = () => { if (!signal.aborted) tellEvent(advanceNews(m, { side: people.get(myId)?.side, teams: TEAMS })); };
-      if (m.what === 'taken') sfx.speed(); if (m.what === 'half') setTimeout(tell, 700); else tell();
+      if (m.what === 'taken') sfx.speed(); if (m.what !== 'half') tell(); else if (m.n === 1) setTimeout(tell, 700);
     },
     titan(m) { sfx.speed(); tellEvent(titanNews(m, { me: myId, name: nameOf })); },
     outbreak(m) { tellOutbreak(m, { me: myId, side: () => people.get(myId)?.side, name: nameOf, note, big, say: sayHere, next, after: inGame, counting: tally.counting }); tally.news(m, myId); }, // outbreak-voice.js, outbreak-countdown.js
@@ -1007,7 +1009,7 @@ export function start(keep) {
     voting() { note(pending = 'The vote decides the next match.'); $('choice').textContent = pending; },
     start(m) { poll.done(); vt = null; pending = ''; $('choice').textContent = '';
       for (const w of people.values()) w.hp = 0; // a new match sets health anew: not a hit
-      over = false; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
+      over = false; bloodDrawn = false; lastKill = chain = 0; voice.clear(); clearFlying(); voice.again(); if (ac) { loadVoice(); voice.mode(mode); } tally.clock(null); rounds.clock(null); big(m.name || 'Fight'); voice.say(m.name, 'Fight'); if (teamsOn(mode)) greetTeam(m.name || 'Fight'); },
     bots(m) { showBots(m.n); note(m.n === 'auto' ? `${m.by} set the number of bots to automatic` : m.n ? `${m.by} set the number of bots to ${m.n}` : `${m.by} turned the bots off`); },
     driving(m) { showDriving(m.on); note(`${m.by} turned the vehicles ${m.on ? 'on' : 'off'}`); },
     assist(m) { showAssist(m.n); note(m.n ? `${m.by} set projectile assist to ${m.n}, for everyone` : `${m.by} turned projectile assist off`); },
@@ -1585,7 +1587,10 @@ export function start(keep) {
 
   // ---------- screen text ----------
   let bigEnd = 0;
-  function big(text, ms = 2200, small = false) { $('big').textContent = text; $('big').classList.toggle('small', small); $('big').style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms; }
+  function big(text, ms = 2200, look = false, sub = '') { // look: true for small, 'count' for a number that lands; sub: written under it
+    const e = $('big'); e.textContent = text; e.dataset.sub = sub; e.classList.toggle('small', look === true); e.classList.toggle('count', look === 'count'); e.style.opacity = text ? 1 : 0; bigEnd = performance.now() + ms;
+    if (look === 'count' && !matchMedia('(prefers-reduced-motion: reduce)').matches) e.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
+  }
   // How to use a gun just picked up: bottom right, for 8 s from when that gun is first in hand.
   function drawLesson() {
     if (lesson && (!usable(lesson.gun) || (lesson.since && performance.now() - lesson.since > 8000))) lesson = null;
