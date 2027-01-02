@@ -87,13 +87,14 @@ import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
+import { compass, split } from './compass.js';
 import { radar } from './radar.js';
 import { goalClock, lastTen } from './last-ten.js';
 import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
 import { pickupBar } from './pickup-bar.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
-import { objectives, pointsLine, status } from './objective.js';
+import { clockText, objectives, pointsLine, status } from './objective.js';
 import { beacon } from './level-beam.js';
 import { levelOf } from './gone-levels.js';
 import { DRAW, POWERS, announcer } from './announcer.js';
@@ -1595,6 +1596,7 @@ export function start(keep) {
     addEventListener('pointerdown', startAudio, { signal });
   }
   const whereAmI = mapPosition($('where')); // the map coordinates, a room setting
+  const bar = compass($('compass')); // the compass bar, a room setting
   const scoreClock = lastTen($('score')), roundClock = lastTen($('goalline')); // the last ten seconds of a match or a round
   const hud = setInterval(() => {
     if (lostAt && performance.now() - lostAt > 1500) big('Reconnecting…', 1000);
@@ -1606,10 +1608,13 @@ export function start(keep) {
     else $('gun').firstElementChild.textContent = S.WEAPONS[weapon].name + (S.WEAPONS[weapon].ammo && !S.WEAPONS[weapon].burst && !sick() ? ` ${ammo[weapon] ?? 0}` : '')
       + (S.WEAPONS[weapon].swap ? (cool[weapon] > performance.now() ? `  ·  ${Math.ceil((cool[weapon] - performance.now()) / 1000)} s` : '  ·  ready') : '');
     const mine = people.get(myId), top = ranking().find((w) => w.id !== myId);
-    if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
+    const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : '', clock = gm?.pts && !score ? clockText(gm.left) : ''; // the clock of a mode with points
+    const ends = mine && bar.ends ? split({ mode, score, pts: gm?.pts, mine, top, name: nameOf, limit: S.FRAG_LIMIT }) : null, [first, second] = bar.lines(ends, text, clock, mode); // the scores beside the compass bar
+    if (ends) scoreClock(first, clock ? gm.left : null, over);
+    else if (mine && score) put($('score'), scoreLine(mode, score, mine, S.FRAG_LIMIT));
     else if (mine && gm?.pts) scoreClock(pointsLine(mode, gm, myId, nameOf), gm.left, over);
     else { delete $('score').dataset.said; $('score').textContent = mine ? `You ${mine.frags}  ·  ${top ? `${top.name} ${top.frags}` : ''}  ·  first to ${S.FRAG_LIMIT}` : ''; }
-    { const text = gm && !over ? status(mode, gm, nameOf, myId, mine?.side) : ''; document.body.classList.toggle('goalled', !!roundClock(text, text ? goalClock(mode, gm) : null)); }
+    document.body.classList.toggle('goalled', !!roundClock(second, text ? goalClock(mode, gm) : null));
     document.body.classList.toggle('in', !!mine); // shows health and gun; an iPhone can miss a CSS :has() rule changing
     $('speed').textContent = alive ? `${Math.hypot(me.v[0], me.v[2]).toFixed(1)} m/s` : '';
     whereAmI(alive && keep.level.dials?.coords ? me.p : null);
@@ -1808,6 +1813,7 @@ export function start(keep) {
     { const w = people.get(myId); const seen = wheel || (camBy === 'third' && !watching); if (w) { if (seen && !w.mesh) { w.mesh = fighter(w); w.mesh.userData.tag.visible = false; } else if (!seen && w.mesh) { dispose(w.mesh); w.mesh = null; } } } // whoever drives sees themselves, and in third person everyone does
     drawPeople(dt); targets.frame(); beasts.frame(dt, camera); throwDust(dt, now);
     drawVote(); jets?.frame(); goals.frame(now, joined && !over && (alive || watching || !!gm));
+    bar.frame(joined && !watching && keep.level.dials?.compass ? { yaw, eye: camera.position.toArray(), marks: goals.seen() } : null);
     if (alive && locked() && !watching && S.circles.length) stepMusic();
     if (S.bogs.length || S.deathBog) { if (alive) wading(myId, me.p, now); for (const [id, w] of people) if (w.mesh?.visible) wading(id, w.mesh.position.toArray(), now); }
     const wide = wheel ? null : S.WEAPONS[weapon];

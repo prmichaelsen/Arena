@@ -73,5 +73,5 @@ const T = (ms) => `first to 60  ·  ${clockText(ms)}`;
 assert.equal(goalClock('hill', { left: 5000, marks: [{ k: 'zone', left: 3000 }] }), null, 'the hill moving is not the end of a match');
 assert.equal(goalClock('bomb', { round: 5000, planted: true }), null, 'the time is over the bomb then');
 const src = (f) => fs.readFileSync(new URL(`public/${f}`, import.meta.url), 'utf8');
-assert.match(src('game.js'), /scoreClock\(pointsLine\(/); assert.match(src('game.js'), /roundClock\(text, /); assert.match(src('bomb.js'), /land\(n\.cloneNode\(\), m\.secs\)/);
+assert.match(src('game.js'), /scoreClock\(pointsLine\(/); assert.match(src('game.js'), /roundClock\(second, /); assert.match(src('bomb.js'), /land\(n\.cloneNode\(\), m\.secs\)/);
 console.log('every clock of a match or a round lands on each of its last ten seconds, and only then');

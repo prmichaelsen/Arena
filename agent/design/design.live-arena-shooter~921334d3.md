@@ -799,8 +799,15 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
 - **Show map coordinates** (Room settings, off at first) puts where you stand at the
   top of the screen, in metres: X runs east, Y south (`z` in the level files) and Z is
   how high your feet are (`y` there). A place somebody reads out goes into a level
-  file as `[X, Z, Y]`. North is the smaller Y on every level. A compass could stand
-  beside it. `public/map-position.js`, test `test-map-position.js`.
+  file as `[X, Z, Y]`. North is the smaller Y on every level. The compass bar
+  is above it. `public/map-position.js`, test `test-map-position.js`.
+- **Compass bar** (Room settings, on at first) is the whole circle as one strip at
+  the top of the screen. It slides as you turn. N, E, S and W are letters, and large
+  ticks stand for the four between them. The flags, the hill and the other objectives
+  are below the letters, also when they are behind you. Nothing is drawn behind it. The
+  scores stand at its two ends, yours at the left, and the score line is gone. An upright
+  phone keeps the scores in its corner and has the bar under the radar.
+  `public/compass.js`, test `test-compass.js`.
 - **Pausing** (Esc, or switching to another window) takes you out of the arena, so
   you can go and ask reflect for a change. You cannot be hit, and Resume puts you
   back in the same place with the same health and score. You vanish from the

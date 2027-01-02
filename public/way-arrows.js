@@ -29,16 +29,17 @@ const RIM = 0.92, NARROW = 0.82, HIGH = 0.78; // a mark further out than this sh
 // How big things are, and the edges marks keep to. `hud`: see hudOf().
 export function edges(w, h, hud) {
   const small = Math.min(w, h) < 560, half = Math.min(w, h * 16 / 9) / 2, disc = small ? 24 : 30;
-  return { small, disc, gap: small ? 74 : 104, x: half - (small ? 50 : Math.max(70, half * 0.09)), top: (small ? 110 : 150) - h / 2, bottom: Math.max(small ? 68 : 130, hud.floor - h / 2 - (small ? 50 : 62)), hud, w, h };
+  return { small, disc, gap: small ? 74 : 104, x: half - (small ? 50 : Math.max(70, half * 0.09)), top: Math.max(small ? 110 : 150, (hud.top ?? 0) + disc + 8) - h / 2, bottom: Math.max(small ? 68 : 130, hud.floor - h / 2 - (small ? 50 : 62)), hud, w, h };
 }
 // What of the screen is taken: `floor`, the top of the health and the gun, of the text about a gun just picked up, and on an upright phone of its buttons; `keys`: the buttons at the lower
-// left or right of a phone or tablet (`side`, -1 or 1), each as [how far it reaches in from that side, top] in px of the page; `radar`: the radar at the upper left (radar.js), as [right, bottom], when there is one.
+// left or right of a phone or tablet (`side`, -1 or 1), each as [how far it reaches in from that side, top] in px of the page; `top`: where the compass bar and the coordinates under it end (compass.js); `radar`: the radar at the upper left (radar.js), as [right, bottom], when there is one.
 export function hudOf(doc, w, h) {
   const box = (e) => { const r = e?.getBoundingClientRect(); return r?.width && r.height ? r : null; }, dash = box(doc.getElementById('dash'));
   const low = [...doc.querySelectorAll('#touch button')].map(box).filter((r) => r && r.top > h * 0.3), side = low.length && low[0].left + low[0].right > w ? 1 : -1; // not those in the row at the top
   const keys = low.map((r) => [side < 0 ? r.right : w - r.left, r.top]);
   const radar = box(doc.getElementById('radar'));
-  return { floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? keys.map((r) => r[1]) : [])), keys, side, radar: radar && [radar.right, radar.bottom] };
+  const bar = box(doc.getElementById('compass')), where = bar && box(doc.getElementById('where'));
+  return { top: Math.max(bar?.bottom ?? 0, where?.bottom ?? 0), floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? keys.map((r) => r[1]) : [])), keys, side, radar: radar && [radar.right, radar.bottom] };
 }
 
 // Where the place `c` is, for somebody who looks along -z: [right, up, towards them]. `tan`: the tangent of half the height of their view.

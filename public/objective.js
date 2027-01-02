@@ -114,7 +114,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         // over it on the screen, or at its edge with an arrow
         v.set(p[0], p[1] + (m.k === 'zone' ? 4.2 : m.k === 'human' ? 2.7 * S.SIZE : m.by ? 3.5 * S.SIZE : m.k === 'flag' || m.k === 'home' ? 3.1 : m.k === 'bomb' ? 1.5 : 2.1), p[2]); const far = Math.round(Math.hypot(...['x', 'y', 'z'].map((a) => v[a] - camera.position[a])));
         v.applyMatrix4(camera.matrixWorldInverse);
-        if (m.k !== 'human') { o.to = Object.assign(seek([v.x, v.y, v.z], 1 / camera.projectionMatrix.elements[5], edge, o.to), { key, o, m, far, css, light }); list.push(o.to); return; }
+        if (m.k !== 'human') { o.to = Object.assign(seek([v.x, v.y, v.z], 1 / camera.projectionMatrix.elements[5], edge, o.to), { key, o, m, p, far, css, light }); list.push(o.to); return; }
         const back = v.z > 0; if (back) v.z = -Math.max(0.1, v.z); v.applyMatrix4(camera.projectionMatrix); // behind me: the same side, pushed to the edge
         const k = Math.max(Math.abs(v.x) / (innerWidth < 700 ? 0.82 : 0.92), Math.abs(v.y) / 0.78), out = !inView(v, back, far); if (out && m.near === false) { t.display = 'none'; return; } if (out) { v.x /= k || 1; v.y /= k || 1; }
         pointAt(o.tag, out, v.x * innerWidth, v.y * innerHeight); draw(o, m, far, now, css, light, (v.x + 1) * innerWidth / 2, Math.max((1 - v.y) * innerHeight / 2, TOP), out, `-50%,${out ? -50 : -100}%`);
@@ -128,6 +128,8 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
         o.at = [x, y, now]; draw(o, p.m, p.far, now, p.css, p.light, x, y, p.out, p.out ? '-50%,calc(-1*var(--mid))' : '-50%,-50%');
       }
     },
+    // those that have a mark now, for the compass bar (compass.js): what is drawn for each, and where it is
+    seen: () => [...shown.values()].filter((o) => o.to).map(({ to: { key, m, p, css, far } }) => ({ key, icon: ICONS[m.k], name: m.name, p, css, far, off: m.off })),
     clear() { for (const key of [...shown.keys()]) gone(key); },
   };
 }
