@@ -129,7 +129,7 @@ export function objectives(scene, layer, { at, colourOf, mine, camera, facing = 
       }
     },
     // those that have a mark now, for the compass bar (compass.js): what is drawn for each, and where it is
-    seen: () => [...shown.values()].filter((o) => o.to).map(({ to: { key, m, p, css, far } }) => ({ key, icon: ICONS[m.k], name: m.name, p, css, far, off: m.off })),
+    seen: () => [...shown.values()].filter((o) => o.to).map(({ to: { key, m, p, css, far } }) => ({ key, icon: m.name ? null : ICONS[m.k], name: m.name, p, css, far, off: m.off })),
     clear() { for (const key of [...shown.keys()]) gone(key); },
   };
 }

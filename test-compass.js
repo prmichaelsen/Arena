@@ -58,6 +58,7 @@ const { body } = document, root = node('div'), bar = compass(root), [left, strip
   const camera = new THREE.PerspectiveCamera(70, 1.6, 0.1, 500), layer = node('div'), goals = objectives(new THREE.Scene(), layer, { at: (id) => [id * 10, 0, 0], colourOf: () => 0x123456, mine: () => 1, camera }); camera.updateMatrixWorld();
   goals.set([{ k: 'titan', by: 2 }, { k: 'home', team: 0, p: [0, 0, 40], off: true }]); goals.frame(1000, true); const seen = goals.seen();
   assert.deepEqual(seen.map((m) => [m.p, m.css, !!m.off]), [[[20, 0, 0], '#ff8a3d', false], [[0, 0, 40], '#ff70e4', true]]); assert(seen.every((m) => m.icon.length && m.far > 0 && m.key)); bar.frame({ yaw: 0, eye: [0, 0, 0], marks: seen }); assert.equal(strip.kids.filter((k) => k.classes.has('to')).length, 2);
+  goals.set([{ k: 'home', name: 'A', p: [9, 0, 0] }]); goals.frame(1050, true); assert.deepEqual(goals.seen().map((m) => [m.icon, m.name]), [[null, 'A']], 'a place with a letter shows its letter');
   goals.set([{ k: 'titan', by: 1 }]); goals.frame(1100, true); assert.deepEqual(goals.seen(), [], 'I am the Titan'); goals.frame(1200, false); assert.deepEqual(goals.seen(), []);
 }
 { // the scores at its ends, and what is left of the score line, in every mode
