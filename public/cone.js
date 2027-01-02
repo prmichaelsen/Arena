@@ -2,15 +2,16 @@
 // the gun's own colour to white as it heats up. One cone and one hum for each fighter, kept while they fire.
 // On the ground, a curved line marks how far ahead it hurts.
 import * as THREE from 'three';
+import { ACROSS, DEEP, groundLine } from './ground-line.js';
+export { LINE } from './ground-line.js';
 
 const HOLD = 0.22, FADE = 0.18; // seconds a cone lasts after the last word of it, then fades
 const Y = new THREE.Vector3(0, 1, 0);
 
-// The line on the ground: ACROSS pieces from side to side, DEEP pieces thick.
+// The line on the ground, ACROSS pieces from side to side and DEEP pieces thick (ground-line.js).
 // The true end of the cone is the same distance from the eye all the way along, so to whoever fires it, it would look
 // dead straight. So the line is true in the middle, and its sides bend back towards the eye, to BACK of the way out.
-const ACROSS = 48, DEEP = 4, ROW = DEEP + 1, BACK = 0.5;
-export const LINE = (ACROSS + 1) * ROW; // points in it; the furthest one is ACROSS / 2 * ROW
+const BACK = 0.5;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const px = new Float32Array(ACROSS + 1), pz = new Float32Array(ACROSS + 1);
 // Lays the line for a cone from `eye` along `d`. As in sim.js, its reach is measured from the eye and walls stop it.
@@ -66,29 +67,7 @@ export function cones(scene, ray) {
     m.frustumCulled = false; m.userData.shared = true; scene.add(m);
     return m;
   };
-  const squares = [];
-  for (let i = 0; i < ACROSS; i++) for (let j = 0; j < DEEP; j++) { const a = i * ROW + j, b = a + ROW; squares.push(a, b, a + 1, b, b + 1, a + 1); }
-  const lay = (colour) => {
-    const g = new THREE.BufferGeometry().setIndex(squares);
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LINE * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('line', new THREE.BufferAttribute(new Float32Array(LINE * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      uniforms: { heat: { value: 0 }, show: { value: 0 }, colour: { value: new THREE.Color(colour) } },
-      vertexShader: `
-        attribute vec3 line; varying vec3 f;
-        void main() { f = line; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `
-        uniform float heat, show; uniform vec3 colour; varying vec3 f;
-        void main() {
-          float edge = 1.0 - smoothstep(0.38, 0.5, f.y), glow = 0.35 * (1.0 - f.y) * (1.0 - f.y);
-          float a = max(edge * 0.95, glow) * (1.0 - smoothstep(0.7, 1.0, abs(f.x))) * f.z; // its two ends fade out
-          gl_FragColor = vec4(mix(colour, vec3(1.0), 0.25 * edge + 0.4 * heat * heat), a * show);
-        }`,
-    }));
-    m.frustumCulled = false; m.userData.shared = true; scene.add(m);
-    return m;
-  };
+  const lay = (colour) => groundLine(scene, colour);
   make(0xffffff).scale.setScalar(0.001); lay(0xffffff); // these stay, unseen, so that the first shot does not wait for the shaders
   return {
     geo, live,
