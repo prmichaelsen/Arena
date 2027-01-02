@@ -392,7 +392,7 @@ export function start(keep) {
   const voice = announcer({ sound: () => (muted ? null : ac && master && { ac, out: master, volume: volume / 100 }), quiet: () => tally.counting() || rounds.counting(), ac: () => ac, after: inGame }); // announcer.js: what is said, and its recordings
   const { say, sayHere, next, hush } = voice, loadVoice = () => voice.load([...people.values()].filter((w) => !w.bot && !w.beast).map((w) => w.name));
   const flagCalls = caller((text) => { if (!voice.has(text)) return 0; say(text); return voice.has(text); });
-  const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side) }); // the countdown before the next round
+  const rounds = roundBreak({ big, say: sayHere, next, turn: (line) => voice.turn(line), role: (gm) => roleOf(mode, gm, people.get(myId)?.side, myId) }); // the countdown before the next round
   const tally = countdown({ say: sayHere, next, busy: voice.busy, hush, plays: () => !!people.get(myId)?.side }); // the last ten seconds of an Outbreak round
   // Plays a recording; false if it is not ready, so the caller can use a synthesised sound instead.
   // bass: decibels added below 120 Hz.
