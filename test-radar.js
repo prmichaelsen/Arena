@@ -30,6 +30,8 @@ S.setLevel(flat); const CROUCH = S.SPEED * S.LOW_SPEED;
 const body = { on: new Set(), classList: { toggle: (c, on) => { if (on) body.on.add(c); else body.on.delete(c); } } };
 globalThis.document = { body, createElementNS: () => { const el = { style: {}, at: {}, kids: [], setAttribute: (k, v) => { el.at[k] = v; }, append: (...x) => { for (const y of x) { el.kids.push(y); y.up = el; } }, remove: () => { el.up.kids = el.up.kids.filter((x) => x !== el); }, replaceChildren: (...x) => { el.kids = []; el.append(...x); } }; return el; } };
 
+const all = (el) => [el, ...el.kids.flatMap(all)], inDots = (root) => all(root).find((e) => e.at.class === 'dots').kids;
+
 // Somebody who moves by `input` for two seconds: their places as the server tells them, 30 times a second. `late`: each is up to so many ms old.
 function walk(input, { from = [0, 0.01, 0], late = 0, secs = 2, e = {} } = {}) {
   const b = { p: [...from], v: [0, 0, 0], ground: true, ...e }, all = [], out = [];
@@ -56,7 +58,7 @@ const ever = (snaps, crouch = CROUCH) => snaps.some((_, i) => i > 0 && faster(sn
 const runs = (at) => { const snaps = walk(() => ({ f: 1 }), { secs: 0.6 }); const by = at.map((v, i) => v - snaps.at(-1).p[i]); return snaps.map((s) => ({ t: s.t, p: s.p.map((v, i) => v + by[i]) })); }, stands = (at) => walk(() => ({}), { secs: 0.6 }).map((s) => ({ t: s.t, p: [...at] }));
 { // what is drawn in each mode
   let mode = MOTION, on = true, yaw = 0; const people = new Map([[1, { snaps: runs([0, 0, 0]) }], [2, { snaps: runs([0, 0, -20]) }], [3, { snaps: stands([10, 0, 0]) }], [4, { snaps: runs([-10, 0, 0]), side: 1 }], [5, { snaps: runs([0, FLOOR + 1, 10]) }], [6, { snaps: runs([0, 0, RANGE + 5]) }], [7, { snaps: runs([5, 0, 5]), dead: true }], [8, { snaps: runs([5, 0, 5]), paused: 1 }], [9, { snaps: runs([5, 0, 5]), beast: 'larva' }], [10, { snaps: [] }]]);
-  const root = document.createElementNS(), r = radar(root, { people, mate: (w) => w.side === 1, crouch: () => CROUCH, view: () => (on ? { mode, id: 1, me: [0, 0, 0], yaw } : null) }), g = () => root.kids[0].kids[2].kids;
+  const root = document.createElementNS(), r = radar(root, { people, mate: (w) => w.side === 1, crouch: () => CROUCH, view: () => (on ? { mode, id: 1, me: [0, 0, 0], yaw } : null) }), g = () => inDots(root);
   const dots = () => g().filter((d) => +d.style.opacity > 0).map((d) => [d.at.class, ...d.at.transform.match(/-?[\d.]+/g).map((x) => +x + 0), +d.style.opacity]);
   assert(root.hidden && !body.on.has('radar'));
   r.frame(1000); assert(!root.hidden && body.on.has('radar')); assert.deepEqual(dots(), [['foe', 0, -22.5, 1], ['mate', -11.3, 0, 1], ['foe', 0, 11.3, 0.5]], 'Motion: who runs, and neither me, who stands, who is far off, dead or paused, nor creatures');
@@ -71,24 +73,31 @@ const runs = (at) => { const snaps = walk(() => ({ f: 1 }), { secs: 0.6 }); cons
   on = false; r.frame(6400); assert(root.hidden && g().length === 0, 'dead or watching: no radar'); on = true;
   mode = OFF; r.frame(6500); r.heard({ t: 'rail', by: 3 }); r.frame(6500); assert(root.hidden && g().length === 0 && !body.on.has('radar'), 'Off: nothing is drawn');
 }
+{ // it looks like Halo 3's: a tilted disc with a lighter wedge ahead, no ring in it, and dots of one size with soft edges and no outline, me too
+  const people = new Map([[2, { snaps: runs([0, 0, -20]) }], [3, { snaps: runs([-10, 0, 0]), side: 1 }]]), root = document.createElementNS(), r = radar(root, { people, mate: (w) => w.side === 1, crouch: () => CROUCH, view: () => ({ mode: MOTION, id: 1, me: [0, 0, 0], yaw: 0 }) }); r.frame(1000);
+  const drawn = all(root).filter((e) => e.at.class), named = (c) => drawn.filter((e) => e.at.class === c), [foe, mate, me, face] = ['foe', 'mate', 'me', 'face'].map((c) => named(c)[0]); assert.deepEqual(drawn.map((e) => e.at.class).sort(), ['ahead', 'dots', 'face', 'foe', 'mate', 'me', 'range']);
+  assert(foe.at.r === mate.at.r && mate.at.r === me.at.r, 'red as large as white'); assert.match(face.up.at.transform, /^matrix/); assert.equal(named('range')[0].textContent, `${RANGE} m`);
+  for (const d of [foe, mate, me]) { const shade = all(root).find((e) => `url(#${e.at.id})` === d.at.fill).kids; assert(shade[0].at['stop-opacity'] === 1 && shade.at(-1).at['stop-opacity'] === 0, 'a soft edge'); assert.equal(d.at.stroke, undefined); }
+  const css = fs.readFileSync(new URL('public/index.html', import.meta.url), 'utf8'); for (const c of ['foe', 'mate', 'me', 'half', 'g']) assert(!new RegExp(`#radar \\.?${c} \\{`).test(css), `the page outlines or draws .${c}`); assert.match(css, /#radar \{ right: var\(--aside\); top: var\(--high-up\)/, 'at the top right'); assert.match(DIALS.radar.about, /top right/);
+}
 { // every gun's real shot is a message that shows, and the setting is the host's, for everyone, and changes nothing for the bots
   let t = 1e12; Date.now = () => t; const log = [], st = { bots: 0 }, game = create(st, flat, { send() {}, cast: (m) => log.push(JSON.parse(JSON.stringify(m))) }), join = (name) => { const { id } = game.join(name, `key-${name}`); game.enter(id, false); return st.players[id]; }, a = join('Ann'), b = join('Ben');
   const run = (secs) => { for (let i = 0; i < secs * 60; i++) { t += 1000 / 60; game.tick(1 / 60, t); } }; run(0.2);
   const people = new Map([[a.id, { snaps: stands([0, 0, 0]) }]]), root = document.createElementNS(), r = radar(root, { people, mate: () => false, crouch: () => CROUCH, view: () => ({ mode: FIRING, id: b.id, me: [0, 0, 5], yaw: 0 }) }), guns = Object.keys(level.weapons).filter((k) => !level.weapons[k].vehicle);
   for (const gun of guns) {
-    Object.assign(a, { p: [0, 0.01, 0], v: [0, 0, 0], hp: 1000, dead: false, ready: 0, cool: {}, bars: {}, dash: null, charging: null, ammo: { [gun]: 5 } }); r.frame(t - 1e12); run(1.2); r.frame(t - 1e12); assert.equal(root.kids[0].kids[2].kids.length, 0); log.length = 0;
-    if (level.weapons[gun].charge) { game.message(a.id, { t: 'charge', w: gun }); run(0.5); } game.message(a.id, { t: 'fire', w: gun, d: [0, 0.6, -0.8] }); run(0.1); for (const m of log) r.heard(m); r.frame(t - 1e12); assert.equal(root.kids[0].kids[2].kids.length, 1, `${gun}: ${log.map((m) => m.t)}`);
+    Object.assign(a, { p: [0, 0.01, 0], v: [0, 0, 0], hp: 1000, dead: false, ready: 0, cool: {}, bars: {}, dash: null, charging: null, ammo: { [gun]: 5 } }); r.frame(t - 1e12); run(1.2); r.frame(t - 1e12); assert.equal(inDots(root).length, 0); log.length = 0;
+    if (level.weapons[gun].charge) { game.message(a.id, { t: 'charge', w: gun }); run(0.5); } game.message(a.id, { t: 'fire', w: gun, d: [0, 0.6, -0.8] }); run(0.1); for (const m of log) r.heard(m); r.frame(t - 1e12); assert.equal(inDots(root).length, 1, `${gun}: ${log.map((m) => m.t)}`);
   }
   const d = DIALS.radar; assert.deepEqual([d.min, d.max, d.normal, d.words, d.pick, !!d.more], [0, 2, OFF, ['Off', 'Motion', 'Firing'], true, false]); assert.equal(says('radar', MOTION), 'Motion'); assert.equal(says('radar', FIRING), 'Firing');
   game.message(b.id, { t: 'dials', set: { radar: MOTION } }); assert.equal(st.dials.radar, OFF, 'not for a guest to change'); for (const v of [1, 2, 0]) { game.message(a.id, { t: 'dials', set: { radar: v } }); assert.equal(game.level.dials.radar, v); } game.message(a.id, { t: 'dials', set: { radar: 3 } }); assert.equal(st.dials.radar, OFF);
   const plain = (l) => JSON.stringify({ ...l, rules: { ...l.rules, size: 1 } }); assert.equal(plain(tuned(level, { ...normal(), radar: 1 })), plain(level));
   console.log(`radar: the shots of ${guns.length} guns show`);
 }
-{ // the arrows to objectives go round it. [name, w, h, the radar's right and bottom, the buttons at the lower left or right, each as how far it reaches in and its top]; browser-check/radar.py measures the radar there
-  const SCREENS = [['desktop', 1440, 900, [168, 160]], ['ultrawide', 3440, 1440, [684, 236]], ['on its side', 1080, 1920, [197, 189]], ['laptop', 1280, 720, [139, 131]], ['phone', 844, 390, [170, 146], [[104, 286], [184, 306], [88, 204], [176, 218]]], ['phone upright', 390, 844, [94, 146], [[104, 740], [88, 662], [88, 576], [148, 586]]], ['tablet', 1180, 820, [136, 188], [[104, 716], [184, 736], [88, 634], [176, 648]]]];
+{ // the arrows to objectives go round it. [name, w, h, the radar's left and bottom, the buttons at the lower left or right, each as how far it reaches in and its top]; browser-check/radar.py measures the radar there
+  const SCREENS = [['desktop', 1440, 900, [1272, 160]], ['ultrawide', 3440, 1440, [2756, 236]], ['on its side', 1080, 1920, [883, 277]], ['laptop', 1280, 720, [1141, 131]], ['phone', 844, 390, [754, 90], [[104, 286], [184, 306], [88, 204], [176, 218]]], ['small phone', 568, 320, [492, 76], [[104, 216], [184, 236], [88, 134], [176, 148]]], ['phone upright', 390, 844, [300, 146], [[104, 740], [88, 662], [88, 576], [148, 586]]], ['tablet', 1180, 820, [1048, 132], [[104, 716], [184, 736], [88, 634], [176, 648]]]];
   for (const side of [-1, 1]) for (const [name, w, h, box, keys = []] of SCREENS) { const e = edges(w, h, { floor: Math.min(h - (keys.length ? 62 : 104), ...(w < h ? keys.map((b) => b[1]) : [])), keys, side, radar: box }), tan = Math.tan(40 * Math.PI / 180); let n = 0;
     for (let i = 0; i < 720; i++) { const a = i * Math.PI / 360, list = [0, 0.3, 2].map((by, key) => ({ ...seek([Math.sin(a + by) * 40, (i % 7) * 4 - 8, -Math.cos(a + by) * 40], tan, e), key })); spread(list, e);
-      for (const m of list.filter((q) => q.out)) { n++; const x = m.x + w / 2, y = m.y + h / 2; assert(x - e.disc >= box[0] || y - e.disc >= box[1], `${name}: an arrow at ${x.toFixed(0)}, ${y.toFixed(0)} is on the radar`); for (const [reach, top] of keys) assert((side < 0 ? x : w - x) - e.disc >= reach || y + e.disc <= top, `${name}: ${x.toFixed(0)}, ${y.toFixed(0)} is on a button`); assert(x >= e.disc && x <= w - e.disc); } }
+      for (const m of list.filter((q) => q.out)) { n++; const x = m.x + w / 2, y = m.y + h / 2; assert(x + e.disc <= box[0] || y - e.disc >= box[1], `${name}: an arrow at ${x.toFixed(0)}, ${y.toFixed(0)} is on the radar`); for (const [reach, top] of keys) assert((side < 0 ? x : w - x) - e.disc >= reach || y + e.disc <= top, `${name}: ${x.toFixed(0)}, ${y.toFixed(0)} is on a button`); assert(x >= e.disc && x <= w - e.disc); } }
     assert(n > 500, name); }
 }
 { const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), html = read('public/index.html'), game = read('public/game.js'); assert.match(html, /<div class="hud" id="radar" hidden><\/div>/); assert.match(html, /--corner: max\(0px, 50vw - 50vh \* 16 \/ 9\)/, 'the corner of a 16:9 screen'); assert.match(game, /scan\.frame\(now\)/); assert.match(game, /on\[m\.t\]\?\.\(m\); scan\.heard\(m\)/); }

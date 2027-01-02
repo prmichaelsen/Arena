@@ -62,13 +62,15 @@
   /* the map coordinates (map-position.js): top centre, under the score and the match mode, and the line about the vehicle you are in goes under them. Held upright a phone has them under the chat */
   #where { left: 50%; top: 72px; transform: translateX(-50%); font-size: 15px; white-space: pre; color: #d8fbff } #where:not(:empty) ~ #ride.seated { top: 94px } body:not(.in) #where { display: none }
   .touch #where { font-size: 12px; top: calc(46px + env(safe-area-inset-top)) } .touch #where:not(:empty) ~ #ride.seated { top: calc(64px + env(safe-area-inset-top)) } @media (max-width: 600px) { .touch #where { top: calc(150px + env(safe-area-inset-top)) } .touch #where:not(:empty) ~ #ride.seated { top: calc(72px + env(safe-area-inset-top)) } }
-  /* the radar (radar.js): the top left corner of a 16:9 screen, so on a wider one it stays as near the middle as it would be there. On a phone it is under the row of buttons, with the
-     chat beside it, or under it when the phone is upright. What is marked at the edges goes round it (way-arrows.js) */
-  body { --radar: clamp(96px, 16vmin, 220px); --corner: max(0px, 50vw - 50vh * 16 / 9) } body.touch { --radar: clamp(60px, 20vmin, 120px) }
-  #radar { left: calc(var(--corner) + 24px); top: 16px; width: var(--radar); height: var(--radar) } #radar svg { display: block; width: 100%; height: 100%; overflow: visible } body:not(.in) #radar { display: none }
-  #radar .face { fill: #0d3a5c80; stroke: #8fdcff; stroke-width: 2 } #radar .half { fill: none; stroke: #8fdcff60 } #radar .me { fill: #eaf6ff } #radar .foe { fill: #ff3b3b } #radar .mate { fill: #eaf6ff } #radar g { stroke: #0009; stroke-width: 1.5; paint-order: stroke }
-  @media (max-width: 1200px) { body:not(.touch) #radar { top: 76px } } /* there the line under the score can be as wide as the window */
-  .touch #radar { left: calc(max(var(--corner), env(safe-area-inset-left)) + 16px); top: calc(68px + env(safe-area-inset-top)) }
+  /* the radar (radar.js): the top right corner of a 16:9 screen, so on a wider one it stays as near the middle as it would be there. What is told of kills goes under it, and on an
+     upright phone, where the scores are in that corner, it is under them, with the feed beside it. --radar: how big, --high-up: how far down. What is marked at the edges goes round it (way-arrows.js) */
+  body { --radar: clamp(96px, 16vmin, 220px); --corner: max(0px, 50vw - 50vh * 16 / 9); --high-up: 16px; --aside: calc(var(--corner) + 24px) } body.touch { --radar: clamp(60px, 20vmin, 120px) }
+  @media (max-width: 1200px) { body { --high-up: 76px } } /* there the line under the score can be as wide as the window */
+  body.touch { --high-up: calc(12px + env(safe-area-inset-top)); --aside: calc(max(var(--corner), env(safe-area-inset-right)) + 12px) } @media (max-width: 600px) and (min-height: 401px) { body.touch { --high-up: calc(68px + env(safe-area-inset-top)) } }
+  #radar { right: var(--aside); top: var(--high-up); width: var(--radar); height: var(--radar) } #radar svg { display: block; width: 100%; height: 100%; overflow: visible } body:not(.in) #radar { display: none }
+  #radar .face { stroke: #9fdcff; stroke-width: .7; stroke-opacity: .55 } #radar .ahead { fill: #8fd4ff; fill-opacity: .26 } #radar .range { fill: #bfe6ff; font: italic 600 9.6px system-ui, sans-serif; paint-order: stroke; stroke: #0009; stroke-width: 1.2 } .touch #radar .range { display: none }
+  @media (max-aspect-ratio: 21/9) { .radar #feed#feed#feed { top: calc(var(--high-up) + var(--radar) + 10px) !important } } /* wider than that it has the corner of the screen to itself */
+  .touch.radar #tune { top: calc(var(--high-up) + var(--radar) + 52px) } @media (max-width: 600px) and (min-height: 401px) { .touch.radar #feed#feed#feed { top: var(--high-up) !important } .touch.radar :is(#feed, #ride.seated) { right: calc(var(--aside) + var(--radar) + 10px) } .touch.radar #chat { top: calc(var(--high-up) + var(--radar) + 8px) } .touch.radar #where { top: calc(158px + var(--radar) + env(safe-area-inset-top)) } }
   body.behind:not(.touch) #how { bottom: 116px }
   #how { right: 8px; bottom: 8px; width: max-content; max-width: min(24vw, 420px); text-align: right; font-size: 14px; text-shadow: 0 0 3px #000, 0 1px 4px #000 } #how small { display: block; margin-top: 2px; font-size: 12px; opacity: .85 }
   /* a gun just picked up, with "Switch on next press" (pickup-bar.js): in the corner, or above what is there. On a very wide screen it is where the corner of a 16:9 one is */
@@ -155,9 +157,6 @@
   @media (max-width: 600px) { .touch #score { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none } }
   /* upright, chat is wide enough to stay short, and the big message sits below it */
   @media (max-width: 600px) { .touch #chat { width: min(220px, 56vw) } .touch #big { top: 38% } }
-  @media (max-width: 600px) and (max-height: 400px) { .touch #radar { left: calc(160px + env(safe-area-inset-left)) } } /* a very small phone on its side: beside CROUCH and the camera's button */
-  .touch.radar #chat { left: calc(max(var(--corner), env(safe-area-inset-left)) + 28px + var(--radar)); width: min(220px, 24vw) }
-  @media (max-width: 600px) { .touch.radar #chat { left: calc(16px + env(safe-area-inset-left)); top: calc(76px + var(--radar) + env(safe-area-inset-top)); width: min(220px, 56vw) } .touch.radar #where { top: calc(158px + var(--radar) + env(safe-area-inset-top)) } }
   .turn { display: none } @media (orientation: portrait) { .touch .turn { display: block; color: #7cff4f; opacity: 1 } }
 </style>
 <script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>

@@ -811,6 +811,12 @@ places in `flag-places.js`, how it looks in `public/flag.js`, and the test is
   through walls as far as it does with the assist off (see Guns). Such a hit is
   never a headshot, and whoever a beam really meets comes first. Exploding crates do
   not get it. The rules are in `sim.js`, the test is `assist-test.js`. It replaced aim assist, which turned the player's view.
+- **Radar** (Room settings, off at first: Motion or Firing) looks like Halo 3's
+  motion tracker, at the originator's word of 2027-01-02: a slightly tilted blue
+  disc with a lighter wedge for what is ahead, and its range beside it. Where he
+  wants something else than Halo 3 has, his word holds: it is at the top right and
+  has no ring inside, dots are white and red, of one size and with soft edges
+  (`public/radar.js`, `test-radar.js`). The kill feed goes under it.
 - **Show map coordinates** (Room settings, off at first) puts where you stand at the
   top of the screen, in metres: X runs east, Y south (`z` in the level files) and Z is
   how high your feet are (`y` there). A place somebody reads out goes into a level
