@@ -4,7 +4,8 @@ kind: design
 status: active
 weight: 0.8
 summary: >
-  The plan for ArenaCraft's ice level, being built on dev
+  The plan for ArenaCraft's ice level, called Ice Caverns in the game
+  for now (perhaps Hive Nest later), being built on dev
   only, a piece at a time: two winding ice canyons
   20 m wide, four ice bridges of which two are closed tunnels, a labyrinth
   10 m under the south canyon, thin ice in five places that can be seen through and not
@@ -16,7 +17,7 @@ summary: >
   glacier, half nest (question 1677), and is built; how is under "The look". All seven rough 3D pieces are accepted. Says which piece is in the game and how the next is added. Also:
   level-ice.js, unfinished, bots crouch,
   secret tunnels, sloped tunnel floor, no steps in a crouch tunnel, ice level, Ice
-  Cavern, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
+  Caverns, rename, Ice Caves, Hive Nest, Crevasse, asymmetric map, labyrinth, thin
   ice, translucent wall, pane, crouch tunnel, grappling hook, pit, crow's
   nest, nests for the creature, no eggs, live larvae, rough STL chunks, blockout, lip, rail, wedge, wider bridges, cavern fog, blue pit, haze, cave,
   firing ledge, perch, meltwater, window taken out, outside the map,
@@ -54,6 +55,7 @@ seeded_questions:
   - "What keeps people from falling off the ice bridges?"
   - "Why can nobody jump from the firing ledge to a bridge?"
   - "Where did the window onto the ice bridges go?"
+  - "What is the ice level called in the game?"
   - "What is outside the ice level, and where does the blizzard begin?"
 extras:
   lifecycle: decided
@@ -61,7 +63,7 @@ extras:
 
 # The ice level: a plan
 
-All of the layout is in the game, on dev only (see "What is in the game"). The
+The level is called Ice Caverns in the game (see "Names"). All of the layout is in the game, on dev only (see "What is in the game"). The
 originator, on a voice call on
 2026-12-31, asked for "an ice level that has a lot of almost like ice
 canyons, like, that are maybe 20, 25 meters wide and kind of winding, and then
@@ -537,7 +539,16 @@ measured it on a real graphics card or a phone.
 
 ## Names
 
-The list puts his three names first. No level has any of these names today.
+The level is called **Ice Caverns** for now. The originator said on 2027-01-02
+(question 1678): "rename the ice level to Ice Caverns, at least in the game ...
+eventually I do think I'm gonna wanna call it Hive Nest, but right now Ice
+Cavern makes more sense". The announcer says the name when a match starts.
+The level's id stays `ice`, so rooms and votes that name it keep working.
+
+To rename it: `name` in `level-ice.js`, a new recording in `assets/voice/`
+(`tools/tts.sh`) and its line in `LINES` in `public/game.js`.
+
+These were the names to choose from, his three first.
 
 | name       | from | what speaks for or against it                                   |
 |------------|------|-----------------------------------------------------------------|
@@ -627,7 +638,7 @@ bridge 2 the crust is open towards the canyon: one can drop down there and not g
 Everything on the plan is in the game, and so is its look. The guns and the bot matches
 for fairness (wake 7 of the build plan) are not.
 
-The level is called "Ice level" until question 1678 is answered. It is marked
+It is marked
 `unfinished`, so the vote between matches leaves it out. It can be picked in the
 Levels menu, and every mode can be played there. Each base has its flag
 (the pink and cyan plates under them are drawn in Capture the Flag only, by
@@ -659,11 +670,10 @@ cover that stood in the foot of the ramp stands beside it.
 Each answer is written into the section it belongs to. Answered on 2027-01-01: 1677,
 the look, half glacier and half nest; 1681, built on dev, a piece at a time after his
 yes to each; 1706 to 1712, all seven pieces, built as shown; 1748, the rest built straight
-from the plan.
+from the plan. On 2027-01-02: 1678, the name, Ice Caverns for now.
 
 | question | what it settles                                                  | our pick          |
 |----------|------------------------------------------------------------------|-------------------|
-| 1678     | the name                                                         | Ice Caves         |
 | 1679     | whether a fall in the cavern kills, or ends on a floor with a ramp | it kills        |
 | 1680     | a running leap to the crow's nest ledges, or a grappling hook    | the leap          |
 
