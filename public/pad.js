@@ -2,6 +2,7 @@
 // Browsers know the layout of common controllers. Many PS2-to-USB adapters are not among them and number
 // their buttons in their own way, so for those the first layout is a guess and Settings can learn the real one.
 import { local } from './local.js';
+import { buttonName } from './pickup-choice.js';
 
 const DEAD = 0.2; // how far a stick moves before it counts
 const b = (i) => ['b', i], a = (i, way) => ['a', i, way, 0]; // a button, or a stick direction: number, which way, resting value
@@ -22,7 +23,7 @@ const STICKS = 4; // the first four steps are sticks
 
 // menu() says whether the menu is open. Then press() gets select, back or pause, and otherwise the game's controls.
 export function controller({ press, gone, menu }) {
-  const pad = { f: 0, s: 0, x: 0, y: 0, fire: false, jump: false, crouch: false, zoom: false, scores: false, name: '', known: true, poll, learn, prompt };
+  const pad = { f: 0, s: 0, x: 0, y: 0, fire: false, jump: false, crouch: false, zoom: false, scores: false, name: '', known: true, poll, learn, prompt, label: (what) => buttonName(id, standard, layout?.[what]) }; // label: what is printed on that button, if we know
   let index = -1, id = '', layout = null, before = null, lesson = null, standard = false, steps = STEPS;
   const list = () => { try { return [...(navigator.getGamepads?.() || [])].filter((g) => g?.connected); } catch { return []; } };
   const take = (g) => ({ b: g.buttons.map((x) => (x.pressed ? 1 : x.value)), a: [...g.axes] });

@@ -71,6 +71,7 @@ import { MODES, RUN, SICK_GUN, TEAMS } from './modes.js';
 import { KITS } from './kits.js';
 import { DIALS, says, withChanges } from './dials.js';
 import { sideShots } from './side-shots.js';
+import { WINDOW, chosen, keptAs, pickupChoice } from './pickup-choice.js';
 import { dialMenu } from './dial-menu.js';
 import { armColour, ownArms } from './own-arms.js';
 import { objectives, pointsLine, status } from './objective.js';
@@ -922,7 +923,11 @@ export function start(keep) {
       }
       if (!gun) return sfx.item();
       const had = ammo[gun] > 0; ammo[gun] = (ammo[gun] || 0) + S.WEAPONS[gun].ammo; sfx.gun();
-      if (!had) { if (autoSwitch) { swap(gun); big(S.WEAPONS[gun].name, 1100); } else note(`Picked up: ${S.WEAPONS[gun].name}`); lesson = { gun, since: 0 }; }
+      if (!had) {
+        const then = picks.got(gun, performance.now()), { name } = S.WEAPONS[gun]; lesson = { gun, since: 0 };
+        if (then === 'now') { swap(gun); big(name, 1100); } else note(`Picked up: ${name}`);
+        if (then === 'next') big(`${name} · ${gunButton()} to use it`, WINDOW, true); // gone when the button goes back to what it did
+      }
     },
     kill(m) {
       burst([m.p[0], m.p[1] + 1, m.p[2]], people.get(m.who)?.c ?? 0xffffff, 40, 9);
@@ -1159,11 +1164,12 @@ export function start(keep) {
     else if (down) zooming = now - unzoomed < 350 ? levels : 1;
     else { if (zooming) unzoomed = now; zooming = 0; }
   }
-  // Walking over a gun always takes it. This is whether it also comes into your hands. (arena-pickup: this setting's first form)
-  let autoSwitch = (local.getItem('arena-switch') ?? local.getItem('arena-pickup')) !== '0';
+  // Walking over a gun always takes it. This is whether and when it also comes into your hands. (arena-pickup: this setting's first form)
+  const picks = pickupChoice(chosen(local.getItem('arena-switch') ?? local.getItem('arena-pickup')));
   // The buttons and joystick on a touch screen. Turned off for playing with a controller, only the pause button stays.
   let overlay = local.getItem('arena-overlay') !== '0';
   const byPad = () => onPad || (touching && !overlay); // the hints name controller buttons
+  const gunButton = () => (byPad() ? `press ${hand.label('gun') || 'your change-gun button'}` : touching ? 'tap GUN' : 'press Q');
   const scopeHint = () => {
     const hold = !scopeToggles();
     if (byPad()) return hold ? 'Hold zoom for the scope; let go and quickly hold again to zoom closer.' : 'Press zoom for the scope, again to zoom closer, again to close it.';
@@ -1176,7 +1182,7 @@ export function start(keep) {
     $('set-sound').checked = !muted; $('set-glow').checked = bloom.enabled; $('set-shadows').checked = shadowsWanted();
     $('set-crouch').value = crouchToggles() ? 'toggle' : 'hold';
     $('set-scope').value = scopeToggles() ? 'toggle' : 'hold';
-    $('set-switch').checked = autoSwitch; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
+    $('set-switch').value = picks.choice; $('set-camera').value = camBy; $('touch').querySelector('[data-do=view]').setAttribute('aria-pressed', camBy === 'third');
     $('set-overlay').checked = overlay; $('touch').classList.toggle('bare', !overlay);
   }
   $('set-mouse').oninput = (e) => { sens = 0.0022 * e.target.value; store('mouse', e.target.value); showSettings(); };
@@ -1191,7 +1197,7 @@ export function start(keep) {
     if (locked() && alive && (wheel || zooming)) big(`${wheel ? 'On foot: ' : ''}${camBy === 'third' ? 'Third' : 'First'} person`, 1100); // a driver, and whoever zooms, sees no change yet
   }
   $('set-camera').onchange = (e) => setCamera(e.target.value);
-  $('set-switch').onchange = (e) => { autoSwitch = e.target.checked; store('switch', +autoSwitch); showSettings(); };
+  $('set-switch').onchange = (e) => { picks.choice = e.target.value; store('switch', keptAs(picks.choice)); showSettings(); };
   $('set-overlay').onchange = (e) => { overlay = e.target.checked; store('overlay', +overlay); showSettings(); };
   $('set-volume').onchange = () => { startAudio(); sfx.item(); };
   const setMuted = (x) => { muted = x; store('muted', +x); if (x) hush(); showSettings(); };
@@ -1422,7 +1428,7 @@ export function start(keep) {
   // Two fingers holding the scope open on a trackpad also scroll as they aim, and the scroll runs on after they lift. None of that changes gun.
   let drift = -1e9; // when a scroll was last ignored for that
   document.addEventListener('wheel', (e) => {
-    if (zooming || e.buttons & 2 || e.timeStamp - drift < 250) drift = e.timeStamp; else if (locked()) swap();
+    if (zooming || e.buttons & 2 || e.timeStamp - drift < 250) drift = e.timeStamp; else if (locked() && swap()) drift = e.timeStamp; // the rest of a scroll that took a new gun does not take it away again
   }, { passive: true, signal });
   document.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   // switching away pauses at once, without waiting for the browser to give the mouse back
@@ -1432,12 +1438,13 @@ export function start(keep) {
   // guns without ammo are everyone's; the rest have to be found on the map
   const usable = (k) => sick() ? k === SICK_GUN : !!S.WEAPONS[k] && (!S.WEAPONS[k].ammo || ammo[k] > 0);
   const starter = () => (sick() ? SICK_GUN : Object.keys(S.WEAPONS).find(usable));
-  function swap(to) {
+  function swap(to) { // without `to`: the change-gun button, the wheel too. Says whether that took a gun just picked up.
     if (sick()) to = SICK_GUN;
+    const fresh = to ? null : picks.press(performance.now(), weapon, usable); if (fresh) { to = fresh; big(S.WEAPONS[to].name, 1100); }
     const all = Object.keys(S.WEAPONS).filter((k) => k === weapon || usable(k));
     const next = to || all[(all.indexOf(weapon) + 1) % all.length];
     if (next !== weapon) { unload(); zooming = 0; unzoomed = -1e9; } // the scope does not stay open through a change of gun
-    weapon = next;
+    weapon = next; return !!fresh;
   }
   swap(usable(weapon) ? weapon : starter());
   document.addEventListener('keydown', (e) => {
