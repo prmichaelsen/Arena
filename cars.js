@@ -74,7 +74,7 @@ export function motorPool(st, { all, here, mates, rivals, hurt, push, send, cast
   function mow(c, was, now) {
     const K = V.KINDS[c.kind], speed = Math.hypot(c.v[0], c.v[2]), driver = st.players[c.seats[0]]; if (speed < K.ram[0]) return;
     for (const p of all()) {
-      if (p.car || !here(p) || now - (c.mowed[p.id] || 0) < MOWED || mates(p, driver ?? st.players[c.by?.id]) || Math.abs(p.p[1] - c.p[1]) > 2) continue;
+      if (p.car || p.board || !here(p) || now - (c.mowed[p.id] || 0) < MOWED || mates(p, driver ?? st.players[c.by?.id]) || Math.abs(p.p[1] - c.p[1]) > 2) continue;
       // how near they came to the middle of its front on the way here from where it was
       const nose = V.spot(c, [0, 0, -K.long * 0.6]), back = [was[0] + nose[0] - c.p[0], 0, was[2] + nose[2] - c.p[2]], dx = nose[0] - back[0], dz = nose[2] - back[2], l2 = dx * dx + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((p.p[0] - back[0]) * dx + (p.p[2] - back[2]) * dz) / l2));

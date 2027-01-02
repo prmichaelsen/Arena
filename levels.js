@@ -26,6 +26,7 @@ import { HOLE, PENS, creatureYard } from './creature-yard.js';
 // `vehicles`: what stands where to be driven, [{ kind, p, yaw }] (public/vehicles.js, cars.js); bots drive them round a `track`, a loop of places.
 // `circles`: places on the floor that each play a piece of music to whoever stands there, [{ p, play: a track }] (public/music.js).
 // `dummies`: where practice dummies stand. They can be hit and knocked about, but never die or score (sim.js).
+// `boards`: practice boards, flat targets that stand, pop up or slide on a rail (public/board.js says what one is made of, boards.js what it does).
 // `wanderers`: where figures walk about, one holding each gun (`guns`) and one wearing each power-up (`powers`), to be looked at (sim.js).
 // Add one to the list at the bottom and it appears in the game's menu.
 export function more({ rules, weapons = {} }) {
@@ -126,7 +127,7 @@ export function more({ rules, weapons = {} }) {
     const guns = Object.keys(weapons).filter((k) => weapons[k].ammo), apart = Math.min(7, 70 / guns.length);
     // a loop over the guns and the first dummies, from 3 to 7 m up, lowest where people start
     const loop = Array.from({ length: 12 }, (_, i) => { const a = i / 6 * Math.PI; return [Math.sin(a) * 20, 5 - Math.cos(a) * 2, 33 + Math.cos(a) * 19]; });
-    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, a yard of creatures to the left and another behind it where they bite, music to walk through, a blizzard and a death bog in the corners, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
+    return { id: 'sandbox', lips: [{ y: 6, pts: [[22.07, -10.1], [22.07, -29.9]] }, ...wood.made.lips], /* a thin low lip along the edge of the orange deck, as on the ice level's bridges (lips.js) */ name: 'Sandbox', card: 'card-sandbox-2.jpg', about: 'Every gun in a row, a buggy and a hover bike to drive, dummies to knock about, boards that pop up and slide, a yard of creatures to the left and another behind it where they bite, music to walk through, a blizzard and a death bog in the corners, and no bots unless you add some.', sky: 0x06101c, noBots: true, boxes, bogs, melt, crawls, switches, cranes: [crane],
       // two lanes of conveyor belt from wall to wall, far down the range behind the middle block: Sunder's, there and back
       belts: [[-33, 33, -43, -38, 1, 0x2ee6ff], [-33, 33, -51, -46, -1, 0x9a4dff]].map(([x0, x1, z0, z1, east, c]) => ({ min: [x0, -1, z0], max: [x1, 0, z1], v: [east * PACE, 0], c })),
       circles: musicFloor(0, 59.6), // behind the start: turn round and walk along a row
@@ -134,6 +135,9 @@ export function more({ rules, weapons = {} }) {
       flyers: [{ name: 'Turbine', path: loop }], // shows the jetpack and its flames, which nobody sees on their own back; take it out once the originator has seen them
       shows: [], // models to be looked at, while the originator picks one of several
       dummies: [[-10, 0, 34], [0, 0, 34], [10, 0, 34], [-10, 0, 19], [10, 0, 19], [0, 0, -6], [-25, 0, -4.5]], // 10, 25 and 50 m from the guns, between the posts, and one behind the thin ice
+      // practice boards between the dummies, 16 to 21 m from the guns: a plain one and a soldier that pop up, and one on a rail (boards.js)
+      boards: [{ at: [-7.5, 0, 28], yaw: Math.PI, w: 2, h: 2, stay: 5000, back: 1500 }, { at: [7.5, 0, 28], yaw: Math.PI, w: 1, h: 1.8, shape: 'soldier', stay: 4000, back: 1500 },
+        { at: [-10, 0, 23], yaw: Math.PI, w: 2.5, h: 2, to: [10, 0, 23], speed: 4, rest: 400, back: 1500 }],
       // exploding crates past the gold blocks: one alone, and four in a row, each of which sets off the next
       crates: [[-6, 0, 0], [2, 0, 0], [5, 0, 0], [8, 0, 0], [11, 0, 0]].map((p) => ({ p })),
       // the blizzard from outside the ice level, in the corner behind the start on the right: walk in from either side. The walls cut it off

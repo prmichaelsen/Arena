@@ -41,7 +41,7 @@ export function place(me, yaw, at) {
 }
 
 // Draws into `root`.
-//   people  a map of id -> { snaps, dead, paused, beast }
+//   people  a map of id -> { snaps, dead, paused, beast, board }
 //   view()  { mode, id, me, yaw } now, or null while there is nothing to show; `id` is my own
 //   mate(w) whether that one is on my side
 //   crouch() how fast people crouch in this room, m/s
@@ -60,14 +60,14 @@ export function radar(root, { people, view, mate, crouch }) {
   }
   return {
     heard(m) {
-      if (mode !== FIRING || !SHOTS.has(m.t)) return; const v = view(), w = people.get(m.by); if (v && w && m.by !== v.id && !w.dead && !w.beast && w.snaps.length) see(m.by, w);
+      if (mode !== FIRING || !SHOTS.has(m.t)) return; const v = view(), w = people.get(m.by); if (v && w && m.by !== v.id && !w.dead && !w.beast && !w.board && w.snaps.length) see(m.by, w);
     },
     frame(now) {
       const v = view(), want = v?.mode ?? OFF;
       if (want !== mode) { mode = want; for (const id of [...seen.keys()]) gone(id); }
       if (shown !== (mode !== OFF)) { shown = !shown; root.hidden = !shown; document.body.classList.toggle('radar', shown); } // the chat and the arrows make room for it
       if (!shown) return;
-      if (mode === MOTION) for (const [id, w] of people) if (id !== v.id && !w.dead && !w.paused && !w.beast && w.snaps.length && faster(w.snaps, crouch())) see(id, w);
+      if (mode === MOTION) for (const [id, w] of people) if (id !== v.id && !w.dead && !w.paused && !w.beast && !w.board && w.snaps.length && faster(w.snaps, crouch())) see(id, w);
       for (const [id, s] of seen) {
         s.at ??= now; const left = 1 - (now - s.at) / LASTS[mode]; if (left <= 0 || !people.has(id) || people.get(id).dead) { gone(id); continue; }
         const at = place(v.me, v.yaw, s.p); s.el.style.opacity = at ? ((Math.abs(s.p[1] - v.me[1]) > FLOOR ? 0.5 : 1) * Math.min(1, left / 0.4)).toFixed(2) : 0;

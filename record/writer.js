@@ -116,7 +116,7 @@ export function writer(dir, limits = {}, say = console.error) {
     const time = new Date(at).toISOString();
     append(path.join(LOG, `${time.slice(0, 10)}.log`), `${time} ${r.code} [${r.level.name}] ${kind.padEnd(6)} ${text}\n`);
   });
-  const prop = (p) => p.dummy || p.flyer || p.wander || p.beast; // part of the level, not a fighter
+  const prop = (p) => p.dummy || p.flyer || p.wander || p.beast || p.board; // part of the level, not a fighter
   const fighters = (r) => [...r.who.values()].filter((p) => !prop(p));
   const people = (r) => fighters(r).some((p) => !p.bot);
   const scores = (r) => fighters(r).map((p) => [p, r.frags.get(p.id) || 0]).sort((a, b) => b[1] - a[1]).map(([p, n]) => `${tag(r, p.id)} ${n}`).join(', ');

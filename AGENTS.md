@@ -55,10 +55,10 @@ move it to the left or the right until it is. Only where no such place is near, 
 ledge between two cliffs, give it a direction: a fourth number, `[x, y, z, degrees]`, that
 leads into the level. Nothing turns anybody by a rule. `test-spawn-views.js` checks it.
 
-Not everybody in `st.players` plays. Dummies, flyers and wanderers are part of the level, and a
+Not everybody in `st.players` plays. Dummies, flyers, wanderers and practice boards (`board`) are part of the level, and a
 creature (`beast`, see `creatures.js`) is neither a person nor a bot. In `sim.js` use `human(p)` for a
 person in a browser and `person(p)` for whoever fights, people and bots, not `!p.bot`. On the page leave out
-`w.beast` where you leave out `w.dummy`.
+`w.beast` and `w.board` where you leave out `w.dummy`.
 
 A large text about something that happens in a match is also said by the
 announcer: record a line and list it in `public/announcer.js`, or put the text

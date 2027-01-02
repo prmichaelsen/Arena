@@ -29,8 +29,10 @@ import { nextVote } from './next-vote.js';
 import { facing } from './facing.js';
 import { ringPoints } from './hill-places.js';
 import { checkCreatures, creatures, kindOf } from './creatures.js';
+import { boards } from './boards.js';
+import { checkBoards } from './public/board.js';
 import { elsewhere, errand, holding, leaving, mayJump } from './bot-hold.js';
-export const checkLevel = (l) => { S.checkLevel(l); checkCreatures(l); };
+export const checkLevel = (l) => { S.checkLevel(l); checkCreatures(l); for (const x of S.allLevels(l)) checkBoards(x); };
 
 const FILL = +(process.env.FILL ?? 5); // bots top the arena up to this many fighters
 const MAX_PLAYERS = 24, GRACE = 10000; // how long a dropped player's place is kept, ms (nobody sees them meanwhile)
@@ -57,7 +59,7 @@ export function create(st, level, { send, cast }) {
   const all = () => Object.values(st.players);
   const here = (p) => !p.dead && !p.away && !p.paused; // in the arena and able to be hit
   // the level may have changed under people's feet
-  for (const p of all()) { if (!p.dead) p.p = S.unstick(p.p, S.tall(p), p.half); p.ai = {}; p.ammo ??= {}; }
+  for (const p of all()) { if (!p.dead && !p.board) p.p = S.unstick(p.p, S.tall(p), p.half); p.ai = {}; p.ammo ??= {}; }
 
   const COLOURS = [0x00e5ff, 0xff2bd6, 0xff8a1f, 0x7cff4f, 0xffe94f, 0x9b6bff, 0xff5a5a, 0x4f9bff];
   const BOT_NAMES = ['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug'];
@@ -69,7 +71,7 @@ export function create(st, level, { send, cast }) {
   const unit = (a) => { const l = len(a) || 1; return a.map((x) => x / l); };
   const round = (a) => a.map((x) => Math.round(x * 100) / 100);
 
-  const prop = (p) => p.dummy || p.flyer || p.wander || p.pen; // part of the level, not a fighter
+  const prop = (p) => p.dummy || p.flyer || p.wander || p.pen || p.board; // part of the level, not a fighter
   const human = (p) => !p.bot && !p.beast; // a person in a browser
   const person = (p) => !prop(p) && !p.beast; // somebody who plays, or a bot in their place: all that scores, teams, modes and pickups are about. A creature is not, but it can be fought
   const sides = twoTeams(st, { fighters: () => all().filter(person) }), modes = matchModes(st, { fighters: () => all().filter(person), here: (p) => here(p), cast, respawn: (p) => spawn(p), stop() { st.rockets = []; }, explode: (r, at) => explode(r, at), win: (p) => finish({ id: p.id, name: p.name }), winTeam: (t) => finish({ team: t, name: TEAMS[t]?.name ?? 'Nobody' }) }); // teams.js, modes.js
@@ -93,6 +95,7 @@ export function create(st, level, { send, cast }) {
     if (p.dummy) return stand(p);
     if (p.flyer) return launch(p);
     if (p.wander) return place(p);
+    if (p.board) return targets.spawn(p);
     if (p.beast) return beasts.spawn(p);
     if (p.car) cars.drop(p);
     // the spawn point furthest from any living enemy, with a little luck
@@ -121,6 +124,7 @@ export function create(st, level, { send, cast }) {
       return;
     }
     if (p.flyer) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return; } // never harmed
+    if (p.board) { if (by) send(by.id, { t: 'hit', n: Math.round(amount), h: head }); return targets.hurt(p, amount, by, weapon, head); }
     if (p.beast) { // no score for it, and nobody's death to the match
       p.hp -= Math.round(amount); if (by && by !== p) send(by.id, { t: 'hit', n: Math.round(amount), h: head });
       if (p.hp <= 0) beasts.die(p, by, weapon, head);
@@ -268,7 +272,7 @@ export function create(st, level, { send, cast }) {
   }
   function push(p, v) {
     if (p.dummy) return knock(p, v);
-    if (p.car) return; // in a seat: the vehicle takes it
+    if (p.car || p.board) return; // in a seat: the vehicle takes it; and a practice board stays where it is
     if (p.wander) p.ai.loose = true;
     if (p.beast) v = v.map((x) => x * kindOf(p).push);
     if (!human(p)) { p.v = p.v.map((x, i) => x + v[i]); p.ground = p.flung = false; } else send(p.id, { t: 'push', v });
@@ -279,16 +283,18 @@ export function create(st, level, { send, cast }) {
   const assist = (p) => (p.bot ? 0 : st.assist * S.ASSIST);
   // is any of three parts of the body in a straight line from `at`: the nearest, its middle or its top
   function exposed(at, feet, h, e) {
+    if (e.board) return targets.seen(e).spots(at).some((x) => clear(at, x));
     const half = e.beast ? kindOf(e).shot.half : S.WIDE, x = [0, 2].map((i) => feet[i] + 0.8 * (Math.min(Math.max(at[i], feet[i] - half), feet[i] + half) - feet[i]));
     return [Math.min(Math.max(at[1], feet[1] + 0.15), feet[1] + h - 0.15), feet[1] + h / 2, feet[1] + h - 0.15].some((y) => clear(at, [x[0], y, x[1]]));
   }
   // how far a blast at `at` is from the nearest point of someone's body, made bigger by `pad`
   function gap(e, at, pad) {
+    if (e.board) { const d = len(sub(targets.seen(e).near(at), at)); return pad && d > 0 && exposed(at, e.p, 0, e) ? Math.max(0, d - pad) : d; }
     const h = high(e), off = [0, 1, 2].map((i) => i === 1 ? Math.max(e.p[1] - at[1], at[1] - e.p[1] - h, 0) : Math.max(Math.abs(at[i] - e.p[i]) - S.WIDE - wider(e), 0)), d = len(off);
     return pad && d > 0 && exposed(at, e.p, h, e) ? len(off.map((x) => Math.max(0, x - pad))) : d;
   }
   // is someone behind thin ice, seen from a blast at `at`? Feet, middle and top have to be, so whoever leans past a pane is not
-  const iced = (at, e) => { if (!S.panes.length) return false; const h = high(e), x = [0, 2].map((i) => Math.min(Math.max(at[i], e.p[i] - S.WIDE), e.p[i] + S.WIDE)); return S.paned(at, ...[0.15, h / 2, h - 0.15].map((y) => [x[0], e.p[1] + y, x[1]])); };
+  const iced = (at, e) => { if (!S.panes.length) return false; if (e.board) return S.paned(at, ...targets.seen(e).spots(at)); const h = high(e), x = [0, 2].map((i) => Math.min(Math.max(at[i], e.p[i] - S.WIDE), e.p[i] + S.WIDE)); return S.paned(at, ...[0.15, h / 2, h - 0.15].map((y) => [x[0], e.p[1] + y, x[1]])); };
   function explode(r, at) {
     const w = r.w;
     cast({ t: 'boom', id: r.id, p: round(at), c: w.colour, r: w.radius, s: w.sound, k: r.crate });
@@ -333,6 +339,7 @@ export function create(st, level, { send, cast }) {
     cast({ t: 'cone', by: p.id, w: weapon, d: round(aim), k: Math.round(k * 100) / 100 });
     for (const e of all()) {
       if (e === p || !here(e) || mates(e, p)) continue;
+      if (e.board) { const { q, along, off } = targets.seen(e, seen).closest(o, aim, w.range), more = half - S.WIDE; if (along > 0 && len(sub(q, o)) <= w.range + more && off <= along * slope + more && clear(o, q)) hurt(e, w.damage * (1 + (w.ramp - 1) * k), p, w.name); continue; }
       let at = e.p, low = e.low;
       if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; }
       const tall = high(e, low), body = half + wider(e);
@@ -361,11 +368,11 @@ export function create(st, level, { send, cast }) {
     const trial = structuredClone(body); let ms = 0; while (trial.dash && ms < 2000) { S.move(trial, STILL, 0.008); ms += 8; }
     cast({ t: 'dash', by: p.id, w: weapon, at: now, ms, p: round(p.p), d: d.map((x) => Math.round(x * 1000) / 1000), side: side.map((x) => Math.round(x * 1000) / 1000) });
   }
-  // Does the beam going out on side `s` from `c` meet that box? Followed along its curve in five straight pieces, as far as the first wall.
-  function bowed(w, c, d, side, s, reach, min, max) {
+  // Does the beam going out on side `s` from `c` meet a body? meet(o, d): how far along a ray that is. Followed along its curve in five straight pieces, as far as the first wall.
+  function bowed(w, c, d, side, s, reach, meet) {
     const at = (out) => c.map((x, j) => x + side[j] * s * out - d[j] * S.wingBack(w, out));
     for (let i = 0, a = c; i < 5; i++) {
-      const b = at(reach * (i + 1) / 5), way = sub(b, a), long = len(way), u = way.map((x) => x / long), far = S.rayBox(a, u, min, max), wall = S.rayWorld(a, u);
+      const b = at(reach * (i + 1) / 5), way = sub(b, a), long = len(way), u = way.map((x) => x / long), far = meet(a, u), wall = S.rayWorld(a, u);
       if (far <= long && far <= wall) return true;
       if (wall < long) return false;
       a = b;
@@ -382,9 +389,10 @@ export function create(st, level, { send, cast }) {
       const c = was.map((x, j) => x + by[j] * i / n + (j === 1 ? up : 0)), k = k0 + (k1 - k0) * i / n, reach = S.wingAt(w, k);
       for (const e of all()) {
         if (e === p || !here(e) || hit.includes(e.id) || mates(e, p)) continue;
+        const flat = e.board && targets.seen(e, lag && now - lag);
         let at = e.p, low = e.low;
         if (lag) for (const h of e.hist) if (h.t <= now - lag) { at = h.p; low = h.low; }
-        const tall = e.beast ? Math.max(high(e), S.LOW) : high(e, low), half = S.WIDE + wider(e), met = (pad) => { const min = [at[0] - half - pad, at[1] - pad, at[2] - half - pad], max = [at[0] + half + pad, at[1] + tall + pad, at[2] + half + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, min, max)); };
+        const tall = e.beast ? Math.max(high(e), S.LOW) : high(e, low), half = S.WIDE + wider(e), met = (pad) => { if (flat) return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, (a, u) => flat.ray(a, u, pad).t)); const min = [at[0] - half - pad, at[1] - pad, at[2] - half - pad], max = [at[0] + half + pad, at[1] + tall + pad, at[2] + half + pad]; return [1, -1].some((s) => bowed(w, c, q.d, side, s, reach, (a, u) => S.rayBox(a, u, min, max))); };
         if (!met(PAD) && !(more && met(PAD + more) && exposed(c, at, tall, e))) continue;
         hit.push(e.id); // once in a dash, whoever it is. (The beams are at chest height, over what is lower than somebody crouched: whoever dashes into that runs it over)
         push(e, q.d.map((x, j) => x * (w.push ?? 8) + (j === 1 ? 3 : 0)));
@@ -409,7 +417,11 @@ export function create(st, level, { send, cast }) {
   // able to see the part of them it passed, and so must the shot where it went by.
   const clear = (a, b) => { const v = sub(b, a), l = len(v); return l < 0.01 || S.rayWorld(a, unit(v)) >= l - 0.01; };
   // eye and aim: the shooter's own, where a bent shot's stretch starts further on.
-  function passed(o, d, far, at, h, wide, e, eye = o, aim = d) {
+  function passed(o, d, far, at, h, wide, e, eye = o, aim = d, plate) {
+    if (plate) { // a practice board
+      const { q, along, off } = plate.closest(o, d, far - 0.05), c = o.map((x, i) => x + d[i] * along); if (off > wide || sub(q, eye).reduce((n, x, i) => n + x * aim[i], 0) < 1) return null;
+      const [spot] = plate.spots(c); return clear(eye, spot) && clear(c, spot) ? { miss: off, q: spot } : null;
+    }
     const half = e.beast ? kindOf(e).shot.half : S.WIDE;
     const along = (q) => Math.max(0, Math.min(far - 0.05, sub(q, o).reduce((n, x, i) => n + x * d[i], 0)));
     let q = [at[0], at[1] + h / 2, at[2]], c;
@@ -468,12 +480,14 @@ export function create(st, level, { send, cast }) {
       }
       // where each of the others was when the shooter saw them, but never anyone in the same vehicle, and shots go through teammates
       const folk = all().filter((e) => e !== p && here(e) && !mates(e, p) && !(p.car && e.car?.id === p.car.id)).map((e) => {
+        if (e.board) return { e, p: e.p, plate: targets.seen(e, seen) };
         let at = e.p, low = e.low, yaw = e.yaw;
         if (seen) for (const h of e.hist) if (h.t <= seen) { at = h.p; low = h.low; yaw = h.yaw ?? yaw; }
         return { e, p: at, low, yaw, ...(e.beast ? { h: kindOf(e).shot.tall, half: kindOf(e).shot.half } : {}) }; // h, half: for bend.js
       });
       // where a straight stretch meets someone, and whether that is the head; bots aim at the chest, so their lucky headshots do not count
-      const meets = (leg, { e, p: at, low, yaw }) => {
+      const meets = (leg, { e, p: at, low, yaw, plate }) => {
+        if (plate) { const { t, head } = plate.ray(leg.o, leg.d); return { t, skull: head, head: !p.bot && w.crit !== 1 }; }
         const tall = high(e, low), body = meetsBody(leg.o, leg.d, at, e, tall);
         let skull = e.beast ? rayBall(leg.o, leg.d, beasts.head(e, at, yaw), kindOf(e).shot.head.r) : rayBall(leg.o, leg.d, headOf(at, yaw, low, S.SIZE * (e.big ?? 1)), HEAD * S.SIZE * (e.big ?? 1));
         if (e.beast && skull > body + 1.5 * kindOf(e).shot.head.r) skull = Infinity; // it stops in a creature's body before it comes to the head
@@ -482,7 +496,7 @@ export function create(st, level, { send, cast }) {
       if (w.pierce || w.bounces) { // through everyone, off the walls, or both
         const { legs, hits } = trace(o, d, w, folk, (leg, far, f) => {
           const m = meets(leg, f); if (m.t < far) return { t: m.t, head: +(m.skull < far && m.head) };
-          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach, f.e); return by ? { t: far, head: 0, miss: by.miss } : null;
+          const by = reach && passed(leg.o, leg.d, far, f.p, m.tall, reach, f.e, leg.o, leg.d, f.plate); return by ? { t: far, head: 0, miss: by.miss } : null;
         }, (a, b) => cars.ray(a, b, p.car?.id)), last = legs.at(-1);
         cast({ t: 'rail', by: p.id, a: round(o), b: round(last.o.map((x, i) => x + last.d[i] * last.len)), c, n, w: weapon, ...(legs.length > 1 ? { way: legs.slice(1).map((x) => round(x.o)) } : {}) });
         for (const leg of legs) if (leg.wall && !leg.metal) crates.shot(leg.o, leg.d, leg.len, p.id);
@@ -498,7 +512,7 @@ export function create(st, level, { send, cast }) {
         for (const f of folk) {
           const { e, p: at } = f, { t, skull, tall, head: counts } = meets(leg, f);
           if (t < far) { head = +(skull < far && counts); far = t; victim = e; }
-          const by = reach && passed(leg.o, leg.d, wall, at, tall, reach, e, o, d);
+          const by = reach && passed(leg.o, leg.d, wall, at, tall, reach, e, o, d, f.plate);
           if (by && (!near || by.miss < near.miss)) near = { ...by, e };
         }
         const car = cars.ray(leg.o, leg.d, p.car?.id); if (car.far < far) { far = car.far; metal = car.c; victim = null; near = before; head = 0; } // a vehicle in the way
@@ -780,6 +794,7 @@ export function create(st, level, { send, cast }) {
     if (S.move(b, leafward(b, heed(b, input), now), dt) === 'pad') { b.ai.thrown = true; if (a.path?.length > 1 && onShelf(a.path[0])) a.path.shift(); } // a shelf fungus throws at the first touch: on to where it lands
   }
   const beasts = creatures(st, { all, add, cast, level: () => now_, slowed, here, person, hurt, graph: () => { routes(true); return paths; }, still: (f) => { S.setCrates(0); const got = f(); crates.place(); return got; } }); beasts.settle(); // creatures.js
+  const targets = boards(st, { all, add, cast, level: () => now_, roster: () => roster() }); // boards.js
   const { hails, chauffeur } = botDrivers(st, { cars, all, here, prop, mates, sees, eye, fire, track: () => now_.track, skill: () => SKILLS[st.skill] }); // bots at the wheel
   // How many bots, for everyone in the arena: 'auto' tops the arena up and makes room as people join,
   // a number is exactly that many however many people there are, and 0 is none.
@@ -894,7 +909,7 @@ export function create(st, level, { send, cast }) {
     for (const p of all()) { p.frags = 0; p.deaths = 0; p.row = 0; p.dead = true; }
     sides.deal(); modes.begin();
     for (const p of all()) spawn(p);
-    setDummies(); setFlyers(); setWanderers(); beasts.setPens(); roster();
+    setDummies(); setFlyers(); setWanderers(); beasts.setPens(); targets.setBoards(); roster();
     cast({ t: 'start', name: now_.name }); // not `level`: the page keeps whatever comes under that name as the level (main.js)
   }
   // Alone, or between matches, it changes at once. With others in the fight they get a few seconds' notice.
@@ -912,7 +927,7 @@ export function create(st, level, { send, cast }) {
   function tick(dt, now) {
     st.tick++;
     if (st.next && now >= st.next.at) { if (levels.some((l) => l.id === st.next.id)) change(st.next.id); else st.next = null; }
-    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); beasts.setPens(); roster(); }
+    if (st.tick % 30 === 0) { balanceBots(); setDummies(); setFlyers(); setWanderers(); beasts.setPens(); targets.setBoards(); roster(); }
     if (now >= (st.nextMode ?? st.nextKit)?.at) startMode();
     vote.tick(now); if (st.overUntil && now > st.overUntil) { if (st.vote) startVoted(); else again(); }
     modes.tick(dt, now); cars.tick(dt, now);
@@ -921,6 +936,7 @@ export function create(st, level, { send, cast }) {
       if (p.away) { if (now > p.away) { delete st.players[p.id]; cast({ t: 'left', id: p.id }); } continue; }
       if (p.paused) continue; // out of the arena until they come back
       charged(p, now);
+      if (p.board) { targets.step(p, dt, now); p.hist.push({ t: now, p: [...p.p], yaw: p.yaw, lean: p.pitch }); if (p.hist.length > 40) p.hist.shift(); continue; }
       if (p.dead && p.beast) { beasts.dead(p, now); continue; }
       if (p.dead) { if (!st.overUntil && now > p.respawn) spawn(p); continue; }
       if (p.dash) rush(p, dt, now);
@@ -948,8 +964,9 @@ export function create(st, level, { send, cast }) {
       const size = Math.max(0.1, r.w.size || 0);
       for (const p of all()) {
         if (p.id === r.by || !here(p) || !ahead(p) || mates(p, st.players[r.by]) || (r.mine && p.car?.id === r.mine)) continue;
-        hit = Math.min(hit, meetsBody(r.p, d, p.p, p, high(p), size));
-        const t = r.pad ? meetsBody(r.p, d, p.p, p, high(p), size + r.pad) : Infinity;
+        const meets = p.board ? (pad) => targets.seen(p).ray(r.p, d, pad).t : (pad) => meetsBody(r.p, d, p.p, p, high(p), pad);
+        hit = Math.min(hit, meets(size));
+        const t = r.pad ? meets(size + r.pad) : Infinity;
         if (t < hit && t <= stepLen && exposed(r.p.map((x, i) => x + d[i] * t), p.p, high(p), p)) hit = t;
       }
       hit = Math.min(hit, cars.ray(r.p, d, r.mine, r.w.size || 0).far);
@@ -967,12 +984,12 @@ export function create(st, level, { send, cast }) {
       }
     }
     if (st.tick % 2 === 0) {
-      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +!!p.up, p.hp, 0, 0, +!here(p)] : // a creature's row ends there; the sixth: its blade is up
+      cast({ t: 's', now, cars: S.VEHICLES.length ? cars.rows() : undefined, cr: crates.gone() || undefined, sc: sides.on() ? st.score.map(Math.floor) : undefined, gm: modes.view(now), vt: vote.view(now), items: S.items.map((_, i) => +(now >= (st.itemAt[i] || 0))), ps: all().map((p) => p.board ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, 0, 0, +!here(p)] : p.beast ? [p.id, ...round(p.p), +p.yaw.toFixed(3), +!!p.up, p.hp, 0, 0, +!here(p)] : // a creature's row ends there; the sixth: its blade is up
         [p.id, ...round(p.p), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.hp, p.frags, p.deaths, +!here(p), +!!(p.paused || p.away), p.ammo, +!!p.low, inHand(p),
         [Math.max(0, (p.has?.jetpack || 0) - now), Math.max(0, (p.has?.haste || 0) - now), +!!p.thrust, Math.max(0, (p.has?.speed || 0) - now), p.charging ? Math.max(0.01, Math.round(p.charging.k * 100) / 100) : 0]]) }); // the last: how far a gun is charged, 0 for not at all
     }
   }
-  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: !person(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, beast: p.beast, pen: p.pen ? true : undefined, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
+  const roster = () => cast({ t: 'who', ps: all().map((p) => ({ id: p.id, name: p.name, c: colourOf(p), team: p.team, side: !person(p) ? undefined : p.team ?? modes.ask('side', p), bot: p.bot, beast: p.beast, board: p.board && targets.row(p), pen: p.pen ? true : undefined, dummy: p.dummy, flyer: p.flyer, wander: p.wander })),
     host: host()?.id ?? 0, set: { skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, dials: st.dials } });
 
   // ---------- connections ----------
@@ -980,7 +997,7 @@ export function create(st, level, { send, cast }) {
   // rooms share shared.js, so each puts its own level in place before it does anything
   const mine = (f) => (...a) => { S.setLevel(now_); crates.place(); return f(...a); };
   const api = {
-    tick, roster,
+    tick, roster, boards: targets,
     get level() { return { ...now_, skill: st.skill, bots: botCount(), assist: st.assist, driving: st.driving, mode: st.mode, kit: st.kit, dials: st.dials, host: host()?.name ?? '' }; },
     // A known key gets its old fighter back, wherever it was standing.
     join(name, key) {

@@ -8,6 +8,11 @@ import { WIDE, rayWorld, stature } from './shared.js';
 export function reachOf(eye, d, w, others, pad = 0, ray = rayWorld) {
   const slope = Math.tan(w.angle); let best = null;
   for (const e of others) {
+    if (e.plate) { // a practice board (board.js)
+      const { q, along, off } = e.plate.closest(eye, d, w.range), to = q.map((x, i) => x - eye[i]), far = Math.hypot(...to);
+      if (along > 0 && !(best && far >= best.far) && off <= along * slope + pad && ray(eye, to.map((x) => x / far)) > far - 0.05) best = { far, ok: far <= w.range + pad, who: true };
+      continue;
+    }
     const tall = e.h ?? stature({ low: e.low }), body = (e.half ?? WIDE) + pad;
     for (const up of [0.2, tall / 2, tall - 0.2]) {
       const to = [e.p[0] - eye[0], e.p[1] + up - eye[1], e.p[2] - eye[2]], far = Math.hypot(...to), along = to[0] * d[0] + to[1] * d[1] + to[2] * d[2];

@@ -40,7 +40,7 @@ export function contents(pieces) {
   for (const text of pieces) {
     const lines = text.split('\n'); let key; try { key = JSON.parse(lines[0]); } catch { continue; }
     if (!key.key) continue;
-    const meet = (ps) => { for (const p of ps) if (!p.dummy && !p.flyer && !p.wander && !p.beast) out.who[p.id] = { name: p.name, bot: !!p.bot, c: p.c }; };
+    const meet = (ps) => { for (const p of ps) if (!p.dummy && !p.flyer && !p.wander && !p.beast && !p.board) out.who[p.id] = { name: p.name, bot: !!p.bot, c: p.c }; };
     let end = key.key; meet(key.who);
     for (const line of lines) {
       const dt = line.match(/^\[(\d+),/); if (dt) { end += +dt[1]; continue; }

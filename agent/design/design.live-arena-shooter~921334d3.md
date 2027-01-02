@@ -28,7 +28,7 @@ summary: >
   Land Assist (land-assist.js, a jump a little short of a crate or ledge still lands on it, helpTo),
   Vehicle Assist (vehicle-assist.js, 0 to 10, steers the buggy and the hover bike past corners),
   Crouch stops you at edges (crouch-edge.js, sneak, edge guard, people who crouch do not walk off ledges),
-  practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about).
+  practice dummies of the Sandbox (crash-test dummies, jointed body, ragdoll.js, limbs that flop when one is knocked about), practice boards (boards.js, board.js, board-look.js, pop-up target, moving target on a rail, target practice).
 tags: ["topic:arena", "topic:game-design", "topic:live-updates"]
 rationale: >
   Gives anyone changing the game the intent behind it, so live edits keep
@@ -49,6 +49,7 @@ seeded_questions:
   - "What can be changed while people are playing?"
   - "How do bots use the jetpack and speed?"
   - "What do the Sandbox's crash-test dummies do when they are hit?"
+  - "How do practice boards work in ArenaCraft?"
   - "How do exploding crates work, and which levels have them?"
   - "How close to an exploding crate do you die?"
   - "How wide is the circle in King of the Hill, and where can it be?"
@@ -863,6 +864,25 @@ weapon throws one.
   dummy is, is the same for both. What can be hit is still the upright box of a player, also while the
   dummy lies on the floor.
 - A standing dummy costs no working out, and a figure is drawn in 3 draws instead of 18.
+
+## Practice boards
+
+Flat yellow and black targets, for the Sandbox and for the tutorial that is planned. The originator asked on
+2027-01-02 for "little pop-up targets" and for one that is "moving back and forth".
+
+- A board has any width and height, and is plain or has the outline of a soldier, whose head counts double.
+- What it does is data: it stands, it goes down by itself after `stay` ms and comes up again after `back`, or it
+  slides between two places. Without `hp` any hit drops it; with it, it is whole again 3 s after the last hit.
+  `public/board.js` lists every field.
+- A shot meets a thin plate, not the upright box of a player. The Sniper, the Shotgun, the Energy Laser and
+  projectile assist reach as far past a board's edge as past a person.
+- It is looked up where the shooter saw it, between two steps of the server too, as one that slides at 8 m/s is a
+  metre further by the time a shot arrives.
+- It is a `prop` in `sim.js`, as the dummies are: no score, no bot, no aim of bots, no vehicle meets it. Blasts and
+  pulls do not move it.
+- Code runs boards with `put`, `change`, `start`, `stop` and `remove` (`boards.js`). On the page, `tell()` in
+  `public/board-look.js` fills the bar over one or lights it up, and `plateOf()` says where it is drawn.
+- The Sandbox has three between its dummies: a plain one and a soldier that pop up, and one on a rail.
 
 ## Exploding crates
 

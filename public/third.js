@@ -38,7 +38,8 @@ export function under(from, d, others, reach = 0.1, metal = () => Infinity, ray 
   let far = Math.min(220, ray(from, d), metal(from, d));
   for (const pad of reach > 0.1 ? [0.1, reach] : [0.1]) {
     let best = Infinity;
-    for (const { p, low, h = S.stature({ low }), half } of others) { // h, half: a creature's height and half its width
+    for (const { p, low, h = S.stature({ low }), half, plate } of others) { // h, half: a creature's height and half its width; plate: a practice board (board.js)
+      if (plate) { const t = plate.ray(from, d, pad).t; if (t < far && t < best) best = t; continue; }
       const front = S.rayPlayer(from, d, p, h, pad, half); if (front >= far || front >= best) continue;
       // level with the middle of them, if the line is inside their box there: then it is their head that a shot at the head meets
       const flat = d[0] * d[0] + d[2] * d[2], mid = flat > 1e-6 ? ((p[0] - from[0]) * d[0] + (p[2] - from[2]) * d[2]) / flat : front, q = along(from, d, mid);
