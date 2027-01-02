@@ -59,7 +59,7 @@ export function bomb(st, { S, here, fighters, spots, gain, cast, respawn, stop, 
     harm: rest.harm, between: rest.on,
     // the attackers start far from the sites and the defenders by them
     near: (p) => ({ p: p.team === m.attack ? start() : mid(), k: 0.6 }),
-    view: (now) => ({ attack: m.attack, round: m.rest ? 0 : Math.max(0, m.until - now), go: rest.go(now), planted: m.planted >= 0, work: Math.round(m.work * 100) || undefined,
+    view: (now) => ({ attack: m.attack, round: m.rest ? 0 : Math.max(0, m.until - now), go: rest.go(now), planted: m.planted >= 0, work: Math.round(m.work * 100) || undefined, who: (Math.round(m.work * 100) && m.who) || undefined, // who: whoever plants or defuses it
       marks: [...(m.at && !m.gone ? [{ k: 'bomb', ...(m.by ? { by: m.by } : { p: m.at.map((x) => Math.round(x * 100) / 100) }), left: m.left ? Math.max(0, m.left - now) : undefined, planted: m.planted >= 0 || undefined, take: (m.planted >= 0 && Math.round(m.work * 100)) || undefined, off: m.rest && !m.set ? true : undefined }] : []), ...(m.planted >= 0 ? [] : sites().map((z, i) => ({ k: 'zone', name: 'AB'[i], p: z.p, r: z.r, team: 1 - m.attack, take: m.work && here(st.players[m.who] ?? { dead: true }) && inside(st.players[m.who], z) ? Math.round(m.work * 100) : undefined })))] }),
     goal(b) {
       const mine = b.team === m.attack;

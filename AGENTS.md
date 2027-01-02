@@ -8,18 +8,19 @@ summary: >
   Whatever is new in the game also goes into the Sandbox level in the same
   change, so that it can be tried there. Also: AGENTS.md, standing rules,
   Sandbox rule, add it to the Sandbox too, new gun, new power-up, new
-  vehicle, new pickup, new large text needs an announcer line, nests and vein for a firefight, hidden levels, say a place in the game's own axes (Y is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
+  vehicle, new pickup, new large text needs an announcer line, what a player must not miss goes in the centre of the lower third (lower-third.js), nests and vein for a firefight, hidden levels, say a place in the game's own axes (Y is height), Performance mode leaves out what is only for show, belts, crates, sandbox() in levels.js.
 tags: ["topic:arena", "arena", "topic:sandbox", "sandbox", "topic:standing-rules", "standing-rules"]
 rationale: >
   The Sandbox is where new things are tried first. Something that is only on
   a level with bots and a fight going on is hard to try.
 applies: >
-  adding a gun, a power-up, a vehicle, a pickup or a map feature to Arena,
+  adding something to the screen that a player must see, adding a gun, a power-up, a vehicle, a pickup or a map feature to Arena,
   reviewing such a change, telling somebody the coordinates of a place on a level
 seeded_questions:
   - "What do I have to do when I add something new to Arena?"
   - "Does a new gun or vehicle go in the Sandbox?"
   - "Does a new text on the screen need an announcer line?"
+  - "Where on the screen does something go that a player must not miss?"
   - "What does a new effect have to do in Performance mode?"
   - "arena sandbox standing rule"
   - "In which order do I tell somebody the coordinates of a place?"
@@ -84,6 +85,10 @@ or are warned by is always drawn.
 A large text about something that happens in a match is also said by the
 announcer: record a line and list it in `public/announcer.js`, or put the text
 into `SILENT` there with the reason. `test-announcer.js` checks it.
+
+What a player must not miss while they play (what they carry, a bar that fills while they do something, a
+countdown) goes in the centre of the lower third of the screen: give `cardOf()` in `public/lower-third.js`
+another case. It keeps off the crosshair, the health and a phone's buttons by itself.
 
 Add a check to the tests that the Sandbox has it. `test.js` does this for
 guns and `test-vehicles.js` for vehicles.

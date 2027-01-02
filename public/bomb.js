@@ -5,7 +5,7 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:bomb-mode", "bomb-mode", "topic:hud", "hud", "topic:objective-marks", "objective-marks"]
 // summary: >
-//   What ArenaCraft's page shows of the Bomb mode: who sees the mark over the bomb and when, the seconds to the explosion as a number over it, the ring round that number which empties while someone defuses it, the flash before a dropped bomb is back at the start, the bomb on its carrier's back, the line under the score and the news, with "Round won" or "Round lost" when a round is over. Also: Round won, Round lost, ENDED, bombMarks, bombFace, bombPose, bombStatus, bombNews, FLASH, respawn flash, defuse ring, fuse countdown, bomb carrier.
+//   What ArenaCraft's page shows of the Bomb mode: who sees the mark over the bomb and when, the seconds to the explosion as a number over it, the ring round that number which empties while someone defuses it, the flash before a dropped bomb is back at the start, the bomb on its carrier's back, the line under the score and the news, with "Round won" or "Round lost" when a round is over. Also: Round won, Round lost, ENDED, bombMarks, bombFace, bombPose, bombStatus, bombNews, FLASH, respawn flash, defuse ring, fuse countdown, bomb carrier. The card in the lower third with the plant bar and the countdown is in lower-third.js, and takes its words from here (HAVE, HOLD).
 // rationale: >
 //   Keeps the mode's look and texts in one file, out of objective.js and game.js.
 // applies: >
@@ -68,15 +68,16 @@ export function beside(x, y, others, apart = 50) {
   return all.length ? all.reduce((a, h) => (Math.abs(h - y) < Math.abs(a - y) ? h : a)) : y;
 }
 
+export const HAVE = 'You have the bomb: plant it on A or B', HOLD = ['Keep them off the bomb', 'Defuse the bomb: stand by it']; // once it is planted: the attackers, the defenders. lower-third.js shows them too
 // The line under the score. `side`: my team, or undefined for someone who watches; `clock`: writes a time.
 export function bombStatus(gm, who, mine, side, clock) {
   if (!gm.round && !gm.go) return 'The teams swap sides';
   if (!gm.round) return side === undefined ? `${TEAMS[gm.attack].name} attacks` : START[+(gm.attack !== side)];
   const ours = gm.attack === side, bomb = gm.marks.find((m) => m.k === 'bomb'), by = bomb?.by, loose = !!bomb?.p;
-  if (gm.planted) return side === undefined ? 'The bomb is planted' : ours ? 'Keep them off the bomb' : 'Defuse the bomb: stand by it'; // the time is over the bomb
+  if (gm.planted) return side === undefined ? 'The bomb is planted' : HOLD[+!ours]; // the time is over the bomb, and on the card in the lower third (lower-third.js)
   const doing = gm.work ? `  ·  planting ${gm.work}%` : '', time = `${doing}  ·  ${clock(gm.round)}`;
   if (side !== undefined && !ours) return `Defend A and B${time}`;
-  const it = by ? (by === mine ? 'You have the bomb: plant it on A or B' : `${who(by)} has the bomb`) : loose ? `${ours ? 'Pick up the bomb' : 'Nobody has the bomb'}${bomb.left !== undefined ? `, ${Math.ceil(bomb.left / 1000)} s left` : ''}` : 'Attack: plant the bomb on A or B';
+  const it = by ? (by === mine ? HAVE : `${who(by)} has the bomb`) : loose ? `${ours ? 'Pick up the bomb' : 'Nobody has the bomb'}${bomb.left !== undefined ? `, ${Math.ceil(bomb.left / 1000)} s left` : ''}` : 'Attack: plant the bomb on A or B';
   return `${ours ? '' : `${TEAMS[gm.attack]?.name} attacks  ·  `}${it}${time}`;
 }
 export const START = ['You attack: get the bomb', 'You defend A and B'], MINE = 'You have the bomb';

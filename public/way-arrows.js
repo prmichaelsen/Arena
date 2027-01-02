@@ -7,7 +7,7 @@
 // summary: >
 //   Where the mark of an objective goes that cannot be seen in ArenaCraft, in every match mode: round the edge of the screen, with an arrow that
 //   points the way to turn. To the side it is on while it is beside you; then down that side and along the bottom as it gets behind you, where
-//   the arrow becomes a U-turn to the shorter side. Keeps marks apart, clear of the health, the score, the radar and the buttons of a phone, also those for index fingers, and within 16:9
+//   the arrow becomes a U-turn to the shorter side. Keeps marks apart, clear of the health, the score, the radar, the card in the lower third (lower-third.js) and the buttons of a phone, also those for index fingers, and within 16:9
 //   on a wider screen. Also: way-arrows.js, seek(), spread(), hudOf(), objective pointer, off-screen arrow, direction to objective, turn
 //   around, behind you, BEHIND, edge of the screen, king of the hill arrow, flag arrow, bomb arrow.
 // rationale: >
@@ -42,8 +42,9 @@ export function hudOf(doc, w, h) {
   const keys = low.map((r) => [side < 0 ? r.right : w - r.left, r.top]);
   const corner = (of, into) => (of.length ? [Math.max(...of.map(into)), Math.max(...of.map((r) => r.bottom))] : null), upper = [corner(up.filter((r) => r.left + r.right <= w), (r) => r.right), corner(up.filter((r) => r.left + r.right > w), (r) => w - r.left)];
   const radar = box(doc.getElementById('radar'));
+  const hold = box(doc.getElementById('hold')); // the card in the lower third (lower-third.js), from the middle of the screen
   const bar = box(doc.getElementById('compass')), where = bar && box(doc.getElementById('where'));
-  return { top: Math.max(bar?.bottom ?? 0, where?.bottom ?? 0), floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? keys.map((r) => r[1]) : [])), keys, side, upper, radar: radar && [radar.left, radar.bottom] };
+  return { top: Math.max(bar?.bottom ?? 0, where?.bottom ?? 0), floor: Math.min(dash?.top ?? h - 20, box(doc.getElementById('pick'))?.top ?? h, ...(w < h ? keys.map((r) => r[1]) : [])), keys, side, upper, radar: radar && [radar.left, radar.bottom], card: hold && [hold.left - w / 2, hold.right - w / 2, hold.top - h / 2] };
 }
 
 // Where the place `c` is, for somebody who looks along -z: [right, up, towards them]. `tan`: the tangent of half the height of their view.
@@ -58,7 +59,7 @@ export function seek(c, tan, e, was) {
   let side = turn < 0 ? -1 : 1; if (was?.back && side !== was.side && Math.PI - t < LATER) side = was.side;
   const level = keep(-c[1] / Math.max(0.1, far) / Math.cos(half) / tan * e.h / 2, e.top, e.bottom); // as high on the edge as it is above or below me
   const k = keep((t - Math.PI / 2) / (BEHIND - Math.PI / 2), 0, 1), at = Math.sign(turn) || 1;
-  return { out: true, x: at * e.x * Math.min(1, (Math.PI - t) / (Math.PI - BEHIND)), y: level + (e.bottom - level) * k * k * (3 - 2 * k), arrow: side * Math.PI / 2, back: t > (was?.back ? BEHIND : BEHIND + LATER), side, turn };
+  return { out: true, x: (e.hud.card ? side : at) * e.x * Math.min(1, (Math.PI - t) / (Math.PI - BEHIND)), y: level + (e.bottom - level) * k * k * (3 - 2 * k), arrow: side * Math.PI / 2, back: t > (was?.back ? BEHIND : BEHIND + LATER), side, turn };
 }
 
 // The way round the edge as straight pieces [x, y, x, y], from the middle of the top by the left side and the bottom to the middle of the top again. Where the
@@ -71,14 +72,17 @@ function path(e) {
     const r = taken[(s + 1) / 2], x = r ? e.w / 2 - r[0] - e.disc - 8 : Infinity, below = e.hud.side === s ? Math.min(...e.hud.keys.map((k) => k[1])) - e.h / 2 - e.disc - 2 : Infinity, y = r ? Math.min(r[1] - e.h / 2 + e.disc + 8, below) : -Infinity; // on a phone less than 380 px high there is hardly room between them, and the arrow can lie on SCOPE
     return x < e.x && y > e.top ? { high: y, in: [[s * e.x, y, s * x, y], [s * x, y, s * x, e.top], [s * x, e.top, 0, e.top]] } : { high: e.top, in: [[s * e.x, e.top, 0, e.top]] };
   }, west = above(-1), east = above(1), turned = (l) => l.map(([ax, ay, bx, by]) => [bx, by, ax, ay]).reverse();
-  // one lower corner: `from`, how far from the middle the bottom edge begins; `down`, how far down the side goes; `over`, the piece above the buttons and the one down beside them
+  // one lower corner: `from`, how far from the middle the bottom edge begins; `to`, how near to the middle it comes, which is beside the card in the lower third when
+  // there is one; `down`, how far down the side goes; `over`, the piece above the buttons and the one down beside them. No `from`: there is no room between card and buttons
   const corner = (s, start) => {
+    const { card } = e.hud, to = card ? Math.max(0, s * card[(s + 1) / 2]) + e.disc + (e.small ? 16 : 26) : 0, under = card ? card[2] - e.disc - 26 : Infinity;
     const b = e.hud.side === s ? e.hud.keys : [], inner = e.w / 2 - Math.max(...b.map((k) => k[0])) - e.disc - 12, top = Math.max(start, Math.min(...b.map((k) => k[1])) - e.h / 2 - e.disc - 20);
-    if (!(top < e.bottom && inner < e.x)) return { from: e.x, down: e.bottom, over: [] };
-    return { from: inner, down: top, over: inner > 60 ? [[s * e.x, top, s * inner, top], [s * inner, top, s * inner, e.bottom]] : [] };
+    if (!(top < e.bottom && inner < e.x)) return to < e.x ? { from: e.x, to, down: e.bottom, over: [] } : { down: Math.max(start, Math.min(e.bottom, under)), over: [] };
+    if (card && to >= inner) { const x = Math.max(60, inner, top > under ? to : 0); return x < e.x ? { down: top, over: [[s * e.x, top, s * x, top]] } : { down: Math.max(start, Math.min(top, under)), over: [] }; }
+    return { from: inner, to, down: top, over: inner > 60 ? [[s * e.x, top, s * inner, top], [s * inner, top, s * inner, e.bottom]] : [] };
   };
-  const a = corner(-1, west.high), z = corner(1, east.high);
-  return [...turned(west.in), [-e.x, west.high, -e.x, a.down], ...a.over, [-a.from, e.bottom, z.from, e.bottom], ...turned(z.over), [e.x, z.down, e.x, east.high], ...east.in].map((q) => ({ q, n: Math.hypot(q[2] - q[0], q[3] - q[1]) }));
+  const a = corner(-1, west.high), z = corner(1, east.high), floor = !e.hud.card ? [[-a.from, e.bottom, z.from, e.bottom]] : [...(a.from ? [[-a.from, e.bottom, -a.to, e.bottom]] : []), ...(z.from ? [[z.to, e.bottom, z.from, e.bottom]] : [])];
+  return [...turned(west.in), [-e.x, west.high, -e.x, a.down], ...a.over, ...floor, ...turned(z.over), [e.x, z.down, e.x, east.high], ...east.in].map((q) => ({ q, n: Math.hypot(q[2] - q[0], q[3] - q[1]) }));
 }
 const on = ({ q: [ax, ay, bx, by], n }, u) => { const k = n ? Math.max(0, Math.min(1, u / n)) : 0; return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
 // how far along `l` the point nearest to x, y is, and the point that far along

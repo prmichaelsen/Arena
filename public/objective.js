@@ -35,7 +35,7 @@ import { aim, badge, edges, hudOf, seek, spread } from './way-arrows.js';
 export { outline } from './ring.js';
 
 // Lucide's icons (ISC licence)
-const ICONS = {
+export const ICONS = {
   vein: FIRE.vein, foe: FIRE.foe, // the firefight's
   zone: ['M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z', 'M5 21h14'], // crown
   relic: ['M10.5 3 8 9l4 13 4-13-2.5-6', 'M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z', 'M2 9h20'], // gem
@@ -45,6 +45,7 @@ const ICONS = {
   human: ['M12 21 3 5h18z'], // pointing down at them
   titan: ['M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'], // shield
 };
+export const GAINED = 'You have the relic: stay alive'; // and on the card in the lower third (lower-third.js)
 const FIGHT = 0xff4040, GOLD = 0xffc861;
 export const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -52,7 +53,7 @@ export const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); 
 export function status(mode, gm, who, mine, side) {
   const m = gm.marks?.[0];
   if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the hill' : m.by > 0 ? `${who(m.by)} holds the hill` : m.by < 0 ? 'The hill is contested' : 'Nobody holds the hill'}  ·  it moves in ${clockText(m.left)}`;
-  if (mode === 'relic' && m) return m.by === mine ? 'You have the relic: stay alive' : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
+  if (mode === 'relic' && m) return m.by === mine ? GAINED : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
   if (mode === 'titan') return !m ? 'The next Titan is about to be chosen' : m.by === mine ? 'You are the Titan: every frag is a point' : `${who(m.by)} is the Titan`;
   if (mode === 'firefight') return teamLine(gm, mine);
   // the team modes; `side`: my team

@@ -5,7 +5,7 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:capture-the-flag", "capture-the-flag", "topic:objective-marks", "objective-marks"]
 // summary: >
-//   How Capture the Flag looks and sounds on ArenaCraft's page: stand, pole and waving cloth, the flag on someone's back, the status line, the news and its sounds. Also: CTF, flagModel, flagStatus, flagNews, flagSound.
+//   How Capture the Flag looks and sounds on ArenaCraft's page: stand, pole and waving cloth, the flag on someone's back, the status line, what a carrier is told to do (carrying(), also on the card of lower-third.js), the news and its sounds. Also: CTF, flagModel, flagStatus, flagNews, flagSound.
 // applies: >
 //   changing how a flag looks, changing the texts of Capture the Flag
 // seeded_questions:
@@ -55,12 +55,14 @@ export function flagModel(team, ring) {
 }
 
 const secs = (ms) => `${Math.max(1, Math.ceil(ms / 1000))} s`;
-// The line under the score, the only text there is of it. `side`: my team, or undefined for someone who watches. gm.hint: I have just come in, or a match has begun. gm.free: it counts without our own flag too (the room setting flaghome).
+// What somebody of team `side` has to do who has the enemy flag.
+export const carrying = (gm, side) => (gm.marks[side].home || gm.free ? `Bring it home: your ${TEAMS[side].name.toLowerCase()} ring` : 'It counts once your own flag is home');
+// The line under the score. Whoever has the enemy flag has a card in the lower third too (lower-third.js). `side`: my team, or undefined for someone who watches. gm.hint: I have just come in, or a match has begun. gm.free: it counts without our own flag too (the room setting flaghome).
 export function flagStatus(gm, who, mine, side) {
   const at = (m) => (m.home ? 'home' : m.by ? `${who(m.by)} has it` : `dropped, home in ${secs(m.left)}`);
   if (side === undefined) return gm.marks.map((m) => `${TEAMS[m.team].name} flag: ${at(m)}`).join('  ·  ');
   const ours = gm.marks[side], theirs = gm.marks[1 - side], colour = (t) => TEAMS[t].name.toLowerCase();
-  if (theirs.by === mine) return ours.home || gm.free ? `Bring it home: your ${colour(side)} ring` : `It counts once your own flag is home. Now: ${at(ours)}`;
+  if (theirs.by === mine) return `${carrying(gm, side)}${ours.home || gm.free ? '' : `. Now: ${at(ours)}`}`;
   if (gm.hint) return `You are ${TEAMS[side].name}. Take the ${colour(1 - side)} flag and bring it home, to your own ${colour(side)} flag`;
   return `Your flag: ${at(ours)}  ·  Enemy flag: ${at(theirs)}`;
 }

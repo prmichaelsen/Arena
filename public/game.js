@@ -98,6 +98,7 @@ import { sideShots } from './side-shots.js';
 import { mapPosition } from './map-position.js';
 import { compass, split } from './compass.js';
 import { teamCorner } from './team-name.js';
+import { cardOf, lowerThird } from './lower-third.js';
 import { radar } from './radar.js';
 import { goalClock, lastTen } from './last-ten.js';
 import { chosen, keptAs, pickupChoice } from './pickup-choice.js';
@@ -696,6 +697,7 @@ export function start(keep) {
   const named = (id) => (people.get(id)?.side !== undefined ? people.get(id) : nameOf(id)); // for the kill feed
 
   // the match mode's circles, relic and marks (objective.js)
+  const holding = lowerThird(); // the card in the lower third: what I hold, plant or defuse, and a planted bomb
   const goals = objectives(scene, $('goals'), { camera, mine: () => myId, third: () => third(), facing: (id) => (id === myId ? yaw : people.get(id)?.mesh?.rotation.y ?? 0), colourOf: (id) => people.get(id)?.c ?? 0xffffff, at: (id) => (id === myId ? me.p : people.get(id)?.mesh?.visible ? people.get(id).mesh.position.toArray() : people.get(id)?.snaps.at(-1)?.p ?? null) });
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
   const swarm = swarms(); scene.add(swarm.warm);
@@ -911,6 +913,7 @@ export function start(keep) {
       carsSaid = { t: m.now, rows: m.cars }; cars.snap(m.now, m.cars);
       m.items.forEach((up, i) => { if (itemMeshes[i]) itemMeshes[i].visible = !!up; });
       showCrates(m.cr || 0); score = m.sc || null; gm = m.gm || null; if (gm) gm.hint = performance.now() < hintEnds; if (mode === 'firefight' && gm) gm.marks = fireMarks(gm, vein?.spot(gm.front), people, camera.position, innerWidth < 700 || innerHeight < 430); goals.set(survivorMarks(bombMarks(gm, people.get(myId)?.side), mode, gm, people, myId, me.p), gm?.round); tally.clock(over || mode !== 'outbreak' ? null : gm); rounds.clock(over ? null : gm);
+      holding(over || watching ? null : cardOf(mode, gm, { mine: myId, side: people.get(myId)?.side, alive }));
       for (const [id, x, y, z, yw, pt, h, fr, de, dead, paused, shots, low, holds, pw = [0, 0, 0]] of m.ps) {
         const w = people.get(id); if (!w) continue;
         if (h < w.hp && !dead && !w.dead) w.hurtAt = performance.now(); // whoever did it, the whole figure flashes red
