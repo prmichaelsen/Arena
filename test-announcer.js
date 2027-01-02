@@ -5,7 +5,7 @@
 // weight: 0.45
 // tags: ["topic:arena", "arena", "topic:announcer", "announcer", "topic:rampage", "rampage"]
 // summary: >
-//   Checks what ArenaCraft's announcer says: every line has its recording; every large text in the page's code is said or is in SILENT with a reason; "<name> is on a rampage" goes to everybody after five kills in a row and likewise at 10, 15 and 20, also when the last is a double kill, which is said first, with the browser's voice for a person's name and "Rampage" where that fails. Also: test-announcer.js, event text not spoken, kills in a row.
+//   Checks what ArenaCraft's announcer says: every line has its recording; every large text in the page's code is said or is in SILENT with a reason; "<name> is on a rampage" goes to everybody after five kills in a row and likewise at 10, 15 and 20, also when the last is a double kill, which is said first, with the browser's voice for a person's name and "Rampage" where that fails; quick kills have a different name for every number, in Latin, and recordings to say it. Also: test-announcer.js, Viginti-quadra kill, pieces, event text not spoken, kills in a row.
 // applies: >
 //   adding a large text or an announcer line, a red test-announcer.js
 // seeded_questions:
@@ -20,7 +20,7 @@ import { COLD } from './public/storm.js';
 import { SUNK } from './public/death-bog.js';
 import { TEAMS } from './public/modes.js';
 import { advanceNews, deathNews, relicNews, titanNews } from './public/news.js';
-import { MORE, MULTI, QUICK, STREAKS, killNews, multiKill, readable, streakLine, voiceFor } from './public/streaks.js';
+import { COUNTS, MULTI, QUICK, STREAKS, killNews, multiKill, pieces, readable, streakLine, voiceFor } from './public/streaks.js';
 import { lineFile } from './public/teams.js';
 import level from './level.js';
 import { create } from './sim.js';
@@ -47,7 +47,10 @@ const known = new Set([...LINES, ...LATER, ...Object.values(MODE_LINES).flat()])
   const k = (o) => killNews({ n: 1, chain: 1, who: 'Ben', ...o });
   for (const head of [0, 1]) { const { text, line } = k({ head }); assert.equal(line, undefined); assert.equal(text, `${head ? 'Headshot! ' : ''}You fragged Ben`); } assert(!known.has('Headshot') && ![...known].some((l) => /fragged/.test(l)), 'a line for every kill');
   assert.equal(k({ first: true, head: 1 }).line, 'First blood'); assert.equal(QUICK, 3000);
-  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((chain) => k({ chain }).line), ['Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Hexa kill', 'Septa kill', 'Octa kill', 'Nona kill', 'Deca kill', 'Mega kill', 'Mega kill']); for (const l of [...MULTI, MORE]) assert(known.has(l)); assert.equal(multiKill(1), null);
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((chain) => k({ chain }).line), ['Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Hexa kill', 'Septa kill', 'Octa kill', 'Nona kill', 'Deca kill', 'Undeca kill', 'Duodeca kill']); assert.equal(multiKill(1), null);
+  for (const [n, l] of [[19, 'Nonadeca'], [20, 'Viginti'], [21, 'Viginti-un'], [22, 'Viginti-duo'], [34, 'Triginta-quadra'], [99, 'Nonaginta-nona'], [100, 'Centi'], [103, 'Centi-tre'], [112, 'Centi-duodeca'], [124, 'Centi-viginti-quadra'], [1000, 'Milli'], [2000, 'Milli-milli'], [2345, 'Milli-milli-trecenti-quadraginta-penta']]) assert.equal(multiKill(n), `${l} kill`);
+  const names = new Set(), used = new Set(); for (let n = 2; n < 5000; n++) { const l = multiKill(n); assert(!names.has(l), `two numbers are called "${l}"`); names.add(l); for (const p of known.has(l) ? [l] : pieces(l)) { assert(known.has(p), `"${l}" needs a recording of "${p}"`); used.add(p); } } // the counting has no end, and every number can be said
+  for (const l of [...MULTI, ...COUNTS]) assert(used.has(l), `nothing needs the recording "${l}"`);
   for (const n of [5, 10, 15, 20]) { assert.equal(k({ n }), null, 'the streak is told to everybody, me among them'); assert.equal(k({ n, chain: 2 }).line, 'Double kill', 'a quick kill that makes a streak as well'); for (const l of [STREAKS[n].is, STREAKS[n].alone, ...BOTS.map((b) => streakLine(b, n))]) assert(known.has(l), l); } assert.deepEqual(Object.keys(STREAKS), ['5', '10', '15', '20']); assert.equal(streakLine('Segfault', 5), 'Segfault is on a rampage');
 }
 { // no large text in the page's code is forgotten: each is said where it is written, or is in SILENT with a reason
@@ -71,7 +74,7 @@ const known = new Set([...LINES, ...LATER, ...Object.values(MODE_LINES).flat()])
 const LONG = 2; // seconds a recording takes here
 function ears({ voices = [{ localService: true, lang: 'en-US', name: 'own' }], works = true, lines = [...known], quiet } = {}) {
   let t = 0, due = [], speaking = null; const heard = [], after = (f, ms) => due.push([t + ms, f]), run = (ms) => { const to = t + ms; for (;;) { due.sort((a, b) => a[0] - b[0]); if (!due.length || due[0][0] > to) break; const [at, f] = due.shift(); t = at; f(); } t = to; };
-  const ac = { createBufferSource: () => ({ connect() {}, start() { heard.push([Math.round(t), this.buffer.text]); }, stop() { heard.push([Math.round(t), 'cut']); } }), decodeAudioData: async (text) => ({ text, duration: LONG }) };
+  const ac = { get currentTime() { return t / 1000; }, createBufferSource: () => ({ connect() {}, start(at) { heard.push([Math.round(at ? at * 1000 : t), this.buffer.text]); }, stop() { heard.push([Math.round(t), 'cut']); } }), decodeAudioData: async (text) => ({ text, duration: LONG }) };
   const speech = { getVoices: () => voices, speak(u) { if (works === 'throws') throw new Error('no'); speaking = u; if (!works) return; after(() => { if (speaking !== u) return; u.onstart(); heard.push([Math.round(t), `(${u.text})`]); if (works !== 'endless') after(() => { if (speaking === u) { speaking = null; u.onend(); } }, 600); }, 100); }, cancel() { const u = speaking; speaking = null; u?.onerror?.(); } };
   globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => lines.find((l) => lineFile(l) === url) ?? Promise.reject(new Error('404')) });
   let on = true; const v = announcer({ ac: () => ac, sound: () => (on ? { ac, out: null, volume: 0.5 } : null), after, quiet, now: () => t, speech, Words: class { constructor(text) { this.text = text; } } });
@@ -96,6 +99,10 @@ function ears({ voices = [{ localService: true, lang: 'en-US', name: 'own' }], w
   e = await ears().ready(); e.v.kill('Double kill'); e.v.streak('Ben', 5); e.run(300); e.v.kill('Triple kill'); e.run(9000); assert.deepEqual(e.said(), ['Double kill', 'Triple kill', '(Ben)', 'is on a rampage'], 'my own line first and at once, and the streak after it'); { const at = e.at(); assert.deepEqual([at[0][0], at[1][0]], [0, 300]); assert(at[2][0] >= 300 + LONG * 1000); }
   e = await ears().ready(); e.v.streak('Segfault', 5); e.run(500); e.v.kill('Double kill'); e.run(500); e.v.kill('Triple kill'); e.run(9000); assert.deepEqual(e.said(), ['Segfault is on a rampage', 'Triple kill'], 'of those that waited for a streak only the newest is said');
   e = await ears().ready(); e.v.streak('Ben', 5); for (const l of MULTI.slice(0, 7)) { e.v.kill(l); e.run(1800); } e.run(20000); { const own = e.at().filter(([, l]) => MULTI.includes(l)), due = MULTI.map((_, i) => i * 1800); assert.deepEqual(own.map(([, l]) => l), MULTI.slice(1, 7)); for (const [t, l] of own) assert(t - due[MULTI.indexOf(l)] < 1500, `"${l}" comes ${t - due[MULTI.indexOf(l)]} ms after the kill`); }
+  e = await ears().ready(); e.run(500); e.v.kill('Viginti-quadra kill'); assert.deepEqual(e.said(), [], 'the names past ten are not fetched at the start of a match'); await e.fetched(); e.v.kill('Viginti-quadra kill'); e.v.streak('Segfault', 5); e.run(9000);
+  assert.deepEqual(e.at(), [[500, 'Viginti'], [500 + LONG * 1000, 'Quadra kill'], [e.at()[2][0], 'Segfault is on a rampage']], 'a name in two pieces, one right after the other'); assert(e.at()[2][0] >= 500 + 2 * LONG * 1000, 'the streak waits for both');
+  e = await ears().ready(); e.v.kill('Quadra kill'); await e.fetched(); e.run(9000); e.v.kill('Undeca kill'); assert.deepEqual(e.said(), ['Quadra kill'], 'four in a row are no reason to fetch them'); e.v.kill('Penta kill'); await e.fetched(); e.run(9000); e.v.kill('Undeca kill'); assert.deepEqual(e.said(), ['Quadra kill', 'Penta kill', 'Undeca kill'], 'five are');
+  e.run(9000); e.heard.length = 0; e.v.kill('Viginti-un kill'); e.run(300); e.v.kill('Viginti-duo kill'); assert.deepEqual(e.heard.map((h) => h[1]).slice(1), ['Viginti', 'Un kill', 'cut', 'cut', 'Viginti', 'Duo kill'], 'the next kill cuts off both pieces');
   e = await ears().ready(); e.v.streak('Segfault', 5); e.run(100); e.v.kill('Double kill'); e.run(1000); e.v.say('You win'); e.run(1900); e.v.say('Orbit'); e.run(9000); assert.deepEqual(e.said(), ['Segfault is on a rampage', 'You win', 'Orbit'], 'a kill from long ago');
   e = await ears().ready(); e.v.streak('Ben', 5); e.run(200); e.v.say('You win'); e.run(6000); assert.deepEqual(e.said(), ['(Ben)', 'You win'], 'the end of the match takes the name off, and nothing follows it');
   e = await ears().ready(); e.v.say('Orbit'); e.v.streak('Ben', 5); e.v.turn('Bomb defused'); e.v.clear(); e.run(6000); assert.deepEqual(e.said(), ['Orbit'], 'what waited belongs to the match that is over');
@@ -115,5 +122,5 @@ function ears({ voices = [{ localService: true, lang: 'en-US', name: 'own' }], w
   frag(a, b); Object.assign(a, { p: [0, 0.01, 0], hp: 1, ready: 0, cool: {} }); a.ammo.rocket = 9; game.message(a.id, { t: 'fire', w: 'rocket', d: [0, -1, 0] }); run(0.3); assert.equal(kills.at(-1).by, a.id); assert.equal(kills.at(-1).who, a.id); assert.equal(kills.at(-1).n, undefined, 'blowing yourself up is no kill'); assert.equal(frag(a, b), 1, 'and ends the row');
   Date.now = real;
 }
-console.log('the announcer: a streak is told to everybody, by name; where the name cannot be said "Rampage" is, quick kills are counted up to ten, and no line is said over another');
+console.log('the announcer: a streak is told to everybody, by name; where the name cannot be said "Rampage" is, quick kills are counted in Latin without an end, and no line is said over another');
 process.exit(0);

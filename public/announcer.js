@@ -20,7 +20,7 @@ import { TALLY_LINES } from './outbreak-countdown.js';
 import { COUNT_LINES, OUTBREAK_LINES, lastWord } from './outbreak-voice.js';
 import { TEAMS } from './modes.js';
 import { ADVANCE_LINES, FATES, RELIC_LINES, TITAN } from './news.js';
-import { MORE, MULTI, STREAKS, streakCaller, streakLine } from './streaks.js';
+import { COUNTS, MULTI, STREAKS, pieces, streakCaller, streakLine } from './streaks.js';
 import { lineFile, teamWins } from './teams.js';
 
 // The announcer's lines, recorded in assets/voice/ and named after their words (tools/tts.sh). A person's "<name> wins"
@@ -28,11 +28,12 @@ import { lineFile, teamWins } from './teams.js';
 export const BOTS = ['Null Pointer', 'Sir Lagsalot', 'Merge Conflict', 'Off By One', 'Stack Smasher', 'Segfault', 'Race Condition', 'Dead Lock', 'Kernel Panic', 'Heisenbug']; // BOT_NAMES in sim.js
 export const DRAW = 'Nobody wins: a draw', POWERS = { jetpack: 'Jetpack', haste: 'Overdrive', speed: 'Speed boost' };
 export const LINES = [...TEAMS.map((_, i) => teamWins(i)), ...FLAG_LINES, ...OUTBREAK_LINES, ...FATES, ...Object.values(POWERS), 'Hill moved',
-  ...MULTI, MORE, ...Object.values(STREAKS).flatMap(({ is, alone }) => [is, alone]), 'First blood', 'You win', DRAW, 'Fight', 'We have a winner',
+  ...MULTI, ...Object.values(STREAKS).flatMap(({ is, alone }) => [is, alone]), 'First blood', 'You win', DRAW, 'Fight', 'We have a winner',
   'Orbit', 'Foundry', 'Moonshot', 'Vantage', 'Pocket', 'Sunder', 'Gulch', 'Sirocco', 'Mirewood', 'Ice Caverns', 'Sandbox',
   ...BOTS.flatMap((n) => [`${n} wins`, streakLine(n, 5)])];
 // A bot's longer streaks are rare: each is fetched when the one before it is told of.
-export const LATER = Object.keys(STREAKS).slice(1).flatMap((n) => BOTS.map((b) => streakLine(b, n)));
+// COUNTS: a chain of quick kills past ten, fetched at the fifth.
+export const LATER = [...Object.keys(STREAKS).slice(1).flatMap((n) => BOTS.map((b) => streakLine(b, n))), ...COUNTS], SOON = MULTI.slice(0, 3);
 
 // Fetched only when the mode is played.
 export const MODE_LINES = { bomb: BOMB_LINES, advance: ADVANCE_LINES, relic: RELIC_LINES, titan: [TITAN], outbreak: [...COUNT_LINES, ...TALLY_LINES] };
@@ -86,9 +87,11 @@ export function announcer({ ac, sound, after, quiet = () => false, now = () => p
   const hush = () => { saying?.stop(); saying = null; saidAt = 0; streaks.hush(); }, busy = () => saidAt - now(); // busy: ms until the line being said is over
   // Says a line at once, or `instead` if that one is not here. Nothing waits for a clip.
   function say(text, instead) {
-    const buffer = voice[text] ?? voice[instead], s = sound();
-    if (!s || !buffer) return;
-    hush(); saying = s.ac.createBufferSource(); saying.buffer = buffer; saying.connect(s.out); saying.start(); saidAt = now() + buffer.duration * 1000; firm = false;
+    const many = / kill$/.test(text) && !voice[text] ? pieces(text).map((p) => voice[p]) : [], s = sound();
+    const clips = many.length && many.every(Boolean) ? many : [voice[text] ?? voice[instead]];
+    if (!s || !clips[0]) return;
+    hush(); let long = 0; const all = clips.map((c) => { const b = s.ac.createBufferSource(); b.buffer = c; b.connect(s.out); b.start(long && s.ac.currentTime + long); long += c.duration; return b; });
+    saying = { stop: () => all.forEach((b) => b.stop()) }; saidAt = now() + long * 1000; firm = false;
   }
   const sayHere = (text) => say(text), timed = { busy, after: (f, ms) => after(f, Math.min(ms, 200)) }; // asked again often: a name may take less time than was kept for it
   let killed = 0; const mine = lastWord({ ...timed, say: (text) => { if (now() - killed < STALE) say(text); } }), turn = inTurn({ ...timed, say: sayHere, ready: has, now });
@@ -98,7 +101,7 @@ export function announcer({ ac, sound, after, quiet = () => false, now = () => p
     say, sayHere, hush, busy, win, has,
     next: lastWord({ ...timed, say: sayHere }), // once the line being said is over; a newer one takes its place
     turn: (line) => { if (!quiet()) turn.say(line); }, // once those before it are over
-    kill: (line) => { if (quiet()) return; if (firm && busy() > 0) { killed = now(); mine.say(line); } else { mine.clear(); say(line); } }, // at once, but never into a streak
+    kill: (line) => { if (/ kill$/.test(line) && !SOON.includes(line)) for (const t of COUNTS) loadLine(t); if (quiet()) return; if (firm && busy() > 0) { killed = now(); mine.say(line); } else { mine.clear(); say(line); } }, // at once, but never into a streak
     aside: (line) => { if (!quiet() && busy() <= 0) say(line); }, // only if nobody is speaking: these are worth little a second later
     streak(name, n) { const after_ = Object.keys(STREAKS).find((k) => +k > n); if (after_ && BOTS.includes(name)) loadLine(streakLine(name, after_)); global.say({ name, n }); }, // to everybody, once the line being said is over
     clear() { mine.clear(); turn.clear(); global.clear(); }, // a match is over, and what waits belongs to it

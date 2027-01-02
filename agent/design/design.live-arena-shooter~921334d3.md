@@ -16,7 +16,7 @@ summary: >
   bot-jet.js, bots leave Vantage's courts and pits (low, test-pits.js), Newbie bot difficulty below Easy, newbie.js, npm run powers,
   health pick-up reach, HEALTH_REACH, Range Beam slows people (slow, slowFor, SLOWED), how long the Range Beam fires (burst, refill, open),
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
-  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, what is not spoken and why),
+  announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   vote between matches (30 s, last countdown of 10 s),
   Weapons setting that goes with any mode (Shotty Snipers, Instagib, which was Railgun Insta-kill, kits.js, weapons modifier), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
@@ -360,8 +360,12 @@ back, so a delayed connection can still aim fairly.
   with its reason. `test-announcer.js` fails when a new large text is neither
   said nor listed.
   - Kills within 3 s of the one before, heard by whoever makes them: Double,
-    Triple, Quadra, Penta, Hexa, Septa, Octa, Nona and Deca kill, and "Mega
-    kill" for every one after that. The first kill of a match is "First blood".
+    Triple, Quadra, Penta, Hexa, Septa, Octa, Nona, Deca kill, and on in Latin
+    for as long as the chain lasts (the originator, 2027-01-02: "just keep
+    counting up indefinitely"): 11 Undeca, 12 Duodeca, 20 Viginti, 24
+    Viginti-quadra, 100 Centi, 124 Centi-viginti-quadra, 1000 Milli. Past
+    twenty the announcer says a name in pieces. Those recordings are fetched at
+    the fifth quick kill. The first kill of a match is "First blood".
   - Kills in a row without dying, told to everybody (`public/streaks.js`):
     "<name> is on a rampage" at 5, "is dominating" at 10, "is unstoppable" at
     15, "is godlike" at 20. The server counts them. Bots count like people.
