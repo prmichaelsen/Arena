@@ -18,7 +18,7 @@ summary: >
   circles that fill while they are taken (capture progress, point-fill.js, ring.js, level-beam.js), King of the Hill (hill-places.js, bot-hold.js, how wide the circle is, Hill moved, hill-blink.js, ring and icon blink before it moves, The hill is contested, bots stay in the hill), match modes, Teams,
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, Latin numbers without an end (undeca, viginti), what is not spoken and why),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
-  vote between matches (30 s, last countdown of 10 s),
+  vote between matches (30 s, last countdown of 5 s),
   Weapons setting that goes with any mode (Shotty Snipers, Instagib, which was Railgun Insta-kill, kits.js, weapons modifier), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
@@ -354,7 +354,7 @@ back, so a delayed connection can still aim fairly.
   pick from: the one just played, and seven random pairs of a mode and a level.
   They are all team modes after a team match, and none of them is after any
   other. Bots have no vote. Once everyone has picked, a flashing countdown of
-  10 s runs, in which they can still change their vote, and then the vote
+  5 s runs, in which they can still change their vote, and then the vote
   closes. It never goes past the 30 s. A tie is drawn by lot, and without a vote the same match is played
   again. The Sandbox only comes up when it was just played. While others vote,
   the menu cannot change the level or the mode. With only bots there is no

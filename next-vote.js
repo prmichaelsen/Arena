@@ -6,7 +6,7 @@
 // tags: ["topic:arena", "arena", "topic:match-vote", "match-vote", "topic:match-modes", "match-modes"]
 // summary: >
 //   The vote between two matches of ArenaCraft, on the server: which eight pairs of a mode and a level are offered, who may vote, how long it
-//   lasts and what wins. It is open for 30 s, or until 10 s after everyone has voted, in which votes can still change. Also: next match, map
+//   lasts and what wins. It is open for 30 s, or until 5 s after everyone has voted, in which votes can still change. Also: next match, map
 //   vote, post-match vote, options(), suits(), tie, nobody votes, bots do not vote, play again, last countdown, LAST, VOTE.
 // applies: >
 //   changing what is offered after a match, how long the vote lasts or what happens at a tie, adding a level or a mode
@@ -28,7 +28,7 @@ import { hasFlags } from './flag-places.js';
 import { hasHills } from './hill-places.js';
 import { hasPlaces } from './mode-places.js';
 
-export const SHOW = 3000, VOTE = 30000, LAST = 10000, OPTIONS = 8;
+export const SHOW = 3000, VOTE = 30000, LAST = 5000, OPTIONS = 8;
 const NEEDS = { firefight: () => true, flag: hasFlags, hill: hasHills, deathmatch: () => true, teams: () => true }; // the other modes use the places in mode-places.js
 
 // Whether a mode is offered on a level: the level has places for it, and bots, and is not still being built. The Sandbox has none, so it only comes up when it was just played.

@@ -64,13 +64,13 @@ function arena(st) {
   const a = arena({ mode: 'relic', bots: 0 }), ann = a.join('Ann'), bob = a.join('Bob'), cat = a.join('Cat'); a.run(50); a.win(); a.run(SHOW + 50); const { o } = a.vt();
   a.vote(bob, 1); a.game.away(bob.id); a.game.message(cat.id, { t: 'pause', on: true }); a.vote(ann, 3); a.run(50); assert.deepEqual(a.vt().by, [[ann.id, 3]]); a.run(LAST); assert.deepEqual(played(a), o[3]);
 }
-{ // the last countdown: 10 s from when all have voted, also among bots, and the votes as they stand at its end are the ones that count
-  assert.deepEqual([VOTE, LAST], [30000, 10000]);
+{ // the last countdown: 5 s from when all have voted, also among bots, and the votes as they stand at its end are the ones that count
+  assert.deepEqual([VOTE, LAST], [30000, 5000]);
   const a = arena({ mode: 'hill', bots: 3 }), ann = a.join('Ann'); a.run(50); a.win(); a.run(SHOW + 4000); const { o } = a.vt(); assert(a.vt().left > VOTE - 4200 && !a.vt().last, 'nobody has voted');
   a.vote(ann, 2); a.run(50); assert(a.vt().last && a.vt().left <= LAST && a.vt().left > LAST - 100, 'one person among bots has the countdown too');
-  a.run(5000); a.vote(ann, 4); a.run(50); assert.deepEqual(a.vt().by, [[ann.id, 4]]); assert(a.vt().last && a.vt().left < LAST - 5000, 'another vote does not start it again');
-  const dan = a.join('Dan'); a.run(50); assert(a.vt().last && a.vt().left < LAST - 5000, 'nor does somebody new, who can vote in it'); a.vote(dan, 4);
-  a.run(4700); assert(a.vt(), 'open to the end'); a.vote(ann, 6); a.vote(dan, 6); a.run(300); assert.deepEqual(played(a), o[6], 'changed in the last half second'); assert.equal(a.said('voted')[0].n, 2);
+  a.run(2000); a.vote(ann, 4); a.run(50); assert.deepEqual(a.vt().by, [[ann.id, 4]]); assert(a.vt().last && a.vt().left < LAST - 2000, 'another vote does not start it again');
+  const dan = a.join('Dan'); a.run(50); assert(a.vt().last && a.vt().left < LAST - 2000, 'nor does somebody new, who can vote in it'); a.vote(dan, 4);
+  a.run(2700); assert(a.vt(), 'open to the end'); a.vote(ann, 6); a.vote(dan, 6); a.run(300); assert.deepEqual(played(a), o[6], 'changed in the last half second'); assert.equal(a.said('voted')[0].n, 2);
 }
 { // it never goes past the 30 s: who votes late leaves a shorter countdown
   const a = arena({ mode: 'relic', bots: 0 }), ann = a.join('Ann'), bob = a.join('Bob'); a.run(50); a.win(); a.run(SHOW + 50); a.vote(ann, 1); a.run(VOTE - 4050); const { o, left } = a.vt(); assert(left < 4100 && !a.vt().last, 'few seconds alone are not the last countdown');
