@@ -19,7 +19,7 @@ summary: >
   announcer (announcer.js, streaks.js, rampage, dominating, unstoppable, godlike, multi-kill, penta kill, what is not spoken and why),
   Outbreak (spoken countdown of the last ten seconds, Survivors win this round, outbreak-countdown.js),
   vote between matches (30 s, last countdown of 10 s),
-  Weapons setting that goes with any mode (Shotty Snipers, Railgun Insta-kill, kits.js, weapons modifier, instagib), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
+  Weapons setting that goes with any mode (Shotty Snipers, Instagib, which was Railgun Insta-kill, kits.js, weapons modifier), the Railgun goes through people and bounces (rail-bounce.js, ricochet, pierce),
   reload bar in the gun's colour (reloadbar.js), third-person camera (Camera in Settings or the V key, third.js, over the shoulder, what it sees over walls),
   what a picked up gun does (pickup-choice.js, When you pick up a gun, Switch on next press, auto switch), text and one-second bar
   of a picked up gun at the bottom right (pickup-bar.js),
@@ -46,7 +46,7 @@ seeded_questions:
   - "How wide is the circle in King of the Hill, and where can it be?"
   - "How do bots hold the hill?"
   - "When does the hill blink?"
-  - "What are Shotty Snipers and Railgun Insta-kill, and what stays on the map?"
+  - "What are Shotty Snipers and Instagib, and what stays on the map?"
   - "How often does the Railgun bounce, and does it hurt the shooter?"
   - "How does the Energy Laser charge, and what cancels it?"
   - "How close must you be to pick up health in Arena?"
@@ -475,7 +475,7 @@ it going through people and bouncing, and wants it as an advanced room setting:
 Room settings, Advanced room settings, under Guns: **Railgun goes through
 players** (on or off) and **Railgun bounces** (off, once or twice). Both are
 dials (`public/dials.js`) and hold for everyone in the room, bots too, at once,
-and for the Railgun of Insta-kill as well. With both on, one shot
+and for the Railgun of Instagib as well. With both on, one shot
 hits everybody on its line, each for the full damage and each once. Walls,
 floors, slopes, crates and vehicles throw it back at the angle it came in, twice
 at most, and it goes 500 m in all. It never hurts the shooter and passes through
@@ -485,14 +485,15 @@ for a bounce. The buggy's six barrels are a gun of their own and never do
 either. The path is worked out in `rail-bounce.js`, and the test is
 `test-rail-bounce.js`.
 
-## Weapons: Normal, Shotty Snipers and Railgun Insta-kill
+## Weapons: Normal, Shotty Snipers and Instagib
 
 Asked for by the originator on 2026-12-31: "it can be paired with any other
 existing game mode". **Weapons** (Settings, under Match mode) is the host's, and
 a change starts a new match as a new mode does. It stays for the matches and
-levels after. `public/kits.js` has the three, and `test-kits.js` tests them.
+levels after. `public/kits.js` has the three, and `test-kits.js` tests them. Instagib was called
+Railgun Insta-kill until 2027-01-02; its id is `insta`.
 
-|                 | Normal        | Shotty Snipers         | Railgun Insta-kill    |
+|                 | Normal        | Shotty Snipers         | Instagib              |
 |-----------------|---------------|------------------------|-----------------------|
 | You start with  | rocket, rail  | shotgun, sniper rifle  | railgun               |
 | Shots           | as usual      | endless                | endless               |
@@ -512,11 +513,11 @@ levels after. `public/kits.js` has the three, and `test-kits.js` tests them.
   no other gun.
   Crates still explode, and so does the bomb.
 - **The vote after a match.** The match just played keeps its weapons. Of the seven
-  other matches one, drawn by lot, has Shotty Snipers and one Railgun Insta-kill;
+  other matches one, drawn by lot, has Shotty Snipers and one Instagib;
   the rest are Normal.
 - **Bots** have the same guns (`bot-kit.js`). In Shotty Snipers half of them
   climb to a high place nearby and snipe, and the rest run at people. All use the
-  shotgun within its 12 m. With the insta-kill railgun they aim half as well as
+  shotgun within its 12 m. With the Instagib Railgun they aim half as well as
   with the usual one and wait longer, so that on Normal difficulty people live
   about as long as before. `node tools/kit-bots.js` measures that.
 
@@ -558,7 +559,7 @@ page draws is in `public/objective.js`, and the test is `test-modes.js`.
   those who have least often been. The infected have a Dash Beam and no other
   gun, run 1.3 times as fast and take 40% of the damage. It is the one from the map
   (0.9 s between dashes, more damage the further it has come, all of it after 17 m)
-  but never runs out, also in Shotty Snipers and Insta-kill, where no map has it.
+  but never runs out, also in Shotty Snipers and Instagib, where no map has it.
   They cannot pick up guns. Until 2027-01-01 they had claws instead.
   Whoever they kill turns. Survivors cannot hurt each other. Whoever joins in the
   middle of a round is infected. The infected see a pointer over every living

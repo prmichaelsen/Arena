@@ -5,17 +5,17 @@
 // weight: 0.5
 // tags: ["topic:arena", "arena", "topic:weapon-kits", "weapon-kits", "topic:testing", "testing"]
 // summary: >
-//   Tests of ArenaCraft's Weapons setting: what people and bots have at the start of every life in Shotty Snipers and Railgun Insta-kill on every level and in
-//   every mode, that no other gun can be found or fired, that one railgun hit kills anyone, that there is no health in Insta-kill, and that Normal is as it was. Also: test-kits.js, loadout test, modifier test.
+//   Tests of ArenaCraft's Weapons setting: what people and bots have at the start of every life in Shotty Snipers and Instagib on every level and in
+//   every mode, that no other gun can be found or fired, that one railgun hit kills anyone, that there is no health in Instagib, and that Normal is as it was. Also: test-kits.js, loadout test, modifier test.
 // rationale: >
 //   Normal has to stay exactly as it is, and the two sets must hold in modes with rules of their own about health and guns.
 // applies: >
 //   changing public/kits.js or bot-kit.js, adding a mode or a level, changing who can fire what
 // seeded_questions:
-//   - "How are Shotty Snipers and Railgun Insta-kill tested?"
+//   - "How are Shotty Snipers and Instagib tested?"
 //   - "test-kits.js"
 // @scry.entry.end
-// The weapons a match is played with: Normal, Shotty Snipers and Railgun Insta-kill. `node test-kits.js`. Drives sim.js directly.
+// The weapons a match is played with: Normal, Shotty Snipers and Instagib. `node test-kits.js`. Drives sim.js directly.
 import assert from 'node:assert/strict';
 import * as S from './public/shared.js';
 import { KITS, outfit } from './public/kits.js';
@@ -56,7 +56,7 @@ const hp = (it) => !it.gun && !it.power;
     const o = outfit(l, id); S.checkLevel({ ...o, levels: undefined }); assert.deepEqual(Object.keys(o.weapons), k.guns); assert(!o.items.some((it) => it.gun), `${id} on ${l.id} has a gun lying about`);
     const n = (f, x) => x.items.filter(f).length; assert.equal(n((it) => it.power, o), n((it) => it.power, l)); assert.equal(n(hp, o), k.health === false ? 0 : n(hp, l), `${id} on ${l.id}: health`);
   }
-  console.log('Shotty Snipers and Railgun Insta-kill leave no other gun on any level, and Insta-kill no health');
+  console.log('Shotty Snipers and Instagib leave no other gun on any level, and Instagib no health');
 }
 { // people and bots have them at the start of every life, never run out, and cannot fire anything else
   for (const [id, k] of given) {
@@ -83,7 +83,7 @@ const hp = (it) => !it.gun && !it.power;
   const o = arena(flat, { mode: 'outbreak', kit: 'insta', bots: 0 }), four = ['A', 'B', 'C', 'D'].map((n) => o.join(n)); o.st.nextMode = { id: 'outbreak', at: now }; o.run(0.1); const sick = four.find((f) => f.sick), [w1, w2] = four.filter((f) => !f.sick);
   assert.deepEqual(every.filter((w) => o.fire(sick, w).length), ['dash'], 'the infected have their Dash Beam, and only they'); sick.dash = null; put(w1, [0, 0.01, 0]); put(w2, [0, 0.01, -5], { hp: 100 }); put(sick, [0, 0.01, -10], { hp: 100 }); o.fire(w1, 'rail', S.dir(0, -0.05)); assert(sick.dead && !w2.dead, 'through a fellow survivor');
   const m = arena(flat, { mode: 'teams', kit: 'insta', bots: 0 }), ps = ['A', 'B', 'C', 'D'].map((n) => m.join(n)); m.run(0.1); const [a1, a2] = ps.filter((f) => f.team === 0), foe = ps.find((f) => f.team === 1); put(a1, [0, 0.01, 0]); put(a2, [0, 0.01, -5], { hp: 100 }); put(foe, [0, 0.01, -10], { hp: 100 }); m.fire(a1, 'rail', S.dir(0, -0.05)); assert(foe.dead && a2.hp === 100, 'never a teammate');
-  console.log('Insta-kill: one hit kills at any health, a Titan too, and never a teammate');
+  console.log('Instagib: one hit kills at any health, a Titan too, and never a teammate');
 }
 { // vehicles only drive; whoever sits behind the driver shoots
   const cars = { ...flat, vehicles: [{ kind: 'buggy', p: [0, 0, 0], yaw: 0 }], vehiclesAlways: true };
@@ -105,7 +105,7 @@ const hp = (it) => !it.gun && !it.power;
 { // choosing: the host's, a new match, at once when alone, with notice when not; it stays for the matches and levels after
   const a = arena(level, { level: 'orbit', bots: 0 }), ann = a.join('Ann'); a.run(0.1); ann.frags = 5; a.log.length = 0;
   a.game.message(ann.id, { t: 'kit', id: 'insta' }); assert.equal(a.st.kit, 'insta'); assert.equal(ann.frags, 0); assert.deepEqual(a.log.filter((m) => ['kit', 'level', 'start', 'spawn'].includes(m.t)).map((m) => m.t), ['kit', 'level', 'spawn', 'start']);
-  const sent = a.log.find((m) => m.t === 'level').level; assert.deepEqual(Object.keys(sent.weapons), ['rail']); assert(sent.menu.length > 5 && sent.boxes && sent.kit === 'insta'); assert.equal(a.log.findLast((m) => m.t === 'who').set.kit, 'insta'); assert.equal(a.log.find((m) => m.t === 'start').name, 'Railgun Insta-kill');
+  const sent = a.log.find((m) => m.t === 'level').level; assert.deepEqual(Object.keys(sent.weapons), ['rail']); assert(sent.menu.length > 5 && sent.boxes && sent.kit === 'insta'); assert.equal(a.log.findLast((m) => m.t === 'who').set.kit, 'insta'); assert.equal(a.log.find((m) => m.t === 'start').name, 'Instagib');
   now += 2000; a.game.message(ann.id, { t: 'choose', id: 'pocket' }); a.run(0.1); assert.equal(a.st.level, 'pocket'); assert.deepEqual(Object.keys(S.WEAPONS), ['rail']); assert(!S.items.some((it) => it.gun || hp(it)));
   a.st.overUntil = now - 1; a.run(0.1); assert.equal(a.game.level.kit, 'insta', 'the next match has them too');
   const c = arena(level, JSON.parse(JSON.stringify(a.st))); c.run(0.1); assert.deepEqual(Object.keys(c.game.level.weapons), ['rail'], 'and so does an update of the game');

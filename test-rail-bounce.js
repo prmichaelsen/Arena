@@ -99,7 +99,7 @@ assert(!PLAIN.pierce && !PLAIN.bounces && !PLAIN.reach, 'off unless a room turns
   }
   assert(back < n * 0.01, `${back} of ${n} bounces went nowhere`); console.log(`${n} bounces on ${S.allLevels(level).length} levels, ${back} of them into a corner`);
 }
-{ // the room setting: off until the host turns it on, for the host alone to turn, and the same for everyone, with the insta-kill Railgun too
+{ // the room setting: off until the host turns it on, for the host alone to turn, and the same for everyone, with the Instagib Railgun too
   for (const kit of ['normal', 'insta']) {
     RAIL = PLAIN; const t = match(room(box([-20, 0, -21], [20, 9, -20])), ['A', 'B', 'C'], { bots: 0, kit }), [a, b, c] = t.all; assert.deepEqual([t.st.dials.pierce, t.st.dials.bounces], [0, 0]);
     const row = (from = a) => { t.put(from, [0, 0.01, 0]); const two = t.all.filter((p) => p !== from); two.forEach((p, i) => t.put(p, [0, 0.01, -10 - 4 * i], { hp: 300 })); const m = t.fire(from, [0, -0.04, -1]); return [two.filter((p) => p.hp < 300 || p.dead).length, m.way?.length ?? 0]; };

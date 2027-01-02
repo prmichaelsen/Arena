@@ -1,6 +1,6 @@
 // Bots in a match with a kit (public/kits.js), where everyone starts with the same guns. In Shotty Snipers half of them climb to a high
 // place and snipe from there, and the other half run at people, as bots who have found a sniper rifle do; within the shotgun's
-// reach all of them use that. In Railgun Insta-kill they aim worse and shoot later than with the usual railgun, as with every gun that kills in one hit.
+// reach all of them use that. In Instagib they aim worse and shoot later than with the usual railgun, as with every gun that kills in one hit.
 // Far off they aim better with the sniper rifle than those do who have found one, or on the big levels hardly anybody would be hit. tools/kit-bots.js has the figures.
 import * as S from './public/shared.js';
 

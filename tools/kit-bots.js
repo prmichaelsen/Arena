@@ -5,14 +5,14 @@
 // weight: 0.55
 // tags: ["topic:arena", "arena", "topic:weapon-kits", "weapon-kits", "topic:bots", "bots"]
 // summary: >
-//   Plays bot-only ArenaCraft matches without a server with each set of weapons (Normal, Shotty Snipers, Railgun Insta-kill) and prints for every level frags a
-//   minute, how many seconds a bot lives, how many shots hit and what killed. Also: bot benchmark, kit-bots.js, insta-kill bots too deadly, how long do I live.
+//   Plays bot-only ArenaCraft matches without a server with each set of weapons (Normal, Shotty Snipers, Instagib) and prints for every level frags a
+//   minute, how many seconds a bot lives, how many shots hit and what killed. Also: bot benchmark, kit-bots.js, Instagib bots too deadly, how long do I live.
 // rationale: >
 //   Bots with a gun that kills in one hit had to be toned down by measuring.
 // applies: >
-//   changing how bots play Shotty Snipers or Railgun Insta-kill, adding a kit, adding a level
+//   changing how bots play Shotty Snipers or Instagib, adding a kit, adding a level
 // seeded_questions:
-//   - "How deadly are ArenaCraft's bots in Railgun Insta-kill?"
+//   - "How deadly are ArenaCraft's bots in Instagib?"
 //   - "kit-bots.js frags per minute"
 // @scry.entry.end
 //   node tools/kit-bots.js [seconds] [level,level] [skill] [mode] [bots] [kit,kit]
