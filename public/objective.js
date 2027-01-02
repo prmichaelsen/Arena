@@ -32,7 +32,7 @@ export const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); 
 // The line under the score. `who(id)`: a name; `mine`: my id; `side`: mine in Outbreak.
 export function status(mode, gm, who, mine, side) {
   const m = gm.marks?.[0];
-  if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the circle' : m.by > 0 ? `${who(m.by)} holds the circle` : m.by < 0 ? 'The hill is contested' : 'Nobody is in the circle'}  ·  it moves in ${clockText(m.left)}`;
+  if (mode === 'hill' && m) return `${m.by === mine ? 'You hold the hill' : m.by > 0 ? `${who(m.by)} holds the hill` : m.by < 0 ? 'The hill is contested' : 'Nobody holds the hill'}  ·  it moves in ${clockText(m.left)}`;
   if (mode === 'relic' && m) return m.by === mine ? 'You have the relic: stay alive' : m.by ? `${who(m.by)} has the relic` : 'The relic is there for the taking';
   if (mode === 'titan') return !m ? 'The next Titan is about to be chosen' : m.by === mine ? 'You are the Titan: every frag is a point' : `${who(m.by)} is the Titan`;
   // the team modes; `side`: my team
