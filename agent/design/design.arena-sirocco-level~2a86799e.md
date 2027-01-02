@@ -205,6 +205,8 @@ bridge." Where the tunnel comes out was left to us.
          tunnel  mouth    open bridge, 7 m up, 50 m long     7 m
 ```
 
+![the bridge on side B, the mouth, the landing, the door into the command room](sirocco/tunnel.jpg)
+
 - **It comes out on the upper floor,** on a landing over the foot of the stairs
   on the south side, for side A. From there a door leads into the command room
   and on to the firing slits and the hatch, and a step off the landing's open

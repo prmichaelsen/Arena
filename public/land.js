@@ -94,8 +94,8 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
 
   // boulders, in three shapes, each filling the box that stops people
   const rocks = boxes.filter((b) => b.rock);
-  for (let k = 0; k < 3; k++) {
-    const mine = rocks.filter((_, i) => i % 3 === k); if (!mine.length) continue;
+  for (let k = 0; k < 3; k++) for (const east of [false, true]) { // the two halves of the map by themselves, so that the one behind the eye is not drawn
+    const mine = rocks.filter((b, i) => i % 3 === k && b.min[0] + b.max[0] > 0 === east); if (!mine.length) continue;
     const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, v = new THREE.Vector3(), white = new Float32Array(p.count * 3).fill(1);
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i); const bump = Math.sin(v.x * 5 + k * 9) * Math.sin(v.y * 4 + k * 5) * Math.sin(v.z * 6 + k * 3);
@@ -108,7 +108,7 @@ export function landscape(ground, grid, land, boxes, clockU, under) {
       const mid = [0, 1, 2].map((a) => (b.min[a] + b.max[a]) / 2), size = [0, 1, 2].map((a) => b.max[a] - b.min[a]);
       m.setMatrixAt(i, mat.makeScale(...size).setPosition(...mid)); m.setColorAt(i, shine(mid[0], b.max[1], mid[2]));
     });
-    m.computeBoundingSphere(); group.add(m);
+    m.renderOrder = -0.2; m.computeBoundingSphere(); group.add(m); // before the ground, which then need not be painted where a stone hides it
   }
 
   if (land.water) { // a ribbon lying in the stream's bed; the banks hide its edges
