@@ -36,7 +36,9 @@ export const powers = (n) => ({
 const EVERY = 0.05; // seconds from one look ahead to the next, as long as nothing is in the way
 const DT = 1 / 25; // the steps in which the copy drives
 const TOUCH = 1.5; // m/s lost to a thing: less is no reason to steer
+const LEAN = 0.2; // but it is for one that stands against it, which loses no more than it gains in a moment
 const NEAR = 3; // metres: who is this near to where they are heading is somebody they mean to hit
+const SLOW = 4, FREE = { most: 24 * DEG, sees: 1.2 }; // slower than that against something, it is stuck: until the way is clear it may steer off this much more, and looks at least this far ahead
 const DROP = 2; // metres further down than they were going themselves: it does not steer there
 
 // Drives a copy on for `sec` seconds, steered off by `turn`: how far it gets along (x, z), how much way it makes, what it meets and how low it ends. `at`: it gets to one of `aims` first.
@@ -58,8 +60,8 @@ function wish(c, { f, s, yaw }) {
 // drive of a copy for each call, as all of them in one step would hold up the picture. Gives the turn to take once it is through, else null.
 const TURNS = [0.25, 0.5, 0.75, 1].flatMap((k) => [k, -k]);
 function look(r, n) {
-  const { most, sees, long } = powers(n), worth = (o) => o.far + long * o.run;
-  if (!r.as) { r.as = ahead(r.c, r.input, 0, sees, r.way, r.aims); if (r.as.met < TOUCH || r.as.at) return 0; r.worth = worth(r.as) + 0.3; r.best = 0; r.i = 0;
+  let { most, sees, long } = powers(n); if (r.stuck) { most = Math.min(powers(10).most, most + FREE.most); sees = Math.max(sees, FREE.sees); } const worth = (o) => o.far + long * o.run;
+  if (!r.as) { r.as = ahead(r.c, r.input, 0, sees, r.way, r.aims); if (r.as.met < (r.stuck ? LEAN : TOUCH) || r.as.at) return 0; r.worth = worth(r.as) + 0.3; r.best = 0; r.i = 0;
     r.turns = TURNS.map((k) => k * most); if (r.was) r.turns.push(...[0, 1, -1].map((k) => r.was + k * most / 8).filter((t) => Math.abs(t) <= most + 1e-9)); return null; } // also what it does now, and a little more and less
   const turn = r.turns[r.i++], o = ahead(r.c, r.input, turn, sees, r.way);
   const gain = worth(o) - 1.5 * Math.abs(turn) + (turn * r.was > 0 ? 0.5 + 0.05 * r.as.run : 0);
@@ -72,12 +74,15 @@ export function drive(c, input, dt, others, n, aims) {
   const h = c.help ??= { turn: 0, goal: 0, wait: 0, round: null }, { slip, reach } = powers(n);
   if (!h.round && (h.wait -= dt) <= 0) {
     const way = wish(c, input);
-    if (way) h.round = { c: { kind: c.kind, p: [...c.p], v: [...c.v], yaw: c.yaw, fuel: c.fuel, dry: c.dry }, input: { ...input }, way, aims: aims?.(), was: h.goal }; else { h.goal = 0; h.wait = EVERY; }
+    if (way) h.round = { c: { kind: c.kind, p: [...c.p], v: [...c.v], yaw: c.yaw, fuel: c.fuel, dry: c.dry }, input: { ...input }, way, aims: aims?.(), was: h.goal, stuck: h.stuck || (h.pressed > 0 && Math.hypot(c.v[0], c.v[2]) < SLOW) }; else { h.goal = 0; h.wait = EVERY; }
   }
-  if (h.round) { const turn = look(h.round, n); if (turn !== null) { h.goal = turn; h.round = null; h.wait = turn ? 0 : EVERY; } }
+  if (h.round) { const turn = look(h.round, n); if (turn !== null) { h.stuck = turn !== 0 && h.round.stuck; h.goal = turn; h.round = null; h.wait = turn ? 0 : EVERY; } }
   // it comes on within a tenth of a second and goes more slowly, so that neither is felt
   h.turn += (h.goal - h.turn) * (1 - Math.exp(-dt / (h.goal ? 0.1 : 0.2))); if (Math.abs(h.turn) < 1e-4) h.turn = 0;
-  return V.drive(c, input, dt, others, { turn: h.turn, slip, reach, grip: true });
+  const help = { turn: h.turn, slip, reach, grip: true, side: h.side, stuck: !!h.side || (h.pressed > 0 && Math.hypot(c.v[0], c.v[2]) < SLOW) }, hard = V.drive(c, input, dt, others, help);
+  h.side = help.aside;
+  if (h.side) { h.round = null; h.goal = 0; h.pressed = 0.3; } else h.pressed = help.met > 0.05 ? 0.3 : Math.max(0, (h.pressed ?? 0) - dt); // it is going aside: no steering as well
+  return hard;
 }
 // for aims(): everybody on the page that somebody might want to run over or ram. `people`: id -> { snaps, dead, side }
 export const rivals = (people, myId, mate) => [...people].filter(([id, w]) => id !== myId && !w.dead && !w.paused && w.snaps?.length && !mate(w)).map(([, w]) => w.snaps.at(-1).p);

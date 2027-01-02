@@ -126,7 +126,7 @@ so players and bots obey the same physics.
 | Step climbed or descended without jumping | 1 m |
 | Gap walked across without jumping | up to 6 m, if the far side is within 1 m of the same height |
 | Land Assist (`public/land-assist.js`), a room setting, on unless the host turns it off | a fall against a side with the feet up to 0.5 m below the top ends on the top; so does coming down up to 0.3 m beside an edge |
-| Vehicle Assist (`public/vehicle-assist.js`), a room setting from 0 (off) to 10, at 2 unless the host changes it | steers a person's buggy or hover bike past what it would run into, by at most 8° for each step and looking 0.1 s further ahead for each. The view does not turn. Not for bots, not away from an opponent, and never towards a drop |
+| Vehicle Assist (`public/vehicle-assist.js`), a room setting from 0 (off) to 10, at 2 unless the host changes it | steers a person's buggy or hover bike past what it would run into, by at most 8° for each step and looking 0.1 s further ahead for each. One that stands against a pillar or an edge is moved aside until it is free. The view does not turn. Not for bots, not away from an opponent, and never towards a drop |
 | Crouch stops you at edges (`public/crouch-edge.js`), a room setting, off unless the host turns it on | whoever crouches and walks stops at a drop of more than 1 m, or slides along it; also at a gap they could walk across standing, and at a belt's end |
 | Player size | 0.8 m wide, 1.8 m tall, 1 m crouched |
 | Crouched speed | half of run speed |

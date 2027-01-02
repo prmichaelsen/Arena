@@ -58,10 +58,15 @@ function go(c, n, sec, { yaw = c.yaw, aims, each, f = 1, jump = false } = {}) {
     assert(past(0).c.p[2] > 0); for (const n of [6, 8, 10]) { const r = past(n); assert(r.c.p[2] < -20 && Math.abs(r.c.p[0]) < 14 && r.slowest > 12, `${kind} at ${n} does not get round a pillar: ${r.c.p}, ${r.slowest}`); }
   }
 }
+{ // dead against a pillar, standing: whatever the step, it gets off and on its way
+  for (const kind of KINDS) for (const n of ALL) for (const yaw of [5, 15, -15]) {
+    yard(box([-0.6, 0, -1.2], [0.6, 6, 0])); const r = go(car(kind, [0.1, 0.02, V.KINDS[kind].half + 0.01], yaw * DEG), n, 3); assert(r.c.p[2] < -6, `${kind} at ${n} stays at the pillar, ${yaw} degrees: ${r.c.p}`);
+  }
+}
 { // straight at a wall: no help turns it round or back, and up to 5 it drives into it as its driver does
   for (const kind of KINDS) for (const n of [0, ...ALL]) for (const at of [0, 7]) {
     yard(box([-300, 0, -42], [300, 6, -40])); const c = car(kind, [at, 0.02, 0], 0, 10); let back = 0, far = 0; const r = go(c, n, 5, { each: (k) => { far = Math.min(far, k.p[2]); if (speed(k) > 2) back = Math.max(back, k.v[2]); } });
-    assert(Math.abs(wrap(c.yaw)) <= 90 * DEG, `${kind} at ${n} faces ${c.yaw / DEG} degrees`); assert(r.turned <= 8 * n * DEG + 1e-6, `${kind} at ${n} steers ${r.turned / DEG} degrees`);
+    assert(Math.abs(wrap(c.yaw)) <= 90 * DEG, `${kind} at ${n} faces ${c.yaw / DEG} degrees`); assert(r.turned <= Math.min(80, 8 * n + 24) * DEG + 1e-6, `${kind} at ${n} steers ${r.turned / DEG} degrees`);
     assert(far < -38 && c.p[2] < -35 && back < 7, `${kind} at ${n} turned away from the wall: ${c.p}, ${back}`);
     if (n <= 5) assert(Math.abs(c.p[0] - at) < 3 && r.turned < 0.01, `${kind} at ${n} left its line at a wall met head-on: ${c.p}, ${r.turned}`);
   }
@@ -84,7 +89,7 @@ function go(c, n, sec, { yaw = c.yaw, aims, each, f = 1, jump = false } = {}) {
 { // on a bridge a pillar is not driven round into the depth
   for (const kind of KINDS) for (const n of [3, 6, 10]) {
     S.setLevel({ ...level, levels: undefined, boxes: [box([-300, -40, -300], [300, -39, 300]), box([-3, -1, -60], [3, 0, 60]), box([-2.2, 0, -1], [2.2, 6, 1])], pads: [], items: [], belts: undefined, crates: undefined, spawns: [[0, 0, 50]] });
-    const r = go(car(kind, [0, 0.02, 40], 0, 15), n, 4); assert(r.c.p[1] > -0.5, `${kind} at ${n} was steered off a bridge: ${r.c.p}`);
+    const r = go(car(kind, [0, 0.02, 40], 0, 15), n, 6); assert(r.c.p[1] > -0.5, `${kind} at ${n} was steered off a bridge: ${r.c.p}`);
   }
 }
 { // standing with one corner on a ledge, where its wheels find nothing to push on: with help it gets off
@@ -98,7 +103,7 @@ function go(c, n, sec, { yaw = c.yaw, aims, each, f = 1, jump = false } = {}) {
     if (!Number.isFinite(p[1]) || S.ground?.steep(x, z) || S.blocked(p, K.tall, K.half) || S.overChasm(x, z) || S.stormy(p) || S.rayWorld([x, p[1] + 0.5, z], [0, -1, 0]) > 2) continue; k++; runs.push([l, home.kind, p, yaw]);
   } assert.equal(k, RUNS, `${l.id}: room for ${k}`); }
   for (const [l, kind, p, yaw] of runs) { S.setLevel(l); const a = car(kind, p, yaw), b = car(kind, p, yaw), input = { f: 1, s: 0, jump: false, yaw }; for (let i = 0; i < 300; i++) assert.equal(A.drive(a, input, DT, [], 0), V.drive(b, input, DT, [])); assert.deepEqual(a, b); }
-  const way = [0, 2, 5, 10].map((n) => runs.reduce((sum, [l, kind, p, yaw]) => { S.setLevel(l); let run = 0, at = p; const r = go(car(kind, p, yaw), n, 3, { each: (c) => { run += Math.hypot(c.p[0] - at[0], c.p[2] - at[2]); at = [...c.p]; } }); assert(r.turned <= 8 * n * DEG + 1e-6); assert(r.c.p.every(Number.isFinite)); return sum + run; }, 0) / runs.length);
+  const way = [0, 2, 5, 10].map((n) => runs.reduce((sum, [l, kind, p, yaw]) => { S.setLevel(l); let run = 0, at = p; const r = go(car(kind, p, yaw), n, 3, { each: (c) => { run += Math.hypot(c.p[0] - at[0], c.p[2] - at[2]); at = [...c.p]; } }); assert(r.turned <= Math.min(80, 8 * n + 24) * DEG + 1e-6); assert(r.c.p.every(Number.isFinite)); return sum + run; }, 0) / runs.length);
   assert(way.every((w, i) => !i || w > way[i - 1] + 1), `metres driven at 0, 2, 5 and 10: ${way}`); console.log('metres driven in 3 s at 0, 2, 5 and 10:', way.map((w) => w.toFixed(1)).join(', '));
   ALL.reduce((a, n) => { const b = A.powers(n); if (a) for (const k of ['most', 'sees', 'slip', 'reach']) assert(Math.abs(b[k] - a[k] - (A.powers(2)[k] - A.powers(1)[k])) < 1e-9, `${k} at ${n}`); return b; }, null);
 }
