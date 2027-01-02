@@ -42,6 +42,8 @@ import { holder, fetchGuns, chargeAt, haul, inView, vivid } from './guns.js';
 import { reachOf, reachSight } from './reach.js';
 import { ownLook } from './ownlook.js';
 import { paint as paintReload } from './reloadbar.js';
+import { ownCharge } from './own-charge.js';
+import { thirdBar } from './third-bar.js';
 import { edgeMarks, hitMarks } from './edge-marks.js';
 import { planet } from './planet.js';
 import { alien, lift } from './alien.js';
@@ -362,6 +364,7 @@ export function start(keep) {
 
   // view weapon
   const gun = holder(guns, 0.62); gun.position.set(0.28, -0.23, -0.42);
+  const charged = ownCharge(gun, () => people.get(myId)?.mesh?.userData); // how full my gun is, also on the one in my soldier's hands
   if (!watching) camera.add(gun);
   const arms = ownArms(guns); gun.add(arms); // my hands on it, in my team's colour (own-arms.js)
 
@@ -705,6 +708,7 @@ export function start(keep) {
   const named = (id) => (people.get(id)?.side !== undefined ? people.get(id) : nameOf(id)); // for the kill feed
 
   // the match mode's circles, relic and marks (objective.js)
+  const cooling = thirdBar(); // the bar beside my soldier's gun in third person
   const holding = lowerThird(); // the card in the lower third: what I hold, plant or defuse, and a planted bomb
   const goals = objectives(scene, $('goals'), { camera, mine: () => myId, third: () => third(), facing: (id) => (id === myId ? yaw : people.get(id)?.mesh?.rotation.y ?? 0), colourOf: (id) => people.get(id)?.c ?? 0xffffff, at: (id) => (id === myId ? me.p : people.get(id)?.mesh?.visible ? people.get(id).mesh.position.toArray() : people.get(id)?.snaps.at(-1)?.p ?? null) });
   // A shot with a size is a swarm of particles as wide as its blast reaches (swarm.js).
@@ -1845,17 +1849,19 @@ export function start(keep) {
     kick *= Math.exp(-10 * dt); const hold = S.WEAPONS[lent?.holds] ? lent.holds : weapon; gun.visible = lent ? true : alive && !wheel && !third(); gun.show(inView(hold), S.WEAPONS[hold].colour);
     arms.show(hold, armColour(people.get(myId)?.team, TEAMS));
     { const own = coolFor[weapon] ?? S.WEAPONS[weapon].reload, left = (cool[weapon] ?? 0) - now; // the strips on the gun show its reload
-      gun.charge(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
-      if (charging) gun.charge(charging.k); }
+      charged(left > 0 ? chargeAt(own - left, own) : ready > now ? chargeAt(now - reloadStart, ready - reloadStart) : 1);
+      if (charging) charged(charging.k); }
     const under = me.ground && S.beltAt(me.p)?.v, bob = me.ground ? Math.min(1, Math.hypot(me.v[0] - (under?.[0] ?? 0), me.v[2] - (under?.[1] ?? 0)) / 10) : 0; // carried along by a belt is not walking
     gun.position.set(0.28 + Math.sin(now / 110) * 0.008 * bob, -0.23 + Math.abs(Math.cos(now / 110)) * 0.012 * bob, -0.42 + kick * 0.1);
     const fist = S.WEAPONS[weapon].kind === 'dash'; gun.rotation.x = fist ? 0.1 : 0; if (fist) gun.position.set(gun.position.x - 0.28, gun.position.y + 0.02, -0.5); // the dash beam: in the middle, pointing where you look
     const inHand = wheel ? VH.GUNS[drives().gun] : S.WEAPONS[weapon], auto = inHand.burst && S.charge(inHand, bars[wheel ? drives().gun : weapon], now, me.haste ? 0.5 : 1);
-    if (auto) gun.charge(auto.left / inHand.burst);
-    if (me.dash) gun.charge(1); // lit all through a dash
+    if (auto) charged(auto.left / inHand.burst);
+    if (me.dash) charged(1); // lit all through a dash
     if (charging) { const shake = 0.0035 * charging.k; gun.position.x += (Math.random() - 0.5) * shake; gun.position.y += (Math.random() - 0.5) * shake; }
     const filled = charging ? charging.k : auto ? auto.left / inHand.burst : !wheel && cool[weapon] > now ? 1 - (cool[weapon] - now) / (coolFor[weapon] ?? S.WEAPONS[weapon].reload) : ready > now ? (now - reloadStart) / (ready - reloadStart) : 1;
-    paintReload($('reload'), inHand, filled, { charge: charging ? charging.k : null, dry: !!auto?.dry && !inHand.open, boost: alive && me.haste && boostEnd > now });
+    const states = { charge: charging ? charging.k : null, dry: !!auto?.dry && !inHand.open, boost: alive && me.haste && boostEnd > now };
+    paintReload($('reload'), inHand, filled, states);
+    cooling({ third: third() && alive && !over && joined, filled, held: !!auto, whole: cool[weapon] > now ? coolFor[weapon] ?? S.WEAPONS[weapon].reload : ready - reloadStart }, inHand, states, now);
     powerHud(now); rideHud(now); pickBar(now, picks.choice === 'next', alive && !over ? picks.waiting(now, weapon, usable) : null, S.WEAPONS, gunButton);
     feet.step(myId, alive && !!me.swift && speedEnd > now, { x: me.p[0], y: me.p[1], z: me.p[2] }, dt); feet.update(dt); // my own too: seen on looking back or down
     if (padScope && !hand.zoom) { scopeKey(false); padScope = false; } // the controller's button was let go
